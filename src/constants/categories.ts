@@ -11,8 +11,8 @@ export const JOB_CATEGORY_OPTIONS = [
 ] as const;
 
 export const PAYMENT_METHOD_OPTIONS = [
-  { id: 'bKash', label: 'বিকাশ (bKash)', number: '01774366643' },
-  { id: 'Nagad', label: 'নগদ (Nagad)', number: '01774366643' },
+  { id: 'bKash', label: 'বিকাশ (bKash)', number: '' },
+  { id: 'Nagad', label: 'নগদ (Nagad)', number: '' },
   { id: 'Wallet', label: 'চাকরি সেবা ওয়ালেট', number: '' },
 ] as const;
 

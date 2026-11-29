@@ -481,7 +481,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                         item.badgeColor === 'amber' ? 'bg-amber-100 text-amber-800' :
                         item.badgeColor === 'blue' ? 'bg-blue-100 text-blue-700' :
                         item.badgeColor === 'purple' ? 'bg-purple-100 text-purple-700' :
-                        'bg-slate-100 text-slate-800 border border-slate-200'
+                        'bg-emerald-100 text-emerald-800'
                       }`}>
                         {item.badge}
                       </span>
@@ -489,7 +489,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                     {hasDropdown && (
                       <ChevronDown 
                         className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
-                          isCurrentOpen ? 'rotate-180 text-slate-900' : ''
+                          isCurrentOpen ? 'rotate-180 text-emerald-600' : ''
                         }`} 
                       />
                     )}
@@ -504,7 +504,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                             key={idx}
                             href={subItem.href}
                             onClick={() => setActiveDropdown(null)}
-                            className="block px-4 py-2 text-[14px] text-slate-700 hover:bg-slate-100 hover:text-slate-950 font-semibold transition-colors whitespace-nowrap"
+                            className="block px-4 py-2 text-[14px] text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 font-semibold transition-colors whitespace-nowrap"
                           >
                             {subItem.label}
                           </Link>

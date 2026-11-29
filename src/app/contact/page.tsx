@@ -248,7 +248,7 @@ export default function ContactPage() {
             </div>
             <h3 className="text-sm font-bold text-slate-900">জরুরি হেল্পলাইন</h3>
             <div className="text-base font-black text-emerald-800 font-mono">
-              {settings?.general?.supportPhone || '+৮৮০ ১৭৭৪-৩৬৬৬৪৩'}
+              {settings?.general?.supportPhone || 'হেল্পডেস্কের মাধ্যমে যোগাযোগ করুন'}
             </div>
             <p className="text-xs text-slate-500">সকাল ৯:০০টা হতে রাত ১১:০০টা (প্রতিদিন)</p>
           </div>
@@ -259,14 +259,20 @@ export default function ContactPage() {
               <MessageSquare className="w-6 h-6" />
             </div>
             <h3 className="text-sm font-bold text-slate-900">WhatsApp চ্যাট</h3>
-            <a
-              href={`https://wa.me/${settings?.general?.whatsappNumber || '8801774366643'}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-block text-xs font-bold text-white bg-green-600 hover:bg-green-700 px-4 py-2 rounded-xl transition-colors shadow-xs"
-            >
-              সরাসরি চ্যাট করুন
-            </a>
+            {settings?.general?.whatsappNumber ? (
+              <a
+                href={`https://wa.me/${settings.general.whatsappNumber}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-block text-xs font-bold text-white bg-green-600 hover:bg-green-700 px-4 py-2 rounded-xl transition-colors shadow-xs"
+              >
+                সরাসরি চ্যাট করুন
+              </a>
+            ) : (
+              <span className="inline-block text-xs font-medium text-slate-500">
+                শীঘ্রই যুক্ত হবে
+              </span>
+            )}
             <p className="text-xs text-slate-500">তাত্ক্ষণিক সমাধান ও সহায়তা</p>
           </div>
 

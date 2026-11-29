@@ -249,17 +249,26 @@ export function SectionBlock({ section, initialJobs = [] }: { section: PageSecti
     case 'banner-image':
       return (
         <div className={`${mwClass} mx-auto px-4 sm:px-6 lg:px-8 ${customClass}`}>
-          <div className="relative overflow-hidden rounded-3xl border border-slate-200/90 shadow-md group">
-            <img 
-              src={content.imageUrl || 'https://images.unsplash.com/photo-1521737711867-e3b97375f902?w=1200&auto=format&fit=crop&q=80'} 
-              alt={section.title || 'ব্যানার'}
-              style={{
-                height: style.imageHeight === 'sm' ? '200px' : style.imageHeight === 'lg' ? '450px' : '320px',
-                width: '100%',
-                objectFit: 'cover'
-              }}
-              className="w-full transition-transform duration-300 group-hover:scale-105"
-            />
+          <div className="relative overflow-hidden rounded-3xl border border-slate-200/90 shadow-md group bg-gradient-to-br from-emerald-950 via-teal-900 to-slate-900">
+            {content.imageUrl ? (
+              <img 
+                src={content.imageUrl} 
+                alt={section.title || 'ব্যানার'}
+                style={{
+                  height: style.imageHeight === 'sm' ? '200px' : style.imageHeight === 'lg' ? '450px' : '320px',
+                  width: '100%',
+                  objectFit: 'cover'
+                }}
+                className="w-full transition-transform duration-300 group-hover:scale-105"
+              />
+            ) : (
+              <div
+                style={{
+                  height: style.imageHeight === 'sm' ? '200px' : style.imageHeight === 'lg' ? '450px' : '320px',
+                }}
+                className="w-full"
+              />
+            )}
             {(section.title || content.badge || content.buttonLabel) && (
               <div className="absolute inset-0 bg-slate-950/60 flex flex-col justify-end p-6 sm:p-10 text-white space-y-3">
                 {content.badge && (
@@ -585,10 +594,10 @@ export function SectionBlock({ section, initialJobs = [] }: { section: PageSecti
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {galleryItems.map((imgItem: any, gIdx: number) => (
-              <div key={gIdx} className="relative rounded-2xl overflow-hidden border border-slate-200 group shadow-xs">
+            {galleryItems.filter((imgItem: any) => Boolean(imgItem?.url || imgItem?.imageUrl)).map((imgItem: any, gIdx: number) => (
+              <div key={gIdx} className="relative rounded-2xl overflow-hidden border border-slate-200 group shadow-xs bg-slate-100">
                 <img 
-                  src={imgItem.url || imgItem.imageUrl || 'https://images.unsplash.com/photo-1521737711867-e3b97375f902?w=600&auto=format&fit=crop&q=80'} 
+                  src={imgItem.url || imgItem.imageUrl} 
                   alt={imgItem.caption || section.title}
                   className="w-full h-48 object-cover transition-transform duration-300 group-hover:scale-105"
                 />

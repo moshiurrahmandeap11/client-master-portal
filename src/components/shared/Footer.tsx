@@ -96,9 +96,9 @@ export default function Footer({ initialSettings }: { initialSettings?: any } = 
   const phone = contacts.supportPhone;
   const whatsapp = contacts.whatsappNumber;
   const aboutText = settings?.general?.footerAboutText || 'বাংলাদেশের চাকরিপ্রার্থীদের বিশ্বস্ত ডিজিটাল প্ল্যাটফর্ম। ঘরে বসেই সকল সরকারি, ব্যাংক ও শীর্ষ বেসরকারি চাকরির শতভাগ যাচাইকৃত বিজ্ঞপ্তি ও সঠিক নিয়মে অনলাইন আবেদন সহায়তা।';
-  const fbUrl = settings?.general?.facebookUrl || 'https://facebook.com/chakrisheba.bd';
-  const tgUrl = settings?.general?.telegramUrl || 'https://t.me/chakrisheba';
-  const ytUrl = settings?.general?.youtubeUrl || 'https://youtube.com/@chakrisheba';
+  const fbUrl = settings?.general?.facebookUrl || '';
+  const tgUrl = settings?.general?.telegramUrl || '';
+  const ytUrl = settings?.general?.youtubeUrl || '';
   const footerCols: FooterColumnItem[] = (settings?.general?.footerColumns && Array.isArray(settings.general.footerColumns))
     ? settings.general.footerColumns
     : DEFAULT_FOOTER_COLUMNS;
@@ -124,27 +124,33 @@ export default function Footer({ initialSettings }: { initialSettings?: any } = 
             <p className="text-[14px] text-slate-400 leading-relaxed">
               {aboutText}
             </p>
+            {(fbUrl || tgUrl || whatsapp || ytUrl) && (
             <div className="pt-1">
               <span className="text-xs font-semibold text-slate-400 block mb-2">আমাদের সাথে যুক্ত থাকুন:</span>
               <div className="flex items-center gap-2">
+                {fbUrl && (
                 <a 
                   href={fbUrl} 
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-8 h-8 rounded-full bg-slate-800 hover:bg-[#1877F2] text-slate-300 hover:text-white flex items-center justify-center transition-all shadow-sm hover:scale-105"
-                  title="চাকরিসেবা ফেসবুক পেজ ও কমিউনিটি"
+                  title="ফেসবুক পেজ ও কমিউনিটি"
                 >
                   <Facebook className="w-4 h-4" />
                 </a>
+                )}
+                {tgUrl && (
                 <a 
                   href={tgUrl} 
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-8 h-8 rounded-full bg-slate-800 hover:bg-[#229ED9] text-slate-300 hover:text-white flex items-center justify-center transition-all shadow-sm hover:scale-105"
-                  title="টেলিগ্রাম চ্যানেল (সবার আগে সার্কুলার)"
+                  title="টেলিগ্রাম চ্যানেল"
                 >
                   <Send className="w-4 h-4" />
                 </a>
+                )}
+                {whatsapp && (
                 <a 
                   href={`https://wa.me/${whatsapp}`} 
                   target="_blank"
@@ -154,17 +160,21 @@ export default function Footer({ initialSettings }: { initialSettings?: any } = 
                 >
                   <MessageSquare className="w-4 h-4" />
                 </a>
+                )}
+                {ytUrl && (
                 <a 
                   href={ytUrl} 
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-8 h-8 rounded-full bg-slate-800 hover:bg-[#FF0000] text-slate-300 hover:text-white flex items-center justify-center transition-all shadow-sm hover:scale-105"
-                  title="ইউটিউব ভিডিও গাইড"
+                  title="ইউটিউব চ্যানেল"
                 >
                   <Youtube className="w-4 h-4" />
                 </a>
+                )}
               </div>
             </div>
+            )}
 
             <div className="pt-2">
               <div className="bg-slate-800/80 p-3 rounded-xl border border-slate-700/60 text-xs text-slate-400 space-y-1">

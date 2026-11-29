@@ -133,11 +133,11 @@ function RegisterForm() {
         
         {/* Header */}
         <div className="space-y-2 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center mx-auto shadow-xs">
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-800 text-white flex items-center justify-center mx-auto shadow-md">
             <UserCheck className="w-6 h-6" />
           </div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-            প্রার্থী <span className="text-slate-800">ফ্রি রেজিস্ট্রেশন</span>
+            প্রার্থী <span className="text-emerald-700">ফ্রি রেজিস্ট্রেশন</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 font-medium">
             ইমেইল ও ন্যূনতম তথ্য দিয়ে মাত্র ২ মিনিটে অ্যাকাউন্ট তৈরি করুন
@@ -145,17 +145,17 @@ function RegisterForm() {
         </div>
 
         {/* Feature Highlights */}
-        <div className="p-3 bg-slate-100 border border-slate-200 rounded-2xl flex items-center justify-between text-[11px] font-bold text-slate-900 shadow-2xs">
+        <div className="p-3 bg-gradient-to-r from-emerald-50/80 to-teal-50/80 border border-emerald-200/90 rounded-2xl flex items-center justify-between text-[11px] font-bold text-emerald-900 shadow-2xs">
           <div className="flex items-center gap-1.5">
-            <Wallet className="w-3.5 h-3.5 text-slate-800" />
+            <Wallet className="w-3.5 h-3.5 text-emerald-700" />
             <span>শূন্য ব্যালেন্সের ওয়ালেট</span>
           </div>
-          <div className="h-3 w-px bg-slate-300"></div>
+          <div className="h-3 w-px bg-emerald-300"></div>
           <div className="flex items-center gap-1.5">
             <FolderLock className="w-3.5 h-3.5 text-teal-700" />
             <span>৮-স্লটের ডকুমেন্ট ভল্ট</span>
           </div>
-          <div className="h-3 w-px bg-slate-300"></div>
+          <div className="h-3 w-px bg-emerald-300"></div>
           <div className="flex items-center gap-1.5 text-amber-800">
             <Zap className="w-3.5 h-3.5 text-amber-600" />
             <span>১-ক্লিকে আবেদন</span>
@@ -172,8 +172,8 @@ function RegisterForm() {
 
         {/* Success Alert */}
         {successMsg && (
-          <div className="p-3 bg-slate-100 border border-slate-200 rounded-2xl text-slate-900 text-xs flex items-center gap-2 shadow-2xs animate-in fade-in">
-            <CheckCircle2 className="w-4 h-4 flex-shrink-0 text-slate-700" />
+          <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-900 text-xs flex items-center gap-2 shadow-2xs animate-in fade-in">
+            <CheckCircle2 className="w-4 h-4 flex-shrink-0 text-emerald-600" />
             <span className="font-semibold">{successMsg}</span>
           </div>
         )}

@@ -1,4 +1,3 @@
-export * from './mockJobs';
 export * from './candidateDefaults';
 export * from './examsData';
 export * from './preparationData';

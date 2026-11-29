@@ -107,7 +107,7 @@ export default function CmsPageRenderer({ page, fallbackContent, initialJobs = [
   );
 }
 
-function SectionBlock({ section, initialJobs = [] }: { section: PageSection; initialJobs?: JobCircular[] }) {
+export function SectionBlock({ section, initialJobs = [] }: { section: PageSection; initialJobs?: JobCircular[] }) {
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const style = section.style || {};
   const content = section.content || {};
@@ -123,8 +123,39 @@ function SectionBlock({ section, initialJobs = [] }: { section: PageSection; ini
       case '3xl': return 'text-2xl sm:text-4xl';
       case '4xl': return 'text-3xl sm:text-5xl';
       case '5xl': return 'text-4xl sm:text-6xl';
+      case '6xl': return 'text-5xl sm:text-7xl';
       default: return 'text-2xl sm:text-4xl';
     }
+  };
+
+  const getSubtitleSizeClass = (size?: string) => {
+    switch (size) {
+      case 'xs': return 'text-xs';
+      case 'sm': return 'text-xs sm:text-sm';
+      case 'lg': return 'text-base sm:text-lg';
+      case 'xl': return 'text-lg sm:text-xl';
+      default: return 'text-sm sm:text-base';
+    }
+  };
+
+  const getFontWeightClass = (weight?: string) => {
+    switch (weight) {
+      case 'normal': return 'font-normal';
+      case 'medium': return 'font-medium';
+      case 'semibold': return 'font-semibold';
+      case 'bold': return 'font-bold';
+      case 'black': return 'font-black';
+      default: return 'font-black';
+    }
+  };
+
+  const getResponsiveClass = () => {
+    if (!style.hideOnMobile && !style.hideOnTablet && !style.hideOnDesktop) return '';
+    return [
+      style.hideOnMobile ? 'hidden' : 'block',
+      style.hideOnTablet ? 'md:hidden' : 'md:block',
+      style.hideOnDesktop ? 'lg:hidden' : 'lg:block',
+    ].join(' ');
   };
 
   // Dynamic Padding Class
@@ -163,8 +194,12 @@ function SectionBlock({ section, initialJobs = [] }: { section: PageSection; ini
   const pyClass = getPaddingClass(style.paddingY);
   const mwClass = getMaxWidthClass(style.maxWidth);
   const customClass = content.customClass || '';
+  const responsiveClass = getResponsiveClass();
+  const titleWeightClass = getFontWeightClass(style.fontWeight);
+  const subtitleSizeClass = getSubtitleSizeClass(style.subtitleFontSize);
 
-  switch (section.type) {
+  const renderInner = () => {
+    switch (section.type) {
     case 'hero':
       return (
         <div 
@@ -251,15 +286,21 @@ function SectionBlock({ section, initialJobs = [] }: { section: PageSection; ini
 
     case 'features':
       return (
-        <div className={`${mwClass} mx-auto px-4 sm:px-6 lg:px-8 ${customClass}`}>
+        <div
+          className={`${mwClass} mx-auto px-4 sm:px-6 lg:px-8 ${pyClass} ${customClass}`}
+          style={{
+            backgroundColor: bg !== 'transparent' ? bg : undefined,
+            color: textCol !== 'inherit' ? textCol : undefined,
+          }}
+        >
           <div className={`text-${textAlign} mb-8`}>
             {content.badge && (
               <span className="inline-block px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-xs font-bold uppercase tracking-wider mb-2">
                 {content.badge}
               </span>
             )}
-            <h2 className={`${getTitleSizeClass(style.titleFontSize)} font-black text-slate-900`}>{section.title}</h2>
-            {section.subtitle && <p className="text-sm sm:text-base text-slate-600 mt-2 whitespace-pre-line">{section.subtitle}</p>}
+            <h2 className={`${getTitleSizeClass(style.titleFontSize)} ${titleWeightClass}`} style={{ color: textCol !== 'inherit' ? textCol : '#0f172a' }}>{section.title}</h2>
+            {section.subtitle && <p className={`${subtitleSizeClass} opacity-85 mt-2 whitespace-pre-line`} style={{ color: textCol !== 'inherit' ? textCol : '#475569' }}>{section.subtitle}</p>}
           </div>
 
           <div className={`grid ${getColumnsClass(style.columns)} gap-6`}>
@@ -418,23 +459,30 @@ function SectionBlock({ section, initialJobs = [] }: { section: PageSection; ini
     case 'text':
       const bodyContent = content.bodyHtml || content.bodyText || content.text;
       return (
-        <div className={`${mwClass} mx-auto px-4 sm:px-6 lg:px-8 ${customClass}`}>
-          <div className="bg-white rounded-3xl border border-slate-200 p-8 sm:p-10 shadow-sm space-y-4">
-            <h2 className={`${getTitleSizeClass(style.titleFontSize)} font-black text-slate-900 border-l-4 border-emerald-600 pl-3`}>
+        <div className={`${mwClass} mx-auto px-4 sm:px-6 lg:px-8 ${pyClass} ${customClass}`}>
+          <div
+            className="rounded-3xl border border-slate-200 p-8 sm:p-10 shadow-sm space-y-4"
+            style={{
+              backgroundColor: bg !== 'transparent' ? bg : '#ffffff',
+              color: textCol !== 'inherit' ? textCol : '#0f172a',
+              textAlign,
+            }}
+          >
+            <h2 className={`${getTitleSizeClass(style.titleFontSize)} ${titleWeightClass} border-l-4 border-emerald-600 pl-3`}>
               {section.title}
             </h2>
             {section.subtitle && (
-              <p className="text-sm text-slate-600 font-medium leading-relaxed pl-4">
+              <p className={`${subtitleSizeClass} opacity-85 font-medium leading-relaxed pl-4`}>
                 {section.subtitle}
               </p>
             )}
             {content.bodyHtml ? (
               <div 
-                className="prose prose-slate max-w-none text-sm sm:text-base text-slate-700 leading-relaxed pl-4 pt-2"
+                className="prose prose-slate max-w-none text-sm sm:text-base leading-relaxed pl-4 pt-2"
                 dangerouslySetInnerHTML={{ __html: content.bodyHtml }}
               />
             ) : bodyContent ? (
-              <p className="text-sm sm:text-base text-slate-700 leading-relaxed pl-4 pt-2 whitespace-pre-line">
+              <p className="text-sm sm:text-base opacity-90 leading-relaxed pl-4 pt-2 whitespace-pre-line">
                 {bodyContent}
               </p>
             ) : null}
@@ -555,7 +603,49 @@ function SectionBlock({ section, initialJobs = [] }: { section: PageSection; ini
         </div>
       );
 
+    case 'custom-html':
+      return (
+        <div
+          className={`${mwClass} mx-auto px-4 sm:px-6 lg:px-8 ${pyClass} ${customClass}`}
+          style={{
+            backgroundColor: bg !== 'transparent' ? bg : undefined,
+            color: textCol !== 'inherit' ? textCol : undefined,
+            textAlign,
+          }}
+        >
+          {section.title && (
+            <h2 className={`${getTitleSizeClass(style.titleFontSize)} ${titleWeightClass} mb-3`}>
+              {section.title}
+            </h2>
+          )}
+          {section.subtitle && (
+            <p className={`${subtitleSizeClass} opacity-85 mb-4 whitespace-pre-line`}>
+              {section.subtitle}
+            </p>
+          )}
+          {content.bodyHtml && (
+            <div
+              className="prose prose-slate max-w-none"
+              dangerouslySetInnerHTML={{ __html: content.bodyHtml }}
+            />
+          )}
+        </div>
+      );
+
     default:
       return null;
-  }
+    }
+  };
+
+  const rendered = renderInner();
+  if (!rendered) return null;
+
+  return (
+    <div id={section.id} className={responsiveClass || undefined}>
+      {content.customCss && (
+        <style dangerouslySetInnerHTML={{ __html: `#${section.id} { ${content.customCss} }` }} />
+      )}
+      {rendered}
+    </div>
+  );
 }

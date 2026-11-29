@@ -559,7 +559,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
   if (!job) {
     return (
       <div className="w-full max-w-[1536px] 2xl:max-w-[1680px] mx-auto px-4 py-20 text-center space-y-3">
-        <div className="w-10 h-10 border-4 border-slate-300 border-t-slate-800 rounded-full animate-spin mx-auto" />
+        <div className="w-10 h-10 border-4 border-slate-300 border-t-emerald-700 rounded-full animate-spin mx-auto" />
         <p className="text-slate-600 font-medium text-sm">সার্কুলারের তথ্য লোড হচ্ছে...</p>
       </div>
     );
@@ -646,7 +646,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
               <Link
                 href="/dashboard/applications"
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs sm:text-sm rounded-xl transition-all"
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs sm:text-sm rounded-xl transition-all"
               >
                 <UserCheck className="w-4 h-4" />
                 <span>আবেদন ট্র্যাক করুন</span>
@@ -673,7 +673,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
             </div>
             <Link
               href="/jobs"
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs sm:text-sm rounded-xl"
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs sm:text-sm rounded-xl"
             >
               <Briefcase className="w-4 h-4" />
               <span>চলমান চাকরি দেখুন</span>
@@ -696,7 +696,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                       height: pillStyle.height,
                       opacity: pillStyle.opacity,
                     }}
-                    className={`absolute rounded-xl bg-slate-900 pointer-events-none ${
+                    className={`absolute rounded-xl bg-emerald-700 pointer-events-none ${
                       pillReady ? 'transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]' : ''
                     }`}
                   />

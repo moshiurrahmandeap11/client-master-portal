@@ -529,14 +529,14 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                   onClick={() => setActiveDropdown(activeDropdown === 'more-nav-items' ? null : 'more-nav-items')}
                   onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActiveDropdown(activeDropdown === 'more-nav-items' ? null : 'more-nav-items'); } }}
                   aria-expanded={activeDropdown === 'more-nav-items'}
-                  className={`cursor-pointer px-2 py-1.5 rounded-xl transition-all flex items-center gap-1 focus:outline-none focus:ring-2 focus:ring-slate-400/20 text-[13px] xl:text-[14px] whitespace-nowrap font-bold ${
+                  className={`cursor-pointer px-2 py-1.5 rounded-xl transition-all flex items-center gap-1 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-[13px] xl:text-[14px] whitespace-nowrap font-bold ${
                     activeDropdown === 'more-nav-items'
-                      ? 'text-slate-950 bg-slate-100/90'
-                      : 'text-slate-700 hover:text-slate-950 hover:bg-slate-100/60'
+                      ? 'text-emerald-700 bg-emerald-50'
+                      : 'text-slate-700 hover:text-emerald-700 hover:bg-slate-50'
                   }`}
                 >
                   <span>আরও</span>
-                  <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${activeDropdown === 'more-nav-items' ? 'rotate-180 text-slate-900' : ''}`} />
+                  <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${activeDropdown === 'more-nav-items' ? 'rotate-180 text-emerald-600' : ''}`} />
                 </div>
 
                 {activeDropdown === 'more-nav-items' && (
@@ -547,23 +547,23 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                           <Link
                             href={item.href}
                             onClick={() => setActiveDropdown(null)}
-                            className="flex items-center justify-between px-3 py-1.5 rounded-lg text-[14px] font-bold text-slate-800 hover:bg-slate-100 hover:text-slate-950 transition-colors"
+                            className="flex items-center justify-between px-3 py-1.5 rounded-lg text-[14px] font-bold text-slate-800 hover:bg-emerald-50 hover:text-emerald-700 transition-colors"
                           >
                             <span>{item.label}</span>
                             {item.badge && (
-                              <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-800 border border-slate-200">
+                              <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
                                 {item.badge}
                               </span>
                             )}
                           </Link>
                           {item.dropdown && item.dropdown.length > 0 && (
-                            <div className="mt-1 pl-4 space-y-0.5 border-l-2 border-slate-200 ml-3">
+                            <div className="mt-1 pl-4 space-y-0.5 border-l-2 border-emerald-200 ml-3">
                               {item.dropdown.map((sub, sIdx) => (
                                 <Link
                                   key={sIdx}
                                   href={sub.href}
                                   onClick={() => setActiveDropdown(null)}
-                                  className="block py-1 text-xs text-slate-600 hover:text-slate-950 transition-colors"
+                                  className="block py-1 text-xs text-slate-600 hover:text-emerald-700 transition-colors"
                                 >
                                   {sub.label}
                                 </Link>

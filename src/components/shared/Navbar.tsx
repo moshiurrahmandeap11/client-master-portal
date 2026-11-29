@@ -846,9 +846,9 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
 
           {/* Mobile Bottom Actions (WhatsApp + Guest Buttons / User Widgets) */}
           <div className="pt-4 space-y-2">
-            {platformSettings?.general?.guestButtons?.showWhatsApp !== false && (
+            {platformSettings?.general?.guestButtons?.showWhatsApp !== false && platformSettings?.general?.whatsappNumber && (
               <a
-                href={`https://wa.me/${platformSettings?.general?.whatsappNumber || '8801774366643'}`}
+                href={`https://wa.me/${platformSettings.general.whatsappNumber}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-full py-2.5 border border-slate-200 bg-slate-50 text-slate-800 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 hover:bg-slate-100 transition-colors"

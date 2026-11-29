@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
+import { usePlatformSettings, getPlatformContacts } from '@/hooks/usePlatformQueries';
 import { 
   HelpCircle, 
   Search, 
@@ -29,6 +30,8 @@ interface FaqItem {
 }
 
 export default function FaqPage() {
+  const { data: settings } = usePlatformSettings();
+  const contacts = getPlatformContacts(settings);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [openFaqId, setOpenFaqId] = useState<string | null>('app-1');
@@ -332,15 +335,17 @@ export default function FaqPage() {
               <Send className="w-4 h-4" />
               <span>হেল্পডেস্কে টিকিট খুলুন</span>
             </Link>
-            <a
-              href="https://wa.me/8801774366643"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-6 py-3 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs sm:text-sm rounded-xl transition-all flex items-center gap-2"
-            >
-              <MessageSquare className="w-4 h-4 text-green-400" />
-              <span>হোয়াটসঅ্যাপ চ্যাট</span>
-            </a>
+            {contacts.whatsappNumber && (
+              <a
+                href={`https://wa.me/${contacts.whatsappNumber}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-6 py-3 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs sm:text-sm rounded-xl transition-all flex items-center gap-2"
+              >
+                <MessageSquare className="w-4 h-4 text-green-400" />
+                <span>হোয়াটসঅ্যাপ চ্যাট</span>
+              </a>
+            )}
           </div>
         </div>
 

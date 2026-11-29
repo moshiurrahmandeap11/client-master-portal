@@ -12,6 +12,16 @@ const PROTECTED_ROUTES = [
 
 const AUTH_ROUTES = ['/login', '/register'];
 
+function getBackendUrl(): string {
+  const raw =
+    process.env.INTERNAL_BACKEND_URL ||
+    (process.env.NEXT_PUBLIC_API_URL
+      ? process.env.NEXT_PUBLIC_API_URL.replace(/\/api\/?$/, '')
+      : '') ||
+    'http://localhost:6969';
+  return raw.replace(/\/+$/, '');
+}
+
 function extractSetCookies(headers: Headers): string[] {
   const fromGetSetCookie = (headers as any).getSetCookie?.();
   if (Array.isArray(fromGetSetCookie) && fromGetSetCookie.length > 0) {
@@ -69,14 +79,14 @@ async function fetchAuthStatus(request: NextRequest, backendUrl: string) {
       role,
     };
   } catch (err) {
-    console.error('[middleware] Auth check network error:', err);
+    console.error('[proxy] Auth check network error:', err);
     return { authenticated: false as const };
   }
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const backendUrl = (process.env.INTERNAL_BACKEND_URL || 'http://localhost:6969').replace(/\/+$/, '');
+  const backendUrl = getBackendUrl();
 
   const staticFileExt = /\.(svg|png|jpg|jpeg|gif|webp|ico|css|js|woff|woff2|ttf|otf|eot)$/;
   if (
@@ -94,7 +104,11 @@ export async function middleware(request: NextRequest) {
   if (isAuthRoute) {
     const authStatus = await fetchAuthStatus(request, backendUrl);
     if (authStatus.authenticated && authStatus.role !== 'admin') {
-      const targetUrl = new URL('/dashboard/profile', request.url);
+      const redirectParam = request.nextUrl.searchParams.get('redirect');
+      const safeRedirect = redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//')
+        ? redirectParam
+        : '/dashboard/profile';
+      const targetUrl = new URL(safeRedirect, request.url);
       const redirect = NextResponse.redirect(targetUrl);
       if ('setCookies' in authStatus && authStatus.setCookies) {
         authStatus.setCookies.forEach((cookie) => redirect.headers.append('Set-Cookie', cookie));

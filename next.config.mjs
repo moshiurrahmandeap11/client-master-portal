@@ -1,9 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
   images: {
     remotePatterns: [
       {
@@ -21,7 +18,13 @@ const nextConfig = {
     ],
   },
   async rewrites() {
-    const backendUrl = (process.env.INTERNAL_BACKEND_URL || 'http://localhost:6969').replace(/\/+$/, '');
+    const rawBackend =
+      process.env.INTERNAL_BACKEND_URL ||
+      (process.env.NEXT_PUBLIC_API_URL
+        ? process.env.NEXT_PUBLIC_API_URL.replace(/\/api\/?$/, '')
+        : '') ||
+      'http://localhost:6969';
+    const backendUrl = rawBackend.replace(/\/+$/, '');
     return [
       {
         source: '/api/:path*',

@@ -285,7 +285,7 @@ export interface AdminAuditLog {
 // ==========================================
 
 
-export type SectionType = 'hero' | 'features' | 'jobs' | 'cta' | 'faq' | 'text' | 'stats' | 'how-it-works' | 'testimonials' | 'banner-image' | 'media-gallery';
+export type SectionType = 'hero' | 'features' | 'jobs' | 'cta' | 'faq' | 'text' | 'stats' | 'how-it-works' | 'testimonials' | 'banner-image' | 'media-gallery' | 'custom-html';
 
 
 export interface SectionStyle {
@@ -321,8 +321,9 @@ export interface SectionStyle {
 
 
   borderRadius?: 'none' | 'md' | 'xl' | '2xl';
-
-
+  hideOnDesktop?: boolean;
+  hideOnTablet?: boolean;
+  hideOnMobile?: boolean;
 }
 
 

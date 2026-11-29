@@ -377,30 +377,80 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
   return (
     <header className={`z-50 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm w-full max-w-full ${platformSettings?.general?.stickyHeader !== false ? 'sticky top-0' : 'relative'}`} ref={navRef}>
       
+      {/* 1. TOP ANNOUNCEMENT TICKER (Dynamic from Admin CMS) */}
+      {(platformSettings?.general?.announcementEnabled !== false) && (
+        <div className="bg-gradient-to-r from-slate-950 via-emerald-950 to-slate-900 text-white text-[11px] sm:text-xs py-1.5 px-4 sm:px-6 lg:px-8 border-b border-emerald-900/40">
+          <div className="w-full flex items-center justify-between">
+            <div className="flex items-center gap-2 overflow-hidden">
+              <span className="bg-red-600 text-white px-2 py-0.5 rounded-full text-[12px] sm:text-[13px] font-black uppercase tracking-wider animate-pulse flex-shrink-0">
+                জরুরি নোটিশ
+              </span>
+              <Link 
+                href={platformSettings?.general?.announcementUrl || '/jobs'}
+                className="truncate text-slate-300 hover:text-emerald-300 transition-colors"
+              >
+                {platformSettings?.general?.announcementText || 'সর্বশেষ সরকারি ও বেসরকারি চাকরির বিজ্ঞপ্তি দেখে সময়মতো আবেদন সম্পন্ন করুন।'}
+              </Link>
+            </div>
+
+            {(platformSettings?.general?.whatsappNumber || platformSettings?.general?.supportPhone) && (
+              <div className="hidden sm:flex items-center gap-4 text-slate-300 flex-shrink-0 text-[14px]">
+                <a 
+                  href={`https://wa.me/${platformSettings?.general?.whatsappNumber || ''}`}
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="hover:text-emerald-400 flex items-center gap-1 font-semibold"
+                >
+                  <MessageSquare className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>হোয়াটসঅ্যাপ: {platformSettings?.general?.supportPhone || platformSettings?.general?.whatsappNumber}</span>
+                </a>
+                <span className="text-slate-600">|</span>
+                <span className="text-emerald-400 font-bold">সকাল ৯টা - রাত ১০টা</span>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* 2. MAIN HEADER NAVIGATION BAR */}
       <div className="w-full px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 sm:h-20 gap-2 sm:gap-4 w-full">
           
-          {/* Logo (Clean text branding) */}
-          <Link ref={logoRef} href="/" className="flex items-center group flex-shrink-0">
+          {/* Logo (Preserved branding, logo icon and badges, with dynamic customizer support) */}
+          <Link ref={logoRef} href="/" className="flex items-center gap-2.5 sm:gap-3 group flex-shrink-0">
+            {platformSettings?.general?.logoUrl && platformSettings.general.logoUrl !== '/icons/icon-192x192.png' ? (
+              <img 
+                src={platformSettings.general.logoUrl} 
+                alt={platformSettings.general.siteName || 'চাকরি সেবা'} 
+                className="h-10 sm:h-11 w-auto max-w-[160px] object-contain group-hover:scale-105 transition-transform"
+              />
+            ) : (
+              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-emerald-600 via-teal-700 to-emerald-900 flex items-center justify-center text-white shadow-md shadow-emerald-800/25 group-hover:scale-105 transition-transform relative overflow-hidden">
+                <Briefcase className="w-5 h-5 text-white" />
+                <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-red-600 rounded-full border-2 border-white"></div>
+              </div>
+            )}
             <div>
               <div className="flex items-center gap-1.5">
                 <span className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
                   {platformSettings?.general?.siteName ? (
                     platformSettings.general.siteName
                   ) : (
-                    <>চাকরিসেবা</>
+                    <>চাকরি<span className="text-emerald-700">সেবা</span></>
                   )}
                 </span>
-                <span className="bg-slate-100 text-slate-800 text-[10px] font-black px-1.5 py-0.5 rounded border border-slate-200">
+                <span className="bg-emerald-100 text-emerald-800 text-[10px] font-black px-1.5 py-0.5 rounded">
                   BD
                 </span>
               </div>
+              <p className="text-[11px] text-slate-500 font-medium -mt-1 hidden min-[1800px]:block">
+                {platformSettings?.general?.siteDescription || 'নিউজ ও ১০০% নির্ভুল আবেদন পোর্টাল'}
+              </p>
             </div>
           </Link>
 
           {/* Desktop Navigation Links */}
-          <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1 2xl:gap-1.5 font-normal text-slate-800 whitespace-nowrap min-w-0 flex-shrink">
+          <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1 2xl:gap-1.5 font-bold text-slate-800 whitespace-nowrap min-w-0 flex-shrink">
             {navItems.slice(0, visibleCount).map((item) => {
               const hasDropdown = Boolean(item.dropdown && item.dropdown.length > 0);
               const isCurrentOpen = activeDropdown === item.id;

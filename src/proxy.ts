@@ -12,14 +12,51 @@ const PROTECTED_ROUTES = [
 
 const AUTH_ROUTES = ['/login', '/register'];
 
-function getBackendUrl(): string {
+function getCandidateBackendUrls(request: NextRequest): string[] {
+  const urls: string[] = [];
   const raw =
     process.env.INTERNAL_BACKEND_URL ||
     (process.env.NEXT_PUBLIC_API_URL
       ? process.env.NEXT_PUBLIC_API_URL.replace(/\/api\/?$/, '')
-      : '') ||
-    'http://localhost:6969';
-  return raw.replace(/\/+$/, '');
+      : '');
+  const cleaned = raw ? raw.replace(/\/+$/, '') : '';
+  const isLocalHost =
+    request.nextUrl.hostname === 'localhost' ||
+    request.nextUrl.hostname === '127.0.0.1';
+
+  if (cleaned && (isLocalHost || !cleaned.includes('localhost'))) {
+    urls.push(cleaned);
+  }
+
+  const origin = request.nextUrl.origin.replace(/\/+$/, '');
+  if (origin && !urls.includes(origin)) {
+    urls.push(origin);
+  }
+
+  if (urls.length === 0) {
+    urls.push('http://localhost:6969');
+  }
+  return urls;
+}
+
+async function fetchBackend(
+  request: NextRequest,
+  path: string,
+  init: RequestInit
+): Promise<Response> {
+  const bases = getCandidateBackendUrls(request);
+  let lastError: unknown;
+  for (const base of bases) {
+    try {
+      return await fetch(`${base}${path}`, {
+        ...init,
+        signal: AbortSignal.timeout(5000),
+      });
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  throw lastError || new Error('All backend auth endpoints unreachable');
 }
 
 function extractSetCookies(headers: Headers): string[] {
@@ -33,21 +70,21 @@ function extractSetCookies(headers: Headers): string[] {
   return combined.split(/,(?=\s*[^;=]+=)/).map((c) => c.trim()).filter(Boolean);
 }
 
-async function fetchAuthStatus(request: NextRequest, backendUrl: string) {
+async function fetchAuthStatus(request: NextRequest) {
   const cookieHeader = request.headers.get('cookie') || '';
   if (!cookieHeader.includes('accessToken') && !cookieHeader.includes('cs_access_token') && !cookieHeader.includes('refreshToken') && !cookieHeader.includes('cs_refresh_token')) {
     return { authenticated: false as const };
   }
 
   try {
-    const response = await fetch(`${backendUrl}/api/auth/me`, {
+    const response = await fetchBackend(request, '/api/auth/me', {
       method: 'GET',
       headers: { Cookie: cookieHeader },
       cache: 'no-store',
     });
 
     if (!response.ok) {
-      const refreshResponse = await fetch(`${backendUrl}/api/auth/refresh-token`, {
+      const refreshResponse = await fetchBackend(request, '/api/auth/refresh-token', {
         method: 'POST',
         headers: { Cookie: cookieHeader },
         cache: 'no-store',
@@ -86,7 +123,6 @@ async function fetchAuthStatus(request: NextRequest, backendUrl: string) {
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const backendUrl = getBackendUrl();
 
   const staticFileExt = /\.(svg|png|jpg|jpeg|gif|webp|ico|css|js|woff|woff2|ttf|otf|eot)$/;
   if (
@@ -102,7 +138,7 @@ export async function proxy(request: NextRequest) {
   const isProtectedRoute = PROTECTED_ROUTES.some((route) => pathname.startsWith(route));
 
   if (isAuthRoute) {
-    const authStatus = await fetchAuthStatus(request, backendUrl);
+    const authStatus = await fetchAuthStatus(request);
     if (authStatus.authenticated && authStatus.role !== 'admin') {
       const redirectParam = request.nextUrl.searchParams.get('redirect');
       const safeRedirect = redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//')
@@ -119,7 +155,7 @@ export async function proxy(request: NextRequest) {
   }
 
   if (isProtectedRoute) {
-    const authStatus = await fetchAuthStatus(request, backendUrl);
+    const authStatus = await fetchAuthStatus(request);
     if (!authStatus.authenticated) {
       const loginUrl = new URL('/login', request.url);
       loginUrl.searchParams.set('redirect', pathname);
@@ -133,7 +169,7 @@ export async function proxy(request: NextRequest) {
   }
 
   if (pathname.startsWith('/admin')) {
-    const authStatus = await fetchAuthStatus(request, backendUrl);
+    const authStatus = await fetchAuthStatus(request);
     if ('refreshResponse' in authStatus && authStatus.refreshResponse) {
       return authStatus.refreshResponse;
     }

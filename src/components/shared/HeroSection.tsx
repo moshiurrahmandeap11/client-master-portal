@@ -89,31 +89,73 @@ export default function HeroSection({ initialData }: { initialData?: HeroCmsData
         backgroundImage: cmsData?.style?.backgroundColor ? 'none' : undefined,
         color: cmsData?.style?.textColor || undefined
       }}
-      className="relative overflow-hidden bg-gradient-to-b from-[#011612] via-[#022b22] to-[#011a14] text-white pt-6 pb-8 sm:pt-10 sm:pb-14 lg:pt-12 lg:pb-16 px-4 sm:px-6 lg:px-8 border-b border-emerald-900/40"
+      className="relative overflow-hidden bg-gradient-to-b from-[#011612] via-[#022b22] to-[#011a14] text-white pt-4 pb-5 sm:pt-8 sm:pb-12 lg:pt-10 lg:pb-16 px-4 sm:px-6 lg:px-8 border-b border-emerald-900/40"
     >
-      <div className="absolute top-0 right-1/4 w-[600px] h-[350px] bg-emerald-500/10 blur-[140px] rounded-full pointer-events-none"></div>
-      <div className="absolute bottom-10 left-1/4 w-[450px] h-[250px] bg-emerald-500/10 blur-[130px] rounded-full pointer-events-none"></div>
-      <div className="w-full max-w-[1536px] 2xl:max-w-[1680px] mx-auto relative z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
-          <div className="lg:col-span-7 space-y-4 text-center lg:text-left">
-            <h1 className={`${getTitleSizeClass(cmsData?.style?.titleFontSize)} font-bold text-white leading-[1.3] whitespace-pre-line`}>
+      <div className="absolute top-0 right-1/4 w-[600px] h-[350px] bg-emerald-500/15 blur-[140px] rounded-full pointer-events-none"></div>
+      <div className="absolute bottom-10 left-1/4 w-[450px] h-[250px] bg-teal-500/10 blur-[130px] rounded-full pointer-events-none"></div>
+      <div className="max-w-7xl mx-auto relative z-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-center">
+          <div className="lg:col-span-7 space-y-3 sm:space-y-4 lg:space-y-5 text-center lg:text-left">
+            <div className="inline-flex items-center gap-2 bg-[#022822]/90 border border-emerald-500/40 text-emerald-300 px-4 py-1.5 rounded-full text-xs font-bold tracking-wide shadow-sm font-hind">
+              <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+              <span>{badgeText}</span>
+            </div>
+            <h1 className={`${getTitleSizeClass(cmsData?.style?.titleFontSize)} ${getWeightClass(cmsData?.style?.fontWeight)} text-white leading-[1.32] sm:leading-[1.35] whitespace-pre-line`}>
               {heroTitle}
             </h1>
 
-            <p className={`${getSubtitleSizeClass(cmsData?.style?.subtitleFontSize)} text-slate-300 font-normal leading-relaxed max-w-xl mx-auto lg:mx-0 pt-1 whitespace-pre-line`}>
+            <p className={`${getSubtitleSizeClass(cmsData?.style?.subtitleFontSize)} text-slate-300 font-solaiman leading-relaxed max-w-xl mx-auto lg:mx-0 pt-1 whitespace-pre-line`}>
               {heroSubtitle}
             </p>
 
-            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-2 font-normal">
-              <a href={cta1Url} className="px-5 py-2.5 sm:px-6 sm:py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-normal text-sm sm:text-base shadow-sm flex items-center gap-2 transition-all">
+            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-1 font-hind">
+              <a href={cta1Url} className="px-4 py-2.5 sm:px-6 sm:py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-bold text-[15px] sm:text-[17px] shadow-xl shadow-emerald-950/60 flex items-center gap-2 transition-all hover:scale-[1.02]">
                 <FileText className="w-4 h-4" />
                 <span>{cta1Text}</span>
                 <ArrowRight className="w-4 h-4" />
               </a>
-              <a href={cta2Url} className="px-4 py-2.5 sm:px-5 sm:py-3 rounded-xl bg-white/5 hover:bg-white/10 text-white font-normal text-sm sm:text-base border border-white/20 transition-all flex items-center gap-2">
+              <a href={cta2Url} className="px-3.5 py-2.5 sm:px-5 sm:py-3.5 rounded-xl bg-white/5 hover:bg-white/10 text-white font-bold text-[15px] sm:text-[17px] border border-white/40 transition-all flex items-center gap-2">
                 <BookOpen className="w-4 h-4 text-emerald-300" />
                 <span>{cta2Text}</span>
               </a>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4 pt-3 sm:pt-4 border-t border-emerald-900/40 text-left">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center flex-shrink-0 shadow-sm">
+                  <ShieldCheck className="w-5 h-5 text-slate-950" />
+                </div>
+                <div>
+                  <div className="text-[16px] font-bold text-white leading-tight font-hind">নির্ভরযোগ্য তথ্য</div>
+                  <div className="text-[13px] text-slate-400 font-solaiman">অফিসিয়াল সূত্র থেকে</div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-full bg-sky-500 text-white flex items-center justify-center flex-shrink-0 shadow-sm">
+                  <FileText className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <div className="text-[16px] font-bold text-white leading-tight font-hind">ধাপে ধাপে গাইড</div>
+                  <div className="text-[13px] text-slate-400 font-solaiman">আবেদন সহজ সহায়তা</div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-full bg-purple-500 text-white flex items-center justify-center flex-shrink-0 shadow-sm">
+                  <Bell className="w-5 h-5 text-white" />
+                </div>
+                <div>
+                  <div className="text-[16px] font-bold text-white leading-tight font-hind">নিয়মিত আপডেট</div>
+                  <div className="text-[13px] text-slate-400 font-solaiman">নতুন বিজ্ঞপ্তি সবার আগে</div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center flex-shrink-0 shadow-sm">
+                  <Users className="w-5 h-5 text-slate-950" />
+                </div>
+                <div>
+                  <div className="text-[16px] font-bold text-white leading-tight font-hind">সবার জন্য</div>
+                  <div className="text-[13px] text-slate-400 font-solaiman">সরকারি ও বেসরকারি চাকরি</div>
+                </div>
+              </div>
             </div>
           </div>
 

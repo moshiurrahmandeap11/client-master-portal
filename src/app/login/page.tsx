@@ -461,56 +461,64 @@ function LoginForm() {
   };
 
   return (
-    <div className="max-w-[520px] w-full mx-auto bg-white rounded-3xl border border-slate-200/90 shadow-xl p-7 sm:p-9 space-y-6 relative overflow-hidden text-slate-800">
+    <div className="max-w-[520px] w-full mx-auto bg-white rounded-3xl border border-slate-200/90 shadow-2xl p-6 sm:p-8 space-y-6 relative overflow-hidden text-slate-800">
       
-      {/* Top Header */}
-      <div className="text-center">
-        <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-          চাকরিসেবা অ্যাকাউন্টে প্রবেশ
+      {/* Top Header & Logo */}
+      <div className="text-center space-y-2">
+        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-800 text-white flex items-center justify-center mx-auto shadow-md">
+          <Briefcase className="w-6 h-6" />
+        </div>
+        <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+          চাকরি<span className="text-emerald-700">সেবা</span> অ্যাকাউন্টে প্রবেশ
         </h1>
+        <p className="text-xs sm:text-sm text-slate-500 font-medium">
+          {activeTab === 'login' ? 'আপনার অ্যাকাউন্টে লগইন করুন' : 'মাত্র ১ মিনিটে ফ্রি অ্যাকাউন্ট তৈরি করুন'}
+        </p>
       </div>
 
       {/* Mode Switcher Tabs (Login & Register) */}
-      <div className="relative p-1 bg-slate-100 rounded-[6px] flex select-none">
+      <div className="relative p-1.5 bg-slate-100 rounded-2xl flex select-none">
         {/* Fluid Animated Sliding Pill Indicator */}
         <div
-          className={`absolute top-1 bottom-1 w-[calc(50%-4px)] bg-white rounded-[4px] shadow-xs transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-            activeTab === 'register' ? 'translate-x-[calc(100%+4px)]' : 'translate-x-0'
+          className={`absolute top-1.5 bottom-1.5 w-[calc(50%-6px)] bg-white rounded-xl shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            activeTab === 'register' ? 'translate-x-[calc(100%+6px)]' : 'translate-x-0'
           }`}
         />
         <button
           type="button"
           onClick={() => { setActiveTab('login'); setError(''); setSuccessMsg(''); }}
-          className={`relative z-10 w-1/2 py-2 text-center rounded-[4px] transition-colors duration-200 text-xs font-normal cursor-pointer ${
-            activeTab === 'login' ? 'text-slate-900 font-medium' : 'text-slate-600 hover:text-slate-900'
+          className={`relative z-10 w-1/2 py-2 text-center rounded-xl transition-colors duration-200 flex items-center justify-center gap-1.5 text-xs font-black cursor-pointer ${
+            activeTab === 'login' ? 'text-emerald-800' : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          লগইন
+          <UserCheck className="w-3.5 h-3.5" />
+          <span>লগইন</span>
         </button>
 
         <button
           type="button"
           onClick={() => { setActiveTab('register'); setError(''); setSuccessMsg(''); }}
-          className={`relative z-10 w-1/2 py-2 text-center rounded-[4px] transition-colors duration-200 text-xs font-normal cursor-pointer ${
-            activeTab === 'register' ? 'text-slate-900 font-medium' : 'text-slate-600 hover:text-slate-900'
+          className={`relative z-10 w-1/2 py-2 text-center rounded-xl transition-colors duration-200 flex items-center justify-center gap-1.5 text-xs font-black cursor-pointer ${
+            activeTab === 'register' ? 'text-emerald-800' : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          নিবন্ধন
+          <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+          <span>নিবন্ধন</span>
         </button>
       </div>
 
       {/* Alerts */}
       {error && (
-        <div className="p-3 bg-rose-50 border border-rose-200 rounded-[4px] text-xs text-rose-800 flex items-start gap-2 shadow-2xs animate-in fade-in">
+        <div className="p-3 bg-rose-50 border border-rose-200 rounded-2xl text-xs text-rose-800 flex items-start gap-2 shadow-2xs animate-in fade-in">
           <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-          <span className="font-normal leading-relaxed">{error}</span>
+          <span className="font-semibold leading-relaxed">{error}</span>
         </div>
       )}
 
       {successMsg && (
-        <div className="p-3 bg-slate-100 border border-slate-200 rounded-[4px] text-xs text-slate-900 flex items-start gap-2 shadow-2xs animate-in fade-in">
-          <CheckCircle2 className="w-4 h-4 text-slate-700 shrink-0 mt-0.5" />
-          <span className="font-normal leading-relaxed">{successMsg}</span>
+        <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-2xl text-xs text-emerald-900 flex items-start gap-2 shadow-2xs animate-in fade-in">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+          <span className="font-semibold leading-relaxed">{successMsg}</span>
         </div>
       )}
 

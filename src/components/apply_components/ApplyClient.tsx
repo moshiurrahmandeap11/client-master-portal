@@ -753,7 +753,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                           onClick={() => handleSelectPosition(pos)}
                           className={`p-4 rounded-xl border cursor-pointer transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                             isSelected
-                              ? 'border-slate-900 bg-slate-50/80'
+                              ? 'border-emerald-600 bg-emerald-50/70'
                               : 'border-slate-200 hover:border-slate-300 bg-white'
                           }`}
                         >
@@ -761,7 +761,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                             <div
                               className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 border ${
                                 isSelected
-                                  ? 'border-slate-900 bg-slate-900 text-white'
+                                  ? 'border-emerald-700 bg-emerald-700 text-white'
                                   : 'border-slate-300 bg-white'
                               }`}
                             >
@@ -806,7 +806,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                     <button
                       type="button"
                       onClick={() => setActiveTab('profile')}
-                      className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs sm:text-sm rounded-xl flex items-center gap-2 cursor-pointer"
+                      className="px-5 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs sm:text-sm rounded-xl flex items-center gap-2 cursor-pointer"
                     >
                       <span>পরবর্তী: তথ্য ও সনদ</span>
                       <ArrowRight className="w-4 h-4" />
@@ -895,7 +895,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                                   type="checkbox"
                                   checked={isChecked}
                                   onChange={() => {}}
-                                  className="w-4 h-4 accent-slate-900 rounded border-slate-300"
+                                  className="w-4 h-4 accent-emerald-700 rounded border-slate-300"
                                 />
                                 <div>
                                   <div className="font-semibold text-slate-900">
@@ -953,14 +953,14 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                                   type="checkbox"
                                   checked={isChecked}
                                   onChange={() => {}}
-                                  className="w-4 h-4 accent-slate-900 rounded border-slate-300"
+                                  className="w-4 h-4 accent-emerald-700 rounded border-slate-300"
                                 />
                                 <span className="font-medium text-slate-900 truncate">{doc.title}</span>
                               </div>
                               <span
                                 className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
                                   isChecked
-                                    ? 'bg-slate-900 text-white'
+                                    ? 'bg-emerald-700 text-white'
                                     : 'bg-slate-100 text-slate-500'
                                 }`}
                               >
@@ -984,7 +984,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                     <button
                       type="button"
                       onClick={() => setActiveTab('media')}
-                      className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs sm:text-sm rounded-xl flex items-center gap-2 cursor-pointer"
+                      className="px-5 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs sm:text-sm rounded-xl flex items-center gap-2 cursor-pointer"
                     >
                       <span>পরবর্তী: ছবি ও স্বাক্ষর</span>
                       <ArrowRight className="w-4 h-4" />
@@ -1028,7 +1028,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                         <button
                           type="button"
                           onClick={() => handleOpenResizer('photo')}
-                          className="flex-1 py-2 px-3 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="flex-1 py-2 px-3 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <Camera className="w-3.5 h-3.5" />
                           <span>রিসাইজ ও সেট</span>
@@ -1071,7 +1071,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                         <button
                           type="button"
                           onClick={() => handleOpenResizer('signature')}
-                          className="flex-1 py-2 px-3 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="flex-1 py-2 px-3 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                           <span>রিসাইজ ও সেট</span>
@@ -1115,7 +1115,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                     <button
                       type="button"
                       onClick={() => setActiveTab('payment')}
-                      className="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs sm:text-sm rounded-xl flex items-center gap-2 cursor-pointer"
+                      className="px-5 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs sm:text-sm rounded-xl flex items-center gap-2 cursor-pointer"
                     >
                       <span>পরবর্তী: পেমেন্ট</span>
                       <ArrowRight className="w-4 h-4" />

@@ -1255,7 +1255,7 @@ export default function HomePage() {
             backgroundImage: howItWorksCms?.style?.backgroundColor ? 'none' : undefined,
             color: howItWorksCms?.style?.textColor || undefined
           }}
-          className="w-full max-w-[1536px] 2xl:max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 scroll-mt-24"
+          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 scroll-mt-24"
         >
           <div className="text-center max-w-2xl mx-auto mb-8 space-y-2">
             <span className="text-xs font-normal uppercase tracking-wider text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
@@ -1305,7 +1305,7 @@ export default function HomePage() {
 
       {/* 6. FREE PREVIOUS EXAM QUESTIONS TEASER BANNER */}
       {(ctaBannerCms?.isVisible !== false) && (
-        <section className="w-full max-w-[1536px] 2xl:max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8">
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div 
             style={{
               backgroundColor: ctaBannerCms?.style?.backgroundColor || undefined,
@@ -1341,7 +1341,7 @@ export default function HomePage() {
 
       {/* 7. CANDIDATE TESTIMONIALS & REVIEWS SECTION (Auto-Scrolling Marquee) */}
       {(reviewsCms?.isVisible !== false && reviewsToDisplay.length > 0) && (
-        <section id="reviews-section" className="w-full max-w-[1536px] 2xl:max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 scroll-mt-24">
+        <section id="reviews-section" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 scroll-mt-24">
           <div 
             style={{
               backgroundColor: reviewsCms?.style?.backgroundColor || undefined,
@@ -1528,7 +1528,7 @@ export default function HomePage() {
         .map((sec: any, idx: number) => {
           if (sec.type === 'banner-image') {
             return (
-              <section key={sec.id || idx} className="w-full max-w-[1536px] 2xl:max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 py-4">
+              <section key={sec.id || idx} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
                 <div className="relative overflow-hidden rounded-3xl border border-slate-200/90 shadow-lg group">
                   <img 
                     src={sec.content?.imageUrl || 'https://images.unsplash.com/photo-1521737711867-e3b97375f902?w=1200&auto=format&fit=crop&q=80'} 
@@ -1567,7 +1567,7 @@ export default function HomePage() {
 
           if (sec.type === 'features') {
             return (
-              <section key={sec.id || idx} className="w-full max-w-[1536px] 2xl:max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+              <section key={sec.id || idx} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
                 <div className="text-center mb-8 space-y-2">
                   <h3 className="text-2xl sm:text-3xl font-black text-slate-900">{sec.title}</h3>
                   {sec.subtitle && <p className="text-sm sm:text-base text-slate-600">{sec.subtitle}</p>}

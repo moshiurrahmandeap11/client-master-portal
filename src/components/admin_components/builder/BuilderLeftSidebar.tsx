@@ -27,7 +27,9 @@ import {
   Users,
   Megaphone,
   Upload,
-  RefreshCw
+  RefreshCw,
+  Code,
+  GripVertical
 } from 'lucide-react';
 import { PageRecord, PageSection, SectionType } from '@/types';
 import { PRESET_PAGE_TEMPLATES } from '@/components/admin_components/builder/templates/presetTemplates';
@@ -39,6 +41,7 @@ interface BuilderLeftSidebarProps {
   onSelectSection: (id: string | null) => void;
   onAddSection: (type: SectionType, customData?: Partial<PageSection>) => void;
   onMoveSection: (index: number, direction: 'up' | 'down') => void;
+  onReorderSections?: (fromIndex: number, toIndex: number) => void;
   onDuplicateSection: (index: number) => void;
   onDeleteSection: (index: number) => void;
   onToggleSectionVisibility: (id: string) => void;
@@ -53,6 +56,7 @@ export default function BuilderLeftSidebar({
   onSelectSection,
   onAddSection,
   onMoveSection,
+  onReorderSections,
   onDuplicateSection,
   onDeleteSection,
   onToggleSectionVisibility,
@@ -61,6 +65,7 @@ export default function BuilderLeftSidebar({
   onSelectMediaImage
 }: BuilderLeftSidebarProps) {
   const [activeTab, setActiveTab] = useState<'elements' | 'sections' | 'templates' | 'layers' | 'globals' | 'media'>('elements');
+  const [dragLayerIdx, setDragLayerIdx] = useState<number | null>(null);
   const [templateConfirmId, setTemplateConfirmId] = useState<string | null>(null);
   const [globalWarningDismissed, setGlobalWarningDismissed] = useState(false);
   const [mediaItems, setMediaItems] = useState<{ id: string; url: string; title: string; altText?: string }[]>([
@@ -114,6 +119,21 @@ export default function BuilderLeftSidebar({
             { title: 'দ্রুত প্রসেসিং', desc: 'টেলিটক এসএমএস ও প্রবেশপত্র সেবা' },
             { title: 'নিরাপদ ডকুমেন্ট', desc: 'এনক্রিপ্টেড ডিজিটাল ডকুমেন্ট ভল্ট' }
           ]
+        }
+      })
+    },
+    {
+      id: 'blk-custom-html',
+      name: 'কাস্টম HTML / CSS কোড',
+      category: 'layout',
+      icon: Code,
+      type: 'custom-html',
+      description: 'নিজস্ব HTML ও CSS কোড দিয়ে কাস্টম ডিজাইন তৈরি করুন',
+      defaultData: () => ({
+        title: 'কাস্টম কোড সেকশন',
+        content: {
+          bodyHtml: '<div class="p-6 rounded-2xl bg-emerald-50 border border-emerald-200 text-center">\n  <h3 class="text-xl font-bold text-emerald-900">কাস্টম HTML সেকশন</h3>\n  <p class="text-sm text-emerald-700 mt-1">ডানপাশের ইন্সপেক্টর থেকে HTML ও CSS কোড এডিট করুন।</p>\n</div>',
+          customCss: ''
         }
       })
     },
@@ -474,14 +494,27 @@ export default function BuilderLeftSidebar({
                   return (
                     <div
                       key={sec.id}
+                      draggable
+                      onDragStart={() => setDragLayerIdx(idx)}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={() => {
+                        if (dragLayerIdx !== null && dragLayerIdx !== idx && onReorderSections) {
+                          onReorderSections(dragLayerIdx, idx);
+                        }
+                        setDragLayerIdx(null);
+                      }}
+                      onDragEnd={() => setDragLayerIdx(null)}
                       onClick={() => onSelectSection(sec.id)}
-                      className={`p-2 rounded-xl border transition-all cursor-pointer flex items-center justify-between gap-2 ${
-                        isSelected
+                      className={`p-2 rounded-xl border transition-all cursor-grab active:cursor-grabbing flex items-center justify-between gap-2 ${
+                        dragLayerIdx === idx
+                          ? 'opacity-50 border-dashed border-indigo-400'
+                          : isSelected
                           ? 'bg-indigo-50 border-indigo-500 shadow-xs'
                           : 'bg-white border-slate-200/90 hover:bg-slate-50'
                       }`}
                     >
                       <div className="flex items-center gap-2 min-w-0">
+                        <GripVertical className="w-3.5 h-3.5 text-slate-300 flex-shrink-0" />
                         <span className="text-[10px] font-mono text-slate-400 font-bold">
                           {idx + 1}
                         </span>

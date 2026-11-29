@@ -72,6 +72,7 @@ export default function WebsiteBuilder({ initialPageId, onNavigateToPages }: Web
     }
   }, [initialPageId]);
   const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
+  const [dragCanvasIdx, setDragCanvasIdx] = useState<number | null>(null);
   const [viewport, setViewport] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
   const [viewMode, setViewMode] = useState<'editor' | 'preview' | 'live'>('editor');
   const [previewMode, setPreviewMode] = useState<boolean>(false);
@@ -112,6 +113,18 @@ export default function WebsiteBuilder({ initialPageId, onNavigateToPages }: Web
     setHistory(prev => [...prev, JSON.parse(JSON.stringify(currentPage.sections))]);
     setRedoStack(prev => prev.slice(0, -1));
     updateCurrentPage(p => ({ ...p, sections: next }));
+  };
+
+  const handleReorderSections = (fromIdx: number, toIdx: number) => {
+    if (!currentPage || fromIdx === toIdx) return;
+    if (fromIdx < 0 || toIdx < 0 || fromIdx >= currentPage.sections.length || toIdx >= currentPage.sections.length) return;
+    pushHistory(currentPage.sections);
+    updateCurrentPage(p => {
+      const next = [...p.sections];
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, moved);
+      return { ...p, sections: next };
+    });
   };
 
   const handleApplyTemplate = (templateId: string) => {
@@ -817,6 +830,7 @@ export default function WebsiteBuilder({ initialPageId, onNavigateToPages }: Web
               pushHistory(currentPage.sections);
               handleMoveSection(idx, dir);
             }}
+            onReorderSections={handleReorderSections}
             onDuplicateSection={(idx) => {
               pushHistory(currentPage.sections);
               handleDuplicateSection(idx);
@@ -972,6 +986,16 @@ export default function WebsiteBuilder({ initialPageId, onNavigateToPages }: Web
                     <div 
                       key={sec.id}
                       data-section-id={sec.id}
+                      draggable={!previewMode}
+                      onDragStart={() => !previewMode && setDragCanvasIdx(idx)}
+                      onDragOver={(e) => { if (!previewMode) e.preventDefault(); }}
+                      onDrop={() => {
+                        if (!previewMode && dragCanvasIdx !== null && dragCanvasIdx !== idx) {
+                          handleReorderSections(dragCanvasIdx, idx);
+                        }
+                        setDragCanvasIdx(null);
+                      }}
+                      onDragEnd={() => setDragCanvasIdx(null)}
                       onClick={() => !previewMode && setActiveSectionId(sec.id)}
                       style={{
                         backgroundColor: sec.style.backgroundColor || '#ffffff',
@@ -979,7 +1003,7 @@ export default function WebsiteBuilder({ initialPageId, onNavigateToPages }: Web
                         paddingTop: sec.style.paddingY === 'xl' ? '4rem' : sec.style.paddingY === 'lg' ? '3rem' : sec.style.paddingY === 'sm' ? '1rem' : '2rem',
                         paddingBottom: sec.style.paddingY === 'xl' ? '4rem' : sec.style.paddingY === 'lg' ? '3rem' : sec.style.paddingY === 'sm' ? '1rem' : '2rem',
                         textAlign: sec.style.textAlign || 'center',
-                        opacity: sec.isVisible === false ? 0.5 : 1
+                        opacity: dragCanvasIdx === idx ? 0.45 : sec.isVisible === false ? 0.5 : 1
                       }}
                       className={'relative group transition-all cursor-pointer ' + (
                         !previewMode && activeSectionId === sec.id ? 'ring-4 ring-emerald-500/80 ring-offset-2' : 'hover:outline hover:outline-2 hover:outline-dashed hover:outline-emerald-400'
@@ -1375,7 +1399,25 @@ export default function WebsiteBuilder({ initialPageId, onNavigateToPages }: Web
                         {sec.type === 'text' && (
                           <div className="space-y-2" style={{ textAlign: sec.style.textAlign || 'left' }}>
                             <h3 className="text-xl font-black">{sec.title}</h3>
-                            <p className="text-xs sm:text-sm opacity-85 leading-relaxed">{sec.subtitle}</p>
+                            {sec.subtitle && <p className="text-xs sm:text-sm opacity-85 leading-relaxed">{sec.subtitle}</p>}
+                            {(sec.content?.text || sec.content?.bodyText) && (
+                              <p className="text-xs sm:text-sm opacity-90 leading-relaxed whitespace-pre-line">{sec.content.text || sec.content.bodyText}</p>
+                            )}
+                          </div>
+                        )}
+
+                        {sec.type === 'custom-html' && (
+                          <div className="text-left space-y-2">
+                            {sec.content?.customCss && (
+                              <style dangerouslySetInnerHTML={{ __html: `[data-section-id="${sec.id}"] { ${sec.content.customCss} }` }} />
+                            )}
+                            {sec.content?.bodyHtml ? (
+                              <div dangerouslySetInnerHTML={{ __html: sec.content.bodyHtml }} />
+                            ) : (
+                              <div className="p-4 rounded-xl border border-dashed border-slate-300 text-xs text-slate-500 text-center">
+                                কাস্টম HTML সেকশন — ডানপাশের ইন্সপেক্টর থেকে HTML/CSS কোড লিখুন।
+                              </div>
+                            )}
                           </div>
                         )}
 

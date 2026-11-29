@@ -1437,6 +1437,28 @@ export default function WebsiteBuilder({ initialPageId, onNavigateToPages }: Web
                             ))}
                           </div>
                         )}
+
+                        {sec.type === 'media-gallery' && (
+                          <div className="space-y-3 mt-2">
+                            <h3 className="text-xl font-black">{sec.title || 'মিডিয়া গ্যালারি'}</h3>
+                            {sec.subtitle && <p className="text-xs sm:text-sm opacity-80">{sec.subtitle}</p>}
+                            {Array.isArray(sec.content?.items) && sec.content.items.length > 0 ? (
+                              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                                {sec.content.items.map((img: any, gi: number) => (
+                                  <div key={gi} className="rounded-xl overflow-hidden border border-slate-200 bg-slate-100 h-24">
+                                    {(img.url || img.imageUrl) && (
+                                      <img src={img.url || img.imageUrl} alt={img.caption || 'গ্যালারি'} className="w-full h-full object-cover" />
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <div className="p-4 rounded-xl border border-dashed border-slate-300 text-xs text-slate-500">
+                                মিডিয়া গ্যালারি — ছবি যোগ করতে বামপাশের "মিডিয়া" ট্যাব ব্যবহার করুন।
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
                   );

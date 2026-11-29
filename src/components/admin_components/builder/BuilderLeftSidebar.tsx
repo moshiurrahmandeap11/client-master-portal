@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { fetchAdmin } from '@/lib/axios';
 import {
   Layers,
   LayoutGrid,
@@ -68,13 +69,61 @@ export default function BuilderLeftSidebar({
   const [dragLayerIdx, setDragLayerIdx] = useState<number | null>(null);
   const [templateConfirmId, setTemplateConfirmId] = useState<string | null>(null);
   const [globalWarningDismissed, setGlobalWarningDismissed] = useState(false);
-  const [mediaItems, setMediaItems] = useState<{ id: string; url: string; title: string; altText?: string }[]>([
-    { id: 'm1', url: '/images/hero-govt-job.jpg', title: 'সরকারি চাকরির ব্যানার' },
-    { id: 'm2', url: '/images/petrobangla-logo.png', title: 'পেট্রোবাংলা লোগো' },
-    { id: 'm3', url: '/images/bpsc-logo.png', title: 'বিপিএসসি লোগো' },
-    { id: 'm4', url: '/images/bank-jobs.jpg', title: 'ব্যাংক জব ব্যানার' }
-  ]);
+  const [mediaItems, setMediaItems] = useState<{ id: string; url: string; title: string; altText?: string }[]>([]);
+  const [mediaLoading, setMediaLoading] = useState(false);
+  const [mediaUploading, setMediaUploading] = useState(false);
   const [mediaSearch, setMediaSearch] = useState('');
+
+  const loadMedia = async () => {
+    setMediaLoading(true);
+    try {
+      const res = await fetchAdmin('/api/admin/media');
+      if (res.ok) {
+        const data = await res.json();
+        const list = Array.isArray(data?.media) ? data.media : Array.isArray(data?.items) ? data.items : [];
+        setMediaItems(
+          list.map((m: any) => ({
+            id: m.id,
+            url: m.url,
+            title: m.originalName || m.title || m.filename || 'ছবি',
+            altText: m.altText || '',
+          }))
+        );
+      }
+    } catch {
+      // Keep current list on network error
+    } finally {
+      setMediaLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === 'media') {
+      loadMedia();
+    }
+  }, [activeTab]);
+
+  const handleMediaFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setMediaUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetchAdmin('/api/admin/media', {
+        method: 'POST',
+        body: formData,
+      });
+      if (res.ok) {
+        await loadMedia();
+      }
+    } catch {
+      // Ignore upload error silently in sidebar
+    } finally {
+      setMediaUploading(false);
+      e.target.value = '';
+    }
+  };
 
   // 1. Basic & Layout Elements Catalog
   const BASIC_BLOCKS: BlockItem[] = [
@@ -653,6 +702,27 @@ export default function BuilderLeftSidebar({
           <div className="space-y-3">
             <div className="pb-1 border-b border-slate-100 flex items-center justify-between">
               <span className="text-xs font-bold text-slate-800">মিডিয়া গ্যালারি</span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={loadMedia}
+                  className="p-1 text-slate-400 hover:text-indigo-600 rounded"
+                  title="রিফ্রেশ"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${mediaLoading ? 'animate-spin' : ''}`} />
+                </button>
+                <label className="inline-flex items-center gap-1 px-2 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-[10px] font-bold cursor-pointer">
+                  <Upload className="w-3 h-3" />
+                  <span>{mediaUploading ? 'আপলোড...' : 'আপলোড'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleMediaFileUpload}
+                    disabled={mediaUploading}
+                    className="hidden"
+                  />
+                </label>
+              </div>
             </div>
 
             <div className="relative">
@@ -666,31 +736,36 @@ export default function BuilderLeftSidebar({
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
-              {mediaItems.filter(m => !mediaSearch || m.title.toLowerCase().includes(mediaSearch.toLowerCase())).map((item) => (
-                <div
-                  key={item.id}
-                  onClick={() => {
-                    if (onSelectMediaImage) onSelectMediaImage(item.url);
-                  }}
-                  className="p-1.5 rounded-xl border border-slate-200 hover:border-indigo-500 hover:shadow-xs transition-all cursor-pointer bg-slate-50 text-center space-y-1 group"
-                >
-                  <div className="w-full h-16 bg-slate-200 rounded-lg overflow-hidden flex items-center justify-center">
-                    <img
-                      src={item.url}
-                      alt={item.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                      onError={(e) => {
-                        (e.target as any).src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="%2394a3b8" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>';
-                      }}
-                    />
+            {mediaLoading && mediaItems.length === 0 ? (
+              <div className="text-center py-6 text-xs text-slate-400">লোড হচ্ছে...</div>
+            ) : mediaItems.length === 0 ? (
+              <div className="text-center py-6 text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl p-3">
+                কোনো মিডিয়া ছবি নেই। উপরের "আপলোড" বাটন থেকে ছবি যোগ করুন।
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-2">
+                {mediaItems.filter(m => !mediaSearch || m.title.toLowerCase().includes(mediaSearch.toLowerCase())).map((item) => (
+                  <div
+                    key={item.id}
+                    onClick={() => {
+                      if (onSelectMediaImage) onSelectMediaImage(item.url);
+                    }}
+                    className="p-1.5 rounded-xl border border-slate-200 hover:border-indigo-500 hover:shadow-xs transition-all cursor-pointer bg-slate-50 text-center space-y-1 group"
+                  >
+                    <div className="w-full h-16 bg-slate-200 rounded-lg overflow-hidden flex items-center justify-center">
+                      <img
+                        src={item.url}
+                        alt={item.altText || item.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                      />
+                    </div>
+                    <span className="text-[10px] font-semibold text-slate-700 block truncate">
+                      {item.title}
+                    </span>
                   </div>
-                  <span className="text-[10px] font-semibold text-slate-700 block truncate">
-                    {item.title}
-                  </span>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>

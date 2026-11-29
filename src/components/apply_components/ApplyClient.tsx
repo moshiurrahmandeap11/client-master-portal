@@ -1161,7 +1161,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                           type="button"
                           onClick={handleApplyCoupon}
                           disabled={isValidatingCoupon || !inputCouponCode.trim()}
-                          className="px-4 py-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-semibold text-xs rounded-lg cursor-pointer"
+                          className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-semibold text-xs rounded-lg cursor-pointer"
                         >
                           {isValidatingCoupon ? '...' : 'প্রয়োগ'}
                         </button>
@@ -1184,7 +1184,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                       onClick={() => setPaymentMethod('bKash')}
                       className={`text-left p-3.5 rounded-xl border cursor-pointer transition-all flex items-center gap-3 ${
                         paymentMethod === 'bKash'
-                          ? 'border-slate-900 bg-slate-50'
+                          ? 'border-emerald-600 bg-emerald-50'
                           : 'border-slate-200 hover:border-slate-300'
                       }`}
                     >
@@ -1203,7 +1203,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                       onClick={() => setPaymentMethod('Nagad')}
                       className={`text-left p-3.5 rounded-xl border cursor-pointer transition-all flex items-center gap-3 ${
                         paymentMethod === 'Nagad'
-                          ? 'border-slate-900 bg-slate-50'
+                          ? 'border-emerald-600 bg-emerald-50'
                           : 'border-slate-200 hover:border-slate-300'
                       }`}
                     >
@@ -1229,13 +1229,13 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                             isInsufficient
                               ? 'opacity-60 bg-slate-50 border-slate-200 cursor-not-allowed'
                               : paymentMethod === 'Wallet'
-                              ? 'border-slate-900 bg-slate-50 cursor-pointer'
+                              ? 'border-emerald-600 bg-emerald-50 cursor-pointer'
                               : 'border-slate-200 hover:border-slate-300 cursor-pointer'
                           }`}
                         >
                           <div
                             className={`w-9 h-9 rounded-lg font-bold text-xs flex items-center justify-center shrink-0 ${
-                              isInsufficient ? 'bg-slate-400 text-white' : 'bg-slate-900 text-white'
+                              isInsufficient ? 'bg-slate-400 text-white' : 'bg-emerald-700 text-white'
                             }`}
                           >
                             <Wallet className="w-4 h-4" />
@@ -1280,7 +1280,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                               type="checkbox"
                               checked={useWalletSplit}
                               onChange={(e) => setUseWalletSplit(e.target.checked)}
-                              className="w-4 h-4 accent-slate-900 rounded"
+                              className="w-4 h-4 accent-emerald-700 rounded"
                             />
                             ওয়ালেট থেকে ৳{Math.min(userProfile?.walletBalance || 0, totalFee)} ব্যবহার করুন
                           </span>
@@ -1533,7 +1533,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                   <button
                     type="button"
                     onClick={handleApplyResizedToProfile}
-                    className="w-full sm:flex-1 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="w-full sm:flex-1 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Check className="w-4 h-4" />
                     <span>আবেদনে সেট করুন</span>
@@ -1581,7 +1581,7 @@ export default function ApplyClient({ initialJob }: ApplyClientProps) {
     <Suspense
       fallback={
         <div className="w-full max-w-[1536px] 2xl:max-w-[1680px] mx-auto px-4 py-16 text-center space-y-3">
-          <div className="w-9 h-9 border-4 border-slate-300 border-t-slate-800 rounded-full animate-spin mx-auto" />
+          <div className="w-9 h-9 border-4 border-slate-300 border-t-emerald-700 rounded-full animate-spin mx-auto" />
           <p className="text-xs font-semibold text-slate-600">আবেদন ফরম লোড হচ্ছে...</p>
         </div>
       }

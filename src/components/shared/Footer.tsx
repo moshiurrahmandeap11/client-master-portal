@@ -208,7 +208,7 @@ export default function Footer({ initialSettings }: { initialSettings?: any } = 
           ))}
         </div>
 
-        {/* Manual Mobile Banking Payment Strip */}
+        {/* Payment Partners Strip */}
         <div className="border-t border-slate-800/90 mt-10 pt-6 flex flex-col md:flex-row items-center justify-between gap-4 text-center md:text-left">
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-2.5 text-[14px] text-slate-400">
             <span className="font-semibold text-slate-300 mr-1">গৃহীত পেমেন্ট মাধ্যম:</span>
@@ -220,11 +220,27 @@ export default function Footer({ initialSettings }: { initialSettings?: any } = 
             <div className="h-8 px-2.5 py-1 bg-white rounded-lg shadow-sm border border-slate-700/50 flex items-center justify-center hover:scale-105 transition-all" title="নগদ (Nagad)">
               <img src="/images/payments/Nagad.png" alt="নগদ" className="h-6 w-auto object-contain rounded" />
             </div>
+
+            <div className="h-8 px-2.5 py-1 bg-white rounded-lg shadow-sm border border-slate-700/50 flex items-center justify-center hover:scale-105 transition-all" title="রকেট (Rocket)">
+              <img src="/images/payments/Rocket.png" alt="রকেট" className="h-6 w-auto object-contain rounded" />
+            </div>
+
+            <div className="h-8 px-2.5 py-1 bg-white rounded-lg shadow-sm border border-slate-700/50 flex items-center justify-center hover:scale-105 transition-all" title="উপায় (Upay)">
+              <img src="/images/payments/Upay.png" alt="উপায়" className="h-6 w-auto object-contain rounded" />
+            </div>
+
+            <div className="h-8 px-2.5 py-1 bg-white rounded-lg shadow-sm border border-slate-700/50 flex items-center justify-center hover:scale-105 transition-all" title="ভিসা (Visa)">
+              <img src="/images/payments/visa.svg" alt="Visa" className="h-4 w-auto object-contain" />
+            </div>
+
+            <div className="h-8 px-2.5 py-1 bg-white rounded-lg shadow-sm border border-slate-700/50 flex items-center justify-center hover:scale-105 transition-all" title="মাস্টারকার্ড (Mastercard)">
+              <img src="/images/payments/mastercard.svg" alt="Mastercard" className="h-5 w-auto object-contain" />
+            </div>
           </div>
 
           <div className="text-[13px] text-slate-400 flex items-center gap-1.5 bg-slate-800/60 px-3 py-1.5 rounded-xl border border-slate-700/40">
             <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-            <span>বিকাশ / নগদ সেন্ড মানি ও অ্যাডমিন TrxID ভেরিফাইড পেমেন্ট</span>
+            <span>SSL এনক্রিপ্টেড ১০০% সুরক্ষিত গেটওয়ে</span>
           </div>
         </div>
 

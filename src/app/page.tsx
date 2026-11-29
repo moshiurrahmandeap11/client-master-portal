@@ -560,7 +560,7 @@ export default function HomePage() {
 
       {/* 3. LIVE JOB STATUS DASHBOARD METRICS (4 Clean Cards) */}
       {(jobsCms?.content?.showStatusCards !== false) && (
-        <section className="w-full max-w-[1536px] 2xl:max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 mt-4 sm:mt-6">
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 sm:mt-6">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
             
             {/* 1. আজ নতুন */}
@@ -677,7 +677,7 @@ export default function HomePage() {
 
       <div className="space-y-12 mt-8">
       {/* STEP 07: DYNAMIC JOB FEED DISCOVERY STRIP */}
-      <div className="w-full max-w-[1536px] 2xl:max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-800 flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-emerald-400 flex-shrink-0">
@@ -737,7 +737,7 @@ export default function HomePage() {
       </div>
 
       {/* 4. CIRCULARS SECTION */}
-      <section id="circulars-section" className="w-full max-w-[1536px] 2xl:max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24 space-y-6">
+      <section id="circulars-section" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24 space-y-6">
         
         {/* Section Header - Beautiful Responsive Layout */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">

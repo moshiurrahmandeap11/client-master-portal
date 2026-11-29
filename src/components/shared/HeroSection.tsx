@@ -50,29 +50,36 @@ export default function HeroSection({ initialData }: { initialData?: HeroCmsData
   // Dynamic Title Font Size class
   const getTitleSizeClass = (size?: string) => {
     switch (size) {
-      case '2xl': return 'text-lg sm:text-xl lg:text-2xl';
-      case '3xl': return 'text-xl sm:text-2xl lg:text-3xl';
-      case '4xl': return 'text-2xl sm:text-3xl lg:text-4xl';
-      case '5xl': return 'text-2xl sm:text-3xl lg:text-4xl';
-      case '6xl': return 'text-3xl sm:text-4xl lg:text-5xl';
-      default: return 'text-2xl sm:text-3xl lg:text-4xl';
+      case '2xl': return 'text-xl sm:text-2xl lg:text-3xl';
+      case '3xl': return 'text-2xl sm:text-3xl lg:text-4xl';
+      case '4xl': return 'text-3xl sm:text-4xl lg:text-5xl';
+      case '5xl': return 'text-4xl sm:text-5xl lg:text-6xl';
+      case '6xl': return 'text-5xl sm:text-6xl lg:text-7xl';
+      default: return 'text-5xl sm:text-6xl lg:text-7xl';
     }
   };
 
   // Dynamic Subtitle Font Size class
   const getSubtitleSizeClass = (size?: string) => {
     switch (size) {
-      case 'xs': return 'text-xs';
-      case 'sm': return 'text-xs sm:text-sm';
-      case 'lg': return 'text-sm sm:text-base';
-      case 'xl': return 'text-base';
-      default: return 'text-xs sm:text-sm';
+      case 'xs': return 'text-[13px] sm:text-[14px]';
+      case 'sm': return 'text-[14px] sm:text-[15px]';
+      case 'lg': return 'text-[17px] sm:text-[18px]';
+      case 'xl': return 'text-[19px] sm:text-[20px]';
+      default: return 'text-[16px]';
     }
   };
 
-  // Dynamic Font Weight class - normalized
-  const getWeightClass = (_weight?: string) => {
-    return 'font-normal';
+  // Dynamic Font Weight class
+  const getWeightClass = (weight?: string) => {
+    switch (weight) {
+      case 'normal': return 'font-normal';
+      case 'medium': return 'font-medium';
+      case 'semibold': return 'font-semibold';
+      case 'bold': return 'font-bold';
+      case 'black': return 'font-black';
+      default: return 'font-extrabold';
+    }
   };
 
   return (

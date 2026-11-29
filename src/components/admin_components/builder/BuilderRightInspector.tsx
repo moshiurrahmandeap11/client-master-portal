@@ -315,10 +315,45 @@ export default function BuilderRightInspector({
                 </label>
                 <textarea
                   rows={5}
-                  value={content.text || ''}
-                  onChange={(e) => updateContent('text', e.target.value)}
+                  value={content.text ?? content.bodyText ?? ''}
+                  onChange={(e) => {
+                    onUpdateSection({
+                      ...activeSection,
+                      content: { ...content, text: e.target.value, bodyText: e.target.value }
+                    });
+                  }}
                   className="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-500"
                 />
+              </div>
+            )}
+
+            {/* Custom HTML & CSS Block */}
+            {activeSection.type === 'custom-html' && (
+              <div className="space-y-3 pt-2 border-t border-slate-100">
+                <div>
+                  <label className="text-xs font-bold text-slate-700 block mb-1">
+                    কাস্টম HTML কোড
+                  </label>
+                  <textarea
+                    rows={7}
+                    placeholder="<div class='p-6 bg-emerald-50 rounded-2xl'>...</div>"
+                    value={content.bodyHtml || ''}
+                    onChange={(e) => updateContent('bodyHtml', e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono bg-slate-950 text-emerald-300 focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-slate-700 block mb-1">
+                    কাস্টম CSS (এই সেকশনের জন্য)
+                  </label>
+                  <textarea
+                    rows={4}
+                    placeholder=".my-card { border: 2px solid #10b981; }"
+                    value={content.customCss || ''}
+                    onChange={(e) => updateContent('customCss', e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono bg-slate-900 text-amber-200 focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
               </div>
             )}
           </div>
@@ -533,29 +568,35 @@ export default function BuilderRightInspector({
         {/* TAB 5: RESPONSIVE */}
         {activeTab === 'responsive' && (
           <div className="space-y-3.5">
-            <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2 text-xs">
+            <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5 text-xs">
               <span className="font-bold text-slate-800 block">ডিভাইস ভেদে প্রদর্শন নিয়ন্ত্রণ</span>
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-slate-600">
-                  <Monitor className="w-4 h-4" />
-                  <span>ডেস্কটপ ভিউ</span>
-                </span>
-                <span className="text-emerald-700 font-bold">সক্রিয়</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-slate-600">
-                  <Tablet className="w-4 h-4" />
-                  <span>ট্যাবলেট ভিউ</span>
-                </span>
-                <span className="text-emerald-700 font-bold">সক্রিয়</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-slate-600">
-                  <Smartphone className="w-4 h-4" />
-                  <span>মোবাইল ভিউ</span>
-                </span>
-                <span className="text-emerald-700 font-bold">সক্রিয়</span>
-              </div>
+              <p className="text-[11px] text-slate-500">যে ডিভাইসগুলোতে সেকশনটি লুকাতে চান সেটি বন্ধ (লুকানো) করুন।</p>
+              {[
+                { key: 'hideOnDesktop', label: 'ডেস্কটপ ভিউ (lg+)', Icon: Monitor },
+                { key: 'hideOnTablet', label: 'ট্যাবলেট ভিউ (md)', Icon: Tablet },
+                { key: 'hideOnMobile', label: 'মোবাইল ভিউ (sm)', Icon: Smartphone },
+              ].map(({ key, label, Icon }) => {
+                const isHidden = Boolean((style as any)[key]);
+                return (
+                  <div key={key} className="flex items-center justify-between pt-1">
+                    <span className="flex items-center gap-1.5 text-slate-700 font-medium">
+                      <Icon className="w-4 h-4 text-slate-500" />
+                      <span>{label}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => updateStyle(key, !isHidden)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                        isHidden
+                          ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+                          : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                      }`}
+                    >
+                      {isHidden ? 'লুকানো' : 'সক্রিয়'}
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}
@@ -573,6 +614,19 @@ export default function BuilderRightInspector({
                 value={content.customClass || ''}
                 onChange={(e) => updateContent('customClass', e.target.value)}
                 className="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-mono"
+              />
+            </div>
+
+            <div>
+              <label className="text-xs font-bold text-slate-700 block mb-1">
+                কাস্টম CSS কোড (এই সেকশনে অ্যাপ্লাই হবে)
+              </label>
+              <textarea
+                rows={4}
+                placeholder="যেমন: border-radius: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.08);"
+                value={content.customCss || ''}
+                onChange={(e) => updateContent('customCss', e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono bg-slate-900 text-emerald-200"
               />
             </div>
 

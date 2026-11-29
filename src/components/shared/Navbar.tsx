@@ -468,10 +468,10 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                     onClick={() => setActiveDropdown(null)}
                     aria-expanded={hasDropdown ? isCurrentOpen : undefined}
                     aria-haspopup={hasDropdown ? 'true' : undefined}
-                    className={`px-1.5 xl:px-2 2xl:px-2.5 py-1.5 rounded-xl transition-all flex items-center gap-1 focus:outline-none focus:ring-2 focus:ring-slate-400/20 text-[13px] xl:text-[14px] 2xl:text-[15px] whitespace-nowrap ${
+                    className={`px-1.5 xl:px-2 2xl:px-2.5 py-1.5 rounded-xl transition-all flex items-center gap-1 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-[13px] xl:text-[14px] 2xl:text-[15px] whitespace-nowrap ${
                       isActive 
-                        ? 'text-slate-950 bg-slate-100/90 font-medium' 
-                        : 'text-slate-800 hover:text-slate-950 hover:bg-slate-100/60 font-normal'
+                        ? 'text-emerald-700 bg-emerald-50 font-black' 
+                        : 'text-slate-800 hover:text-emerald-700 hover:bg-slate-50'
                     }`}
                   >
                     <span>{item.label}</span>

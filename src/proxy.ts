@@ -11,6 +11,26 @@ const PROTECTED_ROUTES = [
 ];
 
 const AUTH_ROUTES = ['/login', '/register'];
+const NOINDEX_PREFIXES = [
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/auth',
+  '/dashboard',
+  '/admin',
+  '/profile',
+  '/applications',
+  '/documents',
+  '/wallet',
+  '/settings',
+];
+
+function applyNoIndexIfNeeded(pathname: string, res: NextResponse): NextResponse {
+  if (NOINDEX_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
+    res.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  }
+  return res;
+}
 
 function getCandidateBackendUrls(request: NextRequest): string[] {
   const urls: string[] = [];
@@ -151,7 +171,7 @@ export async function proxy(request: NextRequest) {
       }
       return redirect;
     }
-    return NextResponse.next();
+    return applyNoIndexIfNeeded(pathname, NextResponse.next());
   }
 
   if (isProtectedRoute) {
@@ -159,24 +179,24 @@ export async function proxy(request: NextRequest) {
     if (!authStatus.authenticated) {
       const loginUrl = new URL('/login', request.url);
       loginUrl.searchParams.set('redirect', pathname);
-      return NextResponse.redirect(loginUrl);
+      return applyNoIndexIfNeeded(pathname, NextResponse.redirect(loginUrl));
     }
 
     if ('refreshResponse' in authStatus && authStatus.refreshResponse) {
-      return authStatus.refreshResponse;
+      return applyNoIndexIfNeeded(pathname, authStatus.refreshResponse);
     }
-    return NextResponse.next();
+    return applyNoIndexIfNeeded(pathname, NextResponse.next());
   }
 
   if (pathname.startsWith('/admin')) {
     const authStatus = await fetchAuthStatus(request);
     if ('refreshResponse' in authStatus && authStatus.refreshResponse) {
-      return authStatus.refreshResponse;
+      return applyNoIndexIfNeeded(pathname, authStatus.refreshResponse);
     }
-    return NextResponse.next();
+    return applyNoIndexIfNeeded(pathname, NextResponse.next());
   }
 
-  return NextResponse.next();
+  return applyNoIndexIfNeeded(pathname, NextResponse.next());
 }
 
 export const config = {

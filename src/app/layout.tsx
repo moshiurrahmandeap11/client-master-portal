@@ -7,13 +7,13 @@ import { serverApi } from '@/lib/server-api';
 
 export const revalidate = 60;
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://chakrisheba.com';
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://job-portal.moshiur.pro').replace(/\/+$/, '');
 
 const defaultMetadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
     default: 'চাকরি সেবা • Chakri Sheba | বিডি চাকরির খবর ও আবেদন সার্ভিস',
-    template: '%s | চাকরি সেবা'
+    template: '%s'
   },
   description: 'বাংলাদেশের সকল সরকারি ও বেসরকারি চাকরির নিয়মিত আপডেট এবং ঘরে বসেই নির্ভুল আবেদনের বিশ্বস্ত প্ল্যাটফর্ম।',
   keywords: 'চাকরির খবর, সরকারি চাকরি, ব্যাংক জব, bd jobs, teletalk job application, chakri sheba, সার্কুলার ২০২৬',
@@ -53,14 +53,14 @@ export async function generateMetadata(): Promise<Metadata> {
   ]);
   const title = homePage?.metaTitle || homePage?.title || settings?.seo?.defaultTitle || settings?.seoDefaults?.defaultTitle || 'চাকরি সেবা • Chakri Sheba | বিডি চাকরির খবর ও আবেদন সার্ভিস';
   const description = homePage?.metaDescription || settings?.seo?.defaultDescription || settings?.seoDefaults?.defaultDescription || 'বাংলাদেশের সকল সরকারি ও বেসরকারি চাকরির নিয়মিত আপডেট এবং ঘরে বসেই নির্ভুল আবেদনের বিশ্বস্ত প্ল্যাটফর্ম।';
-  const ogImage = (homePage as any)?.ogImage || (homePage as any)?.content?.ogImage || settings?.seo?.defaultOgImage;
+  const ogImage = (homePage as any)?.ogImage || (homePage as any)?.content?.ogImage || settings?.seo?.defaultOgImage || `${SITE_URL}/og-image.png`;
   return {
     ...defaultMetadata,
-    title: { default: title, template: '%s | চাকরি সেবা' },
+    title: { default: title, template: '%s' },
     description,
     keywords: settings?.seo?.defaultKeywords || defaultMetadata.keywords,
-    openGraph: { ...defaultMetadata.openGraph, title, description, images: ogImage ? [ogImage] : [] },
-    twitter: { ...defaultMetadata.twitter, title, description }
+    openGraph: { ...defaultMetadata.openGraph, title, description, images: [ogImage] },
+    twitter: { ...defaultMetadata.twitter, title, description, images: [ogImage] }
   };
 }
 
@@ -75,10 +75,39 @@ export default async function RootLayout({
   ]);
   const initialHomeHero = (homePage as any)?.sections?.find((s: any) => s.type === 'hero' && s.isVisible !== false) || null;
   const initialHomeSections = (homePage as any)?.sections || [];
+  const siteName = settings?.general?.siteName || 'চাকরি সেবা (Chakri Sheba)';
+
+  const websiteSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: siteName,
+    url: SITE_URL,
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: `${SITE_URL}/jobs?q={search_term_string}`,
+      'query-input': 'required name=search_term_string',
+    },
+  };
+
+  const orgSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: siteName,
+    url: SITE_URL,
+    logo: `${SITE_URL}/og-image.png`,
+  };
 
   return (
     <html lang="bn" className="overflow-x-hidden max-w-full" suppressHydrationWarning>
       <head>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(orgSchema) }}
+        />
         <link rel="preload" href="/fonts/solaimanlipi-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <link rel="preload" href="/fonts/solaimanlipi-bold.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />

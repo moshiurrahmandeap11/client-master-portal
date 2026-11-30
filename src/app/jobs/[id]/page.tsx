@@ -80,25 +80,7 @@ function parseSalaryRange(salaryStr?: string): { min?: number; max?: number } | 
 }
 
 async function fetchJobFromBackend(idOrSlug: string): Promise<JobCircular | null> {
-  try {
-    const backendUrl = (process.env.INTERNAL_BACKEND_URL || 'http://localhost:6969').replace(/\/+$/, '');
-    const res = await fetch(`${backendUrl}/api/jobs/${encodeURIComponent(idOrSlug)}`, {
-      cache: 'no-store',
-      headers: {
-        'Accept': 'application/json',
-      },
-    });
-    if (res.ok) {
-      const data = await res.json();
-      const rawJob = data.job || data.data;
-      if (rawJob && (rawJob.id || rawJob.slug)) {
-        return rawJob as JobCircular;
-      }
-    }
-  } catch {
-    // Backend fetch failed or timed out
-  }
-  return null;
+  return await serverApi.getJobByIdOrSlug(idOrSlug);
 }
 
 async function resolveJob(idOrSlug: string): Promise<JobCircular | null> {

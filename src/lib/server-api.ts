@@ -1,23 +1,42 @@
 import { JobCircular, PageRecord } from '@/types';
 
-const getBackendBaseUrl = () =>
-  (process.env.INTERNAL_BACKEND_URL || process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:6969').replace(/\/+$/, '');
+const getCandidateBackendUrls = (): string[] => {
+  const urls: string[] = [];
+  const candidates = [
+    process.env.INTERNAL_BACKEND_URL,
+    process.env.NEXT_PUBLIC_API_BASE_URL,
+    process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL.replace(/\/api\/?$/, '') : '',
+    process.env.NEXT_PUBLIC_SITE_URL,
+    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '',
+    process.env.NODE_ENV === 'production' ? 'https://job-portal.moshiur.pro' : 'http://localhost:6969',
+  ];
+  for (const raw of candidates) {
+    const clean = (raw || '').trim().replace(/\/+$/, '');
+    if (clean && !urls.includes(clean)) {
+      if (process.env.NODE_ENV === 'production' && clean.includes('localhost')) continue;
+      urls.push(clean);
+    }
+  }
+  return urls.length > 0 ? urls : ['http://localhost:6969'];
+};
 
 async function fetchBackendJson(path: string, revalidateSeconds = 30): Promise<any | null> {
-  try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 3500);
-    const res = await fetch(`${getBackendBaseUrl()}${path}`, {
-      next: revalidateSeconds === 0 ? { revalidate: 0 } : { revalidate: revalidateSeconds },
-      headers: { Accept: 'application/json' },
-      signal: controller.signal,
-    });
-    clearTimeout(timeout);
-    if (!res.ok) return null;
-    return await res.json();
-  } catch {
-    return null;
+  for (const base of getCandidateBackendUrls()) {
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 3500);
+      const res = await fetch(`${base}${path}`, {
+        next: revalidateSeconds === 0 ? { revalidate: 0 } : { revalidate: revalidateSeconds },
+        headers: { Accept: 'application/json' },
+        signal: controller.signal,
+      });
+      clearTimeout(timeout);
+      if (res.ok) return await res.json();
+    } catch {
+      // Try next candidate backend URL
+    }
   }
+  return null;
 }
 
 const DEFAULT_SETTINGS_SHAPE = {

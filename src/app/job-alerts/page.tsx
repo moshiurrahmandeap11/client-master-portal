@@ -180,7 +180,7 @@ export default function JobAlertsPage() {
         <div className="bg-white/10 backdrop-blur-md border border-white/20 p-4 rounded-2xl text-center shrink-0 space-y-1">
           <span className="text-[11px] font-bold text-slate-300 block uppercase">লাইভ সাবস্ক্রাইবার</span>
           <span className="text-2xl font-black text-emerald-400">
-            {stats.activeSubscribers.toLocaleString('bn-BD')}+
+            {(stats?.activeSubscribers ?? 0).toLocaleString('bn-BD')}+
           </span>
           <span className="text-[10px] text-slate-400 block">প্রার্থী নিয়মিত অ্যালার্ট পাচ্ছেন</span>
         </div>

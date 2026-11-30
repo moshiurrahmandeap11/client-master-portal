@@ -5,7 +5,7 @@ import { JobFeedEngine } from '@/lib/feeds/engine';
 export const dynamic = 'force-dynamic';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = 'https://chakrisheba.com';
+  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://job-portal.moshiur.pro').replace(/\/+$/, '');
 
   const staticRoutes = [
     '',

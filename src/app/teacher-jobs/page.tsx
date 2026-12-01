@@ -6,12 +6,12 @@ export const metadata: Metadata = {
   title: 'শিক্ষক নিয়োগ সার্কুলার ২০২৬ (Teacher Jobs BD) | চাকরি সেবা',
   description: 'এনটিআরসিএ (NTRCA), প্রাথমিক সহকারী শিক্ষক ও কলেজ প্রভাষক নিয়োগ বিজ্ঞপ্তি।',
   alternates: {
-    canonical: 'https://chakrisheba.com/teacher-jobs'
+    canonical: 'https://job-portal.moshiur.pro/teacher-jobs'
   },
   openGraph: {
     title: 'শিক্ষক নিয়োগ সার্কুলার ২০২৬ (Teacher Jobs BD)',
     description: 'এনটিআরসিএ (NTRCA), প্রাথমিক সহকারী শিক্ষক ও কলেজ প্রভাষক নিয়োগ বিজ্ঞপ্তি।',
-    url: 'https://chakrisheba.com/teacher-jobs',
+    url: 'https://job-portal.moshiur.pro/teacher-jobs',
     siteName: 'চাকরি সেবা (Chakri Sheba)',
     locale: 'bn_BD',
     type: 'website'

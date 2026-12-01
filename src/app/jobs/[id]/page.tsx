@@ -114,7 +114,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     };
   }
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://chakrisheba.com';
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://job-portal.moshiur.pro';
   const canonicalUrl = `${siteUrl}/jobs/${job.slug || job.id}`;
 
   const pageTitle = job.seoTitle && job.seoTitle.trim() !== ''
@@ -203,7 +203,7 @@ export default async function SingleJobPage(props: Props) {
     notFound();
   }
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://chakrisheba.com';
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://job-portal.moshiur.pro';
   const canonicalUrl = `${siteUrl}/jobs/${job.slug || job.id}`;
   const datePostedRaw = parseBengaliDateToIso(job.publishedDate);
   const datePosted = datePostedRaw ? `${datePostedRaw}T09:00:00+06:00` : new Date().toISOString();

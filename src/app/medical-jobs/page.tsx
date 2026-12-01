@@ -6,12 +6,12 @@ export const metadata: Metadata = {
   title: 'মেডিকেল ও স্বাস্থ্য সেবা নিয়োগ ২০২৬ | চাকরি সেবা',
   description: 'মেডিকেল অফিসার, নার্স, ফার্মাসিস্ট ও স্বাস্থ্য সহকারী সার্কুলার।',
   alternates: {
-    canonical: 'https://chakrisheba.com/medical-jobs'
+    canonical: 'https://job-portal.moshiur.pro/medical-jobs'
   },
   openGraph: {
     title: 'মেডিকেল ও স্বাস্থ্য সেবা নিয়োগ ২০২৬',
     description: 'মেডিকেল অফিসার, নার্স, ফার্মাসিস্ট ও স্বাস্থ্য সহকারী সার্কুলার।',
-    url: 'https://chakrisheba.com/medical-jobs',
+    url: 'https://job-portal.moshiur.pro/medical-jobs',
     siteName: 'চাকরি সেবা (Chakri Sheba)',
     locale: 'bn_BD',
     type: 'website'

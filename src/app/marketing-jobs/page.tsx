@@ -6,12 +6,12 @@ export const metadata: Metadata = {
   title: 'মার্কেটিং ও সেলস চাকরির খবর ২০২৬ | চাকরি সেবা',
   description: 'সেলস অফিসার, ব্র্যান্ড ম্যানেজার ও টেরিটরি অফিসার পদে সার্কুলার।',
   alternates: {
-    canonical: 'https://chakrisheba.com/marketing-jobs'
+    canonical: 'https://job-portal.moshiur.pro/marketing-jobs'
   },
   openGraph: {
     title: 'মার্কেটিং ও সেলস চাকরির খবর ২০২৬',
     description: 'সেলস অফিসার, ব্র্যান্ড ম্যানেজার ও টেরিটরি অফিসার পদে সার্কুলার।',
-    url: 'https://chakrisheba.com/marketing-jobs',
+    url: 'https://job-portal.moshiur.pro/marketing-jobs',
     siteName: 'চাকরি সেবা (Chakri Sheba)',
     locale: 'bn_BD',
     type: 'website'

@@ -6,12 +6,12 @@ export const metadata: Metadata = {
   title: 'ইঞ্জিনিয়ারিং ও টেকনিক্যাল চাকরি ২০২৬ | চাকরি সেবা',
   description: 'সহকারী ও উপ-সহকারী প্রকৌশলী (পুর, তড়িৎ, যান্ত্রিক, কম্পিউটার) পদের নিয়োগ ফিল্টার।',
   alternates: {
-    canonical: 'https://chakrisheba.com/engineering-jobs'
+    canonical: 'https://job-portal.moshiur.pro/engineering-jobs'
   },
   openGraph: {
     title: 'ইঞ্জিনিয়ারিং ও টেকনিক্যাল চাকরি ২০২৬',
     description: 'সহকারী ও উপ-সহকারী প্রকৌশলী (পুর, তড়িৎ, যান্ত্রিক, কম্পিউটার) পদের নিয়োগ ফিল্টার।',
-    url: 'https://chakrisheba.com/engineering-jobs',
+    url: 'https://job-portal.moshiur.pro/engineering-jobs',
     siteName: 'চাকরি সেবা (Chakri Sheba)',
     locale: 'bn_BD',
     type: 'website'

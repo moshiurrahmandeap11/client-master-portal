@@ -11,12 +11,12 @@ export const metadata: Metadata = {
   title: 'সকল চাকরির ক্যাটাগরি ও নিয়োগ সেক্টরসমূহ ২০২৬ | চাকরি সেবা',
   description: 'সরকারি, ব্যাংক, শিক্ষকতা, এনজিও, আইটি, ইঞ্জিনিয়ারিং, ডিফেন্স ও প্রাইভেট সকল চাকরির সম্পূর্ণ ক্যাটাগরি ডিরেক্টরি। ২০টি মূল ক্যাটাগরি ও ৭টি সাব-ক্যাটাগরি।',
   alternates: {
-    canonical: 'https://chakrisheba.com/categories'
+    canonical: 'https://job-portal.moshiur.pro/categories'
   },
   openGraph: {
     title: 'সকল চাকরির ক্যাটাগরি ও নিয়োগ সেক্টরসমূহ ২০২৬ | চাকরি সেবা',
     description: '২০টি মূল ক্যাটাগরি ও ৭টি বিশেষায়িত সাব-ক্যাটাগরির সচিত্র ডিরেক্টরি।',
-    url: 'https://chakrisheba.com/categories',
+    url: 'https://job-portal.moshiur.pro/categories',
     type: 'website'
   }
 };
@@ -101,11 +101,11 @@ export default async function CategoriesDirectoryPage() {
     '@type': 'CollectionPage',
     name: 'সকল চাকরির ক্যাটাগরি ও নিয়োগ সেক্টরসমূহ ২০২৬ | চাকরি সেবা',
     description: '২০টি মূল ক্যাটাগরি ও ৭টি বিশেষায়িত সাব-ক্যাটাগরির সচিত্র ডিরেক্টরি।',
-    url: 'https://chakrisheba.com/categories',
+    url: 'https://job-portal.moshiur.pro/categories',
     isPartOf: {
       '@type': 'WebSite',
       name: 'চাকরি সেবা (Chakri Sheba)',
-      url: 'https://chakrisheba.com'
+      url: 'https://job-portal.moshiur.pro'
     }
   };
 
@@ -117,13 +117,13 @@ export default async function CategoriesDirectoryPage() {
         '@type': 'ListItem',
         position: 1,
         name: 'হোম',
-        item: 'https://chakrisheba.com'
+        item: 'https://job-portal.moshiur.pro'
       },
       {
         '@type': 'ListItem',
         position: 2,
         name: 'সকল ক্যাটাগরি',
-        item: 'https://chakrisheba.com/categories'
+        item: 'https://job-portal.moshiur.pro/categories'
       }
     ]
   };

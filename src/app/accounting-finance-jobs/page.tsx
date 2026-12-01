@@ -6,12 +6,12 @@ export const metadata: Metadata = {
   title: 'অ্যাকাউন্টিং ও ফাইন্যান্স চাকরি ২০২৬ | চাকরি সেবা',
   description: 'হিসাবরক্ষক, ক্যাশিয়ার, অডিটর ও ফাইন্যান্সিয়াল এনালিস্ট পদে নিয়োগ বিজ্ঞপ্তি।',
   alternates: {
-    canonical: 'https://chakrisheba.com/accounting-finance-jobs'
+    canonical: 'https://job-portal.moshiur.pro/accounting-finance-jobs'
   },
   openGraph: {
     title: 'অ্যাকাউন্টিং ও ফাইন্যান্স চাকরি ২০২৬',
     description: 'হিসাবরক্ষক, ক্যাশিয়ার, অডিটর ও ফাইন্যান্সিয়াল এনালিস্ট পদে নিয়োগ বিজ্ঞপ্তি।',
-    url: 'https://chakrisheba.com/accounting-finance-jobs',
+    url: 'https://job-portal.moshiur.pro/accounting-finance-jobs',
     siteName: 'চাকরি সেবা (Chakri Sheba)',
     locale: 'bn_BD',
     type: 'website'

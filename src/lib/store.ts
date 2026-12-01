@@ -705,7 +705,8 @@ export const storage = {
     }
 
     // 2. Cut-off Date & Exact Age Calculation
-    const cutOffDateStr = job.ageCutOffDate || '2026-11-01';
+    const rawCutOff = (job as any).ageCalculationDate || job.ageCutOffDate || (job.deadline && /^\d{4}-\d{2}-\d{2}/.test(String(job.deadline)) ? String(job.deadline).slice(0, 10) : new Date().toISOString().split('T')[0]);
+    const cutOffDateStr = rawCutOff;
     const ageResult = calculateExactAge(profile.dob, cutOffDateStr);
     
     if (!ageResult) {
@@ -716,57 +717,51 @@ export const storage = {
       };
     }
 
-    // Quota considerations (Freedom fighter & disabled get 32 years limit)
-    let maxAllowed = job.maxAge;
-    if (profile.quota === 'freedom_fighter' || profile.quota === 'disabled') {
-      maxAllowed = Math.max(job.maxAge, 32);
+    // Quota considerations (Freedom fighter, disabled, ethnic minority get 32 years limit)
+    const minAge = Number(job.minAge ?? 18);
+    const baseMaxAge = Number(job.maxAge ?? 30);
+    let maxAllowed = baseMaxAge;
+    if (/(freedom|মুক্তিযোদ্ধা|disabled|প্রতিবন্ধী|ethnic|ক্ষুদ্র|নৃগোষ্ঠী|tribal)/i.test(profile.quota || '')) {
+      maxAllowed = Math.max(baseMaxAge, 32);
       reasons.push('সরকারি কোটা সুবিধা প্রযোজ্য: সর্বোচ্চ বয়সসীমা ' + maxAllowed + ' বছর পর্যন্ত বর্ধিত');
     }
 
     // Age bounds check
-    const isTooYoung = ageResult.years < job.minAge;
+    const isTooYoung = ageResult.years < minAge;
     const isTooOld = ageResult.years > maxAllowed || (ageResult.years === maxAllowed && (ageResult.months > 0 || ageResult.days > 0));
     const ageMeets = !isTooYoung && !isTooOld;
 
     if (ageMeets) {
-      reasons.push('বয়সের শর্ত পূরণ হয়েছে (হিসাবকৃত বয়স: ' + ageResult.years + ' বছর ' + ageResult.months + ' মাস ' + ageResult.days + ' দিন; অনুমোদিত সীমা: ' + job.minAge + '-' + maxAllowed + ' বছর; কাট-অফ ডেট: ' + cutOffDateStr + ')');
+      reasons.push('বয়সের শর্ত পূরণ হয়েছে (হিসাবকৃত বয়স: ' + ageResult.years + ' বছর ' + ageResult.months + ' মাস ' + ageResult.days + ' দিন; অনুমোদিত সীমা: ' + minAge + '-' + maxAllowed + ' বছর; কাট-অফ ডেট: ' + cutOffDateStr + ')');
     } else if (isTooOld) {
       isEligible = false;
       reasons.push('বয়সসীমা অতিক্রম হয়েছে (কাট-অফ ডেটে বয়স: ' + ageResult.years + ' বছর ' + ageResult.months + ' মাস ' + ageResult.days + ' দিন; অনুমোদিত সর্বোচ্চ: ' + maxAllowed + ' বছর)');
     } else {
       isEligible = false;
-      reasons.push('ন্যূনতম বয়স পূর্ণ হয়নি (কাট-অফ ডেটে বয়স: ' + ageResult.years + ' বছর ' + ageResult.months + ' মাস ' + ageResult.days + ' দিন; প্রয়োজনীয় ন্যূনতম: ' + job.minAge + ' বছর)');
+      reasons.push('ন্যূনতম বয়স পূর্ণ হয়নি (কাট-অফ ডেটে বয়স: ' + ageResult.years + ' বছর ' + ageResult.months + ' মাস ' + ageResult.days + ' দিন; প্রয়োজনীয় ন্যূনতম: ' + minAge + ' বছর)');
     }
 
     // 3. Education Helper Check function (Safe against undefined level/degree)
-    const getEduText = (e: any) => `${e?.level || ''} ${e?.degree || ''} ${e?.majorSubject || ''}`;
-    const hasMasters = profile.education.some(e => {
-      const txt = getEduText(e);
-      return txt.includes('মাস্টার্স') || txt.includes('স্নাতকোত্তর') || txt.includes('Masters');
-    });
-    const hasHonours = profile.education.some(e => {
-      const txt = getEduText(e);
-      return txt.includes('স্নাতক') || txt.includes('Honours') || txt.includes('বিএসসি') || txt.includes('অনার্স') || txt.includes('ডিগ্রি') || txt.includes('Bachelor');
-    });
-    const hasHsc = profile.education.some(e => {
-      const txt = getEduText(e);
-      return txt.includes('HSC') || txt.includes('এইচএসসি') || txt.includes('উচ্চ মাধ্যমিক') || txt.includes('আলিম') || txt.includes('ডিপ্লোমা') || txt.includes('Diploma');
-    });
-    const hasSsc = profile.education.some(e => {
-      const txt = getEduText(e);
-      return txt.includes('SSC') || txt.includes('এসএসসি') || txt.includes('মাধ্যমিক') || txt.includes('দাখিল');
-    });
+    const getEduText = (e: any) => `${e?.level || ''} ${e?.degree || ''} ${e?.examTitle || ''} ${e?.majorSubject || ''} ${e?.groupMajor || ''}`.toLowerCase();
+    const hasMbbs = profile.education.some(e => /(mbbs|এমবিবিএস|bds|doctor|medical)/i.test(getEduText(e)));
+    const hasMasters = profile.education.some(e => /(মাস্টার্স|স্নাতকোত্তর|masters|msc|m\.sc|ma\b|mba|m\.com)/i.test(getEduText(e)));
+    const hasHonours = profile.education.some(e => /(স্নাতক|honours|honors|বিএসসি|অনার্স|ডিগ্রি|bachelor|bsc|b\.sc|bba|ba\b|bcom|mbbs)/i.test(getEduText(e)));
+    const hasDiploma = profile.education.some(e => /(ডিপ্লোমা|diploma)/i.test(getEduText(e)));
+    const hasHsc = profile.education.some(e => /(hsc|এইচএসসি|উচ্চ মাধ্যমিক|আলিম|ডিপ্লোমা|diploma)/i.test(getEduText(e)));
+    const hasSsc = profile.education.some(e => /(ssc|এসএসসি|মাধ্যমিক|দাখিল)/i.test(getEduText(e)));
 
     const checkDegreeMeets = (reqStr: string) => {
       const req = (reqStr || '').toLowerCase();
-      // If circular allows Bachelor OR Masters (e.g. স্নাতক বা স্নাতকোত্তর)
+      if (!req || req.includes('বিজ্ঞপ্তি অনুযায়ী') || req.includes('যেকোনো')) return true;
+      if (/(mbbs|এমবিবিএস|bds|medical)/i.test(req)) return hasMbbs;
       if (req.includes('স্নাতক') && (req.includes('স্নাতকোত্তর') || req.includes('মাস্টার্স'))) {
         return hasHonours || hasMasters;
       }
-      if (req.includes('স্নাতকোত্তর') || req.includes('মাস্টার্স')) return hasMasters;
-      if (req.includes('স্নাতক') || req.includes('ডিগ্রি') || req.includes('honours') || req.includes('বিএসসি')) return hasHonours || hasMasters;
-      if (req.includes('hsc') || req.includes('উচ্চ মাধ্যমিক') || req.includes('আলিম')) return hasHsc || hasHonours || hasMasters;
-      if (req.includes('ssc') || req.includes('মাধ্যমিক') || req.includes('দাখিল')) return hasSsc || hasHsc || hasHonours || hasMasters;
+      if (/(স্নাতকোত্তর|মাস্টার্স|masters|msc|mba)/i.test(req)) return hasMasters;
+      if (/(স্নাতক|ডিগ্রি|honours|বিএসসি|bachelor|bsc|bba|graduate)/i.test(req)) return hasHonours || hasMasters;
+      if (/(ডিপ্লোমা|diploma)/i.test(req)) return hasDiploma || hasHonours || hasMasters;
+      if (/(hsc|এইচএসসি|উচ্চ মাধ্যমিক|আলিম)/i.test(req)) return hasHsc || hasDiploma || hasHonours || hasMasters;
+      if (/(ssc|এসএসসি|মাধ্যমিক|দাখিল)/i.test(req)) return hasSsc || hasHsc || hasDiploma || hasHonours || hasMasters;
       return true;
     };
 
@@ -776,6 +771,20 @@ export const storage = {
     } else {
       isEligible = false;
       reasons.push('ন্যূনতম শিক্ষাগত ডিগ্রি মেলেনি (প্রয়োজন: ' + job.minEducation + ')');
+    }
+
+    // 3.5 District Quota Check
+    const rawDistricts = (job as any).eligibleDistricts ?? (job as any).eligibility?.districts ?? '';
+    const districtsStr = Array.isArray(rawDistricts) ? rawDistricts.join(' ') : String(rawDistricts);
+    const isAllDist = !districtsStr.trim() || /(সকল|সব|all)/i.test(districtsStr);
+    if (!isAllDist && profile.district) {
+      const userDist = profile.district.trim().toLowerCase();
+      if (!districtsStr.toLowerCase().includes(userDist)) {
+        isEligible = false;
+        reasons.push(`জেলা কোটা সীমাবদ্ধ: আপনার জেলা (${profile.district}) এই বিজ্ঞপ্তির অনুমোদিত জেলা তালিকায় (${districtsStr}) নেই`);
+      } else {
+        reasons.push(`জেলা কোটা পূরণ হয়েছে (${profile.district})`);
+      }
     }
 
     // 4. Academic Results & Class/Division Matching (Govt & Bank Standards)

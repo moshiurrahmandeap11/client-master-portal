@@ -115,7 +115,7 @@ export default function AdminHeader({
               <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-white border border-slate-200 shadow-xl py-2 z-40 animate-in fade-in zoom-in-95 duration-150">
                 <div className="px-4 py-2 border-b border-slate-100">
                   <p className="text-sm font-semibold text-slate-900">{adminName}</p>
-                  <p className="text-xs text-slate-500">admin@chakrisheba.com</p>
+                  <p className="text-xs text-slate-500">admin@moshiur.pro</p>
                 </div>
 
                 <div className="py-1">

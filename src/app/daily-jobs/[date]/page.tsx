@@ -25,12 +25,12 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     title: `${dateBn} এর চাকরির সার্কুলার | Daily Jobs Archive | চাকরি সেবা`,
     description: `${dateBn} তারিখে প্রকাশিত সকল সরকারি ও বেসরকারি চাকরির নিয়োগ বিজ্ঞপ্তি। বিস্তারিত তথ্য ও আবেদনের নিয়মাবলী দেখুন।`,
     alternates: {
-      canonical: `https://chakrisheba.com/daily-jobs/${parsedIso}`
+      canonical: `https://job-portal.moshiur.pro/daily-jobs/${parsedIso}`
     },
     openGraph: {
       title: `${dateBn} এর চাকরির সার্কুলার | চাকরি সেবা`,
       description: `${dateBn} তারিখে প্রকাশিত সকল সরকারি ও ব্যাংক চাকরির সার্কুলার।`,
-      url: `https://chakrisheba.com/daily-jobs/${parsedIso}`,
+      url: `https://job-portal.moshiur.pro/daily-jobs/${parsedIso}`,
       type: 'website'
     }
   };
@@ -85,11 +85,11 @@ export default async function DailyJobDatePage(props: Props) {
     '@type': 'CollectionPage',
     name: `${dateBn} এর চাকরির সার্কুলার | চাকরি সেবা`,
     description: `${dateBn} তারিখে প্রকাশিত সকল চাকরির বিজ্ঞপ্তি।`,
-    url: `https://chakrisheba.com/daily-jobs/${parsedIso}`,
+    url: `https://job-portal.moshiur.pro/daily-jobs/${parsedIso}`,
     isPartOf: {
       '@type': 'WebSite',
       name: 'চাকরি সেবা (Chakri Sheba)',
-      url: 'https://chakrisheba.com'
+      url: 'https://job-portal.moshiur.pro'
     }
   };
 
@@ -101,19 +101,19 @@ export default async function DailyJobDatePage(props: Props) {
         '@type': 'ListItem',
         position: 1,
         name: 'হোম',
-        item: 'https://chakrisheba.com'
+        item: 'https://job-portal.moshiur.pro'
       },
       {
         '@type': 'ListItem',
         position: 2,
         name: 'দৈনিক আর্কাইভ',
-        item: 'https://chakrisheba.com/daily-jobs'
+        item: 'https://job-portal.moshiur.pro/daily-jobs'
       },
       {
         '@type': 'ListItem',
         position: 3,
         name: dateBn,
-        item: `https://chakrisheba.com/daily-jobs/${parsedIso}`
+        item: `https://job-portal.moshiur.pro/daily-jobs/${parsedIso}`
       }
     ]
   };

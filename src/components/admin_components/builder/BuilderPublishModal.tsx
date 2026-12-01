@@ -141,7 +141,7 @@ export default function BuilderPublishModal({
             <p>• ভার্সন: <strong>v{page.version || 1}</strong></p>
             <p>• মোট সেকশন সংখ্যা: <strong>{page.sections.length}টি</strong></p>
             <p>• দৃশ্যমান সেকশন: <strong>{page.sections.filter(s => s.isVisible !== false).length}টি</strong></p>
-            <p>• লাইভ URL: <span className="font-mono text-emerald-700">https://chakrisheba.com{page.slug}</span></p>
+            <p>• লাইভ URL: <span className="font-mono text-emerald-700">https://job-portal.moshiur.pro{page.slug}</span></p>
           </div>
         </div>
 

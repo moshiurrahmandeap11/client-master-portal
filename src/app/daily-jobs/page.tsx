@@ -13,12 +13,12 @@ export const metadata: Metadata = {
   title: 'দৈনিক চাকরির আর্কাইভ ক্যালেন্ডার — Daily Job Archives | চাকরি সেবা',
   description: 'তারিখভিত্তিক সকল সরকারি, ব্যাংক ও বেসরকারি চাকরির অতীত ও বর্তমান সার্কুলার আর্কাইভ। যে কোনো দিনের প্রকাশিত সার্কুলার এক নজরে দেখুন।',
   alternates: {
-    canonical: 'https://chakrisheba.com/daily-jobs'
+    canonical: 'https://job-portal.moshiur.pro/daily-jobs'
   },
   openGraph: {
     title: 'দৈনিক চাকরির আর্কাইভ ক্যালেন্ডার | চাকরি সেবা',
     description: 'তারিখভিত্তিক সকল সরকারি, ব্যাংক ও বেসরকারি চাকরির অতীত ও বর্তমান সার্কুলার আর্কাইভ।',
-    url: 'https://chakrisheba.com/daily-jobs',
+    url: 'https://job-portal.moshiur.pro/daily-jobs',
     type: 'website'
   }
 };
@@ -59,11 +59,11 @@ export default async function DailyJobsDirectoryPage() {
     '@type': 'CollectionPage',
     name: 'দৈনিক চাকরির আর্কাইভ ক্যালেন্ডার | চাকরি সেবা',
     description: 'তারিখভিত্তিক সকল সরকারি, ব্যাংক ও বেসরকারি চাকরির অতীত ও বর্তমান সার্কুলার আর্কাইভ।',
-    url: 'https://chakrisheba.com/daily-jobs',
+    url: 'https://job-portal.moshiur.pro/daily-jobs',
     isPartOf: {
       '@type': 'WebSite',
       name: 'চাকরি সেবা (Chakri Sheba)',
-      url: 'https://chakrisheba.com'
+      url: 'https://job-portal.moshiur.pro'
     }
   };
 
@@ -75,13 +75,13 @@ export default async function DailyJobsDirectoryPage() {
         '@type': 'ListItem',
         position: 1,
         name: 'হোম',
-        item: 'https://chakrisheba.com'
+        item: 'https://job-portal.moshiur.pro'
       },
       {
         '@type': 'ListItem',
         position: 2,
         name: 'দৈনিক আর্কাইভ',
-        item: 'https://chakrisheba.com/daily-jobs'
+        item: 'https://job-portal.moshiur.pro/daily-jobs'
       }
     ]
   };

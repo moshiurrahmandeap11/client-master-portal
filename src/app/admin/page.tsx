@@ -140,13 +140,19 @@ function AdminContent() {
   const [isLoggingIn, setIsLoggingIn] = useState<boolean>(false);
 
   // Active Module / Navigation State
-  const initialTab = searchParams.get('tab') || 'dashboard';
+  const normalizeAdminTab = (tab: string | null) => {
+    if (!tab) return 'dashboard';
+    if (tab === 'applications') return 'all-applications';
+    return tab;
+  };
+  const initialTab = normalizeAdminTab(searchParams.get('tab'));
   const [activeTab, setActiveTab] = useState<string>(initialTab);
   const [builderSelectedPageId, setBuilderSelectedPageId] = useState<string>('home');
 
   // Synchronize activeTab whenever searchParams URL changes (e.g. back/forward, direct link, bookmark)
   useEffect(() => {
-    const tabParam = searchParams.get('tab');
+    const rawTab = searchParams.get('tab');
+    const tabParam = rawTab ? normalizeAdminTab(rawTab) : null;
     if (tabParam && tabParam !== activeTab) {
       setActiveTab(tabParam);
       if (tabParam === 'create-circular') {
@@ -1842,6 +1848,7 @@ function AdminContent() {
       
       // 02. আবেদন ও অর্ডার হাব
       'all-applications': 'all-applications',
+      'applications': 'all-applications',
       'payment-verification': 'all-applications',
       'processing-queue': 'all-applications',
       'completed-rejected': 'all-applications',
@@ -2064,7 +2071,7 @@ function AdminContent() {
       activeTab={activeTab}
       onSelectTab={handleTabChange}
       onLogout={handleLogout}
-      adminEmail="admin@chakrisheba.com"
+      adminEmail="admin@moshiur.pro"
       adminName="সুপার অ্যাডমিন"
     >
       <div className="space-y-6">
@@ -5566,22 +5573,37 @@ function AdminContent() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-medium">
-                    {auditLogs.map((log) => (
-                      <tr key={log.id} className="hover:bg-slate-50/80 transition-colors">
-                        <td className="py-3 px-3 font-mono font-bold text-slate-900">{log.id}</td>
-                        <td className="py-3 px-3 font-mono text-emerald-800 font-bold">{log.adminId}</td>
-                        <td className="py-3 px-3">
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
-                            {log.action}
-                          </span>
-                        </td>
-                        <td className="py-3 px-3 font-mono text-slate-600">{log.targetId}</td>
-                        <td className="py-3 px-3 text-slate-600 max-w-xs truncate">{log.notes || JSON.stringify(log.changes || {})}</td>
-                        <td className="py-3 px-3 text-right font-mono text-[10px] text-slate-500">
-                          {new Date(log.timestamp).toLocaleString('bn-BD')}
-                        </td>
-                      </tr>
-                    ))}
+                    {auditLogs.map((log) => {
+                      const rawTs = log.createdAt || log.timestamp;
+                      const parsedTs = rawTs ? new Date(rawTs) : null;
+                      const formattedTs =
+                        parsedTs && !isNaN(parsedTs.getTime())
+                          ? new Intl.DateTimeFormat('bn-BD', {
+                              dateStyle: 'medium',
+                              timeStyle: 'short',
+                            }).format(parsedTs)
+                          : '—';
+                      const detailsText =
+                        log.notes ||
+                        (log.details ? (typeof log.details === 'string' ? log.details : JSON.stringify(log.details)) : null) ||
+                        (log.changes ? JSON.stringify(log.changes) : '{}');
+                      return (
+                        <tr key={log.id} className="hover:bg-slate-50/80 transition-colors">
+                          <td className="py-3 px-3 font-mono font-bold text-slate-900">{log.id}</td>
+                          <td className="py-3 px-3 font-mono text-emerald-800 font-bold">{log.actorId || log.adminId || 'SYSTEM'}</td>
+                          <td className="py-3 px-3">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
+                              {log.action}
+                            </span>
+                          </td>
+                          <td className="py-3 px-3 font-mono text-slate-600">{log.targetId || log.targetType || '—'}</td>
+                          <td className="py-3 px-3 text-slate-600 max-w-xs truncate" title={detailsText}>{detailsText}</td>
+                          <td className="py-3 px-3 text-right font-mono text-[10px] text-slate-500">
+                            {formattedTs}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -5972,7 +5994,7 @@ function AdminContent() {
         const nidBack = cand?.nidBackUrl || cand?.documents?.find((d: any) => d.type === 'nid_back')?.dataUrl || cand?.documents?.find((d: any) => d.type === 'nid_back')?.fileUrl;
 
         const dob = cand?.dob || cand?.dateOfBirth || '1998-05-14';
-        const email = cand?.email || `${appPhone || 'candidate'}@chakrisheba.com`;
+        const email = cand?.email || `${appPhone || 'candidate'}@job-portal.moshiur.pro`;
         const gender = cand?.gender || 'Male';
         const religion = cand?.religion || 'Islam';
         const quota = cand?.quota || 'সাধারণ (নন-কোটা)';
@@ -6572,7 +6594,7 @@ function AdminContent() {
                     </div>
                   </div>
                   <p className="text-[10px] text-slate-500 mt-2">
-                    হেল্পলাইন: ০১৭০০-০০০০০০ • ওয়েবসাইট: chakrisheba.com • ইমেইল: support@chakrisheba.com
+                    হেল্পলাইন: ০১৭০০-০০০০০০ • ওয়েবসাইট: job-portal.moshiur.pro • ইমেইল: support@moshiur.pro
                   </p>
                 </div>
 

@@ -1161,7 +1161,7 @@ export default function ApplicationsPage() {
                     </div>
                   </div>
                   <p className="text-[10px] text-slate-500 mt-2">
-                    হেল্পলাইন: ০১৭৭৪-৩৬৬৬৪৩ • ওয়েবসাইট: chakrisheba.com • ইমেইল: support@chakrisheba.com
+                    হেল্পলাইন: ০১৭৭৪-৩৬৬৬৪৩ • ওয়েবসাইট: job-portal.moshiur.pro • ইমেইল: support@moshiur.pro
                   </p>
                 </div>
 

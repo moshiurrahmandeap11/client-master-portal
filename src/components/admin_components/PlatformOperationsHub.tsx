@@ -501,7 +501,7 @@ export default function PlatformOperationsHub() {
                           {exp.provider}
                         </td>
                         <td className="py-3.5 px-4">
-                          <div className="font-black text-slate-900">৳{exp.amountBdt.toLocaleString()}</div>
+                          <div className="font-black text-slate-900">৳{Number(exp.amountBdt ?? (exp as any).amount ?? 0).toLocaleString()}</div>
                           {exp.currency === 'USD' && (
                             <div className="text-[10px] text-slate-400">${exp.amount} USD</div>
                           )}
@@ -563,18 +563,18 @@ export default function PlatformOperationsHub() {
                 </button>
               </div>
               <div className="text-3xl font-black text-slate-900">
-                ৳{(varianceReport?.monthlyBudgetBdt || 45000).toLocaleString()}
+                ৳{Number(varianceReport?.monthlyBudgetBdt ?? budgetConfig?.monthlyBudgetBdt ?? 0).toLocaleString()}
               </div>
-              <div className="text-xs text-slate-400">বার্ষিক বরাদ্দ: ৳{(budgetConfig?.annualBudgetBdt || 540000).toLocaleString()}</div>
+              <div className="text-xs text-slate-400">বার্ষিক বরাদ্দ: ৳{Number(budgetConfig?.annualBudgetBdt ?? ((varianceReport?.monthlyBudgetBdt ?? budgetConfig?.monthlyBudgetBdt ?? 0) * 12)).toLocaleString()}</div>
             </div>
 
             <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-2">
               <span className="text-xs font-semibold text-slate-500">মোট আনুমানিক খরচ ({selectedPeriod})</span>
               <div className="text-3xl font-black text-slate-900">
-                ৳{(varianceReport?.projectedTotalBdt || 0).toLocaleString()}
+                ৳{Number(varianceReport?.projectedTotalBdt ?? 0).toLocaleString()}
               </div>
               <div className="text-xs text-slate-400">
-                বাজেট অবশিষ্ট: ৳{(varianceReport?.varianceBdt || 0).toLocaleString()} ({varianceReport?.isOverBudget ? 'বাজেট অতিক্রম' : 'বাজেটের মধ্যে'})
+                বাজেট অবশিষ্ট: ৳{Number(varianceReport?.varianceBdt ?? 0).toLocaleString()} ({varianceReport?.isOverBudget ? 'বাজেট অতিক্রম' : 'বাজেটের মধ্যে'})
               </div>
             </div>
 

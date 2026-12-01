@@ -308,11 +308,12 @@ export default function CandidateManagementHub({
       const res = await fetch(`/api/admin/candidates/${candidate.id}`, {
         method: 'PATCH',
         headers: getAdminHeaders(),
-        body: JSON.stringify({ isVerified: nextStatus, reason: `ভেরিফিকেশন স্ট্যাটাস পরিবর্তন: ${nextStatus ? 'অনুমোদিত' : 'প্রত্যাহার'}` })
+        body: JSON.stringify({ isVerified: nextStatus, isEmailVerified: nextStatus, reason: `ভেরিফিকেশন স্ট্যাটাস পরিবর্তন: ${nextStatus ? 'অনুমোদিত' : 'প্রত্যাহার'}` })
       });
       if (res.ok) {
-        setActionFeedback(`${candidate.name} এর ভেরিফিকেশন স্ট্যাটাস সফলভাবে ${nextStatus ? 'অনুমোদিত' : 'প্রত্যাহার'} হয়েছে!`);
+        setActionFeedback(`${candidate.name} এর ভেরিফিকেশন ও ইমেইল স্ট্যাটাস সফলভাবে ${nextStatus ? 'অনুমোদিত' : 'প্রত্যাহার'} হয়েছে!`);
         candidate.isVerified = nextStatus;
+        candidate.isEmailVerified = nextStatus;
         setTimeout(() => setActionFeedback(null), 3500);
         if (onRefreshCandidates) onRefreshCandidates();
       }
@@ -323,8 +324,8 @@ export default function CandidateManagementHub({
 
   // Toggle Account Suspension
   const handleToggleSuspension = async (candidate: any) => {
-    const isCurrentlySuspended = candidate.accountStatus === 'suspended';
-    const nextStatus = isCurrentlySuspended ? 'active' : 'suspended';
+    const isCurrentlySuspended = String(candidate.accountStatus || candidate.status || '').toUpperCase() === 'SUSPENDED';
+    const nextStatus = isCurrentlySuspended ? 'ACTIVE' : 'SUSPENDED';
     if (!confirm(`আপনি কি নিশ্চিত যে ${candidate.name} এর অ্যাকাউন্ট ${isCurrentlySuspended ? 'পুনরায় সক্রিয়' : 'সাময়িক স্থগিত (Suspend)'} করতে চান?`)) return;
 
     try {
@@ -334,10 +335,14 @@ export default function CandidateManagementHub({
         body: JSON.stringify({ status: nextStatus, reason: `অ্যাডমিন মডারেশন: ${nextStatus}` })
       });
       if (res.ok) {
-        candidate.accountStatus = nextStatus;
-        setActionFeedback(`${candidate.name} এর অ্যাকাউন্ট সফলভাবে ${nextStatus === 'active' ? 'সক্রিয়' : 'স্থগিত'} করা হয়েছে!`);
+        candidate.accountStatus = nextStatus.toLowerCase();
+        candidate.status = nextStatus;
+        setActionFeedback(`${candidate.name} এর অ্যাকাউন্ট সফলভাবে ${nextStatus === 'ACTIVE' ? 'সক্রিয়' : 'স্থগিত'} করা হয়েছে!`);
         setTimeout(() => setActionFeedback(null), 3500);
         if (onRefreshCandidates) onRefreshCandidates();
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        alert(errData.message || errData.error || 'স্ট্যাটাস আপডেট ব্যর্থ হয়েছে।');
       }
     } catch {
       alert('অ্যাকশন ব্যর্থ হয়েছে।');

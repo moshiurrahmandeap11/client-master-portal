@@ -83,8 +83,13 @@ export default function ContactPage() {
       setErrorMessage('অনুগ্রহ করে আপনার নাম প্রদান করুন।');
       return;
     }
-    if (!phone.trim()) {
-      setErrorMessage('অনুগ্রহ করে যোগাযোগের মোবাইল নম্বর প্রদান করুন।');
+    const normalizedPhone = phone
+      .trim()
+      .replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)))
+      .replace(/[\s\-+]/g, '')
+      .replace(/^88/, '');
+    if (!/^01[3-9]\d{8}$/.test(normalizedPhone)) {
+      setErrorMessage('সঠিক ১১ সংখ্যার বাংলাদেশী মোবাইল নম্বর প্রদান করুন (যেমন: 017XXXXXXXX)।');
       return;
     }
     if (!message.trim()) {
@@ -141,9 +146,21 @@ export default function ContactPage() {
     setIsSearching(true);
     try {
       const isTicketCode = trackQuery.trim().toUpperCase().startsWith('TCK-');
+      const normalizedTrack = isTicketCode
+        ? trackQuery.trim()
+        : trackQuery
+            .trim()
+            .replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)))
+            .replace(/[\s\-+]/g, '')
+            .replace(/^88/, '');
+      if (!isTicketCode && !/^01[3-9]\d{8}$/.test(normalizedTrack)) {
+        setTrackError('সঠিক টিকেট আইডি (TCK-...) অথবা ১১ সংখ্যার মোবাইল নম্বর দিন।');
+        setIsSearching(false);
+        return;
+      }
       const param = isTicketCode 
-        ? `ticketId=${encodeURIComponent(trackQuery.trim())}` 
-        : `phone=${encodeURIComponent(trackQuery.trim())}`;
+        ? `ticketId=${encodeURIComponent(normalizedTrack)}` 
+        : `phone=${encodeURIComponent(normalizedTrack)}`;
 
       const res = await fetch(`/api/contact?${param}`);
       const data = await res.json();
@@ -300,10 +317,10 @@ export default function ContactPage() {
             </div>
             <h3 className="text-sm font-bold text-slate-900">অফিসিয়াল ইমেইল</h3>
             <a 
-              href="mailto:support@chakrisheba.com"
+              href="mailto:support@moshiur.pro"
               className="text-xs font-black text-indigo-700 block hover:underline"
             >
-              support@chakrisheba.com
+              support@moshiur.pro
             </a>
             <p className="text-xs text-slate-500">প্রাতিষ্ঠানিক ও লিগ্যাল যোগাযোগ</p>
           </div>

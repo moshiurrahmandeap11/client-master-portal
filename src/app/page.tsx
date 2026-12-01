@@ -1511,7 +1511,7 @@ export default function HomePage() {
               </Link>
               {platformContacts.supportPhone && (
                 <a
-                  href={`tel:${platformContacts.supportPhone.replace(/[^0-9+]/g, '')}`}
+                  href={`tel:${toEnDigits(platformContacts.supportPhone).replace(/[^0-9+]/g, '')}`}
                   className="px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-[15px] shadow-xs flex items-center gap-2 transition-all"
                 >
                   <PhoneCall className="w-4 h-4 text-emerald-700" />

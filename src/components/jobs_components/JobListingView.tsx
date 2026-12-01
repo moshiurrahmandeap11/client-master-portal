@@ -30,7 +30,7 @@ import {
 import { JobCircular } from '@/types';
 import { storage } from '@/lib/store';
 import JobCard from '@/components/shared/JobCard';
-import { matchJobQuery, matchGradeComprehensive, parseSalaryRange, toBn } from '@/lib/search-helper';
+import { matchJobQuery, matchGradeComprehensive, matchDistrictComprehensive, normalizeBangla, parseSalaryRange, toBn } from '@/lib/search-helper';
 import { fetchPublicJobs } from '@/services/jobs.service';
 import { CentralDeadlineEngine } from '@/lib/deadlines/engine';
 
@@ -122,6 +122,27 @@ function JobListingViewContent({
     window.addEventListener('cs_jobs_changed', handleJobsChanged);
     return () => window.removeEventListener('cs_jobs_changed', handleJobsChanged);
   }, []);
+
+  // Sync interactive filters to URL query parameters for shareable/bookmarkable searches
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    const setOrDel = (key: string, val: string, def = 'all') => {
+      if (val && val !== def) url.searchParams.set(key, val);
+      else url.searchParams.delete(key);
+    };
+    setOrDel('q', searchQuery.trim(), '');
+    url.searchParams.delete('search');
+    setOrDel('category', selectedCategory);
+    setOrDel('grade', selectedGrade);
+    setOrDel('district', selectedDistrict);
+    setOrDel('salary', selectedSalary);
+    const nextUrl = `${url.pathname}${url.search}`;
+    const currUrl = `${window.location.pathname}${window.location.search}`;
+    if (nextUrl !== currUrl) {
+      window.history.replaceState(null, '', nextUrl);
+    }
+  }, [searchQuery, selectedCategory, selectedGrade, selectedDistrict, selectedSalary]);
 
   // Filter jobs based on filterType and active interactive selectors
   const filteredJobs = useMemo(() => {
@@ -563,28 +584,28 @@ function JobListingViewContent({
           break;
       }
 
-      // 2. Interactive Category Filter
+      // 2. Interactive Category Filter (Unicode-normalized)
       if (selectedCategory !== 'all') {
-        if (selectedCategory === 'govt' && !(job.category === 'govt' || job.category === 'railway' || job.categoryLabel?.includes('সরকারি') || job.categoryLabel?.includes('বিসিএস'))) return false;
-        if (selectedCategory === 'company' && !(job.category === 'company' || job.category === 'private' || job.categoryLabel?.includes('কোম্পানি') || job.categoryLabel?.includes('স্বায়ত্তশাসিত'))) return false;
-        if (selectedCategory === 'bank' && !(job.category === 'bank' || job.categoryLabel?.includes('ব্যাংক'))) return false;
-        if (selectedCategory === 'defense' && !(job.category === 'defense' || job.categoryLabel?.includes('প্রতিরক্ষা') || job.categoryLabel?.includes('নিরাপত্তা') || job.categoryLabel?.includes('পুলিশ'))) return false;
-        if (selectedCategory === 'health' && !(job.category === 'health' || job.categoryLabel?.includes('স্বাস্থ্য') || job.title.includes('নার্স') || job.title.includes('মেডিকেল'))) return false;
-        if (selectedCategory === 'railway' && !(job.category === 'railway' || job.categoryLabel?.includes('রেলওয়ে') || job.organization.includes('রেলওয়ে'))) return false;
-        if (selectedCategory === 'teacher' && !(job.category === 'teacher' || job.categoryLabel?.includes('শিক্ষক') || job.title.includes('শিক্ষক'))) return false;
-        if (selectedCategory === 'engineer' && !(job.category === 'engineer' || job.title.includes('প্রকৌশলী') || job.title.includes('ইঞ্জিনিয়ার'))) return false;
-        if (selectedCategory === 'ngo' && !(job.category === 'ngo' || job.categoryLabel?.includes('এনজিও'))) return false;
+        const cat = normalizeBangla(job.category);
+        const catLbl = normalizeBangla(job.categoryLabel);
+        const orgN = normalizeBangla(job.organization);
+        const titleN = normalizeBangla(job.title);
+        if (selectedCategory === 'govt' && !(cat === 'govt' || cat === 'railway' || catLbl.includes('সরকারি') || catLbl.includes('বিসিএস'))) return false;
+        if (selectedCategory === 'company' && !(cat === 'company' || cat === 'private' || catLbl.includes('কোম্পানি') || catLbl.includes('স্বায়ত্তশাসিত'))) return false;
+        if (selectedCategory === 'bank' && !(cat === 'bank' || catLbl.includes('ব্যাংক') || orgN.includes('ব্যাংক'))) return false;
+        if (selectedCategory === 'defense' && !(cat === 'defense' || catLbl.includes('প্রতিরক্ষা') || catLbl.includes('নিরাপত্তা') || catLbl.includes('পুলিশ'))) return false;
+        if (selectedCategory === 'health' && !(cat === 'health' || catLbl.includes('স্বাস্থ্য') || titleN.includes('নার্স') || titleN.includes('মেডিকেল'))) return false;
+        if (selectedCategory === 'railway' && !(cat === 'railway' || catLbl.includes(normalizeBangla('রেলওয়ে')) || orgN.includes(normalizeBangla('রেলওয়ে')))) return false;
+        if (selectedCategory === 'teacher' && !(cat === 'teacher' || catLbl.includes('শিক্ষক') || titleN.includes('শিক্ষক'))) return false;
+        if (selectedCategory === 'engineer' && !(cat === 'engineer' || titleN.includes('প্রকৌশলী') || titleN.includes(normalizeBangla('ইঞ্জিনিয়ার')))) return false;
+        if (selectedCategory === 'ngo' && !(cat === 'ngo' || catLbl.includes('এনজিও'))) return false;
       }
 
       // 3. Interactive Grade Filter
       if (selectedGrade !== 'all' && !matchGradeComprehensive(job.grade, selectedGrade)) return false;
 
-      // 4. Interactive District Filter
-      if (selectedDistrict !== 'all') {
-        const d = job.districts || '';
-        const org = job.organization || '';
-        if (!d.includes('সকল জেলা') && !d.includes(selectedDistrict) && !org.includes(selectedDistrict)) return false;
-      }
+      // 4. Interactive District Filter (Unicode & Bilingual normalized)
+      if (!matchDistrictComprehensive(job.districts, job.organization, selectedDistrict)) return false;
 
       // 5. Interactive Salary Range Filter
       if (selectedSalary !== 'all') {
@@ -1023,10 +1044,17 @@ function JobListingViewContent({
 
       {/* 4. Active Results Counter */}
       <div className="flex items-center justify-between text-xs text-slate-500 px-1 font-semibold">
-        <span>
-          মোট <strong className="text-emerald-700">{toBn(filteredJobs.length)}</strong> টি বিজ্ঞপ্তি পাওয়া গেছে
-        </span>
-        {filteredJobs.length > 0 && (
+        {isLoading && jobs.length === 0 ? (
+          <span className="inline-flex items-center gap-2 text-slate-400">
+            <span className="h-3 w-3 rounded-full border-2 border-emerald-500 border-t-transparent animate-spin" />
+            বিজ্ঞপ্তি লোড হচ্ছে...
+          </span>
+        ) : (
+          <span>
+            মোট <strong className="text-emerald-700">{toBn(filteredJobs.length)}</strong> টি বিজ্ঞপ্তি পাওয়া গেছে
+          </span>
+        )}
+        {!isLoading && filteredJobs.length > 0 && (
           <span>
             পৃষ্ঠা {toBn(currentPage)} / {toBn(totalPages || 1)}
           </span>

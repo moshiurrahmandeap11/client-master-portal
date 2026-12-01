@@ -288,11 +288,11 @@ export default function DashboardOverview() {
           </div>
 
           <div className="space-y-3">
-            {recommendations.length > 0 ? (
-              recommendations.slice(0, 3).map((rec: any) => {
-                const job = rec.job;
-                const match = rec.match;
-                const score = match?.overallScore || 85;
+            {recommendations.filter((rec: any) => Boolean((rec?.job || rec)?.id)).length > 0 ? (
+              recommendations.filter((rec: any) => Boolean((rec?.job || rec)?.id)).slice(0, 3).map((rec: any) => {
+                const job = rec?.job || rec;
+                const match = rec?.match || {};
+                const score = match?.overallScore ?? 85;
                 const badgeColor = score >= 90 
                   ? 'bg-slate-900 text-white' 
                   : score >= 75 

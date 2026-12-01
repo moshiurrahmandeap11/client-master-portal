@@ -17,7 +17,7 @@ export const DEFAULT_TAXONOMY_CATEGORIES: CategoryRecord[] = [
     is_active: true,
     seo_title: 'সরকারি চাকরির খবর ও নিয়োগ বিজ্ঞপ্তি ২০২৬ | চাকরি সেবা',
     seo_description: 'সকল চলমান সরকারি চাকরি, মন্ত্রণালয় ও অধিদপ্তরের আবেদন লিংক ও পরীক্ষার তথ্য এক পাতায়।',
-    canonical_url: 'https://chakrisheba.com/categories/government-jobs',
+    canonical_url: 'https://job-portal.moshiur.pro/categories/government-jobs',
     created_at: '2026-01-01T00:00:00.000Z',
     updated_at: '2026-10-30T00:00:00.000Z'
   },
@@ -36,7 +36,7 @@ export const DEFAULT_TAXONOMY_CATEGORIES: CategoryRecord[] = [
     is_active: true,
     seo_title: 'বিসিএস সার্কুলার ও ক্যাডার প্রস্তুতি ২০২৬ | চাকরি সেবা',
     seo_description: 'চলমান বিসিএস প্রিলিমিনারি, লিখিত ও ভাইভা আবেদন এবং সিলেবাস গাইড।',
-    canonical_url: 'https://chakrisheba.com/categories/government-jobs/bcs',
+    canonical_url: 'https://job-portal.moshiur.pro/categories/government-jobs/bcs',
     created_at: '2026-01-01T00:00:00.000Z',
     updated_at: '2026-10-30T00:00:00.000Z'
   },
@@ -55,7 +55,7 @@ export const DEFAULT_TAXONOMY_CATEGORIES: CategoryRecord[] = [
     is_active: true,
     seo_title: 'মন্ত্রণালয়ের সরকারি চাকরি সার্কুলার ২০২৬ | চাকরি সেবা',
     seo_description: 'সকল মন্ত্রণালয়ের শূন্যপদে ৯ম থেকে ২০তম গ্রেডের আবেদন নোটিশ।',
-    canonical_url: 'https://chakrisheba.com/categories/government-jobs/ministry-jobs',
+    canonical_url: 'https://job-portal.moshiur.pro/categories/government-jobs/ministry-jobs',
     created_at: '2026-01-01T00:00:00.000Z',
     updated_at: '2026-10-30T00:00:00.000Z'
   },
@@ -74,7 +74,7 @@ export const DEFAULT_TAXONOMY_CATEGORIES: CategoryRecord[] = [
     is_active: true,
     seo_title: 'অধিদপ্তর ও রাজস্ব খাতের নিয়োগ বিজ্ঞপ্তি ২০২৬ | চাকরি সেবা',
     seo_description: 'সরকারি বিভিন্ন অধিদপ্তরের মাঠ ও প্রশাসনিক পর্যায়ের চাকরির খবর।',
-    canonical_url: 'https://chakrisheba.com/categories/government-jobs/directorate-jobs',
+    canonical_url: 'https://job-portal.moshiur.pro/categories/government-jobs/directorate-jobs',
     created_at: '2026-01-01T00:00:00.000Z',
     updated_at: '2026-10-30T00:00:00.000Z'
   },
@@ -93,7 +93,7 @@ export const DEFAULT_TAXONOMY_CATEGORIES: CategoryRecord[] = [
     is_active: true,
     seo_title: 'স্বায়ত্তশাসিত প্রতিষ্ঠানের নিয়োগ সার্কুলার ২০২৬ | চাকরি সেবা',
     seo_description: 'ওয়াসা, রাজউক ও অন্যান্য স্বায়ত্তশাসিত সংস্থার চাকরির তথ্য।',
-    canonical_url: 'https://chakrisheba.com/categories/government-jobs/autonomous-jobs',
+    canonical_url: 'https://job-portal.moshiur.pro/categories/government-jobs/autonomous-jobs',
     created_at: '2026-01-01T00:00:00.000Z',
     updated_at: '2026-10-30T00:00:00.000Z'
   },
@@ -114,7 +114,7 @@ export const DEFAULT_TAXONOMY_CATEGORIES: CategoryRecord[] = [
     is_active: true,
     seo_title: 'ব্যাংক নিয়োগ সার্কুলার ২০২৬ (Bank Jobs Bangladesh) | চাকরি সেবা',
     seo_description: 'বাংলাদেশ ব্যাংক, সমন্বিত ব্যাংক ও সকল বেসরকারি ব্যাংকের নিয়োগ বিজ্ঞপ্তির বিস্তারিত।',
-    canonical_url: 'https://chakrisheba.com/categories/bank-jobs',
+    canonical_url: 'https://job-portal.moshiur.pro/categories/bank-jobs',
     created_at: '2026-01-01T00:00:00.000Z',
     updated_at: '2026-10-30T00:00:00.000Z'
   },
@@ -133,7 +133,7 @@ export const DEFAULT_TAXONOMY_CATEGORIES: CategoryRecord[] = [
     is_active: true,
     seo_title: 'বাংলাদেশ ব্যাংক সহকারী পরিচালক ও অফিসার নিয়োগ ২০২৬ | চাকরি সেবা',
     seo_description: 'বাংলাদেশ ব্যাংকের এডি এবং ক্যাশ অফিসার পদে আবেদনের নিয়ম ও যোগ্যতা।',
-    canonical_url: 'https://chakrisheba.com/categories/bank-jobs/bangladesh-bank',
+    canonical_url: 'https://job-portal.moshiur.pro/categories/bank-jobs/bangladesh-bank',
     created_at: '2026-01-01T00:00:00.000Z',
     updated_at: '2026-10-30T00:00:00.000Z'
   },
@@ -152,7 +152,7 @@ export const DEFAULT_TAXONOMY_CATEGORIES: CategoryRecord[] = [
     is_active: true,
     seo_title: 'সমন্বিত ৯ ও ১০ ব্যাংক সিনিয়র অফিসার নিয়োগ ২০২৬ | চাকরি সেবা',
     seo_description: 'বিএসসিএস সমন্বিত সরকারি ব্যাংক সার্কুলার এবং অনলাইন ট্র্যাকিং।',
-    canonical_url: 'https://chakrisheba.com/categories/bank-jobs/state-owned-banks',
+    canonical_url: 'https://job-portal.moshiur.pro/categories/bank-jobs/state-owned-banks',
     created_at: '2026-01-01T00:00:00.000Z',
     updated_at: '2026-10-30T00:00:00.000Z'
   },
@@ -171,7 +171,7 @@ export const DEFAULT_TAXONOMY_CATEGORIES: CategoryRecord[] = [
     is_active: true,
     seo_title: 'বেসরকারি ব্যাংক এমটিও ও প্রবেশনারি অফিসার সার্কুলার ২০২৬',
     seo_description: 'শীর্ষস্থানীয় প্রাইভেট ব্যাংকের আকর্ষণীয় ক্যারিয়ার সুযোগ ও আবেদন।',
-    canonical_url: 'https://chakrisheba.com/categories/bank-jobs/private-bank-jobs',
+    canonical_url: 'https://job-portal.moshiur.pro/categories/bank-jobs/private-bank-jobs',
     created_at: '2026-01-01T00:00:00.000Z',
     updated_at: '2026-10-30T00:00:00.000Z'
   },
@@ -192,7 +192,7 @@ export const DEFAULT_TAXONOMY_CATEGORIES: CategoryRecord[] = [
     is_active: true,
     seo_title: 'বেসরকারি চাকরির সার্কুলার ও করপোরেট ক্যারিয়ার ২০২৬ | চাকরি সেবা',
     seo_description: 'স্কয়ার, প্রাণ, বসুন্ধরা ও শীর্ষ করপোরেট কোম্পানির চাকরির তথ্য।',
-    canonical_url: 'https://chakrisheba.com/categories/private-jobs',
+    canonical_url: 'https://job-portal.moshiur.pro/categories/private-jobs',
     created_at: '2026-01-01T00:00:00.000Z',
     updated_at: '2026-10-30T00:00:00.000Z'
   },
@@ -213,7 +213,7 @@ export const DEFAULT_TAXONOMY_CATEGORIES: CategoryRecord[] = [
     is_active: true,
     seo_title: 'এনজিও নিয়োগ বিজ্ঞপ্তি ২০২৬ (NGO Jobs in Bangladesh) | চাকরি সেবা',
     seo_description: 'ব্র্যাক, গ্রামীণ ব্যাংক, আশা ও দেশি-বিদেশি এনজিও সার্কুলার।',
-    canonical_url: 'https://chakrisheba.com/categories/ngo-jobs',
+    canonical_url: 'https://job-portal.moshiur.pro/categories/ngo-jobs',
     created_at: '2026-01-01T00:00:00.000Z',
     updated_at: '2026-10-30T00:00:00.000Z'
   },
@@ -234,7 +234,7 @@ export const DEFAULT_TAXONOMY_CATEGORIES: CategoryRecord[] = [
     is_active: true,
     seo_title: 'শিক্ষক নিয়োগ সার্কুলার ২০২৬ (NTRCA ও প্রাথমিক শিক্ষক) | চাকরি সেবা',
     seo_description: 'প্রাথমিক সহকারী শিক্ষক ও এনটিআরসিএ বেসরকারি শিক্ষক নিবন্ধন সার্কুলার।',
-    canonical_url: 'https://chakrisheba.com/categories/teacher-jobs',
+    canonical_url: 'https://job-portal.moshiur.pro/categories/teacher-jobs',
     created_at: '2026-01-01T00:00:00.000Z',
     updated_at: '2026-10-30T00:00:00.000Z'
   },
@@ -255,7 +255,7 @@ export const DEFAULT_TAXONOMY_CATEGORIES: CategoryRecord[] = [
     is_active: true,
     seo_title: 'মেডিকেল ও স্বাস্থ্য খাত নিয়োগ সার্কুলার ২০২৬ | চাকরি সেবা',
     seo_description: 'সরকারি হাসপাতাল, নার্সিং ও ফার্মাসিউটিক্যালসের সকল শূন্যপদের বিজ্ঞপ্তি।',
-    canonical_url: 'https://chakrisheba.com/categories/medical-jobs',
+    canonical_url: 'https://job-portal.moshiur.pro/categories/medical-jobs',
     created_at: '2026-01-01T00:00:00.000Z',
     updated_at: '2026-10-30T00:00:00.000Z'
   },
@@ -276,7 +276,7 @@ export const DEFAULT_TAXONOMY_CATEGORIES: CategoryRecord[] = [
     is_active: true,
     seo_title: 'আইটি ও সফটওয়্যার জব সার্কুলার ২০২৬ | চাকরি সেবা',
     seo_description: 'প্রোগ্রামার, ওয়েব ডেভেলপার ও কম্পিউটার অপারেটর পদের নিয়োগ।',
-    canonical_url: 'https://chakrisheba.com/categories/it-jobs',
+    canonical_url: 'https://job-portal.moshiur.pro/categories/it-jobs',
     created_at: '2026-01-01T00:00:00.000Z',
     updated_at: '2026-10-30T00:00:00.000Z'
   },
@@ -297,7 +297,7 @@ export const DEFAULT_TAXONOMY_CATEGORIES: CategoryRecord[] = [
     is_active: true,
     seo_title: 'ইঞ্জিনিয়ারিং ও টেকনিক্যাল চাকরি সার্কুলার ২০২৬ | চাকরি সেবা',
     seo_description: 'ডিপ্লোমা ও বিএসসি ইঞ্জিনিয়ারদের সরকারি ও স্বায়ত্তশাসিত প্রতিষ্ঠানের চাকরি।',
-    canonical_url: 'https://chakrisheba.com/categories/engineering-jobs',
+    canonical_url: 'https://job-portal.moshiur.pro/categories/engineering-jobs',
     created_at: '2026-01-01T00:00:00.000Z',
     updated_at: '2026-10-30T00:00:00.000Z'
   },
@@ -318,7 +318,7 @@ export const DEFAULT_TAXONOMY_CATEGORIES: CategoryRecord[] = [
     is_active: true,
     seo_title: 'পুলিশ, সেনাবাহিনী ও ডিফেন্স সার্কুলার ২০২৬ | চাকরি সেবা',
     seo_description: 'বাংলাদেশ পুলিশ এসআই, কনস্টেবল ও প্রতিরক্ষা বাহিনীর চাকরির আবেদনের তথ্য।',
-    canonical_url: 'https://chakrisheba.com/categories/defense-jobs',
+    canonical_url: 'https://job-portal.moshiur.pro/categories/defense-jobs',
     created_at: '2026-01-01T00:00:00.000Z',
     updated_at: '2026-10-30T00:00:00.000Z'
   },
@@ -339,7 +339,7 @@ export const DEFAULT_TAXONOMY_CATEGORIES: CategoryRecord[] = [
     is_active: true,
     seo_title: 'বিশ্ববিদ্যালয় শিক্ষক ও কর্মকর্তা নিয়োগ সার্কুলার ২০২৬',
     seo_description: 'ঢাকা, বুয়েট, রাবি ও সকল পাবলিক বিশ্ববিদ্যালয়ের সাম্প্রতিক সার্কুলার।',
-    canonical_url: 'https://chakrisheba.com/categories/university-jobs',
+    canonical_url: 'https://job-portal.moshiur.pro/categories/university-jobs',
     created_at: '2026-01-01T00:00:00.000Z',
     updated_at: '2026-10-30T00:00:00.000Z'
   },
@@ -360,7 +360,7 @@ export const DEFAULT_TAXONOMY_CATEGORIES: CategoryRecord[] = [
     is_active: true,
     seo_title: 'স্কুল ও কলেজ শিক্ষক নিয়োগ সার্কুলার ২০২৬ | চাকরি সেবা',
     seo_description: 'এমপিওভুক্ত ও নন-এমপিও শিক্ষা প্রতিষ্ঠানের চাকরির বিস্তারিত।',
-    canonical_url: 'https://chakrisheba.com/categories/school-college-jobs',
+    canonical_url: 'https://job-portal.moshiur.pro/categories/school-college-jobs',
     created_at: '2026-01-01T00:00:00.000Z',
     updated_at: '2026-10-30T00:00:00.000Z'
   },
@@ -381,7 +381,7 @@ export const DEFAULT_TAXONOMY_CATEGORIES: CategoryRecord[] = [
     is_active: true,
     seo_title: 'অ্যাকাউন্টিং ও ফাইন্যান্স চাকরি সার্কুলার ২০২৬ | চাকরি সেবা',
     seo_description: 'সিএ ফার্ম, বীমা কোম্পানি ও করপোরেট অ্যাকাউন্ট্যান্ট নিয়োগ।',
-    canonical_url: 'https://chakrisheba.com/categories/finance-jobs',
+    canonical_url: 'https://job-portal.moshiur.pro/categories/finance-jobs',
     created_at: '2026-01-01T00:00:00.000Z',
     updated_at: '2026-10-30T00:00:00.000Z'
   },
@@ -402,7 +402,7 @@ export const DEFAULT_TAXONOMY_CATEGORIES: CategoryRecord[] = [
     is_active: true,
     seo_title: 'গার্মেন্টস ও মার্চেন্ডাইজিং চাকরি সার্কুলার ২০২৬ | চাকরি সেবা',
     seo_description: 'টেক্সটাইল ইঞ্জিনিয়ার, মার্চেন্ডাইজার ও কোয়ালিটি কন্ট্রোল নিয়োগ।',
-    canonical_url: 'https://chakrisheba.com/categories/textile-jobs',
+    canonical_url: 'https://job-portal.moshiur.pro/categories/textile-jobs',
     created_at: '2026-01-01T00:00:00.000Z',
     updated_at: '2026-10-30T00:00:00.000Z'
   },
@@ -423,7 +423,7 @@ export const DEFAULT_TAXONOMY_CATEGORIES: CategoryRecord[] = [
     is_active: true,
     seo_title: 'টেলিকম ও নেটওয়ার্কিং জব সার্কুলার ২০২৬ | চাকরি সেবা',
     seo_description: 'মোবাইল অপারেটর ও ব্রডব্যান্ড কমিউনিকেশন খাতের চাকরির খবর।',
-    canonical_url: 'https://chakrisheba.com/categories/telecom-jobs',
+    canonical_url: 'https://job-portal.moshiur.pro/categories/telecom-jobs',
     created_at: '2026-01-01T00:00:00.000Z',
     updated_at: '2026-10-30T00:00:00.000Z'
   },
@@ -444,7 +444,7 @@ export const DEFAULT_TAXONOMY_CATEGORIES: CategoryRecord[] = [
     is_active: true,
     seo_title: 'কৃষি সম্প্রসারণ ও গবেষণা নিয়োগ সার্কুলার ২০২৬ | চাকরি সেবা',
     seo_description: 'উপ-সহকারী কৃষি কর্মকর্তা ও গবেষণা প্রতিষ্ঠানের সার্কুলার।',
-    canonical_url: 'https://chakrisheba.com/categories/agriculture-jobs',
+    canonical_url: 'https://job-portal.moshiur.pro/categories/agriculture-jobs',
     created_at: '2026-01-01T00:00:00.000Z',
     updated_at: '2026-10-30T00:00:00.000Z'
   },
@@ -465,7 +465,7 @@ export const DEFAULT_TAXONOMY_CATEGORIES: CategoryRecord[] = [
     is_active: true,
     seo_title: 'উন্নয়ন প্রকল্প ও মিশন নিয়োগ সার্কুলার ২০২৬ | চাকরি সেবা',
     seo_description: 'কমিউনিটি উন্নয়ন, দুর্যোগ ব্যবস্থাপনা ও ত্রাণ প্রকল্পের নিয়োগ।',
-    canonical_url: 'https://chakrisheba.com/categories/development-jobs',
+    canonical_url: 'https://job-portal.moshiur.pro/categories/development-jobs',
     created_at: '2026-01-01T00:00:00.000Z',
     updated_at: '2026-10-30T00:00:00.000Z'
   },
@@ -486,7 +486,7 @@ export const DEFAULT_TAXONOMY_CATEGORIES: CategoryRecord[] = [
     is_active: true,
     seo_title: 'ইউএন ও আন্তর্জাতিক সংস্থা নিয়োগ ২০২৬ | চাকরি সেবা',
     seo_description: 'জাতিসংঘ, বিশ্বব্যাংক ও আন্তর্জাতিক সংস্থায় চাকরির নোটিশ।',
-    canonical_url: 'https://chakrisheba.com/categories/international-jobs',
+    canonical_url: 'https://job-portal.moshiur.pro/categories/international-jobs',
     created_at: '2026-01-01T00:00:00.000Z',
     updated_at: '2026-10-30T00:00:00.000Z'
   },
@@ -507,7 +507,7 @@ export const DEFAULT_TAXONOMY_CATEGORIES: CategoryRecord[] = [
     is_active: true,
     seo_title: 'গবেষণা ও সায়েন্টিফিক অফিসার সার্কুলার ২০২৬ | চাকরি সেবা',
     seo_description: 'গবেষণা কর্মকর্তা, ল্যাব অ্যানালিস্ট ও ফেলোশিপের সুযোগ।',
-    canonical_url: 'https://chakrisheba.com/categories/research-jobs',
+    canonical_url: 'https://job-portal.moshiur.pro/categories/research-jobs',
     created_at: '2026-01-01T00:00:00.000Z',
     updated_at: '2026-10-30T00:00:00.000Z'
   },
@@ -528,7 +528,7 @@ export const DEFAULT_TAXONOMY_CATEGORIES: CategoryRecord[] = [
     is_active: true,
     seo_title: 'সেলস ও মার্কেটিং ক্যারিয়ার সার্কুলার ২০২৬ | চাকরি সেবা',
     seo_description: 'টপ করপোরেট ও কনজিউমার গুডস কোম্পানির আকর্ষণীয় মার্কেটিং জব।',
-    canonical_url: 'https://chakrisheba.com/categories/marketing-jobs',
+    canonical_url: 'https://job-portal.moshiur.pro/categories/marketing-jobs',
     created_at: '2026-01-01T00:00:00.000Z',
     updated_at: '2026-10-30T00:00:00.000Z'
   },
@@ -549,7 +549,7 @@ export const DEFAULT_TAXONOMY_CATEGORIES: CategoryRecord[] = [
     is_active: true,
     seo_title: 'অন্যান্য চাকরির নিয়োগ সার্কুলার ২০২৬ | চাকরি সেবা',
     seo_description: 'বিভিন্ন পেশার জরুরি ও বিশেষ নিয়োগ বিজ্ঞপ্তির সমন্বিত তালিকা।',
-    canonical_url: 'https://chakrisheba.com/categories/other-jobs',
+    canonical_url: 'https://job-portal.moshiur.pro/categories/other-jobs',
     created_at: '2026-01-01T00:00:00.000Z',
     updated_at: '2026-10-30T00:00:00.000Z'
   }

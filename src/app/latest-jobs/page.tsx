@@ -10,12 +10,12 @@ export const metadata: Metadata = {
   title: 'সর্বশেষ চাকরির বিজ্ঞপ্তি ২০২৬ — Latest Job Circulars in Bangladesh | চাকরি সেবা',
   description: 'বাংলাদেশের সকল নতুন সরকারি চাকরি, ব্যাংক জব, বেসরকারি ও আন্তর্জাতিক চাকরির সর্বশেষ নিয়োগ বিজ্ঞপ্তি। প্রতিদিনের নতুন চাকরি সার্কুলার অনলাইনে দেখুন।',
   alternates: {
-    canonical: 'https://chakrisheba.com/latest-jobs'
+    canonical: 'https://job-portal.moshiur.pro/latest-jobs'
   },
   openGraph: {
     title: 'সর্বশেষ চাকরির বিজ্ঞপ্তি ২০২৬ | চাকরি সেবা',
     description: 'বাংলাদেশের সকল নতুন সরকারি ও ব্যাংক চাকরির সর্বশেষ নিয়োগ বিজ্ঞপ্তি।',
-    url: 'https://chakrisheba.com/latest-jobs',
+    url: 'https://job-portal.moshiur.pro/latest-jobs',
     type: 'website'
   }
 };
@@ -41,11 +41,11 @@ export default async function LatestJobsPage() {
     '@type': 'CollectionPage',
     name: 'সর্বশেষ চাকরির বিজ্ঞপ্তি ২০২৬ | চাকরি সেবা',
     description: 'বাংলাদেশের সকল নতুন সরকারি ও ব্যাংক চাকরির সর্বশেষ নিয়োগ বিজ্ঞপ্তি।',
-    url: 'https://chakrisheba.com/latest-jobs',
+    url: 'https://job-portal.moshiur.pro/latest-jobs',
     isPartOf: {
       '@type': 'WebSite',
       name: 'চাকরি সেবা (Chakri Sheba)',
-      url: 'https://chakrisheba.com'
+      url: 'https://job-portal.moshiur.pro'
     }
   };
 
@@ -57,13 +57,13 @@ export default async function LatestJobsPage() {
         '@type': 'ListItem',
         position: 1,
         name: 'হোম',
-        item: 'https://chakrisheba.com'
+        item: 'https://job-portal.moshiur.pro'
       },
       {
         '@type': 'ListItem',
         position: 2,
         name: 'সর্বশেষ চাকরি',
-        item: 'https://chakrisheba.com/latest-jobs'
+        item: 'https://job-portal.moshiur.pro/latest-jobs'
       }
     ]
   };

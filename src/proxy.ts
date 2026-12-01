@@ -189,6 +189,23 @@ export async function proxy(request: NextRequest) {
   }
 
   if (pathname.startsWith('/admin')) {
+    const cookieHeader = request.headers.get('cookie') || '';
+    if (cookieHeader.includes('cs_admin_backup_token')) {
+      try {
+        const restoreRes = await fetchBackend(request, '/api/admin/stop-impersonation', {
+          method: 'POST',
+          headers: { Cookie: cookieHeader },
+          cache: 'no-store',
+        });
+        if (restoreRes.ok) {
+          const res = applyNoIndexIfNeeded(pathname, NextResponse.next());
+          extractSetCookies(restoreRes.headers).forEach((c) => res.headers.append('Set-Cookie', c));
+          return res;
+        }
+      } catch {
+        // Fallback to normal auth check
+      }
+    }
     const authStatus = await fetchAuthStatus(request);
     if ('refreshResponse' in authStatus && authStatus.refreshResponse) {
       return applyNoIndexIfNeeded(pathname, authStatus.refreshResponse);

@@ -6,12 +6,12 @@ export const metadata: Metadata = {
   title: 'প্রবাসী ও আন্তর্জাতিক চাকরির সার্কুলার ২০২৬ (Overseas Jobs BD) | চাকরি সেবা',
   description: 'বোয়েসেল (BOESL), প্রবাসী কল্যাণ মন্ত্রণালয়, জাপান, কোরিয়া, মধ্যপ্রাচ্য ও ইউরোপে সরকারি ও প্রাতিষ্ঠানিক নিয়োগ।',
   alternates: {
-    canonical: 'https://chakrisheba.com/international-jobs'
+    canonical: 'https://job-portal.moshiur.pro/international-jobs'
   },
   openGraph: {
     title: 'প্রবাসী ও আন্তর্জাতিক চাকরির সার্কুলার ২০২৬ (Overseas Jobs BD)',
     description: 'বোয়েসেল (BOESL), প্রবাসী কল্যাণ মন্ত্রণালয়, জাপান, কোরিয়া, মধ্যপ্রাচ্য ও ইউরোপে সরকারি ও প্রাতিষ্ঠানিক নিয়োগ।',
-    url: 'https://chakrisheba.com/international-jobs',
+    url: 'https://job-portal.moshiur.pro/international-jobs',
     siteName: 'চাকরি সেবা (Chakri Sheba)',
     locale: 'bn_BD',
     type: 'website'

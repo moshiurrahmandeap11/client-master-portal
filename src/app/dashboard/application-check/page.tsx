@@ -125,8 +125,10 @@ export default function ApplicationCheckPage() {
         currentAge = age;
       }
     }
-    const minAge = selectedJob?.minAge ?? 18;
-    const maxAge = selectedJob?.maxAge ?? 32;
+    const minAge = Number(selectedJob?.minAge ?? (selectedJob as any)?.eligibility?.minAge ?? 18);
+    const baseMaxAge = Number(selectedJob?.maxAge ?? (selectedJob as any)?.eligibility?.maxAge ?? 30);
+    const hasQuotaRelax = /(freedom|মুক্তিযোদ্ধা|disabled|প্রতিবন্ধী|ethnic|ক্ষুদ্র|নৃগোষ্ঠী|tribal)/i.test(profile.quota || '');
+    const maxAge = hasQuotaRelax ? Math.max(baseMaxAge, 32) : baseMaxAge;
     const ageMeets = currentAge !== null && currentAge >= minAge && currentAge <= maxAge;
     list.push({
       id: 'age',
@@ -142,11 +144,11 @@ export default function ApplicationCheckPage() {
     });
 
     // 6. District quota
-    const districtOk = !selectedJob?.districts || 
-      selectedJob.districts.length === 0 || 
-      selectedJob.districts.includes('সকল') || 
-      selectedJob.districts.includes('সকল জেলা') || 
-      selectedJob.districts.includes(profile.district);
+    const rawDist = (selectedJob as any)?.eligibleDistricts || selectedJob?.districts || (selectedJob as any)?.eligibility?.districts || '';
+    const distStr = Array.isArray(rawDist) ? rawDist.join(' ') : String(rawDist);
+    const districtOk = !distStr.trim() ||
+      /(সকল|সব|all)/i.test(distStr) ||
+      (Boolean(profile.district) && distStr.toLowerCase().includes(profile.district.trim().toLowerCase()));
     list.push({
       id: 'district',
       title: 'জেলা কোটা যাচাই',

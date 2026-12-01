@@ -13,12 +13,12 @@ export const metadata: Metadata = {
   title: 'আজ শেষ ডেডলাইন — আজকের মধ্যে আবেদনের শেষ সময় যেসব চাকরির | চাকরি সেবা',
   description: 'যেসব সরকারি ও ব্যাংক চাকরির আবেদনের শেষ তারিখ ও সময় আজ রাত ১১:৫৯ মিনিটে শেষ হবে। শেষ মুহূর্তের সার্ভার জ্যাম এড়াতে দ্রুত ১-ক্লিকে আবেদন সম্পন্ন করুন।',
   alternates: {
-    canonical: 'https://chakrisheba.com/deadline-today'
+    canonical: 'https://job-portal.moshiur.pro/deadline-today'
   },
   openGraph: {
     title: 'আজ শেষ ডেডলাইনের চাকরির সার্কুলার | চাকরি সেবা',
     description: 'আজকের মধ্যে অনলাইনে আবেদনের শেষ সময় যেসব নিয়োগ বিজ্ঞপ্তির।',
-    url: 'https://chakrisheba.com/deadline-today',
+    url: 'https://job-portal.moshiur.pro/deadline-today',
     type: 'website'
   }
 };
@@ -47,11 +47,11 @@ export default async function DeadlineTodayPage() {
     '@type': 'CollectionPage',
     name: 'আজ শেষ ডেডলাইনের চাকরির সার্কুলার | চাকরি সেবা',
     description: 'আজকের মধ্যে অনলাইনে আবেদনের শেষ সময় যেসব নিয়োগ বিজ্ঞপ্তির।',
-    url: 'https://chakrisheba.com/deadline-today',
+    url: 'https://job-portal.moshiur.pro/deadline-today',
     isPartOf: {
       '@type': 'WebSite',
       name: 'চাকরি সেবা (Chakri Sheba)',
-      url: 'https://chakrisheba.com'
+      url: 'https://job-portal.moshiur.pro'
     }
   };
 
@@ -63,13 +63,13 @@ export default async function DeadlineTodayPage() {
         '@type': 'ListItem',
         position: 1,
         name: 'হোম',
-        item: 'https://chakrisheba.com'
+        item: 'https://job-portal.moshiur.pro'
       },
       {
         '@type': 'ListItem',
         position: 2,
         name: 'আজকের ডেডলাইন',
-        item: 'https://chakrisheba.com/deadline-today'
+        item: 'https://job-portal.moshiur.pro/deadline-today'
       }
     ]
   };

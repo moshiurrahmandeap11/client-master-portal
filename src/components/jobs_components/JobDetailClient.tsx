@@ -378,8 +378,9 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
       months += 12;
     }
 
-    const maxAllowedAge = selectedQuota === 'general' ? job.maxAge : Math.max(job.maxAge, 32);
-    const minAllowedAge = job.minAge;
+    const baseMaxAge = Number(job.maxAge ?? 30);
+    const maxAllowedAge = selectedQuota === 'general' ? baseMaxAge : Math.max(baseMaxAge, 32);
+    const minAllowedAge = Number(job.minAge ?? 18);
 
     const isEligible = years >= minAllowedAge && (years < maxAllowedAge || (years === maxAllowedAge && months === 0 && days === 0));
 
@@ -693,7 +694,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
               </div>
               <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
                 <span className="text-slate-400 block mb-0.5">বয়সসীমা</span>
-                <span className="font-bold text-slate-800">{toBn(job.minAge)} হতে {toBn(job.maxAge)} বছর</span>
+                <span className="font-bold text-slate-800">{toBn(job.minAge ?? 18)} হতে {toBn(job.maxAge ?? 30)} বছর</span>
               </div>
               <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100 col-span-2 sm:col-span-1">
                 <span className="text-slate-400 block mb-0.5">প্রযোজ্য জেলা</span>
@@ -719,7 +720,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
               
               <div className="flex items-center gap-1 sm:gap-1.5 flex-1 sm:flex-none justify-end min-w-0">
                 <a
-                  href={`https://facebook.com/sharer/sharer.php?u=${encodeURIComponent(`https://chakrisheba.com/jobs/${job.id}`)}`}
+                  href={`https://facebook.com/sharer/sharer.php?u=${encodeURIComponent(`https://job-portal.moshiur.pro/jobs/${job.id}`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex-1 sm:flex-none py-1.5 px-2 sm:px-3 bg-white hover:bg-blue-50 text-slate-700 hover:text-[#1877F2] font-bold text-[11px] sm:text-xs rounded-xl transition-all flex items-center justify-center gap-1 border border-slate-200 hover:border-blue-300 shadow-2xs whitespace-nowrap"
@@ -730,7 +731,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                 </a>
 
                 <a
-                  href={`https://wa.me/?text=${encodeURIComponent(job.title + " - বিস্তারিত দেখুন: https://chakrisheba.com/jobs/" + job.id)}`}
+                  href={`https://wa.me/?text=${encodeURIComponent(job.title + " - বিস্তারিত দেখুন: https://job-portal.moshiur.pro/jobs/" + job.id)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex-1 sm:flex-none py-1.5 px-2 sm:px-3 bg-white hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 font-bold text-[11px] sm:text-xs rounded-xl transition-all flex items-center justify-center gap-1 border border-slate-200 hover:border-emerald-300 shadow-2xs whitespace-nowrap"
@@ -1261,7 +1262,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
               <span>বয়সসীমা ও কাট-অফ ডেট</span>
             </div>
             <div className="text-[15px] font-black text-slate-900">
-              {toBn(job.minAge)} হতে {toBn(job.maxAge)} বছর
+              {toBn(job.minAge ?? 18)} হতে {toBn(job.maxAge ?? 30)} বছর
             </div>
             <div className="text-xs text-amber-800 font-semibold">
               কাট-অফ: {job.ageCutOffDate || job.deadline || 'বিজ্ঞপ্তি অনুসারে'} (কোটা ৩২ বছর)
@@ -1292,7 +1293,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
               শেষ: {job.deadline}
             </div>
             <div className="text-xs text-slate-500 font-semibold">
-              শুরু: {job.applicationStartDate || job.publishedDate} (বাকি: {toBn(job.daysRemaining)} দিন)
+              শুরু: {job.applicationStartDate || job.publishedDate || 'চলমান'} (বাকি: {toBn(job.daysRemaining)} দিন)
             </div>
           </div>
         </div>
@@ -1303,7 +1304,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
           </div>
         ) : (
           <p className="text-[16px] text-slate-800 leading-relaxed font-normal">
-            <strong className="font-bold text-slate-950">{job.organization}</strong> সম্প্রতি ২০২৬ সালের নতুন নিয়োগ বিজ্ঞপ্তি প্রকাশ করেছে। এই সার্কুলারে <strong className="font-bold text-emerald-900">{job.grade}</strong> গ্রেডের <strong className="font-bold text-slate-950">{job.title}</strong> পদে মোট <strong className="font-bold text-emerald-800">{toBn(job.totalPosts)} টি শূন্যপদে</strong> জনবল নিয়োগ দেওয়া হবে। আবেদনের জন্য প্রার্থীদের স্বীকৃত বিশ্ববিদ্যালয় বা শিক্ষা বোর্ড থেকে ন্যূনতম <strong className="font-bold text-slate-900">{job.minEducation}</strong> থাকতে হবে। সাধারণ প্রার্থীদের বয়স <strong className="font-bold text-slate-900">{toBn(job.minAge)} হতে {toBn(job.maxAge)} বছর</strong> হতে হবে এবং বীর মুক্তিযোদ্ধা কোটার ক্ষেত্রে বয়স ৩২ বছর পর্যন্ত প্রযোজ্য। নির্বাচিত প্রার্থীদের সরকারি জাতীয় বেতন স্কেল অনুযায়ী মাসিক <strong className="font-bold text-emerald-900">{job.salary}</strong> টাকা স্কেলে মূল বেতন ও বাড়িভাড়া, চিকিৎসা ভাতাসহ যাবতীয় সরকারি সুযোগ-সুবিধা প্রদান করা হবে। আগ্রহী নারী ও পুরুষ উভয় প্রার্থী আগামী <strong className="font-bold text-rose-700">{job.deadline}</strong> তারিখের মধ্যে অফিশিয়াল ওয়েবসাইট <strong className="font-bold text-blue-700">{job.officialLink}</strong> এর মাধ্যমে অনলাইনে আবেদন সম্পন্ন করতে পারবেন।
+            <strong className="font-bold text-slate-950">{job.organization}</strong> সম্প্রতি ২০২৬ সালের নতুন নিয়োগ বিজ্ঞপ্তি প্রকাশ করেছে। এই সার্কুলারে <strong className="font-bold text-emerald-900">{job.grade}</strong> গ্রেডের <strong className="font-bold text-slate-950">{job.title}</strong> পদে মোট <strong className="font-bold text-emerald-800">{toBn(job.totalPosts)} টি শূন্যপদে</strong> জনবল নিয়োগ দেওয়া হবে। আবেদনের জন্য প্রার্থীদের স্বীকৃত বিশ্ববিদ্যালয় বা শিক্ষা বোর্ড থেকে ন্যূনতম <strong className="font-bold text-slate-900">{job.minEducation}</strong> থাকতে হবে। সাধারণ প্রার্থীদের বয়স <strong className="font-bold text-slate-900">{toBn(job.minAge ?? 18)} হতে {toBn(job.maxAge ?? 30)} বছর</strong> হতে হবে এবং বীর মুক্তিযোদ্ধা কোটার ক্ষেত্রে বয়স ৩২ বছর পর্যন্ত প্রযোজ্য। নির্বাচিত প্রার্থীদের সরকারি জাতীয় বেতন স্কেল অনুযায়ী মাসিক <strong className="font-bold text-emerald-900">{job.salary}</strong> টাকা স্কেলে মূল বেতন ও বাড়িভাড়া, চিকিৎসা ভাতাসহ যাবতীয় সরকারি সুযোগ-সুবিধা প্রদান করা হবে। আগ্রহী নারী ও পুরুষ উভয় প্রার্থী আগামী <strong className="font-bold text-rose-700">{job.deadline}</strong> তারিখের মধ্যে অফিশিয়াল ওয়েবসাইট <strong className="font-bold text-blue-700">{job.officialLink}</strong> এর মাধ্যমে অনলাইনে আবেদন সম্পন্ন করতে পারবেন।
           </p>
         )}
       </section>
@@ -1344,7 +1345,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
           <div className="grid grid-cols-1 sm:grid-cols-3 p-4 hover:bg-slate-50/60 transition-colors">
             <span className="font-bold text-slate-500">৫. বয়সসীমা ও বয়স গণনার কাট-অফ ডেট</span>
             <span className="sm:col-span-2 font-semibold text-slate-900">
-              সাধারণ প্রার্থী: {toBn(job.minAge)} হতে {toBn(job.maxAge)} বছর (কোটা প্রার্থীদের ক্ষেত্রে ৩২ বছর পর্যন্ত শিথিলযোগ্য) • <strong className="text-amber-800">কাট-অফ ডেট: {job.ageCutOffDate || job.deadline || 'বিজ্ঞপ্তি অনুসারে'}</strong>
+              সাধারণ প্রার্থী: {toBn(job.minAge ?? 18)} হতে {toBn(job.maxAge ?? 30)} বছর (কোটা প্রার্থীদের ক্ষেত্রে ৩২ বছর পর্যন্ত শিথিলযোগ্য) • <strong className="text-amber-800">কাট-অফ ডেট: {job.ageCutOffDate || job.deadline || 'বিজ্ঞপ্তি অনুসারে'}</strong>
             </span>
           </div>
 
@@ -1358,7 +1359,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
           <div className="grid grid-cols-1 sm:grid-cols-3 p-4 hover:bg-slate-50/60 transition-colors">
             <span className="font-bold text-slate-500">৭. আবেদনের শুরুর তারিখ ও শেষ সময়</span>
             <span className="sm:col-span-2 font-semibold text-slate-900">
-              শুরুর তারিখ: <strong>{job.applicationStartDate || job.publishedDate}</strong> • শেষ তারিখ ও সময়: <strong className="text-rose-600">{job.deadline}</strong> (বাকি আছে {toBn(job.daysRemaining)} দিন)
+              শুরুর তারিখ: <strong>{job.applicationStartDate || job.publishedDate || 'চলমান'}</strong> • শেষ তারিখ ও সময়: <strong className="text-rose-600">{job.deadline}</strong> (বাকি আছে {toBn(job.daysRemaining)} দিন)
             </span>
           </div>
 
@@ -1637,7 +1638,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                     <div className="flex items-start gap-2">
                       <AlertCircle className="w-4 h-4 text-amber-700 mt-0.5 flex-shrink-0" />
                       <span className="font-semibold text-slate-900 leading-relaxed">
-                        <strong>বয়স নির্ধারণের তারিখ:</strong> প্রার্থীর বয়স <strong>{job.ageCutOffDate || job.deadline || "বিজ্ঞপ্তি অনুযায়ী"}</strong> তারিখের হিসেবে ন্যূনতম <strong>{toBn(job.minAge)} বছর</strong> এবং সর্বোচ্চ <strong>{toBn(job.maxAge)} বছর</strong> হতে হবে।
+                        <strong>বয়স নির্ধারণের তারিখ:</strong> প্রার্থীর বয়স <strong>{job.ageCutOffDate || job.deadline || "বিজ্ঞপ্তি অনুযায়ী"}</strong> তারিখের হিসেবে ন্যূনতম <strong>{toBn(job.minAge ?? 18)} বছর</strong> এবং সর্বোচ্চ <strong>{toBn(job.maxAge ?? 30)} বছর</strong> হতে হবে।
                       </span>
                     </div>
                     <div className="flex items-start gap-2">
@@ -2428,10 +2429,10 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
               question: 'সাধারণ ও কোটাধারী প্রার্থীদের ক্ষেত্রে বয়সসীমা কত?',
               answer: (
                 <span>
-                  সাধারণ প্রার্থীদের বয়স {toBn(job.minAge)} হতে {toBn(job.maxAge)} বছর হতে হবে। তবে বীর মুক্তিযোদ্ধা/শহীদ মুক্তিযোদ্ধার সন্তান এবং শারীরিক প্রতিবন্ধী প্রার্থীদের ক্ষেত্রে বয়সসীমা ৩২ বছর পর্যন্ত শিথিলযোগ্য।
+                  সাধারণ প্রার্থীদের বয়স {toBn(job.minAge ?? 18)} হতে {toBn(job.maxAge ?? 30)} বছর হতে হবে। তবে বীর মুক্তিযোদ্ধা/শহীদ মুক্তিযোদ্ধার সন্তান এবং শারীরিক প্রতিবন্ধী প্রার্থীদের ক্ষেত্রে বয়সসীমা ৩২ বছর পর্যন্ত শিথিলযোগ্য।
                 </span>
               ),
-              rawAnswer: `সাধারণ প্রার্থীদের বয়স ${toBn(job.minAge)} হতে ${toBn(job.maxAge)} বছর এবং কোটা প্রার্থীদের ক্ষেত্রে ৩২ বছর পর্যন্ত প্রযোজ্য।`
+              rawAnswer: `সাধারণ প্রার্থীদের বয়স ${toBn(job.minAge ?? 18)} হতে ${toBn(job.maxAge ?? 30)} বছর এবং কোটা প্রার্থীদের ক্ষেত্রে ৩২ বছর পর্যন্ত প্রযোজ্য।`
             }
           ].map((item) => {
             const isOpen = openFaqIndex === item.id;

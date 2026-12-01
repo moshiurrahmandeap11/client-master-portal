@@ -143,8 +143,8 @@ export default function SmsNotificationsManagement({
       name: 'প্রবেশপত্র (Admit Card) প্রকাশ',
       code: 'ADMIT_CARD_ALERT',
       category: 'পরীক্ষা ও নোটিশ',
-      body: 'জরুরি: {JOB_TITLE} পদের প্রবেশপত্র প্রকাশিত হয়েছে। অবিলম্বে chakrisheba.com/dashboard থেকে ডাউনলোড করুন।',
-      samplePreview: 'জরুরি: বাংলাদেশ ব্যাংক অফিসার পদের প্রবেশপত্র প্রকাশিত হয়েছে। অবিলম্বে chakrisheba.com/dashboard থেকে ডাউনলোড করুন।'
+      body: 'জরুরি: {JOB_TITLE} পদের প্রবেশপত্র প্রকাশিত হয়েছে। অবিলম্বে job-portal.moshiur.pro/dashboard থেকে ডাউনলোড করুন।',
+      samplePreview: 'জরুরি: বাংলাদেশ ব্যাংক অফিসার পদের প্রবেশপত্র প্রকাশিত হয়েছে। অবিলম্বে job-portal.moshiur.pro/dashboard থেকে ডাউনলোড করুন।'
     },
     {
       id: 'tpl_exam_date',
@@ -164,7 +164,7 @@ export default function SmsNotificationsManagement({
     if (val === 'otp') {
       setMessageBody('চাকরি সেবা: আপনার ওটিপি ভেরিফিকেশন কোড হলো 741852। এটি কারও সাথে শেয়ার করবেন না।');
     } else if (val === 'completed') {
-      setMessageBody('অভিনন্দন! আপনার আবেদন সফলভাবে সাবমিট হয়েছে। আবেদন কপি ডাউনলোড করতে ভিজিট করুন chakrisheba.com।');
+      setMessageBody('অভিনন্দন! আপনার আবেদন সফলভাবে সাবমিট হয়েছে। আবেদন কপি ডাউনলোড করতে ভিজিট করুন job-portal.moshiur.pro।');
     } else if (val === 'admit') {
       setMessageBody('জরুরি: আপনার আবেদনের প্রবেশপত্র ডাউনলোডযোগ্য হয়েছে। আপনার ইউজার প্রোফাইলে লগইন করুন।');
     } else if (val === 'payment') {

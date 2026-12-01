@@ -6,12 +6,12 @@ export const metadata: Metadata = {
   title: 'আইটি ও সফটওয়্যার ইঞ্জিনিয়ারিং চাকরি ২০২৬ | চাকরি সেবা',
   description: 'সফটওয়্যার ইঞ্জিনিয়ার, ডাটাবেজ এডমিন, নেটওয়ার্ক ইঞ্জিনিয়ার ও আইটি সহকারী সার্কুলার।',
   alternates: {
-    canonical: 'https://chakrisheba.com/it-jobs'
+    canonical: 'https://job-portal.moshiur.pro/it-jobs'
   },
   openGraph: {
     title: 'আইটি ও সফটওয়্যার ইঞ্জিনিয়ারিং চাকরি ২০২৬',
     description: 'সফটওয়্যার ইঞ্জিনিয়ার, ডাটাবেজ এডমিন, নেটওয়ার্ক ইঞ্জিনিয়ার ও আইটি সহকারী সার্কুলার।',
-    url: 'https://chakrisheba.com/it-jobs',
+    url: 'https://job-portal.moshiur.pro/it-jobs',
     siteName: 'চাকরি সেবা (Chakri Sheba)',
     locale: 'bn_BD',
     type: 'website'

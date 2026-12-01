@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { Briefcase, Bell, Check, Save, MessageSquare, Mail, Phone, MapPin, Sparkles, AlertCircle, RefreshCw } from 'lucide-react';
 import { storage } from '@/lib/store';
+import { fetchWithAuth } from '@/lib/axios';
 
 export default function JobAlertsPage() {
   const [categories, setCategories] = useState<string[]>([
@@ -41,11 +42,7 @@ export default function JobAlertsPage() {
     const fetchPrefs = async () => {
       setIsLoading(true);
       try {
-        const token = storage.getToken();
-        const headers: Record<string, string> = {};
-        if (token) headers['Authorization'] = `Bearer ${token}`;
-
-        const res = await fetch('/api/candidate/alerts', { headers });
+        const res = await fetchWithAuth('/api/candidate/alerts', { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
           if (data.success && data.alertPreferences && isMounted) {
@@ -96,13 +93,9 @@ export default function JobAlertsPage() {
         frequency
       };
 
-      const token = storage.getToken();
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
-      const res = await fetch('/api/candidate/alerts', {
+      const res = await fetchWithAuth('/api/candidate/alerts', {
         method: 'POST',
-        headers,
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
 
@@ -137,13 +130,9 @@ export default function JobAlertsPage() {
         sendTestAlert: true
       };
 
-      const token = storage.getToken();
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
-      const res = await fetch('/api/candidate/alerts', {
+      const res = await fetchWithAuth('/api/candidate/alerts', {
         method: 'POST',
-        headers,
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
 

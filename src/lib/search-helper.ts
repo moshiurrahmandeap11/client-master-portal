@@ -69,9 +69,20 @@ const BILINGUAL_MAP: Record<string, string[]> = {
   'teacher': ['শিক্ষক']
 };
 
-// Bengali numeral converters
+// Bengali numeral & Unicode normalizers
 export const toBn = (n: number | string) => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[+d]);
 export const toEnDigits = (s: string) => String(s || '').replace(/[০-৯]/g, d => '0123456789'['০১২৩৪৫৬৭৮৯'.indexOf(d)]);
+
+export function matchDistrictComprehensive(jobDistricts?: string, jobOrg?: string, selectedDistrict?: string): boolean {
+  if (!selectedDistrict || selectedDistrict === 'all') return true;
+  const d = normalizeBangla(jobDistricts || '').toLowerCase().trim();
+  const org = normalizeBangla(jobOrg || '').toLowerCase().trim();
+  if (d.includes('সকল জেলা') || d.includes('all district')) return true;
+
+  const target = normalizeBangla(selectedDistrict).toLowerCase().trim();
+  const variants = [target, ...(BILINGUAL_MAP[target] || []).map((v) => normalizeBangla(v).toLowerCase().trim())];
+  return variants.some((v) => d.includes(v) || org.includes(v));
+}
 
 /**
  * Robust salary range parser supporting all 20 National Pay Grades (BDT 8,250 to BDT 78,000+)

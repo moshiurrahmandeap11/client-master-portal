@@ -184,7 +184,7 @@ export default function AdminSidebar({
   onCloseMobile,
   isCollapsed,
   onLogout,
-  adminEmail = 'admin@chakrisheba.com',
+  adminEmail = 'admin@moshiur.pro',
   adminName = 'সুপার অ্যাডমিন'
 }: AdminSidebarProps) {
   const ALIAS_TO_MAIN: Record<string, string> = {

@@ -416,10 +416,11 @@ export default function RecommendedJobsPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {activeList.map((rec) => {
-            const { job, match } = rec;
+          {activeList.filter((rec: any) => Boolean((rec?.job || rec)?.id)).map((rec: any) => {
+            const job = rec?.job || rec;
+            const match = rec?.match || {};
             const isSaved = savedJobIds.includes(job.id);
-            const score = match.overallScore;
+            const score = match?.overallScore ?? 0;
 
             let badgeBg = 'bg-slate-100 text-slate-800 border-slate-200';
             if (score >= 90) badgeBg = 'bg-slate-900 text-white border-slate-300 shadow-sm';

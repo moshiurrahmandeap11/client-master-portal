@@ -225,7 +225,7 @@ export const PRESET_PAGE_TEMPLATES: PageTemplate[] = [
         content: {
           items: [
             { title: 'মোবাইল হেল্পলাইন', desc: '+৮৮০ ১৭৭৪৩ ৬৬৬৪৩ (সকাল ৯টা - রাত ১০টা)' },
-            { title: 'অফিসিয়াল ইমেইল', desc: 'support@chakrisheba.com' },
+            { title: 'অফিসিয়াল ইমেইল', desc: 'support@moshiur.pro' },
             { title: 'প্রধান কার্যালয়', desc: 'লেভেল ৪, কারওয়ান বাজার, ঢাকা - ১২১৫, বাংলাদেশ।' }
           ]
         },

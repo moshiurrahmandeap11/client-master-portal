@@ -1759,7 +1759,7 @@ export default function UniversalJobWorkspace({
                   </span>
                   <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-0.5 font-sans">
                     <span className="text-[10px] text-slate-500 block truncate">
-                      https://chakrisheba.com/jobs/{(title || 'circular').toLowerCase().replace(/[^a-z0-9]/g, '')}
+                      https://job-portal.moshiur.pro/jobs/{(title || 'circular').toLowerCase().replace(/[^a-z0-9]/g, '')}
                     </span>
                     <span className="text-sm font-semibold text-blue-700 hover:underline block truncate cursor-pointer">
                       {seoTitle || `${title || 'নিয়োগ বিজ্ঞপ্তি ২০২৬'} - ${organization || 'চাকরি সেবা'}`}

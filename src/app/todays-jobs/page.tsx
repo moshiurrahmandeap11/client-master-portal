@@ -13,12 +13,12 @@ export async function generateMetadata(): Promise<Metadata> {
     title: `আজকের চাকরির খবর — ${todayInfo.dateBn} | Today's Job Circulars | চাকরি সেবা`,
     description: `আজকে (${todayInfo.dateBn}) প্রকাশিত সকল নতুন সরকারি, ব্যাংক ও বেসরকারি চাকরির নিয়োগ বিজ্ঞপ্তি। প্রতিদিনের তাজা চাকরির খবর সবার আগে দেখুন।`,
     alternates: {
-      canonical: 'https://chakrisheba.com/todays-jobs'
+      canonical: 'https://job-portal.moshiur.pro/todays-jobs'
     },
     openGraph: {
       title: `আজকের চাকরির খবর — ${todayInfo.dateBn} | চাকরি সেবা`,
       description: `আজকে (${todayInfo.dateBn}) প্রকাশিত সকল নতুন সরকারি ও ব্যাংক চাকরির সার্কুলার।`,
-      url: 'https://chakrisheba.com/todays-jobs',
+      url: 'https://job-portal.moshiur.pro/todays-jobs',
       type: 'website'
     }
   };
@@ -45,11 +45,11 @@ export default async function TodaysJobsPage() {
     '@type': 'CollectionPage',
     name: `আজকের চাকরির খবর — ${todayInfo.dateBn} | চাকরি সেবা`,
     description: `আজকে (${todayInfo.dateBn}) প্রকাশিত সকল নতুন সরকারি ও ব্যাংক চাকরির সার্কুলার।`,
-    url: 'https://chakrisheba.com/todays-jobs',
+    url: 'https://job-portal.moshiur.pro/todays-jobs',
     isPartOf: {
       '@type': 'WebSite',
       name: 'চাকরি সেবা (Chakri Sheba)',
-      url: 'https://chakrisheba.com'
+      url: 'https://job-portal.moshiur.pro'
     }
   };
 
@@ -61,13 +61,13 @@ export default async function TodaysJobsPage() {
         '@type': 'ListItem',
         position: 1,
         name: 'হোম',
-        item: 'https://chakrisheba.com'
+        item: 'https://job-portal.moshiur.pro'
       },
       {
         '@type': 'ListItem',
         position: 2,
         name: 'আজকের চাকরি',
-        item: 'https://chakrisheba.com/todays-jobs'
+        item: 'https://job-portal.moshiur.pro/todays-jobs'
       }
     ]
   };

@@ -6,12 +6,12 @@ export const metadata: Metadata = {
   title: 'টিউশন ও গৃহশিক্ষক নিয়োগ ২০২৬ (Tuition Jobs) | চাকরি সেবা',
   description: 'এনটিআরসিএ, প্রাথমিক শিক্ষক, কোচিং প্রভাষক ও পার্ট-টাইম টিউশন কাজের খবর।',
   alternates: {
-    canonical: 'https://chakrisheba.com/tutoring-jobs'
+    canonical: 'https://job-portal.moshiur.pro/tutoring-jobs'
   },
   openGraph: {
     title: 'টিউশন ও গৃহশিক্ষক নিয়োগ ২০২৬ (Tuition Jobs)',
     description: 'এনটিআরসিএ, প্রাথমিক শিক্ষক, কোচিং প্রভাষক ও পার্ট-টাইম টিউশন কাজের খবর।',
-    url: 'https://chakrisheba.com/tutoring-jobs',
+    url: 'https://job-portal.moshiur.pro/tutoring-jobs',
     siteName: 'চাকরি সেবা (Chakri Sheba)',
     locale: 'bn_BD',
     type: 'website'

@@ -10,12 +10,12 @@ export const metadata: Metadata = {
   title: 'বিশেষ ও গুরুত্বপূর্ণ চাকরির সার্কুলার ২০২৬ — Featured Jobs | চাকরি সেবা',
   description: 'শীর্ষস্থানীয় সরকারি মন্ত্রণালয়, রাষ্ট্রায়ত্ত ও বেসরকারি ব্যাংক এবং স্বনামধন্য বহুজাতিক কোম্পানির বিশেষ নিয়োগ বিজ্ঞপ্তি। অগ্রাধিকারপ্রাপ্ত সার্কুলার দেখুন।',
   alternates: {
-    canonical: 'https://chakrisheba.com/featured-jobs'
+    canonical: 'https://job-portal.moshiur.pro/featured-jobs'
   },
   openGraph: {
     title: 'বিশেষ ও গুরুত্বপূর্ণ চাকরির সার্কুলার ২০২৬ | চাকরি সেবা',
     description: 'শীর্ষস্থানীয় সরকারি ও ব্যাংক নিয়োগ বিজ্ঞপ্তি।',
-    url: 'https://chakrisheba.com/featured-jobs',
+    url: 'https://job-portal.moshiur.pro/featured-jobs',
     type: 'website'
   }
 };
@@ -40,11 +40,11 @@ export default async function FeaturedJobsPage() {
     '@type': 'CollectionPage',
     name: 'বিশেষ ও গুরুত্বপূর্ণ চাকরির সার্কুলার ২০২৬ | চাকরি সেবা',
     description: 'শীর্ষস্থানীয় সরকারি ও ব্যাংক নিয়োগ বিজ্ঞপ্তি।',
-    url: 'https://chakrisheba.com/featured-jobs',
+    url: 'https://job-portal.moshiur.pro/featured-jobs',
     isPartOf: {
       '@type': 'WebSite',
       name: 'চাকরি সেবা (Chakri Sheba)',
-      url: 'https://chakrisheba.com'
+      url: 'https://job-portal.moshiur.pro'
     }
   };
 
@@ -56,13 +56,13 @@ export default async function FeaturedJobsPage() {
         '@type': 'ListItem',
         position: 1,
         name: 'হোম',
-        item: 'https://chakrisheba.com'
+        item: 'https://job-portal.moshiur.pro'
       },
       {
         '@type': 'ListItem',
         position: 2,
         name: 'ফিচার্ড চাকরি',
-        item: 'https://chakrisheba.com/featured-jobs'
+        item: 'https://job-portal.moshiur.pro/featured-jobs'
       }
     ]
   };

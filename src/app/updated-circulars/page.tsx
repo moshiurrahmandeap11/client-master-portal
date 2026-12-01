@@ -12,12 +12,12 @@ export const metadata: Metadata = {
   title: 'সংশোধিত ও সময় বর্ধিত চাকরির সার্কুলার ২০২৬ | চাকরি সেবা',
   description: 'যেসব সরকারি ও ব্যাংক চাকরির আবেদনের সময় বৃদ্ধি, পদসংখ্যা পরিবর্তন বা সংশোধনী গেজেট (Corrigendum) এসেছে। অফিসিয়াল বিজ্ঞপ্তি ও বর্ধিত সময়সীমা দেখুন।',
   alternates: {
-    canonical: 'https://chakrisheba.com/updated-circulars'
+    canonical: 'https://job-portal.moshiur.pro/updated-circulars'
   },
   openGraph: {
     title: 'সংশোধিত ও সময় বর্ধিত চাকরির সার্কুলার ২০২৬ | চাকরি সেবা',
     description: 'আবেদনের সময় বাড়ানো হয়েছে বা সংশোধনী গেজেট এসেছে যেসব সরকারি ও ব্যাংক চাকরির।',
-    url: 'https://chakrisheba.com/updated-circulars',
+    url: 'https://job-portal.moshiur.pro/updated-circulars',
     type: 'website'
   }
 };
@@ -86,11 +86,11 @@ export default async function UpdatedCircularsPage() {
     '@type': 'CollectionPage',
     name: 'সংশোধিত ও সময় বর্ধিত চাকরির সার্কুলার ২০২৬ | চাকরি সেবা',
     description: 'আবেদনের সময়সীমা বর্ধিত বা সংশোধনী গেজেট প্রকাশিত সার্কুলারসমূহ।',
-    url: 'https://chakrisheba.com/updated-circulars',
+    url: 'https://job-portal.moshiur.pro/updated-circulars',
     isPartOf: {
       '@type': 'WebSite',
       name: 'চাকরি সেবা (Chakri Sheba)',
-      url: 'https://chakrisheba.com'
+      url: 'https://job-portal.moshiur.pro'
     }
   };
 
@@ -102,13 +102,13 @@ export default async function UpdatedCircularsPage() {
         '@type': 'ListItem',
         position: 1,
         name: 'হোম',
-        item: 'https://chakrisheba.com'
+        item: 'https://job-portal.moshiur.pro'
       },
       {
         '@type': 'ListItem',
         position: 2,
         name: 'সংশোধিত সার্কুলার',
-        item: 'https://chakrisheba.com/updated-circulars'
+        item: 'https://job-portal.moshiur.pro/updated-circulars'
       }
     ]
   };

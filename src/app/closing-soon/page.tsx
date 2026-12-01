@@ -12,12 +12,12 @@ export const metadata: Metadata = {
   title: 'জরুরি ডেডলাইন — যে সব চাকরির আবেদনের সময় শীঘ্রই শেষ | চাকরি সেবা',
   description: 'যেসব সরকারি ও বেসরকারি চাকরির আবেদনের শেষ সময় আগামী ৩ দিনের মধ্যে। সার্ভার জ্যাম বা শেষ মুহূর্তের ঝামেলা এড়াতে দ্রুত আবেদন সম্পন্ন করুন।',
   alternates: {
-    canonical: 'https://chakrisheba.com/closing-soon'
+    canonical: 'https://job-portal.moshiur.pro/closing-soon'
   },
   openGraph: {
     title: 'জরুরি ডেডলাইন চাকরির বিজ্ঞপ্তি | চাকরি সেবা',
     description: 'যেসব চাকরির আবেদনের সময় শীঘ্রই শেষ হচ্ছে।',
-    url: 'https://chakrisheba.com/closing-soon',
+    url: 'https://job-portal.moshiur.pro/closing-soon',
     type: 'website'
   }
 };
@@ -42,11 +42,11 @@ export default async function ClosingSoonPage() {
     '@type': 'CollectionPage',
     name: 'জরুরি ডেডলাইন চাকরির সার্কুলার | চাকরি সেবা',
     description: 'যেসব চাকরির আবেদনের সময় শীঘ্রই শেষ হচ্ছে।',
-    url: 'https://chakrisheba.com/closing-soon',
+    url: 'https://job-portal.moshiur.pro/closing-soon',
     isPartOf: {
       '@type': 'WebSite',
       name: 'চাকরি সেবা (Chakri Sheba)',
-      url: 'https://chakrisheba.com'
+      url: 'https://job-portal.moshiur.pro'
     }
   };
 
@@ -58,13 +58,13 @@ export default async function ClosingSoonPage() {
         '@type': 'ListItem',
         position: 1,
         name: 'হোম',
-        item: 'https://chakrisheba.com'
+        item: 'https://job-portal.moshiur.pro'
       },
       {
         '@type': 'ListItem',
         position: 2,
         name: 'জরুরি ডেডলাইন',
-        item: 'https://chakrisheba.com/closing-soon'
+        item: 'https://job-portal.moshiur.pro/closing-soon'
       }
     ]
   };

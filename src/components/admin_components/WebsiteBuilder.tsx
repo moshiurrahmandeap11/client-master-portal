@@ -883,7 +883,7 @@ export default function WebsiteBuilder({ initialPageId, onNavigateToPages }: Web
                       <div className="w-2.5 h-2.5 rounded-full bg-emerald-400"></div>
                     </div>
                     <div className="font-mono bg-white px-3 py-0.5 rounded-md border border-slate-200 text-[10px] text-slate-700 font-bold truncate max-w-xs">
-                      https://chakrisheba.com{currentPage?.slug === '/home-cms-draft' ? '/' : (currentPage?.slug || '/')}
+                      https://job-portal.moshiur.pro{currentPage?.slug === '/home-cms-draft' ? '/' : (currentPage?.slug || '/')}
                     </div>
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -950,7 +950,7 @@ export default function WebsiteBuilder({ initialPageId, onNavigateToPages }: Web
                     <div className="w-2.5 h-2.5 rounded-full bg-emerald-400"></div>
                   </div>
                   <div className="font-mono bg-white px-3 py-0.5 rounded-md border border-slate-200 text-[10px] text-slate-600 truncate max-w-[200px]">
-                    https://chakrisheba.com{currentPage?.slug}
+                    https://job-portal.moshiur.pro{currentPage?.slug}
                   </div>
                   <span className="font-bold text-[10px] text-emerald-700 uppercase">{viewport} ({currentPage?.status})</span>
                 </div>

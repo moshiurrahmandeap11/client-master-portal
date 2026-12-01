@@ -84,7 +84,7 @@ export default function SystemSettingsDiagnostics({
   // 1. Settings State (loaded from live PlatformSettings DB)
   const [platformName, setPlatformName] = useState('চাকরি সেবা (Chakri Sheba)');
   const [supportPhone, setSupportPhone] = useState('');
-  const [supportEmail, setSupportEmail] = useState('support@chakrisheba.com');
+  const [supportEmail, setSupportEmail] = useState('support@moshiur.pro');
   const [officeAddress, setOfficeAddress] = useState('');
   const [whatsappNumber, setWhatsappNumber] = useState('');
   
@@ -883,7 +883,7 @@ export default function SystemSettingsDiagnostics({
                       required
                       value={newStaffEmail}
                       onChange={(e) => setNewStaffEmail(e.target.value)}
-                      placeholder="staff@chakrisheba.com"
+                      placeholder="staff@job-portal.moshiur.pro"
                       className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-800"
                     />
                   </div>

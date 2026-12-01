@@ -6,12 +6,12 @@ export const metadata: Metadata = {
   title: 'এনজিও চাকরির সার্কুলার ২০২৬ (NGO Jobs in BD) | চাকরি সেবা',
   description: 'ব্র্যাক, আশা, টিএমএসএসসহ জাতীয় ও আন্তর্জাতিক এনজিও সার্কুলার।',
   alternates: {
-    canonical: 'https://chakrisheba.com/ngo-jobs'
+    canonical: 'https://job-portal.moshiur.pro/ngo-jobs'
   },
   openGraph: {
     title: 'এনজিও চাকরির সার্কুলার ২০২৬ (NGO Jobs in BD)',
     description: 'ব্র্যাক, আশা, টিএমএসএসসহ জাতীয় ও আন্তর্জাতিক এনজিও সার্কুলার।',
-    url: 'https://chakrisheba.com/ngo-jobs',
+    url: 'https://job-portal.moshiur.pro/ngo-jobs',
     siteName: 'চাকরি সেবা (Chakri Sheba)',
     locale: 'bn_BD',
     type: 'website'

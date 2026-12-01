@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CandidateDocument, CandidateProfile } from '@/types';
 import { storage } from '@/lib/store';
@@ -22,10 +22,22 @@ const Context = createContext<CandidateData>({
 
 export function CandidateDataProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
+  const [hasSession, setHasSession] = useState(false);
+
+  useEffect(() => {
+    const syncAuthFlag = () => {
+      const a = storage.getAuth();
+      setHasSession(Boolean(a.isLoggedIn && a.role !== 'admin'));
+    };
+    syncAuthFlag();
+    window.addEventListener('cs_auth_changed', syncAuthFlag);
+    return () => window.removeEventListener('cs_auth_changed', syncAuthFlag);
+  }, []);
 
   // Primary Candidate Profile Query (Cached in TanStack Query)
   const profileQuery = useQuery({
     queryKey: ['candidate', 'profile'],
+    enabled: hasSession,
     queryFn: async (): Promise<CandidateProfile | null> => {
       const res = await fetchWithAuth('/api/profile');
       if (res.status === 401) {
@@ -45,6 +57,7 @@ export function CandidateDataProvider({ children }: { children: React.ReactNode 
   // Candidate Documents Query
   const documentsQuery = useQuery({
     queryKey: ['candidate', 'documents'],
+    enabled: hasSession,
     queryFn: async (): Promise<CandidateDocument[]> => {
       // First check if profile already brought documents to prevent extra query
       if (profileQuery.data && Array.isArray((profileQuery.data as any).documents) && (profileQuery.data as any).documents.length > 0) {

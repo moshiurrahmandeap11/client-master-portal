@@ -6,12 +6,12 @@ export const metadata: Metadata = {
   title: 'সরকারি চাকরির সার্কুলার ২০২৬ (Govt Jobs BD) | চাকরি সেবা',
   description: 'বিসিএস, বিভিন্ন মন্ত্রণালয়, অধিদপ্তর ও রাজস্ব খাতের চলমান সরকারি নিয়োগ।',
   alternates: {
-    canonical: 'https://chakrisheba.com/government-jobs'
+    canonical: 'https://job-portal.moshiur.pro/government-jobs'
   },
   openGraph: {
     title: 'সরকারি চাকরির সার্কুলার ২০২৬ (Govt Jobs BD)',
     description: 'বিসিএস, বিভিন্ন মন্ত্রণালয়, অধিদপ্তর ও রাজস্ব খাতের চলমান সরকারি নিয়োগ।',
-    url: 'https://chakrisheba.com/government-jobs',
+    url: 'https://job-portal.moshiur.pro/government-jobs',
     siteName: 'চাকরি সেবা (Chakri Sheba)',
     locale: 'bn_BD',
     type: 'website'

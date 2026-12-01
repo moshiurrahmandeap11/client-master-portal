@@ -6,12 +6,12 @@ export const metadata: Metadata = {
   title: 'বেসরকারি ও কোম্পানি চাকরির খবর ২০২৬ | চাকরি সেবা',
   description: 'কোল পাওয়ার, আশুগঞ্জ পাওয়ার, কেবল শিল্প, পেট্রোবাংলাসহ কোম্পানি ও স্বায়ত্তশাসিত চাকরি।',
   alternates: {
-    canonical: 'https://chakrisheba.com/private-jobs'
+    canonical: 'https://job-portal.moshiur.pro/private-jobs'
   },
   openGraph: {
     title: 'বেসরকারি ও কোম্পানি চাকরির খবর ২০২৬',
     description: 'কোল পাওয়ার, আশুগঞ্জ পাওয়ার, কেবল শিল্প, পেট্রোবাংলাসহ কোম্পানি ও স্বায়ত্তশাসিত চাকরি।',
-    url: 'https://chakrisheba.com/private-jobs',
+    url: 'https://job-portal.moshiur.pro/private-jobs',
     siteName: 'চাকরি সেবা (Chakri Sheba)',
     locale: 'bn_BD',
     type: 'website'

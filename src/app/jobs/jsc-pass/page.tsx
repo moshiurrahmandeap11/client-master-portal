@@ -6,12 +6,12 @@ export const metadata: Metadata = {
   title: 'জেএসসি ও ৮ম শ্রেণি পাসে সরকারি চাকরি ২০২৬ (JSC Pass Jobs) | চাকরি সেবা',
   description: 'জুনিয়র স্কুল সার্টিফিকেট (জেএসসি) বা অষ্টম শ্রেণি পাসে ১৯তম ও ২০তম গ্রেডের অফিস সহায়ক, নিরাপত্তা প্রহরী, মালি, পরিচ্ছন্নতাকর্মী ও ড্রাইভার পদে স্থায়ী সরকারি চাকরির সার্কুলার।',
   alternates: {
-    canonical: 'https://chakrisheba.com/jobs/jsc-pass'
+    canonical: 'https://job-portal.moshiur.pro/jobs/jsc-pass'
   },
   openGraph: {
     title: 'জেএসসি / ৮ম শ্রেণি পাসে সরকারি চাকরির খবর ২০২৬ | চাকরি সেবা',
     description: '৮ম শ্রেণি ও জেএসসি পাসে অফিস সহায়ক, নিরাপত্তা প্রহরী ও ড্রাইভার পদে সরকারি চাকরির বিজ্ঞপ্তি।',
-    url: 'https://chakrisheba.com/jobs/jsc-pass',
+    url: 'https://job-portal.moshiur.pro/jobs/jsc-pass',
     type: 'website'
   }
 };
@@ -22,11 +22,11 @@ export default function JSCPassJobsPage() {
     '@type': 'CollectionPage',
     name: 'জেএসসি ও ৮ম শ্রেণি পাসে সরকারি চাকরি ২০২৬ | চাকরি সেবা',
     description: 'জুনিয়র স্কুল সার্টিফিকেট (জেএসসি) বা অষ্টম শ্রেণি পাসে আবেদনযোগ্য সকল সরকারি ও স্বায়ত্তশাসিত সার্কুলার।',
-    url: 'https://chakrisheba.com/jobs/jsc-pass',
+    url: 'https://job-portal.moshiur.pro/jobs/jsc-pass',
     isPartOf: {
       '@type': 'WebSite',
       name: 'চাকরি সেবা (Chakri Sheba)',
-      url: 'https://chakrisheba.com'
+      url: 'https://job-portal.moshiur.pro'
     }
   };
 
@@ -38,19 +38,19 @@ export default function JSCPassJobsPage() {
         '@type': 'ListItem',
         position: 1,
         name: 'হোম',
-        item: 'https://chakrisheba.com'
+        item: 'https://job-portal.moshiur.pro'
       },
       {
         '@type': 'ListItem',
         position: 2,
         name: 'সকল চাকরি',
-        item: 'https://chakrisheba.com/jobs'
+        item: 'https://job-portal.moshiur.pro/jobs'
       },
       {
         '@type': 'ListItem',
         position: 3,
         name: 'জেএসসি পাস চাকরি',
-        item: 'https://chakrisheba.com/jobs/jsc-pass'
+        item: 'https://job-portal.moshiur.pro/jobs/jsc-pass'
       }
     ]
   };
@@ -75,7 +75,7 @@ export default function JSCPassJobsPage() {
           { label: "জেএসসি পাস চাকরি", href: "/jobs/jsc-pass" }
         ]}
         filterType="jsc"
-        canonicalUrl="https://chakrisheba.com/jobs/jsc-pass"
+        canonicalUrl="https://job-portal.moshiur.pro/jobs/jsc-pass"
         seoTextContent={{
           heading: "জেএসসি ও ৮ম শ্রেণি পাসে ১৯তম ও ২০তম গ্রেডের সরকারি চাকরির সুযোগ",
           paragraphs: [

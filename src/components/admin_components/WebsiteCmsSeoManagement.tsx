@@ -252,7 +252,7 @@ export default function WebsiteCmsSeoManagement({
   const [siteTitle, setSiteTitle] = useState('চাকরি সেবা | সরকারি ও ব্যাংক চাকরির সার্কুলার ও অনলাইন আবেদন');
   const [siteDescription, setSiteDescription] = useState('বাংলাদেশ সরকারি, ব্যাংক ও স্বায়ত্তশাসিত প্রতিষ্ঠানের সকল চাকরির সার্কুলার, নির্ভুল টেলিটক অনলাইন আবেদন এবং পরীক্ষার প্রবেশপত্র ট্র্যাকিং সেবা।');
   const [keywords, setKeywords] = useState('চাকরির খবর, সরকারি চাকরি সার্কুলার ২০২৬, বিসিএস, ব্যাংক জব, টেলিটক আবেদন, chakri sheba bd');
-  const [ogImageUrl, setOgImageUrl] = useState('https://chakrisheba.com/og-image.jpg');
+  const [ogImageUrl, setOgImageUrl] = useState('https://job-portal.moshiur.pro/og-image.jpg');
   const [gscVerification, setGscVerification] = useState('google-site-verification=cs_live_bd_2026_verify_meta');
   const [ga4Id, setGa4Id] = useState('G-CSBD2026LIVE');
   const [enableJsonLd, setEnableJsonLd] = useState(true);
@@ -267,7 +267,7 @@ export default function WebsiteCmsSeoManagement({
   const [announcementUrl, setAnnouncementUrl] = useState('/jobs');
   const [announcementEnabled, setAnnouncementEnabled] = useState(true);
   const [supportPhone, setSupportPhone] = useState('+৮৮০ ১৭৭৪-৩৬৬৬৪৩');
-  const [supportEmail, setSupportEmail] = useState('support@chakrisheba.com');
+  const [supportEmail, setSupportEmail] = useState('support@moshiur.pro');
   const [whatsappNumber, setWhatsappNumber] = useState('8801774366643');
   const [whatsappButtonText, setWhatsappButtonText] = useState('WhatsApp');
   const [loginButtonText, setLoginButtonText] = useState('লগইন / রেজিস্ট্রেশন');
@@ -1794,7 +1794,7 @@ export default function WebsiteCmsSeoManagement({
               </div>
 
               <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
-                <div className="text-[11px] text-slate-500 font-mono truncate">https://chakrisheba.com</div>
+                <div className="text-[11px] text-slate-500 font-mono truncate">https://job-portal.moshiur.pro</div>
                 <div className="text-sm font-bold text-blue-700 hover:underline cursor-pointer line-clamp-1">{siteTitle}</div>
                 <div className="text-xs text-slate-600 line-clamp-2 leading-relaxed">{siteDescription}</div>
               </div>
@@ -1820,8 +1820,8 @@ export default function WebsiteCmsSeoManagement({
                         "hiringOrganization": {
                           "@type": "Organization",
                           "name": "বাংলাদেশ ব্যাংক / রাষ্ট্রায়ত্ত সংস্থা",
-                          "sameAs": "https://chakrisheba.com",
-                          "logo": siteLogo || "https://chakrisheba.com/icons/icon-192x192.png"
+                          "sameAs": "https://job-portal.moshiur.pro",
+                          "logo": siteLogo || "https://job-portal.moshiur.pro/icons/icon-192x192.png"
                         },
                         "jobLocation": {
                           "@type": "Place",
@@ -1856,8 +1856,8 @@ export default function WebsiteCmsSeoManagement({
   "hiringOrganization": {
     "@type": "Organization",
     "name": "বাংলাদেশ ব্যাংক",
-    "sameAs": "https://chakrisheba.com",
-    "logo": "${siteLogo || 'https://chakrisheba.com/logo.png'}"
+    "sameAs": "https://job-portal.moshiur.pro",
+    "logo": "${siteLogo || 'https://job-portal.moshiur.pro/logo.png'}"
   },
   "jobLocation": {
     "@type": "Place",

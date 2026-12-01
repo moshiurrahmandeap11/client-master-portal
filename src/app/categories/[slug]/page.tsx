@@ -82,12 +82,12 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     title: category.seo_title || `${category.name_bn} নিয়োগ বিজ্ঞপ্তি ২০২৬ | চাকরি সেবা`,
     description: category.seo_description || category.description_bn,
     alternates: {
-      canonical: `https://chakrisheba.com/categories/${category.slug}`
+      canonical: `https://job-portal.moshiur.pro/categories/${category.slug}`
     },
     openGraph: {
       title: category.seo_title || `${category.name_bn} নিয়োগ বিজ্ঞপ্তি ২০২৬`,
       description: category.seo_description || category.description_bn,
-      url: `https://chakrisheba.com/categories/${category.slug}`,
+      url: `https://job-portal.moshiur.pro/categories/${category.slug}`,
       siteName: 'চাকরি সেবা (Chakri Sheba)',
       locale: 'bn_BD',
       type: 'website'
@@ -136,13 +136,13 @@ export default async function CategoryLandingPage(props: Props) {
       '@type': 'ListItem',
       'position': 1,
       'name': 'হোম',
-      'item': 'https://chakrisheba.com'
+      'item': 'https://job-portal.moshiur.pro'
     },
     {
       '@type': 'ListItem',
       'position': 2,
       'name': 'ক্যাটাগরি',
-      'item': 'https://chakrisheba.com/categories'
+      'item': 'https://job-portal.moshiur.pro/categories'
     }
   ];
 
@@ -151,20 +151,20 @@ export default async function CategoryLandingPage(props: Props) {
       '@type': 'ListItem',
       'position': 3,
       'name': parentCategory.name_bn,
-      'item': `https://chakrisheba.com/categories/${parentCategory.slug}`
+      'item': `https://job-portal.moshiur.pro/categories/${parentCategory.slug}`
     });
     itemListElement.push({
       '@type': 'ListItem',
       'position': 4,
       'name': category.name_bn,
-      'item': `https://chakrisheba.com/categories/${category.slug}`
+      'item': `https://job-portal.moshiur.pro/categories/${category.slug}`
     });
   } else {
     itemListElement.push({
       '@type': 'ListItem',
       'position': 3,
       'name': category.name_bn,
-      'item': `https://chakrisheba.com/categories/${category.slug}`
+      'item': `https://job-portal.moshiur.pro/categories/${category.slug}`
     });
   }
 
@@ -179,7 +179,7 @@ export default async function CategoryLandingPage(props: Props) {
     '@type': 'CollectionPage',
     'name': category.name_bn,
     'description': category.description_bn,
-    'url': `https://chakrisheba.com/categories/${category.slug}`
+    'url': `https://job-portal.moshiur.pro/categories/${category.slug}`
   };
 
   const IconComponent = (category.icon && ICON_MAP[category.icon]) || Briefcase;

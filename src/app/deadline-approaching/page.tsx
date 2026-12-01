@@ -6,12 +6,12 @@ export const metadata: Metadata = {
   title: 'আবেদনের শেষ সময় সমাগত (Deadline Approaching) | চাকরি সেবা',
   description: 'যেসব চাকরির আবেদনের সময় খুব শীঘ্রই (১ থেকে ৩ দিনের মধ্যে) শেষ হয়ে যাচ্ছে।',
   alternates: {
-    canonical: 'https://chakrisheba.com/deadline-approaching'
+    canonical: 'https://job-portal.moshiur.pro/deadline-approaching'
   },
   openGraph: {
     title: 'আবেদনের শেষ সময় সমাগত (Deadline Approaching) | চাকরি সেবা',
     description: 'যেসব চাকরির আবেদনের সময় খুব শীঘ্রই শেষ হচ্ছে।',
-    url: 'https://chakrisheba.com/deadline-approaching',
+    url: 'https://job-portal.moshiur.pro/deadline-approaching',
     type: 'website'
   }
 };
@@ -22,11 +22,11 @@ export default function Page() {
     '@type': 'CollectionPage',
     name: 'আবেদনের শেষ সময় সমাগত চাকরির সার্কুলার | চাকরি সেবা',
     description: 'যেসব চাকরির আবেদনের সময় খুব শীঘ্রই শেষ হচ্ছে।',
-    url: 'https://chakrisheba.com/deadline-approaching',
+    url: 'https://job-portal.moshiur.pro/deadline-approaching',
     isPartOf: {
       '@type': 'WebSite',
       name: 'চাকরি সেবা (Chakri Sheba)',
-      url: 'https://chakrisheba.com'
+      url: 'https://job-portal.moshiur.pro'
     }
   };
 
@@ -38,13 +38,13 @@ export default function Page() {
         '@type': 'ListItem',
         position: 1,
         name: 'হোম',
-        item: 'https://chakrisheba.com'
+        item: 'https://job-portal.moshiur.pro'
       },
       {
         '@type': 'ListItem',
         position: 2,
         name: 'শেষ সময় সমাগত',
-        item: 'https://chakrisheba.com/deadline-approaching'
+        item: 'https://job-portal.moshiur.pro/deadline-approaching'
       }
     ]
   };
@@ -67,7 +67,7 @@ export default function Page() {
           { label: "হোম", href: "/" }, { label: "শেষ সময় সমাগত", href: "/deadline-approaching" }
         ]}
         filterType="deadline"
-        canonicalUrl="https://chakrisheba.com/deadline-approaching"
+        canonicalUrl="https://job-portal.moshiur.pro/deadline-approaching"
         seoTextContent={{
           heading: "ডেডলাইনের শেষ মুহূর্তে সার্ভার জটিলতা এড়ানোর উপায়",
           paragraphs: ['"সরকারি ও টেলিটক চাকরির আবেদনের শেষ দিনে প্রচণ্ড সার্ভার ট্রাফিকের কারণে ছবি আপলোড বা পেমেন্ট আটকে যাওয়ার ঝুঁকি থাকে। তাই আবেদনের শেষ সময়ের অন্তত ২৪ ঘণ্টা পূর্বে আবেদন ও ফি প্রদান নিশ্চিত করুন।"'],

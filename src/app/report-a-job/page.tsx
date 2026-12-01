@@ -282,7 +282,7 @@ function ReportJobClient() {
                     data-testid="report-job-url-input"
                     value={jobUrl}
                     onChange={(e) => setJobUrl(e.target.value)}
-                    placeholder="https://chakrisheba.com/jobs/..."
+                    placeholder="https://job-portal.moshiur.pro/jobs/..."
                     className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-rose-500"
                   />
                 </div>

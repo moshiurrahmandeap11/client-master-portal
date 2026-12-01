@@ -352,7 +352,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </div>
       </div>
 
-      <div className="flex-1 flex w-full overflow-hidden min-h-0">
+      <div className="flex-1 flex w-full overflow-x-clip min-h-0">
         {/* Mobile Backdrop */}
         {mobileSidebarOpen && (
           <div 
@@ -363,9 +363,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         {/* Desktop Sidebar & Mobile Drawer Navigation */}
         <aside className={`
-          fixed inset-y-0 left-0 z-50 w-72 sm:w-80 bg-white border-r border-slate-200/90 flex flex-col transition-transform duration-300 ease-in-out shadow-2xl lg:shadow-none
-          lg:static lg:w-64 xl:w-72 2xl:w-80 lg:min-w-[16rem] xl:min-w-[18rem] 2xl:min-w-[20rem] lg:h-full lg:max-h-full lg:overflow-hidden lg:flex-shrink-0
-          ${mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
+          fixed inset-y-0 left-0 z-[60] w-72 sm:w-80 bg-white border-r border-slate-200/90 flex flex-col transition-transform duration-300 ease-in-out shadow-2xl lg:shadow-none
+          lg:static lg:z-auto lg:w-64 xl:w-72 2xl:w-80 lg:min-w-[16rem] xl:min-w-[18rem] 2xl:min-w-[20rem] lg:h-full lg:max-h-full lg:overflow-hidden lg:flex-shrink-0
+          ${mobileSidebarOpen ? 'translate-x-0 pointer-events-auto visible' : '-translate-x-full pointer-events-none invisible lg:visible lg:pointer-events-auto lg:translate-x-0'}
         `}>
           {/* Sidebar Candidate Profile Snapshot Header */}
           <div className="p-4 sm:p-5 border-b border-slate-100 bg-white flex-shrink-0">

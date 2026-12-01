@@ -282,11 +282,11 @@ export default function PolicyLayout({
                   <span>হেল্পডেস্কে টিকিট খুলুন</span>
                 </Link>
                 <a
-                  href="mailto:legal@chakrisheba.com"
+                  href="mailto:legal@job-portal.moshiur.pro"
                   className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-xl transition-all flex items-center gap-1.5"
                 >
                   <Mail className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>legal@chakrisheba.com</span>
+                  <span>legal@job-portal.moshiur.pro</span>
                 </a>
               </div>
             </div>

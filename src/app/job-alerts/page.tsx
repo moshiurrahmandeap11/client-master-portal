@@ -115,8 +115,9 @@ export default function JobAlertsPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!phone.trim()) {
-      setErrorMsg('অনুগ্রহ করে আপনার সক্রিয় মোবাইল অথবা হোয়াটসঅ্যাপ নম্বর লিখুন।');
+    const normalizedPhone = phone.replace(/[\s\-+]/g, '').replace(/^88/, '');
+    if (!/^01[3-9]\d{8}$/.test(normalizedPhone)) {
+      setErrorMsg('অনুগ্রহ করে সঠিক ১১ ডিজিটের বাংলাদেশি মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)।');
       return;
     }
 
@@ -451,7 +452,7 @@ export default function JobAlertsPage() {
                     আবেদনের শেষ সময়: <strong>২৮ ফেব্রুয়ারি ২০২৬</strong>
                   </p>
                   <div className="pt-1.5 text-emerald-400 font-mono text-[11px] underline">
-                    https://chakrisheba.com/jobs/job-bb-ad-2026
+                    https://job-portal.moshiur.pro/jobs/job-bb-ad-2026
                   </div>
                 </div>
 

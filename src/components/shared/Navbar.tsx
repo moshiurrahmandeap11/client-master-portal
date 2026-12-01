@@ -793,7 +793,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
       {/* 3. TABLET & MOBILE ACCORDION DRAWER */}
       {mobileMenuOpen && (
         <div className="lg:hidden bg-white border-b border-slate-200 px-4 pt-3 pb-6 space-y-3 max-h-[85vh] overflow-y-auto">
-          <nav className="space-y-1 text-[16px] font-bold text-slate-800">
+          <nav className="space-y-1 text-[18px] font-bold text-slate-900">
             {navItems.map((item) => {
               const hasDropdown = Boolean(item.dropdown && item.dropdown.length > 0);
               const isExpanded = Boolean(expandedMobileAccordions[item.id]);
@@ -804,7 +804,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                     <Link
                       href={item.href}
                       onClick={() => setMobileMenuOpen(false)}
-                      className="py-2.5 px-2 rounded-xl hover:bg-slate-100 text-slate-900 font-semibold flex-1 text-left transition-colors"
+                      className="py-2.5 px-2 rounded-xl hover:bg-slate-100 text-slate-900 font-bold flex-1 text-left transition-colors"
                     >
                       {item.label}
                     </Link>
@@ -832,7 +832,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                           key={idx}
                           href={subItem.href}
                           onClick={() => setMobileMenuOpen(false)}
-                          className="block py-2 px-3 text-[16px] text-slate-700 hover:text-slate-950 hover:bg-slate-100 rounded-lg font-medium"
+                          className="block py-2 px-3 text-[17px] text-slate-700 hover:text-slate-950 hover:bg-slate-100 rounded-lg font-medium"
                         >
                           • {subItem.label}
                         </Link>

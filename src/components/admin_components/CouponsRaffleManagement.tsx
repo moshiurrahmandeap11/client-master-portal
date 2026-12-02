@@ -326,8 +326,8 @@ export default function CouponsRaffleManagement({ initialTab = 'coupons' }: Coup
   );
 
   const filteredCampaigns = campaigns.filter(c => 
-    c.title.toLowerCase().includes(raffleSearch.toLowerCase()) || 
-    c.description.toLowerCase().includes(raffleSearch.toLowerCase())
+    (c.title || '').toLowerCase().includes(raffleSearch.toLowerCase()) || 
+    (c.description || '').toLowerCase().includes(raffleSearch.toLowerCase())
   );
   return (
     <div className="space-y-6 font-sans">

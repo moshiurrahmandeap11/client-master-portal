@@ -36,10 +36,11 @@ export default function ApplicationCheckPage() {
     setProfile(storage.getUser());
     setVaultDocs(storage.getDocuments());
 
-    // Fetch live public jobs
-    fetchPublicJobs().then(jobs => { 
-      setJobs(jobs); 
-      if (jobs.length > 0) setSelectedJobId(jobs[0].id); 
+    // Fetch live public jobs (exclude non-circular notices like appointment letters / results)
+    fetchPublicJobs().then(rawJobs => {
+      const circulars = filterCircularJobs(rawJobs);
+      setJobs(circulars);
+      if (circulars.length > 0) setSelectedJobId(circulars[0].id);
     }).catch(() => {});
 
     // Sync live profile from API (httpOnly cookie)

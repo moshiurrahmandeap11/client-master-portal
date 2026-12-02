@@ -111,7 +111,18 @@ export default function CouponsRaffleManagement({ initialTab = 'coupons' }: Coup
       setAuthStatus('authorized');
       const data = await res.json();
       if (data.success && Array.isArray(data.coupons)) {
-        setCoupons(data.coupons);
+        setCoupons(
+          data.coupons.map((c: any) => ({
+            ...c,
+            title: c.title || c.code || 'ডিসকাউন্ট কুপন',
+            description: c.description || '',
+            discountType: String(c.discountType || 'fixed').toLowerCase(),
+            status: String(c.status || 'active').toLowerCase(),
+            usedCount: Number(c.usedCount ?? 0),
+            globalUsageLimit: c.globalUsageLimit ?? c.usageLimit ?? null,
+            expiryDate: c.expiryDate || c.expiresAt || new Date(Date.now() + 30 * 86400000).toISOString(),
+          })),
+        );
       } else {
         setCouponFetchError(data.error || 'কুপন লোড ব্যর্থ হয়েছে।');
       }

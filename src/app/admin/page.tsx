@@ -683,7 +683,10 @@ function AdminContent() {
   // Self-healing session sync: strictly validates httpOnly cookies via server /api/auth/me
   const ensureAdminSession = async (): Promise<boolean> => {
     try {
-      const meRes = await fetch('/api/auth/me', { credentials: 'include' });
+      const controller = new AbortController();
+      const t = setTimeout(() => controller.abort(), 8000);
+      const meRes = await fetch('/api/auth/me', { credentials: 'include', signal: controller.signal });
+      clearTimeout(t);
       if (meRes.ok) {
         const meData = await meRes.json();
         if (meData.isLoggedIn && meData.role === 'admin') {

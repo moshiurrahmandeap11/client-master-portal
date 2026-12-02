@@ -324,14 +324,14 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
 
       // Exact pixel width mapping (including flex gap) based on rendered Bengali typography
       const itemWidthsMap: Record<string, number> = {
-        'home': 45,
-        'all-jobs': 122,
-        'govt': 116,
-        'private': 126,
-        'categories': 128,
-        'exam': 130,
-        'career': 114,
-        'urgent-jobs': 116
+        'home': 48,
+        'all-jobs': 142,
+        'govt': 122,
+        'private': 132,
+        'categories': 132,
+        'exam': 134,
+        'career': 118,
+        'urgent-jobs': 120
       };
 
       const getItemEstimatedWidth = (item: NavMenuItem) => {

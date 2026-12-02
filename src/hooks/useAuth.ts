@@ -18,10 +18,23 @@ export function useAuth() {
 
   const refreshSession = useCallback(async () => {
     try {
+      const localAuth = storage.getAuth();
+      const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
+      const isPrivateRoute =
+        pathname.startsWith('/dashboard') ||
+        pathname.startsWith('/admin') ||
+        pathname.startsWith('/apply') ||
+        pathname.startsWith('/login');
+      if (!localAuth.isLoggedIn && !isPrivateRoute) {
+        setUser(null);
+        setAuth(INITIAL_AUTH);
+        return null;
+      }
+
       let res = await fetch('/api/auth/me', { credentials: 'include', cache: 'no-store' });
 
-      // If 401, attempt silent refresh before clearing auth state
-      if (!res.ok && res.status === 401) {
+      // If 401 and user previously had a session, attempt silent refresh before clearing auth state
+      if (!res.ok && res.status === 401 && localAuth.isLoggedIn) {
         const refreshRes = await fetch('/api/auth/refresh-token', {
           method: 'POST',
           credentials: 'include',

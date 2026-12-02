@@ -508,7 +508,7 @@ export default function RecommendedJobsPage() {
                         <span className="line-clamp-1">{reason}</span>
                       </li>
                     ))}
-                    {match.qualificationGapsBn.length > 0 && (
+                    {Array.isArray(match?.qualificationGapsBn) && match.qualificationGapsBn.length > 0 && (
                       <li className="text-xs text-amber-700 flex items-start gap-1.5 font-medium">
                         <AlertCircle className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
                         <span className="line-clamp-1">ঘাটতি: {match.qualificationGapsBn[0]}</span>

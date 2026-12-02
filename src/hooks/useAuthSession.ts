@@ -18,6 +18,15 @@ export function useAuthSession() {
     queryKey: ['auth', 'me'],
     queryFn: async () => {
       try {
+        const localAuth = storage.getAuth();
+        const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
+        const isPrivateRoute =
+          pathname.startsWith('/dashboard') ||
+          pathname.startsWith('/admin') ||
+          pathname.startsWith('/apply');
+        if (!localAuth.isLoggedIn && !isPrivateRoute) {
+          return { isLoggedIn: false };
+        }
         const res = await fetchWithAuth('/api/auth/me');
         if (!res.ok) {
           return { isLoggedIn: false };

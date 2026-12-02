@@ -137,7 +137,7 @@ export default function CouponsRaffleManagement({ initialTab = 'coupons' }: Coup
     setIsLoadingCampaigns(true);
     setRaffleFetchError(null);
     try {
-      const res = await fetch('/api/admin/raffles', { headers: getAdminHeaders() });
+      const res = await fetch('/api/admin/raffles', { headers: getAdminHeaders(), credentials: 'include' });
       if (res.status === 401) {
         setAuthStatus('unauthorized');
         return;

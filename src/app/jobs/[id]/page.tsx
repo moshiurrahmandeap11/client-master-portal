@@ -84,7 +84,11 @@ async function fetchJobFromBackend(idOrSlug: string): Promise<JobCircular | null
 }
 
 async function resolveJob(idOrSlug: string): Promise<JobCircular | null> {
-  return await serverApi.getJobByIdOrSlug(idOrSlug);
+  let decoded = idOrSlug;
+  try {
+    decoded = decodeURIComponent(idOrSlug);
+  } catch {}
+  return await serverApi.getJobByIdOrSlug(decoded);
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -121,9 +125,23 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     ? job.seoTitle
     : `${job.title} - ${job.organization} নিয়োগ বিজ্ঞপ্তি ২০২৬ | চাকরি সেবা`;
 
+  const resolvedTotalPosts =
+    Number(job.totalPosts) ||
+    Number((job as any).totalPositions) ||
+    (Array.isArray(job.positions)
+      ? job.positions.reduce((sum: number, p: any) => sum + (Number(p?.posts) || 0), 0)
+      : 0) ||
+    1;
+
   const pageDescription = job.seoDescription && job.seoDescription.trim() !== ''
     ? job.seoDescription
-    : `${job.organization}-এ ${job.title} পদে নতুন নিয়োগ বিজ্ঞপ্তি। মোট পদ: ${job.totalPosts}টি, আবেদনের শেষ সময়: ${job.deadline}। শিক্ষাগত যোগ্যতা: ${job.minEducation}। সরকারি ফি: ৳${job.govtFee}। সহজে অনলাইনে আবেদনের নিয়ম দেখুন।`;
+    : `${job.organization}-এ ${job.title} পদে নতুন নিয়োগ বিজ্ঞপ্তি। মোট পদ: ${resolvedTotalPosts}টি, আবেদনের শেষ সময়: ${job.deadline}। শিক্ষাগত যোগ্যতা: ${job.minEducation}। সরকারি ফি: ৳${job.govtFee}। সহজে অনলাইনে আবেদনের নিয়ম দেখুন।`;
+
+  const resolvedOgImage =
+    (job as any).bannerUrl ||
+    job.circularImage ||
+    (job.logo && String(job.logo).startsWith('http') ? job.logo : undefined) ||
+    `${siteUrl}/og-image.png`;
 
   const defaultKeywords = [
     job.title,
@@ -158,22 +176,20 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       locale: 'bn_BD',
       publishedTime: parseBengaliDateToIso(job.publishedDate),
       modifiedTime: new Date().toISOString(),
-      images: job.circularImage
-        ? [
-            {
-              url: job.circularImage,
-              width: 1200,
-              height: 630,
-              alt: `${job.title} - ${job.organization}`
-            }
-          ]
-        : undefined,
+      images: [
+        {
+          url: resolvedOgImage,
+          width: 1200,
+          height: 630,
+          alt: `${job.title} - ${job.organization}`
+        }
+      ],
     },
     twitter: {
       card: 'summary_large_image',
       title: pageTitle,
       description: pageDescription,
-      images: job.circularImage ? [job.circularImage] : undefined,
+      images: [resolvedOgImage],
     }
   };
 }
@@ -219,10 +235,10 @@ export default async function SingleJobPage(props: Props) {
     "description": `
       <h3>${job.title} - ${job.organization}</h3>
       <p><strong>প্রতিষ্ঠানের নাম:</strong> ${job.organization}</p>
-      <p><strong>মোট শূন্যপদ:</strong> ${job.totalPosts || 1}টি</p>
+      <p><strong>মোট শূন্যপদ:</strong> ${Number(job.totalPosts) || Number((job as any).totalPositions) || 1}টি</p>
       <p><strong>বেতন স্কেল:</strong> ${job.salary}</p>
       <p><strong>ন্যূনতম শিক্ষাগত যোগ্যতা:</strong> ${job.minEducation}</p>
-      <p><strong>বয়সসীমা:</strong> ${job.minAge} থেকে ${job.maxAge} বছর (কোটা প্রার্থীদের ক্ষেত্রে ৩২ বছর পর্যন্ত প্রযোজ্য)</p>
+      <p><strong>বয়সসীমা:</strong> ${job.minAge ?? (job as any).eligibility?.minAge ?? 18} থেকে ${job.maxAge ?? (job as any).eligibility?.maxAge ?? 30} বছর (কোটা প্রার্থীদের ক্ষেত্রে ৩২ বছর পর্যন্ত প্রযোজ্য)</p>
       <p><strong>আবেদনের শেষ তারিখ ও সময়:</strong> ${job.deadline}</p>
       <p><strong>সরকারি ফি:</strong> ৳${job.govtFee} | <strong>সার্ভিস ফি:</strong> ৳${job.serviceFee}</p>
       <p><strong>আবেদনের লিংক:</strong> ${job.officialLink || 'অনলাইন পোর্টাল'}</p>

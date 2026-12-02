@@ -545,53 +545,8 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
 
   const totalFee = activeTotalFee !== null ? activeTotalFee : minTotalFee;
 
-  // Google JobPosting Structured Data Schema (JSON-LD)
-  const jobPostingSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'JobPosting',
-    'title': job.title,
-    'description': job.audioSummary || job.title,
-    'identifier': {
-      '@type': 'PropertyValue',
-      'name': job.organization,
-      'value': job.id
-    },
-    'datePosted': '2026-01-01T08:00:00+06:00',
-    'validThrough': '2026-12-31T23:59:59+06:00',
-    'employmentType': 'FULL_TIME',
-    'hiringOrganization': {
-      '@type': 'Organization',
-      'name': job.organization,
-      'sameAs': 'https://chakriseba.com'
-    },
-    'jobLocation': {
-      '@type': 'Place',
-      'address': {
-        '@type': 'PostalAddress',
-        'addressCountry': 'BD',
-        'addressLocality': job.districts || 'বাংলাদেশ'
-      }
-    },
-    'baseSalary': {
-      '@type': 'MonetaryAmount',
-      'currency': 'BDT',
-      'value': {
-        '@type': 'QuantitativeValue',
-        'unitText': 'MONTH',
-        'value': job.salary
-      }
-    }
-  };
-
-
   return (
     <div className="max-w-6xl mx-auto px-2.5 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-5 sm:space-y-8 pb-28 md:pb-12 text-slate-800">
-      {/* Google JobPosting Structured Data Schema */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jobPostingSchema) }}
-      />
-      
       {/* 1. Breadcrumb Navigation */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs font-semibold text-slate-500">
         <div className="flex items-center gap-1.5">

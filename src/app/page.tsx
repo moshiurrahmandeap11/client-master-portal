@@ -216,9 +216,10 @@ export default function HomePage() {
     })).filter((r: any) => Boolean(r.quote));
   }, [liveReviews, reviewsCms]);
 
-  const { data: publicJobs = [] } = useQuery({
+  const { data: publicJobs = [], isLoading: isJobsLoading } = useQuery({
     queryKey: ['publicJobs'],
     queryFn: fetchPublicJobs,
+    initialData: initialJobs && initialJobs.length > 0 ? initialJobs : undefined,
     staleTime: 5 * 60 * 1000,
     gcTime: 15 * 60 * 1000,
   });
@@ -749,7 +750,7 @@ export default function HomePage() {
               </h2>
               <span className="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-normal px-2.5 py-0.5 rounded-full whitespace-nowrap shadow-xs">
                 <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
-                <span>{toBn(filteredJobs.length)}টি সক্রিয়</span>
+                <span>{isJobsLoading && jobsList.length === 0 ? 'লোড হচ্ছে...' : `${toBn(filteredJobs.length)}টি সক্রিয়`}</span>
               </span>
             </div>
             <p className="text-xs sm:text-sm text-slate-600 mt-1 font-normal">

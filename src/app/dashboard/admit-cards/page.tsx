@@ -211,8 +211,14 @@ export default function AdmitCardsPage() {
                       {item.jobTitle}
                     </h3>
                     <p className="text-xs font-bold text-slate-800 mt-0.5">
-                      পদ: {item.postName}
+                      পদ: {item.postName || (item as any).positionName || 'নির্ধারিত পদ'}
+                      {(item as any).candidateName ? ` • প্রার্থী: ${(item as any).candidateName}` : ''}
                     </p>
+                    {((item as any).rollNumber) && (
+                      <p className="text-xs font-mono font-bold text-emerald-700 mt-1">
+                        রোল নম্বর: {(item as any).rollNumber}
+                      </p>
+                    )}
                   </div>
 
                   {/* Teletalk Credentials Block with 1-Click Copy */}

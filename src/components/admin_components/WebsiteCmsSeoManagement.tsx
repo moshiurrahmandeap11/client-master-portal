@@ -302,7 +302,7 @@ export default function WebsiteCmsSeoManagement({
   const loadPages = () => {
     setIsLoadingPages(true);
 
-    fetch('/api/admin/pages', { headers: getAdminHeaders() })
+    fetch('/api/admin/pages', { headers: getAdminHeaders(), credentials: 'include' })
       .then(res => res.json())
       .then(data => {
         if (data.success && Array.isArray(data.pages)) {

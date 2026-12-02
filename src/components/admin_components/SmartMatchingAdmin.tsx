@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import { MatchingEngineConfig, MatchingWeightsConfig } from '@/types/matching.types';
 import { CANONICAL_SKILLS } from '@/data/skillsTaxonomy';
-import { ADMIN_REQ_HEADERS } from '@/lib/axios';
+import { getAdminHeaders } from '@/lib/axios';
 
 export default function SmartMatchingAdmin() {
   const [config, setConfig] = useState<MatchingEngineConfig | null>(null);

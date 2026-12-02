@@ -703,6 +703,8 @@ function AdminContent() {
             return true;
           }
         }
+      } else if (meRes.status >= 500) {
+        setAuthError(`সার্ভার সাময়িকভাবে সাড়া দিচ্ছে না (HTTP ${meRes.status})। পুনরায় চেষ্টা করুন।`);
       }
     } catch (e) {
       console.warn('Admin session verification failed:', e);

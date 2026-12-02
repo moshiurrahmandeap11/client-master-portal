@@ -225,7 +225,10 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
     const handleAuthChange = () => syncUserData();
     const handleUserChange = () => syncUserData();
     const handleDocsChange = () => syncUserData();
-    const handleNotifsChange = () => syncUserData();
+    const handleNotifsChange = () => {
+      syncUserData();
+      queryClient.invalidateQueries({ queryKey: ['candidate', 'notifications'] });
+    };
 
     // Platform settings are provided via SSR initialSettings + centralized usePlatformSettings hook
 

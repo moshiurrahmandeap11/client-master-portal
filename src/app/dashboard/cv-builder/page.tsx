@@ -101,7 +101,16 @@ export default function CvBuilderPage() {
     if (!isNaN(birthYear) && birthYear > 1950) {
       return `${new Date().getFullYear() - birthYear} বছর`;
     }
-    return '২৬ বছর';
+    return '';
+  };
+  const formatMaritalStatus = (status?: string) => {
+    if (!status) return 'অবিবাহিত';
+    const normalized = status.trim().toLowerCase();
+    if (normalized === 'single' || normalized === 'unmarried') return 'অবিবাহিত';
+    if (normalized === 'married') return 'বিবাহিত';
+    if (normalized === 'divorced') return 'তালাকপ্রাপ্ত';
+    if (normalized === 'widowed') return 'বিধবা/বিপত্নীক';
+    return status;
   };
 
   return (

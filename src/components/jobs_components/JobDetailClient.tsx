@@ -1984,7 +1984,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
               title="বর্তমান পৃষ্ঠা ডাউনলোড করুন"
             >
               <FileDown className="w-4 h-4 text-slate-600" />
-              <span>পৃষ্ঠা ডাউনলোড (PNG)</span>
+              <span>পৃষ্ঠা ডাউনলোড ({noticePages[activeNoticePage]?.includes('.svg') ? 'SVG' : 'PNG'})</span>
             </a>
           </div>
         </div>

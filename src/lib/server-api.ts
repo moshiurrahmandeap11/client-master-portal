@@ -24,7 +24,7 @@ async function fetchBackendJson(path: string, revalidateSeconds = 30): Promise<a
   for (const base of getCandidateBackendUrls()) {
     try {
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 3500);
+      const timeout = setTimeout(() => controller.abort(), 8000);
       const res = await fetch(`${base}${path}`, {
         next: revalidateSeconds === 0 ? { revalidate: 0 } : { revalidate: revalidateSeconds },
         headers: { Accept: 'application/json' },

@@ -242,15 +242,15 @@ export default function MatchBreakdownModal({
               <div className="p-3 rounded-2xl border border-slate-200/80 bg-slate-50/40 space-y-1.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                    <Layers className="w-4 h-4 text-amber-600" /> পছন্দের ক্যাটাগরি ({breakdown.category.effectiveWeight}%)
+                    <Layers className="w-4 h-4 text-amber-600" /> পছন্দের ক্যাটাগরি ({catBreakdown.effectiveWeight}%)
                   </span>
-                  <span className="text-xs font-bold text-slate-900">{breakdown.category.score}%</span>
+                  <span className="text-xs font-bold text-slate-900">{catBreakdown.score}%</span>
                 </div>
                 <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
-                  <div className={`h-full ${getProgressColor(breakdown.category.score)}`} style={{ width: `${breakdown.category.score}%` }}></div>
+                  <div className={`h-full ${getProgressColor(catBreakdown.score)}`} style={{ width: `${catBreakdown.score}%` }}></div>
                 </div>
                 <p className="text-[11px] text-slate-500 font-medium truncate">
-                  {breakdown.category.detailsBn}
+                  {catBreakdown.detailsBn}
                 </p>
               </div>
 

@@ -178,15 +178,15 @@ export default function MatchBreakdownModal({
               <div className="p-3 rounded-2xl border border-slate-200/80 bg-slate-50/40 space-y-1.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                    <GraduationCap className="w-4 h-4 text-blue-600" /> শিক্ষাগত যোগ্যতা ({breakdown.education.effectiveWeight}%)
+                    <GraduationCap className="w-4 h-4 text-blue-600" /> শিক্ষাগত যোগ্যতা ({eduBreakdown.effectiveWeight}%)
                   </span>
-                  <span className="text-xs font-bold text-slate-900">{breakdown.education.score}%</span>
+                  <span className="text-xs font-bold text-slate-900">{eduBreakdown.score}%</span>
                 </div>
                 <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
-                  <div className={`h-full ${getProgressColor(breakdown.education.score)}`} style={{ width: `${breakdown.education.score}%` }}></div>
+                  <div className={`h-full ${getProgressColor(eduBreakdown.score)}`} style={{ width: `${eduBreakdown.score}%` }}></div>
                 </div>
                 <p className="text-[11px] text-slate-500 font-medium truncate">
-                  বিজ্ঞপ্তির শর্ত: {breakdown.education.detailsBn}
+                  বিজ্ঞপ্তির শর্ত: {eduBreakdown.detailsBn}
                 </p>
               </div>
 

@@ -283,8 +283,18 @@ export default function FinancialTransactionsLedger({
               <p className="text-xs text-slate-500">বিকাশ, নগদ, রকেট ও ওয়ালেটের লাইভ পেমেন্ট তালিকা</p>
             </div>
 
-            {/* Filter controls */}
             <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setStatusFilter(statusFilter === 'pending' ? 'all' : 'pending')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                  statusFilter === 'pending'
+                    ? 'bg-amber-600 text-white border-amber-600'
+                    : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+                }`}
+              >
+                ওয়ালেট/পেন্ডিং অনুমোদন কিউ ({transactions.filter(t => t.status === 'pending').length})
+              </button>
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
                 <input

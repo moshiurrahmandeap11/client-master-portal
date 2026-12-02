@@ -215,19 +215,6 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
         setAvatarError(false);
         const localUnread = storage.getNotifications().filter((n: any) => !n.read).length;
         setUnreadNotificationsCount(localUnread);
-        if (a.isLoggedIn && a.role === 'candidate') {
-          fetch('/api/candidate/notifications', { credentials: 'include' })
-            .then(r => (r.ok ? r.json() : null))
-            .then(d => {
-              if (d && Array.isArray(d.notifications)) {
-                const count = typeof d.unreadCount === 'number'
-                  ? d.unreadCount
-                  : d.notifications.filter((n: any) => !(n.isRead ?? n.read)).length;
-                setUnreadNotificationsCount(count);
-              }
-            })
-            .catch(() => {});
-        }
       } catch (e) {
         console.error('[Navbar] storage error:', e);
       }

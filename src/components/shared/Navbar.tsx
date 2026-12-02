@@ -148,6 +148,32 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
   // Initial state matches SSR to guarantee 0 hydration mismatches; useEffect fine-tunes post-mount
   const [visibleCount, setVisibleCount] = useState<number>(DEFAULT_NAV_ITEMS.length);
   const { session } = useAuthSession();
+  const queryClient = useQueryClient();
+  const canPollNotifications = Boolean(isMounted && auth.isLoggedIn && auth.role === 'candidate');
+
+  const { data: navbarNotificationsData } = useQuery({
+    queryKey: ['candidate', 'notifications'],
+    queryFn: async () => {
+      try {
+        const res = await axiosInstance.get('/api/candidate/notifications');
+        return res.data?.notifications || [];
+      } catch {
+        return [];
+      }
+    },
+    enabled: canPollNotifications,
+    staleTime: 3 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    retry: 1,
+  });
+
+  useEffect(() => {
+    if (Array.isArray(navbarNotificationsData)) {
+      const count = navbarNotificationsData.filter((n: any) => !(n.isRead ?? n.read)).length;
+      setUnreadNotificationsCount(count);
+    }
+  }, [navbarNotificationsData]);
 
   useEffect(() => {
     if (initialSettings) {

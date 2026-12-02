@@ -1961,7 +1961,8 @@ function AdminContent() {
       'failed-jobs': { group: 'অটোমেশন ও লাইভ এজেন্ট', label: 'ব্যর্থ কাজ ও এরর লগ' },
       'schema-markup': { group: 'ওয়েবসাইট ও কন্টেন্ট সিএমএস', label: 'JobPosting Schema Markup' },
       'sitemap-settings': { group: 'ওয়েবসাইট ও কন্টেন্ট সিএমএস', label: 'Sitemap ও Robots সেটিংস' },
-      'support-tickets': { group: 'যোগাযোগ ও মেসেজিং', label: 'সাপোর্ট টিকেট ও হেল্পডেস্ক' }
+      'support-tickets': { group: 'যোগাযোগ ও মেসেজিং', label: 'সাপোর্ট টিকেট ও হেল্পডেস্ক' },
+      'automation-center': { group: 'ড্যাশবোর্ড ও ওভারভিউ', label: 'অটোমেশন ও অ্যানালিটিক্স সেন্টার' }
     };
 
     if (SUB_TAB_TITLES[activeTab]) {

@@ -2440,51 +2440,6 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
             );
           })}
         </div>
-
-        {/* Google FAQPage JSON-LD Schema */}
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              '@context': 'https://schema.org',
-              '@type': 'FAQPage',
-              'mainEntity': [
-                {
-                  '@type': 'Question',
-                  'name': `${job.organization} এই সার্কুলারে আবেদনের শেষ তারিখ ও সময় কখন?`,
-                  'acceptedAnswer': {
-                    '@type': 'Answer',
-                    'text': `অনলাইনে আবেদনের শেষ তারিখ আগামী ${job.deadline}।`
-                  }
-                },
-                {
-                  '@type': 'Question',
-                  'name': 'শিক্ষা জীবনে কোনো পর্যায়ে ৩য় বিভাগ থাকলে কি আবেদন করা যাবে?',
-                  'acceptedAnswer': {
-                    '@type': 'Answer',
-                    'text': `${job.organization}-এর নীতিমালা অনুযায়ী ৩য় বিভাগ/শ্রেণি গ্রহণযোগ্য নয়।`
-                  }
-                },
-                {
-                  '@type': 'Question',
-                  'name': 'আবেদন ফি কত এবং কীভাবে পরিশোধ করতে হবে?',
-                  'acceptedAnswer': {
-                    '@type': 'Answer',
-                    'text': `সরকারি পরীক্ষার ফি ৳${job.govtFee} টাকা, যা টেলিটক সিমের মাধ্যমে ৭২ ঘণ্টার মধ্যে প্রদেয়।`
-                  }
-                },
-                {
-                  '@type': 'Question',
-                  'name': 'সাধারণ ও কোটাধারী প্রার্থীদের ক্ষেত্রে বয়সসীমা কত?',
-                  'acceptedAnswer': {
-                    '@type': 'Answer',
-                    'text': `সাধারণ প্রার্থীদের বয়স ${job.minAge} হতে ${job.maxAge} বছর এবং কোটা প্রার্থীদের ক্ষেত্রে ৩২ বছর পর্যন্ত প্রযোজ্য।`
-                  }
-                }
-              ]
-            })
-          }}
-        />
       </section>
 
       {/* 10. Previous Year Question Bank Promo Card */}

@@ -218,7 +218,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
     fetchWithAuth('/api/documents', { cache: 'no-store' })
       .then((r) => r.json())
       .then((d) => {
-        if (d.success && Array.isArray(d.documents) && d.documents.length > 0) {
+        if (d.success && Array.isArray(d.documents)) {
           setVaultDocs(d.documents);
           setSelectedDocIds(d.documents.map((x: any) => x.id));
         }

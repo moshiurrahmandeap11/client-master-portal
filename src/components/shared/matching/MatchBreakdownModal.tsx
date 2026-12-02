@@ -158,7 +158,7 @@ export default function MatchBreakdownModal({
                 কোথায় ঘাটতি বা অমিল রয়েছে (Identified Gaps)
               </h3>
               <div className="space-y-1.5">
-                {match.qualificationGapsBn.map((gap, idx) => (
+                {qualificationGapsBn.map((gap, idx) => (
                   <div key={idx} className="flex items-start gap-2.5 p-2.5 rounded-xl bg-amber-50/60 border border-amber-100 text-slate-800 text-xs sm:text-sm">
                     <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                     <span>{gap}</span>

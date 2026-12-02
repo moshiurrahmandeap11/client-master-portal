@@ -41,7 +41,15 @@ export default function MatchBreakdownModal({
   if (!recommendation) return null;
 
   const { job, match, isSaved } = recommendation;
-  const { breakdown } = match;
+  const breakdown = match?.breakdown;
+  const matchReasonsBn = Array.isArray(match?.matchReasonsBn) ? match.matchReasonsBn : [];
+  const qualificationGapsBn = Array.isArray(match?.qualificationGapsBn) ? match.qualificationGapsBn : [];
+  const eduBreakdown = breakdown?.education ?? { effectiveWeight: 0, score: 0, detailsBn: 'তথ্য নেই' };
+  const skillsBreakdown = breakdown?.skills ?? { effectiveWeight: 0, score: 0, detailsBn: 'তথ্য নেই' };
+  const expBreakdown = breakdown?.experience ?? { effectiveWeight: 0, score: 0, detailsBn: 'তথ্য নেই' };
+  const locBreakdown = breakdown?.location ?? { effectiveWeight: 0, score: 0, detailsBn: 'তথ্য নেই' };
+  const catBreakdown = breakdown?.category ?? { effectiveWeight: 0, score: 0, detailsBn: 'তথ্য নেই' };
+  const salBreakdown = breakdown?.salary ?? { effectiveWeight: 0, score: 0, detailsBn: 'তথ্য নেই' };
 
   const getScoreColor = (score: number) => {
     if (score >= 90) return 'text-emerald-700 bg-emerald-50 border-emerald-200';

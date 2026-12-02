@@ -46,6 +46,12 @@ const defaultMetadata: Metadata = {
   },
 };
 
+const sanitizeText = (val: any, fallback: string): string => {
+  const s = typeof val === 'string' ? val.trim() : '';
+  if (!s || /\?{3,}/.test(s)) return fallback;
+  return s.replace(/chakrisheba\.com/gi, 'job-portal.moshiur.pro');
+};
+
 export async function generateMetadata(): Promise<Metadata> {
   const [settings, homePage] = await Promise.all([
     serverApi.getPlatformSettings(),

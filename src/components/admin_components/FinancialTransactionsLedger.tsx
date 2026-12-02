@@ -114,13 +114,41 @@ export default function FinancialTransactionsLedger({
       status: ['completed', 'processing', 'submitted'].includes(application.status) ? 'completed' : application.status === 'rejected' ? 'failed' : 'pending',
       date: application.date, kind: 'application'
     }));
-    const walletRows: TransactionRecord[] = walletTransactions.filter(transaction => !applications.some(application => transaction.id === 'TXN-' + application.id)).map(transaction => ({
-      id: transaction.id, trxId: transaction.trxId, candidateId: transaction.candidateId,
-      candidateName: transaction.candidateName, candidatePhone: transaction.candidatePhone,
-      jobTitle: transaction.description, govtFee: 0, serviceFee: 0, totalAmount: transaction.amount,
-      gateway: transaction.method as TransactionRecord['gateway'], status: transaction.status, date: transaction.date,
-      kind: transaction.type === 'recharge' ? 'recharge' : 'wallet'
-    }));
+    const walletRows: TransactionRecord[] = walletTransactions
+      .filter(transaction => !applications.some(application => transaction.id === 'TXN-' + application.id))
+      .map(transaction => {
+        const refId = (transaction as any).referenceId;
+        const linkedApp = refId ? applications.find(a => a.id === refId) : undefined;
+        const isAppDeduction =
+          transaction.type === 'fee_deduction' ||
+          (refId && String(refId).startsWith('APP-')) ||
+          (transaction.trxId && String(transaction.trxId).startsWith('APP-'));
+        const derivedServiceFee = linkedApp
+          ? (linkedApp.financialSnapshot?.finalServiceCharge ?? linkedApp.serviceCharge ?? 50)
+          : isAppDeduction
+          ? Math.min(50, Number(transaction.amount || 0))
+          : 0;
+        const derivedGovtFee = linkedApp
+          ? (linkedApp.governmentFee ?? linkedApp.financialSnapshot?.governmentApplicationFee ?? Math.max(0, Number(transaction.amount || 0) - derivedServiceFee))
+          : isAppDeduction
+          ? Math.max(0, Number(transaction.amount || 0) - derivedServiceFee)
+          : 0;
+        return {
+          id: transaction.id,
+          trxId: transaction.trxId || refId || transaction.id,
+          candidateId: transaction.candidateId,
+          candidateName: transaction.candidateName,
+          candidatePhone: transaction.candidatePhone,
+          jobTitle: transaction.description,
+          govtFee: derivedGovtFee,
+          serviceFee: derivedServiceFee,
+          totalAmount: transaction.amount,
+          gateway: (transaction.method as TransactionRecord['gateway']) || 'Wallet',
+          status: transaction.status,
+          date: transaction.date,
+          kind: transaction.type === 'recharge' ? 'recharge' : isAppDeduction ? 'application' : 'wallet',
+        };
+      });
     setTransactions([...walletRows, ...applicationRows]);
   }, [applications, walletTransactions]);
 

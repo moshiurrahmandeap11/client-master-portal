@@ -133,7 +133,7 @@ export default function MatchBreakdownModal({
           </div>
 
           {/* Match Reasons */}
-          {match.matchReasonsBn.length > 0 && (
+          {matchReasonsBn.length > 0 && (
             <div className="space-y-2.5">
               <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4 text-emerald-600" />

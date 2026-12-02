@@ -108,7 +108,7 @@ export default function SmartMatchingAdmin() {
       setSaving(true);
       const res = await fetch('/api/admin/job-matching/config', {
         method: 'PATCH',
-        headers: ADMIN_REQ_HEADERS,
+        headers: getAdminHeaders(),
         body: JSON.stringify({
           weights,
           minScoreToRecommend: config?.minScoreToRecommend ?? 40,

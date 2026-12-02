@@ -926,7 +926,18 @@ export default function HomePage() {
         )}
 
         {/* Circular Cards Grid */}
-        {filteredJobs.length > 0 ? (
+        {isJobsLoading && jobsList.length === 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-pulse">
+            {[1, 2, 3, 4, 5, 6].map((n) => (
+              <div key={n} className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+                <div className="h-5 w-28 bg-slate-200 rounded" />
+                <div className="h-6 w-3/4 bg-slate-200 rounded" />
+                <div className="h-4 w-1/2 bg-slate-100 rounded" />
+                <div className="h-10 w-full bg-slate-100 rounded-xl" />
+              </div>
+            ))}
+          </div>
+        ) : filteredJobs.length > 0 ? (
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {paginatedJobs.map((job) => {

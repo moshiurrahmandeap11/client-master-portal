@@ -140,7 +140,7 @@ export default function MatchBreakdownModal({
                 কেন এই চাকরিটি আপনার জন্য উপযুক্ত (Match Reasons)
               </h3>
               <div className="space-y-1.5">
-                {match.matchReasonsBn.map((reason, idx) => (
+                {matchReasonsBn.map((reason, idx) => (
                   <div key={idx} className="flex items-start gap-2.5 p-2.5 rounded-xl bg-emerald-50/60 border border-emerald-100 text-slate-800 text-xs sm:text-sm">
                     <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                     <span>{reason}</span>

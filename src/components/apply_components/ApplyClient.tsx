@@ -223,7 +223,8 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
           setSelectedDocIds(d.documents.map((x: any) => x.id));
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setIsLoadingDocs(false));
   }, []);
 
   const baseGovtFee = selectedPosition.govtFee ?? job?.govtFee ?? 200;

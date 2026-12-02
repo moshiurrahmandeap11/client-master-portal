@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { authService, loginService } from '@/services';
+import { storage } from '@/lib/store';
 import type { AuthState, AuthUser, LoginRequest, RegisterRequest } from '@/types';
 
 const INITIAL_AUTH: AuthState = {

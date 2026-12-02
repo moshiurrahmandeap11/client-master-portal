@@ -493,7 +493,7 @@ export default function CvBuilderPage() {
 
               <div className="grid grid-cols-12 gap-2 py-0.5">
                 <span className="col-span-4 font-bold">৯. বৈবাহিক অবস্থা (Marital Status):</span>
-                <span className="col-span-8">{profile.maritalStatus || 'অবিবাহিত'}</span>
+                <span className="col-span-8">{formatMaritalStatus(profile.maritalStatus)}</span>
               </div>
 
               <div className="grid grid-cols-12 gap-2 py-0.5">

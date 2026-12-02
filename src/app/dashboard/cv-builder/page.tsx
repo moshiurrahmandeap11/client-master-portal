@@ -294,14 +294,17 @@ export default function CvBuilderPage() {
                     <span>দক্ষতা ও প্রযুক্তিগত জ্ঞান</span>
                   </h3>
                   <div className="flex flex-wrap gap-1.5">
-                    {((profile.skills && profile.skills.length > 0)
-                      ? profile.skills.map(s => typeof s === 'string' ? s : (s as any).name || (s as any).skillName || String(s))
-                      : ['বাংলা (মাতৃভাষা)', 'ইংরেজি (প্রফেশনাল)', 'কম্পিউটার টাইপিং', 'MS Office & Excel', 'ইন্টারনেট ব্রাউজিং']
-                    ).map((sk, idx) => (
-                      <span key={idx} className="px-2.5 py-1 bg-slate-100 border border-slate-200 rounded-lg text-slate-800 font-bold text-[11px]">
-                        {sk}
-                      </span>
-                    ))}
+                    {profile.skills && profile.skills.length > 0 ? (
+                      profile.skills
+                        .map(s => typeof s === 'string' ? s : (s as any).name || (s as any).skillName || String(s))
+                        .map((sk, idx) => (
+                          <span key={idx} className="px-2.5 py-1 bg-slate-100 border border-slate-200 rounded-lg text-slate-800 font-bold text-[11px]">
+                            {sk}
+                          </span>
+                        ))
+                    ) : (
+                      <span className="text-xs text-slate-500">প্রোফাইল থেকে দক্ষতা যোগ করুন</span>
+                    )}
                   </div>
                 </div>
 

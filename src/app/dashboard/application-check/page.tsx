@@ -28,7 +28,7 @@ export default function ApplicationCheckPage() {
   const [isMounted, setIsMounted] = useState(false);
   const [profile, setProfile] = useState<CandidateProfile>(storage.getUser());
   const [vaultDocs, setVaultDocs] = useState<CandidateDocument[]>(storage.getDocuments());
-  const [jobs, setJobs] = useState<JobCircular[]>(storage.getJobs());
+  const [jobs, setJobs] = useState<JobCircular[]>(() => filterCircularJobs(storage.getJobs()));
   const [selectedJobId, setSelectedJobId] = useState<string>('');
 
   useEffect(() => {

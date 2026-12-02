@@ -1342,11 +1342,15 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
 
           <div className="grid grid-cols-1 sm:grid-cols-3 p-4 hover:bg-slate-50/60 transition-colors">
             <span className="font-bold text-slate-500">১০. অফিশিয়াল অনলাইন আবেদনের ঠিকানা</span>
-            <span className="sm:col-span-2 font-semibold text-blue-600 hover:underline">
-              <a href={job.officialLink} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5">
-                <span>{job.officialLink}</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
+            <span className="sm:col-span-2 font-semibold text-blue-600">
+              {job.officialLink ? (
+                <a href={job.officialLink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 hover:underline break-all">
+                  <span>{job.officialLink}</span>
+                  <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                </a>
+              ) : (
+                <span className="text-slate-600">অফিশিয়াল ওয়েবসাইট / মূল বিজ্ঞপ্তি অনুসারে</span>
+              )}
             </span>
           </div>
         </div>

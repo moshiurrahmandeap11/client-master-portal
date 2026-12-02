@@ -132,9 +132,15 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
 
   useEffect(() => {
     setIsSaved(storage.isJobSaved(job.id));
-    fetch('/api/candidate/saved-jobs', { cache: 'no-store' }).then(res => res.ok ? res.json() : null).then(data => {
-      if (Array.isArray(data?.savedJobs)) storage.replaceSavedJobIds(data.savedJobs);
-    }).catch(() => {});
+    const auth = storage.getAuth();
+    if (auth.isLoggedIn && auth.role !== 'admin') {
+      fetch('/api/candidate/saved-jobs', { cache: 'no-store', credentials: 'include' })
+        .then(res => (res.ok ? res.json() : null))
+        .then(data => {
+          if (Array.isArray(data?.savedJobs)) storage.replaceSavedJobIds(data.savedJobs);
+        })
+        .catch(() => {});
+    }
     const handleSavedChange = () => {
       setIsSaved(storage.isJobSaved(job.id));
     };

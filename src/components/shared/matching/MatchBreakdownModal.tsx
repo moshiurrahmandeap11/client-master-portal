@@ -151,7 +151,7 @@ export default function MatchBreakdownModal({
           )}
 
           {/* Qualification Gaps */}
-          {match.qualificationGapsBn.length > 0 && (
+          {qualificationGapsBn.length > 0 && (
             <div className="space-y-2.5">
               <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
                 <AlertTriangle className="w-4 h-4 text-amber-600" />

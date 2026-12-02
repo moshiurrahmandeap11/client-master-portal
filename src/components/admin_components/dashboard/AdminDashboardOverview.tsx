@@ -53,7 +53,7 @@ function formatCurrentBnDate(): string {
   const day = toBanglaNumber(now.getDate());
   const months = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
   const month = months[now.getMonth()];
-  const year = toBanglaNumber(now.getFullYear());
+  const year = String(now.getFullYear()).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[+d]);
   const hours = now.getHours();
   const period = hours >= 12 ? 'বিকাল' : 'সকাল';
   const formattedHour = toBanglaNumber(hours % 12 || 12);

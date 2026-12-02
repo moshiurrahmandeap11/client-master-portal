@@ -57,9 +57,19 @@ export async function generateMetadata(): Promise<Metadata> {
     serverApi.getPlatformSettings(),
     serverApi.getCmsPageBySlug('home'),
   ]);
-  const title = homePage?.metaTitle || homePage?.title || settings?.seo?.defaultTitle || settings?.seoDefaults?.defaultTitle || 'চাকরি সেবা • Chakri Sheba | বিডি চাকরির খবর ও আবেদন সার্ভিস';
-  const description = homePage?.metaDescription || settings?.seo?.defaultDescription || settings?.seoDefaults?.defaultDescription || 'বাংলাদেশের সকল সরকারি ও বেসরকারি চাকরির নিয়মিত আপডেট এবং ঘরে বসেই নির্ভুল আবেদনের বিশ্বস্ত প্ল্যাটফর্ম।';
-  const ogImage = (homePage as any)?.ogImage || (homePage as any)?.content?.ogImage || settings?.seo?.defaultOgImage || `${SITE_URL}/og-image.png`;
+  const title = sanitizeText(
+    homePage?.metaTitle || homePage?.title || settings?.seo?.defaultTitle || settings?.seoDefaults?.defaultTitle,
+    'চাকরি সেবা • Chakri Sheba | বিডি চাকরির খবর ও আবেদন সার্ভিস',
+  );
+  const description = sanitizeText(
+    homePage?.metaDescription || settings?.seo?.defaultDescription || settings?.seoDefaults?.defaultDescription,
+    'বাংলাদেশের সকল সরকারি ও বেসরকারি চাকরির নিয়মিত আপডেট এবং ঘরে বসেই নির্ভুল আবেদনের বিশ্বস্ত প্ল্যাটফর্ম।',
+  );
+  const rawOgImage = (homePage as any)?.ogImage || (homePage as any)?.content?.ogImage || settings?.seo?.defaultOgImage || '';
+  const ogImage =
+    typeof rawOgImage === 'string' && rawOgImage.trim() && !/chakrisheba\.com/i.test(rawOgImage)
+      ? rawOgImage.trim()
+      : `${SITE_URL}/og-image.png`;
   const googleVerification =
     settings?.seo?.googleSiteVerification ||
     process.env.NEXT_PUBLIC_GSC_VERIFICATION ||

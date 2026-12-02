@@ -139,7 +139,7 @@ export default function SmartMatchingAdmin() {
       setRebuilding(true);
       const res = await fetch('/api/admin/job-matching/rebuild', {
         method: 'POST',
-        headers: ADMIN_REQ_HEADERS,
+        headers: getAdminHeaders(),
         body: JSON.stringify({ adminId: 'admin_master' })
       });
 

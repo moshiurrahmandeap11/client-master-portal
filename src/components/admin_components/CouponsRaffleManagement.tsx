@@ -149,7 +149,14 @@ export default function CouponsRaffleManagement({ initialTab = 'coupons' }: Coup
       setAuthStatus('authorized');
       const data = await res.json();
       if (data.success && Array.isArray(data.campaigns)) {
-        setCampaigns(data.campaigns);
+        setCampaigns(
+          data.campaigns.map((c: any) => ({
+            ...c,
+            title: c.title || 'র‍্যাফেল ক্যাম্পেইন',
+            description: c.description || '',
+            status: String(c.status || 'active').toLowerCase(),
+          })),
+        );
       } else {
         setRaffleFetchError(data.error || 'ক্যাম্পেইন লোড ব্যর্থ হয়েছে।');
       }

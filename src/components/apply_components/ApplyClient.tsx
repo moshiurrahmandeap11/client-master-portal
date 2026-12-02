@@ -1440,7 +1440,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                   <div className="flex items-center justify-between">
                     <span className="text-slate-600">স্বাক্ষর (৩০০×৮০)</span>
                     <span className="font-semibold text-slate-900">
-                      {signaturePreviewSrc ? 'প্রস্তুত' : 'নেই'}
+                      {isLoadingDocs ? 'যাচাই হচ্ছে...' : signaturePreviewSrc ? 'প্রস্তুত' : 'নেই'}
                     </span>
                   </div>
                 </div>

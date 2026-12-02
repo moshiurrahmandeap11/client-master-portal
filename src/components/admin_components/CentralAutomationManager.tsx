@@ -269,7 +269,7 @@ const safeBnTime = (raw?: string | null) => {
                   </td>
 
                   <td className="py-3.5 px-3 text-slate-500 text-[11px]">
-                    {task.lastRunAt ? new Date(task.lastRunAt).toLocaleTimeString('bn-BD') : 'আজকে সম্পন্ন'}
+                    {safeBnTime(task.lastRunAt || task.lastRun)}
                   </td>
 
                   <td className="py-3.5 px-4 text-right">

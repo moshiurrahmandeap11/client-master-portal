@@ -94,9 +94,9 @@ export default function CvBuilderPage() {
     );
   }
 
-  const dobStr = (profile as any)?.dateOfBirth || profile.dob || '০১-০১-১৯৯৮';
+  const dobStr = (profile as any)?.dateOfBirth || profile.dob || '';
   const calculateAge = () => {
-    if (!dobStr) return '২৬ বছর';
+    if (!dobStr) return '';
     const birthYear = new Date(dobStr).getFullYear();
     if (!isNaN(birthYear) && birthYear > 1950) {
       return `${new Date().getFullYear() - birthYear} বছর`;

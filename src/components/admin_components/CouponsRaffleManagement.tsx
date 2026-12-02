@@ -97,7 +97,7 @@ export default function CouponsRaffleManagement({ initialTab = 'coupons' }: Coup
     setIsLoadingCoupons(true);
     setCouponFetchError(null);
     try {
-      const res = await fetch('/api/admin/coupons', { headers: getAdminHeaders() });
+      const res = await fetch('/api/admin/coupons', { headers: getAdminHeaders(), credentials: 'include' });
       if (res.status === 401) {
         setAuthStatus('unauthorized');
         setAuthErrorMsg('অ্যাডমিন সেশন পাওয়া যায়নি। অনুগ্রহ করে লগইন করুন।');

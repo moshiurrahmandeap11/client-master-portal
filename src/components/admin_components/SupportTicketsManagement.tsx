@@ -50,7 +50,17 @@ export default function SupportTicketsManagement() {
         const data = await res.json();
         if (data.success && Array.isArray(data.tickets)) {
           setTickets(data.tickets);
-          if (data.counts) setCounts(data.counts);
+          if (data.counts) {
+            setCounts(data.counts);
+          } else {
+            setCounts({
+              total: data.tickets.length,
+              new: data.tickets.filter((t: any) => t.status === 'new' || t.status === 'unread').length,
+              in_progress: data.tickets.filter((t: any) => t.status === 'in_progress').length,
+              replied: data.tickets.filter((t: any) => t.status === 'replied').length,
+              closed: data.tickets.filter((t: any) => t.status === 'closed').length,
+            });
+          }
         }
       }
     } catch (err) {

@@ -191,8 +191,8 @@ export default function SettingsPage() {
                 </>
               ) : (
                 <>
-                  <CheckCircle2 className="w-4 h-4 text-blue-600" />
-                  <span className="font-black text-blue-800 text-xs">যাচাই সম্পন্ন</span>
+                  <AlertCircle className="w-4 h-4 text-rose-600" />
+                  <span className="font-black text-rose-700 text-xs">অযাচাইকৃত</span>
                 </>
               )}
             </div>

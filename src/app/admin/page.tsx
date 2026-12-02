@@ -1993,6 +1993,13 @@ function AdminContent() {
           <div className="text-center space-y-4">
             <div className="w-12 h-12 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto" />
             <p className="text-sm text-slate-300 font-semibold">অ্যাডমিন সেশন যাচাই করা হচ্ছে...</p>
+            <button
+              type="button"
+              onClick={() => setIsLoading(false)}
+              className="px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-700 cursor-pointer"
+            >
+              সরাসরি পিন লগইনে যান
+            </button>
           </div>
         </div>
       );

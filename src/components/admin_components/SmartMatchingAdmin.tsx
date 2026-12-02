@@ -50,8 +50,8 @@ export default function SmartMatchingAdmin() {
     try {
       setLoading(true);
       const [resConfig, resHealth] = await Promise.all([
-        fetch('/api/admin/job-matching/config', { headers: ADMIN_REQ_HEADERS }),
-        fetch('/api/admin/job-matching/health', { headers: ADMIN_REQ_HEADERS })
+        fetch('/api/admin/job-matching/config', { headers: getAdminHeaders(), credentials: 'include' }),
+        fetch('/api/admin/job-matching/health', { headers: getAdminHeaders(), credentials: 'include' })
       ]);
 
       if (resConfig.ok) {

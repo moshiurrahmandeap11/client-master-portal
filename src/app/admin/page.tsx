@@ -708,6 +708,7 @@ function AdminContent() {
       }
     } catch (e) {
       console.warn('Admin session verification failed:', e);
+      setAuthError('সার্ভারের সাথে সংযোগ স্থাপন করা যায়নি। পুনরায় চেষ্টা করুন অথবা পিন দিয়ে লগইন করুন।');
     }
     return false;
   };

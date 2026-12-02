@@ -736,10 +736,10 @@ function AdminContent() {
 
       // 3. Fetch remaining modules concurrently without blocking each other
       await Promise.allSettled([
-        fetch('/api/admin/applications', { headers: adminHeaders }).then(async r => {
+        fetch('/api/admin/applications', { headers: adminHeaders, credentials: 'include' }).then(async r => {
           if (r.ok) {
             const data = await r.json();
-            const raw = Array.isArray(data) ? data : (data.applications || []);
+            const raw = Array.isArray(data) ? data : (data.applications || data.data || []);
             setApplications(raw.map((a: any) => ({
               ...a,
               status: normalizeAppStatus(a.status),

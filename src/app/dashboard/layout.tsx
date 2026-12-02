@@ -110,7 +110,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [impersonatingName, setImpersonatingName] = useState<string | null>(null);
 
   const navSections = useMemo(() => getNavSections(unreadNotifsCount), [unreadNotifsCount]);
-  const { session } = useAuthSession();
+  const { session, isLoading: isAuthLoading } = useAuthSession();
 
   // Live unread notifications sync cached via TanStack Query
   const { data: notificationsData } = useQuery({

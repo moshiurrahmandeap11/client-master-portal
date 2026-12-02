@@ -264,7 +264,9 @@ export default function CvBuilderPage() {
                     </div>
                     <div>
                       <span className="text-slate-400 block text-[10px] uppercase font-bold">জন্ম তারিখ ও বয়স</span>
-                      <span className="font-semibold">{dobStr} ({calculateAge()})</span>
+                      <span className="font-semibold">
+                        {dobStr ? `${dobStr}${calculateAge() ? ` (${calculateAge()})` : ''}` : 'উল্লেখ নেই'}
+                      </span>
                     </div>
                     <div>
                       <span className="text-slate-400 block text-[10px] uppercase font-bold">জাতীয় পরিচয়পত্র (NID)</span>

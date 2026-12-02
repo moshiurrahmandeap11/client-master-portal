@@ -14,6 +14,16 @@ import { storage } from '@/lib/store';
 import { fetchWithAuth } from '@/lib/axios';
 import { CandidateProfile, JobCircular, CandidateDocument } from '@/types';
 
+const NON_CIRCULAR_NOTICE_REGEX =
+  /(নিয়োগপত্র|নিয়োগপত্র|ফলাফল|appointment letter|exam result|প্রশিক্ষণ নোটিশ|ট্রেনিং নোটিশ|সময়সূচি|সময়সূচি)/i;
+
+function filterCircularJobs(list: JobCircular[]): JobCircular[] {
+  return (Array.isArray(list) ? list : []).filter((job) => {
+    const label = `${job?.title || ''} ${job?.category || ''}`;
+    return !NON_CIRCULAR_NOTICE_REGEX.test(label);
+  });
+}
+
 export default function ApplicationCheckPage() {
   const [isMounted, setIsMounted] = useState(false);
   const [profile, setProfile] = useState<CandidateProfile>(storage.getUser());

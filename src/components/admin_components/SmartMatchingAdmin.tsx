@@ -56,9 +56,10 @@ export default function SmartMatchingAdmin() {
 
       if (resConfig.ok) {
         const d = await resConfig.json();
-        if (d.success && d.data) {
-          setConfig(d.data);
-          setWeights(d.data.weights);
+        const cfgObj = d.config || d.data;
+        if (d.success && cfgObj) {
+          setConfig(cfgObj);
+          if (cfgObj.weights) setWeights(cfgObj.weights);
         }
       }
 

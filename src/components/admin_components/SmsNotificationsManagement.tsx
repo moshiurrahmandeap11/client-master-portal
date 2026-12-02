@@ -916,7 +916,7 @@ export default function SmsNotificationsManagement({
                   <div className="w-10 h-10 rounded-full bg-emerald-600 text-white font-black flex items-center justify-center mx-auto text-xs">
                     CS
                   </div>
-                  <div className="font-bold text-xs mt-1">CHAKRISHEBA</div>
+                  <div className="font-bold text-xs mt-1">CHAKRI SEBA</div>
                   <div className="text-[9px] text-emerald-400">অফিসিয়াল এসএমএস</div>
                 </div>
 

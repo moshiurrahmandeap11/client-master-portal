@@ -196,7 +196,13 @@ export default function SettingsPage() {
                 </>
               )}
             </div>
-            <span className="text-[10px] text-slate-500">ভল্ট ডকুমেন্ট সুরক্ষিত</span>
+            <span className="text-[10px] text-slate-500">
+              {profile?.isVerified
+                ? 'ভল্ট ডকুমেন্ট সুরক্ষিত'
+                : profile?.nid
+                  ? 'ডকুমেন্ট ভল্ট থেকে যাচাই সম্পন্ন করুন'
+                  : 'এনআইডি ও ডকুমেন্ট যোগ করুন'}
+            </span>
           </div>
 
           <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">

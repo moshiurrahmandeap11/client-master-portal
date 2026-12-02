@@ -494,7 +494,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                   >
                     <span>{item.label}</span>
                     {item.badge && (
-                      <span className={`text-[10px] font-black px-1.5 py-0.5 rounded-full ${
+                      <span className={`shrink-0 leading-none text-[10px] font-black px-1.5 py-0.5 rounded-full ${
                         item.badgeColor === 'rose' ? 'bg-rose-100 text-rose-700' :
                         item.badgeColor === 'amber' ? 'bg-amber-100 text-amber-800' :
                         item.badgeColor === 'blue' ? 'bg-blue-100 text-blue-700' :

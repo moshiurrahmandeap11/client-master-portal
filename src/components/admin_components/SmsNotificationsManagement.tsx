@@ -368,7 +368,7 @@ export default function SmsNotificationsManagement({
               </p>
               <div className="text-[11px] text-slate-500 space-y-1 mb-3 bg-white/70 p-2.5 rounded-xl border border-slate-200/60 font-mono">
                 <div>এপিআই পিং: ১৮ms (অপটিমাল)</div>
-                <div>মাস্কিং নাম: CHAKRISHEBA</div>
+                <div>মাস্কিং নাম: CHAKRI SEBA</div>
               </div>
               <button
                 type="button"

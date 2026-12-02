@@ -2,6 +2,7 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchWithAuth } from '@/lib/axios';
+import { storage } from '@/lib/store';
 
 export interface AuthSessionData {
   isLoggedIn: boolean;

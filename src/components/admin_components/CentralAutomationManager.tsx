@@ -162,7 +162,13 @@ const safeBnTime = (raw?: string | null) => {
           </div>
           <div className="my-2">
             <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              {overview?.successRate !== undefined ? `${overview.successRate}%` : '৯৯.২%'}
+              {overview?.successRate !== undefined
+                ? `${overview.successRate}%`
+                : overview?.dailySyncRate !== undefined
+                ? `${overview.dailySyncRate}%`
+                : history.length > 0
+                ? `${Math.round((history.filter((h) => h.status === 'SUCCESS').length / history.length) * 100)}%`
+                : '১০০%'}
             </span>
           </div>
           <span className="text-[11px] text-slate-400 font-medium">স্বাভাবিক এক্সিকিউশন রেট</span>

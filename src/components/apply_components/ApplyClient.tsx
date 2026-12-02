@@ -1434,7 +1434,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                   <div className="flex items-center justify-between">
                     <span className="text-slate-600">ছবি (৩০০×৩০০)</span>
                     <span className="font-semibold text-slate-900">
-                      {photoPreviewSrc ? 'প্রস্তুত' : 'নেই'}
+                      {isLoadingDocs ? 'যাচাই হচ্ছে...' : photoPreviewSrc ? 'প্রস্তুত' : 'নেই'}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">

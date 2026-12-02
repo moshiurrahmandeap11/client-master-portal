@@ -335,8 +335,8 @@ export default function SettingsPage() {
           </div>
 
           <div className="text-right sm:self-center">
-            <span className="text-[10px] text-slate-400 block">লগইন আইপি: 127.0.0.1 (Secure Local)</span>
-            <span className="text-[10px] text-slate-400 block">স্ট্যাটাস: অথেনটিকেটেড</span>
+            <span className="text-[10px] text-slate-400 block">অথেনটিকেটেড সেশন</span>
+            <span className="text-[10px] text-emerald-700 font-semibold block">সুরক্ষিত কানেকশন (HTTPS)</span>
           </div>
         </div>
       </div>

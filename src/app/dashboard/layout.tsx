@@ -482,9 +482,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </aside>
 
         {/* Main Workspace Content Area (Independently Scrollable!) */}
-        <main className="flex-1 h-full max-h-full overflow-y-auto min-w-0 p-3 sm:p-5 md:p-6 lg:p-8 xl:p-10 w-full custom-scrollbar">
+        <div className="flex-1 h-full max-h-full overflow-y-auto min-w-0 p-3 sm:p-5 md:p-6 lg:p-8 xl:p-10 w-full custom-scrollbar">
           {children}
-        </main>
+        </div>
       </div>
     </div>
   );

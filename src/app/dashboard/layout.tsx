@@ -144,19 +144,19 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   // Synchronize session from TanStack Query (shares cache with Navbar - 0 duplicate requests!)
   useEffect(() => {
-    if (session) {
-      if (session.impersonatingName) {
-        setImpersonatingName(session.impersonatingName);
-      }
-      if (session.isLoggedIn && session.user && session.role === 'candidate') {
-        storage.setAuth({ isLoggedIn: true, role: 'candidate', userId: session.user.id, name: session.user.name, phone: session.user.phone });
-        storage.updateUser(session.user);
-        setProfile(session.user);
-        setCompletion(storage.calculateProfileCompletion(session.user, storage.getDocuments()));
-      }
+    if (session?.impersonatingName) {
+      setImpersonatingName(session.impersonatingName);
+    }
+    if (session?.isLoggedIn && session?.user && session?.role === 'candidate') {
+      storage.setAuth({ isLoggedIn: true, role: 'candidate', userId: session.user.id, name: session.user.name, phone: session.user.phone });
+      storage.updateUser(session.user);
+      setProfile(session.user);
+      setCompletion(storage.calculateProfileCompletion(session.user, storage.getDocuments()));
+      setSessionChecked(true);
+    } else if (!isAuthLoading) {
       setSessionChecked(true);
     }
-  }, [session]);
+  }, [session, isAuthLoading]);
 
   useEffect(() => {
     setIsMounted(true);

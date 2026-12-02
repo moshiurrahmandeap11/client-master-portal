@@ -96,9 +96,12 @@ export default function Footer({ initialSettings }: { initialSettings?: any } = 
   const phone = contacts.supportPhone;
   const whatsapp = contacts.whatsappNumber;
   const aboutText = settings?.general?.footerAboutText || 'বাংলাদেশের চাকরিপ্রার্থীদের বিশ্বস্ত ডিজিটাল প্ল্যাটফর্ম। ঘরে বসেই সকল সরকারি, ব্যাংক ও শীর্ষ বেসরকারি চাকরির শতভাগ যাচাইকৃত বিজ্ঞপ্তি ও সঠিক নিয়মে অনলাইন আবেদন সহায়তা।';
-  const fbUrl = settings?.general?.facebookUrl || '';
-  const tgUrl = settings?.general?.telegramUrl || '';
-  const ytUrl = settings?.general?.youtubeUrl || '';
+  const rawFb = settings?.general?.facebookUrl || '';
+  const rawTg = settings?.general?.telegramUrl || '';
+  const rawYt = settings?.general?.youtubeUrl || '';
+  const fbUrl = /chakrisheba/i.test(rawFb) ? '' : rawFb;
+  const tgUrl = /chakrisheba/i.test(rawTg) ? '' : rawTg;
+  const ytUrl = /chakrisheba/i.test(rawYt) ? '' : rawYt;
   const footerCols: FooterColumnItem[] = (settings?.general?.footerColumns && Array.isArray(settings.general.footerColumns))
     ? settings.general.footerColumns
     : DEFAULT_FOOTER_COLUMNS;

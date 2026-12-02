@@ -183,7 +183,7 @@ const safeBnTime = (raw?: string | null) => {
           </div>
           <div className="my-2">
             <span className="text-lg sm:text-xl font-black text-slate-900 tracking-tight truncate">
-              {history[0] ? new Date(history[0].startedAt).toLocaleTimeString('bn-BD') : 'আজকে সম্পন্ন'}
+              {safeBnTime(history[0]?.startedAt || history[0]?.executedAt || overview?.lastSync)}
             </span>
           </div>
           <span className="text-[11px] text-slate-400 font-medium">সর্বশেষ ব্যাকগ্রাউন্ড রান</span>

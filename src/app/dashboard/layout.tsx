@@ -331,16 +331,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </button>
 
         <div className="flex items-center gap-2.5 text-xs">
-          {isMounted ? (
-            <Link 
-              href="/dashboard/wallet" 
-              className="bg-slate-100/80 border border-slate-200/80 text-slate-800 px-2.5 py-1 rounded-lg font-semibold flex items-center gap-1 hover:bg-slate-200/60 transition-colors"
-            >
-              <span>৳{profile.walletBalance ?? 0}</span>
-            </Link>
-          ) : (
-            <div className="w-16 h-6 bg-slate-100 rounded animate-pulse" />
-          )}
           <Link href="/dashboard/profile" className="flex items-center gap-1.5 flex-shrink-0">
             <img 
               src={(isMounted ? profile.photoUrl : '') || '/images/avatar-placeholder.png'} 

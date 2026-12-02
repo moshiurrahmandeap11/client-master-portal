@@ -89,7 +89,7 @@ export default function SourceRegistryManagement() {
   const fetchSpiderRuns = async () => {
     setIsLoadingRuns(true);
     try {
-      const res = await fetch('/api/admin/sources/runs?limit=50', { headers: getAdminHeaders() });
+      const res = await fetch('/api/admin/sources/runs?limit=50', { headers: getAdminHeaders(), credentials: 'include' });
       const data = await res.json();
       if (data.success) {
         setSpiderRuns(data.runs || []);

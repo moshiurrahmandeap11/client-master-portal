@@ -502,7 +502,7 @@ export default function RecommendedJobsPage() {
                     কেন আপনি নির্বাচিত হয়েছেন:
                   </p>
                   <ul className="space-y-1">
-                    {match.matchReasonsBn.slice(0, 2).map((reason: string, idx: number) => (
+                    {(Array.isArray(match?.matchReasonsBn) ? match.matchReasonsBn : []).slice(0, 2).map((reason: string, idx: number) => (
                       <li key={idx} className="text-xs text-slate-700 flex items-start gap-1.5">
                         <CheckCircle2 className="w-3.5 h-3.5 text-slate-700 shrink-0 mt-0.5" />
                         <span className="line-clamp-1">{reason}</span>

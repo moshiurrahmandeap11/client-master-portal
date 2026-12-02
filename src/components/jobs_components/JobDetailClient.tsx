@@ -1313,7 +1313,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
           <div className="grid grid-cols-1 sm:grid-cols-3 p-4 hover:bg-slate-50/60 transition-colors">
             <span className="font-bold text-slate-500">৬. কর্মস্থল ও প্রযোজ্য জেলা তালিকা</span>
             <span className="sm:col-span-2 font-semibold text-slate-900">
-              কর্মস্থল: {job.division || 'বাংলাদেশ'} • আবেদনযোগ্য জেলা: <strong className="text-emerald-800">{job.districts}</strong>
+              কর্মস্থল: {job.division || 'বাংলাদেশ'} • আবেদনযোগ্য জেলা: <strong className="text-emerald-800">{job.districts || 'সকল জেলা'}</strong>
             </span>
           </div>
 

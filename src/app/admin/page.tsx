@@ -747,40 +747,40 @@ function AdminContent() {
             })));
           }
         }),
-        fetch('/api/admin/jobs', { headers: adminHeaders }).then(async r => {
+        fetch('/api/admin/jobs', { headers: adminHeaders, credentials: 'include' }).then(async r => {
           if (r.ok) {
             const data = await r.json();
-            setJobs(data.jobs || []);
+            setJobs(data.jobs || data.data || []);
           }
         }),
-        fetch('/api/admin/candidates', { headers: adminHeaders }).then(async r => {
+        fetch('/api/admin/candidates', { headers: adminHeaders, credentials: 'include' }).then(async r => {
           if (r.ok) {
             const data = await r.json();
-            setCandidates(data.candidates || []);
+            setCandidates(data.candidates || data.data || []);
           }
         }),
-        fetch('/api/admin/sources', { headers: adminHeaders }).then(async r => {
+        fetch('/api/admin/sources', { headers: adminHeaders, credentials: 'include' }).then(async r => {
           if (r.ok) {
             const data = await r.json();
-            setSources(data.sources || []);
+            setSources(data.sources || data.data || []);
           }
         }),
-        fetch('/api/admin/sources/drafts', { headers: adminHeaders }).then(async r => {
+        fetch('/api/admin/sources/drafts', { headers: adminHeaders, credentials: 'include' }).then(async r => {
           if (r.ok) {
             const data = await r.json();
-            setDrafts(data.drafts || []);
+            setDrafts(data.drafts || data.data || []);
           }
         }),
-        fetch('/api/admin/companies', { headers: adminHeaders }).then(async r => {
+        fetch('/api/admin/companies', { headers: adminHeaders, credentials: 'include' }).then(async r => {
           if (r.ok) {
             const data = await r.json();
-            setCompanies(data.companies || []);
+            setCompanies(data.companies || data.data || []);
           }
         }),
-        fetch('/api/admin/audit-logs', { headers: adminHeaders }).then(async r => {
+        fetch('/api/admin/audit-logs', { headers: adminHeaders, credentials: 'include' }).then(async r => {
           if (r.ok) {
             const data = await r.json();
-            setAuditLogs(data.logs || []);
+            setAuditLogs(data.logs || data.data || []);
           }
         })
       ]);

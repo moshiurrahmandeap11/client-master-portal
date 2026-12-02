@@ -322,9 +322,13 @@ export default function SmsNotificationsManagement({
                 <CheckCircle2 className="w-6 h-6" />
               </div>
               <div>
-                <p className="text-[11px] font-bold text-slate-500 uppercase">ডেলিভারি সাকসেস রেট</p>
-                <h3 className="text-xl font-black text-emerald-700">৯৯.৪%</h3>
-                <p className="text-[11px] font-semibold text-slate-500">গড় লেটেন্সি: ১.৮ সেকেণ্ড</p>
+                <p className="text-[11px] font-bold text-slate-500 uppercase">সাকসেস রেট</p>
+                <h3 className="text-xl font-black text-emerald-700">
+                  {smsLogs.length > 0
+                    ? `${Math.round((smsLogs.filter((d) => d.status === 'delivered').length / smsLogs.length) * 100)}%`
+                    : '১০০%'}
+                </h3>
+                <p className="text-[11px] font-semibold text-slate-500">রিয়েল-টাইম স্ট্যাটাস</p>
               </div>
             </div>
 

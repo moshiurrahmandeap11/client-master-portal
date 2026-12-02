@@ -54,7 +54,24 @@ export default function JobReportsManagement() {
       if (res.ok) {
         const data = await res.json();
         if (data.success && Array.isArray(data.reports)) {
-          setReports(data.reports);
+          const normalized = data.reports.map((r: any) => {
+            let parsed: any = null;
+            if (typeof r.details === 'string' && r.details.trim().startsWith('{')) {
+              try {
+                parsed = JSON.parse(r.details);
+              } catch {}
+            }
+            return {
+              ...r,
+              jobTitle: r.jobTitle || parsed?.jobTitle || (r.jobId === 'GENERAL' ? 'সাধারণ বিজ্ঞপ্তি' : r.jobId || 'বিজ্ঞপ্তি'),
+              issueLabel: r.issueLabel || r.reason || parsed?.issueLabel || parsed?.issueType || 'ভুল তথ্য',
+              reporterName: r.reporterName || parsed?.reporterName || r.candidateEmail || 'অজ্ঞাত প্রার্থী',
+              reporterPhone: r.reporterPhone || parsed?.reporterPhone || '',
+              details: parsed?.description || parsed?.details || r.details || '',
+              adminNotes: r.adminNotes || r.resolutionNote || '',
+            };
+          });
+          setReports(normalized);
           if (data.counts) setCounts(data.counts);
         }
       }

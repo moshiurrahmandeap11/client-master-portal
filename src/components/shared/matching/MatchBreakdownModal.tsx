@@ -226,15 +226,15 @@ export default function MatchBreakdownModal({
               <div className="p-3 rounded-2xl border border-slate-200/80 bg-slate-50/40 space-y-1.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                    <MapPin className="w-4 h-4 text-rose-600" /> কর্মস্থল/এলাকা ({breakdown.location.effectiveWeight}%)
+                    <MapPin className="w-4 h-4 text-rose-600" /> কর্মস্থল/এলাকা ({locBreakdown.effectiveWeight}%)
                   </span>
-                  <span className="text-xs font-bold text-slate-900">{breakdown.location.score}%</span>
+                  <span className="text-xs font-bold text-slate-900">{locBreakdown.score}%</span>
                 </div>
                 <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
-                  <div className={`h-full ${getProgressColor(breakdown.location.score)}`} style={{ width: `${breakdown.location.score}%` }}></div>
+                  <div className={`h-full ${getProgressColor(locBreakdown.score)}`} style={{ width: `${locBreakdown.score}%` }}></div>
                 </div>
                 <p className="text-[11px] text-slate-500 font-medium truncate">
-                  {breakdown.location.detailsBn}
+                  {locBreakdown.detailsBn}
                 </p>
               </div>
 

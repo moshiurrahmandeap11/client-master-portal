@@ -481,7 +481,9 @@ export default function CvBuilderPage() {
 
               <div className="grid grid-cols-12 gap-2 py-0.5">
                 <span className="col-span-4 font-bold">৭. জন্ম তারিখ ও বয়স (DOB & Age):</span>
-                <span className="col-span-8">{dobStr} (হিসাবকৃত বয়স: {calculateAge()})</span>
+                <span className="col-span-8">
+                  {dobStr ? `${dobStr}${calculateAge() ? ` (হিসাবকৃত বয়স: ${calculateAge()})` : ''}` : 'উল্লেখ নেই'}
+                </span>
               </div>
 
               <div className="grid grid-cols-12 gap-2 py-0.5">

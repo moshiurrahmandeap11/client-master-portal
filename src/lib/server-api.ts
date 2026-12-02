@@ -147,10 +147,15 @@ export const serverApi = {
   },
 
   async getJobByIdOrSlug(idOrSlug: string): Promise<JobCircular | null> {
-    const data = await fetchBackendJson(`/api/jobs/${encodeURIComponent(idOrSlug)}`, 0);
+    const clean = String(idOrSlug || '').trim();
+    if (!clean) return null;
+    const data = await fetchBackendJson(`/api/jobs/${encodeURIComponent(clean)}`, 0);
     const job = data?.job || data?.data;
     if (job && (job.id || job.slug)) return job as JobCircular;
-    return null;
+    // Fallback: check public jobs list in case direct endpoint missed or timed out
+    const publicJobs = await this.getPublicJobs(100);
+    const matched = publicJobs.find((j) => j.id === clean || j.slug === clean);
+    return matched || null;
   },
 
   async getCategories(): Promise<any[]> {

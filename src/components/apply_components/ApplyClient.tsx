@@ -175,6 +175,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
   const [isValidatingCoupon, setIsValidatingCoupon] = useState(false);
   const [couponError, setCouponError] = useState<string | null>(null);
   const [couponSuccess, setCouponSuccess] = useState<string | null>(null);
+  const [isLoadingDocs, setIsLoadingDocs] = useState(true);
 
   useEffect(() => {
     setSelectedPosition(initialPosition);

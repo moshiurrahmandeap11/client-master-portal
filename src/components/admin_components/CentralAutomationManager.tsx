@@ -336,7 +336,9 @@ const safeBnTime = (raw?: string | null) => {
               ) : (
                 history.slice(0, 15).map((rec, i) => (
                   <tr key={rec.id || i} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="py-2.5 px-3 font-bold text-slate-800">{rec.taskId || rec.taskCode}</td>
+                    <td className="py-2.5 px-3 font-bold text-slate-800">
+                      {rec.taskTitle || rec.taskName || rec.taskId || rec.taskCode || 'স্বয়ংক্রিয় অটোমেশন টাস্ক'}
+                    </td>
                     <td className="py-2.5 px-3">
                       <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                         rec.status === 'SUCCESS' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'

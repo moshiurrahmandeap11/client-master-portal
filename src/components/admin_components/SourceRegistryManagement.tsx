@@ -105,7 +105,7 @@ export default function SourceRegistryManagement() {
     setIsLoading(true);
     setFetchError(null);
     try {
-      const res = await fetch('/api/admin/sources', { headers: getAdminHeaders() });
+      const res = await fetch('/api/admin/sources', { headers: getAdminHeaders(), credentials: 'include' });
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
         throw new Error(errData.error || `HTTP ${res.status}: সোর্স তালিকা লোড করতে ব্যর্থ হয়েছে।`);

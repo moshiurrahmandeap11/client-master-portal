@@ -298,9 +298,9 @@ export default function SmsNotificationsManagement({
                 <MessageSquare className="w-6 h-6" />
               </div>
               <div>
-                <p className="text-[11px] font-bold text-slate-500 uppercase">অবশিষ্ট SMS ক্রেডিট</p>
-                <h3 className="text-xl font-black text-slate-900">৩,৪৫০টি</h3>
-                <p className="text-[11px] font-semibold text-emerald-700">ব্যালেন্স: ৳১,৩৮০.০০</p>
+                <p className="text-[11px] font-bold text-slate-500 uppercase">মোট ডেলিভারি লগ</p>
+                <h3 className="text-xl font-black text-slate-900">{smsLogs.length}টি</h3>
+                <p className="text-[11px] font-semibold text-emerald-700">ইন-অ্যাপ ও গেটওয়ে</p>
               </div>
             </div>
 

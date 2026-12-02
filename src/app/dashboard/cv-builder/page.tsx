@@ -282,7 +282,7 @@ export default function CvBuilderPage() {
                     </div>
                     <div>
                       <span className="text-slate-400 block text-[10px] uppercase font-bold">বৈবাহিক অবস্থা</span>
-                      <span className="font-semibold">{profile.maritalStatus || 'অবিবাহিত'}</span>
+                      <span className="font-semibold">{formatMaritalStatus(profile.maritalStatus)}</span>
                     </div>
                   </div>
                 </div>

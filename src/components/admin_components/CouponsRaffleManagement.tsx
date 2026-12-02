@@ -331,6 +331,12 @@ export default function CouponsRaffleManagement({ initialTab = 'coupons' }: Coup
   );
   return (
     <div className="space-y-6 font-sans">
+      {authStatus === 'checking' && (
+        <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center space-y-3 shadow-sm">
+          <RefreshCw className="w-6 h-6 animate-spin mx-auto text-emerald-700" />
+          <p className="text-xs font-bold text-slate-600">কুপন ও র‍্যাফেল তথ্য লোড হচ্ছে...</p>
+        </div>
+      )}
       
       {/* Security & Access Denied Banner */}
       {authStatus === 'unauthorized' && (

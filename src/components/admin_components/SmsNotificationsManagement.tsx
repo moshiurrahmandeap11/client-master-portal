@@ -309,9 +309,11 @@ export default function SmsNotificationsManagement({
                 <Send className="w-6 h-6" />
               </div>
               <div>
-                <p className="text-[11px] font-bold text-slate-500 uppercase">আজকের প্রেরিত SMS</p>
-                <h3 className="text-xl font-black text-slate-900">১২৮টি</h3>
-                <p className="text-[11px] font-semibold text-blue-700">গতকালের চেয়ে +১৮%</p>
+                <p className="text-[11px] font-bold text-slate-500 uppercase">সফল ডেলিভারি</p>
+                <h3 className="text-xl font-black text-slate-900">
+                  {smsLogs.filter((d) => d.status === 'delivered').length}টি
+                </h3>
+                <p className="text-[11px] font-semibold text-blue-700">লাইভ রেকর্ড</p>
               </div>
             </div>
 

@@ -693,8 +693,8 @@ function AdminContent() {
           setIsAdminAuthenticated(true);
           return true;
         }
-      } else {
-        // Try refresh token if access token has expired (5m)
+      } else if (meRes.status === 401) {
+        // Try refresh token if access token has expired
         const refRes = await fetch('/api/auth/refresh-token', { method: 'POST', credentials: 'include' });
         if (refRes.ok) {
           const refData = await refRes.json();

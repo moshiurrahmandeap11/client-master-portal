@@ -2073,7 +2073,7 @@ function AdminContent() {
             <Link href="/" className="hover:text-emerald-700 font-bold transition-colors">
               ← মূল ওয়েবসাইটে ফিরে যান
             </Link>
-            <span className="font-mono text-slate-400">ChakriSheba v2.6 Enterprise</span>
+            <span className="font-mono text-slate-400">চাকরি সেবা অ্যাডমিন কনসোল • job-portal.moshiur.pro</span>
           </div>
         </div>
       </div>

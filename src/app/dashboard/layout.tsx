@@ -123,8 +123,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         return [];
       }
     },
+    enabled: Boolean(session?.isLoggedIn && session?.role === 'candidate'),
     staleTime: 3 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
+    refetchOnWindowFocus: false,
     retry: 1,
   });
 

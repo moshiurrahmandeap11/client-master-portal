@@ -786,6 +786,15 @@ export default function CandidateManagementHub({
                             >
                               <Send className="w-3.5 h-3.5" />
                             </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteCandidate(c)}
+                              className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition-colors"
+                              title="প্রার্থী অ্যাকাউন্ট ডিলিট করুন"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
                           </div>
                         </td>
                       </tr>

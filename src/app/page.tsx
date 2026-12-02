@@ -615,7 +615,7 @@ export default function HomePage() {
                 </span>
               </div>
               <div className="text-xl sm:text-2xl font-normal">
-                {toBn(statusCounts.ongoing)} টি চাকরি
+                {isJobsLoading && jobsList.length === 0 ? 'লোড হচ্ছে...' : `${toBn(statusCounts.ongoing)} টি চাকরি`}
               </div>
             </button>
 

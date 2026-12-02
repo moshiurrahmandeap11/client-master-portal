@@ -323,7 +323,13 @@ export default function SettingsPage() {
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 mt-0.5">
-                Windows PC • Google Chrome • এনক্রিপ্টেড সেশন টোকেন (৩০ দিন মেয়াদী)
+                {(() => {
+                  if (typeof window === 'undefined') return 'সক্রিয় ওয়েব ব্রাউজার • এনক্রিপ্টেড সেশন';
+                  const ua = navigator.userAgent || '';
+                  const os = /Windows/i.test(ua) ? 'Windows' : /Mac/i.test(ua) ? 'macOS' : /Android/i.test(ua) ? 'Android' : /iPhone|iPad/i.test(ua) ? 'iOS' : /Linux/i.test(ua) ? 'Linux' : 'Web Device';
+                  const browser = /Edg/i.test(ua) ? 'Edge' : /Chrome/i.test(ua) ? 'Chrome' : /Firefox/i.test(ua) ? 'Firefox' : /Safari/i.test(ua) ? 'Safari' : 'Browser';
+                  return `${os} • ${browser} • এনক্রিপ্টেড সেশন কুকি`;
+                })()}
               </p>
             </div>
           </div>

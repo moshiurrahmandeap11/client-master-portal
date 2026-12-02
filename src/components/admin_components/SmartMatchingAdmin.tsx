@@ -65,8 +65,9 @@ export default function SmartMatchingAdmin() {
 
       if (resHealth.ok) {
         const h = await resHealth.json();
-        if (h.success && h.data) {
-          setHealthData(h.data);
+        const healthObj = h.health || h.data || h;
+        if (h.success && healthObj) {
+          setHealthData(healthObj);
         }
       }
     } catch (err) {

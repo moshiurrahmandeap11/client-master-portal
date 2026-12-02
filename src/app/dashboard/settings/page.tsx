@@ -181,8 +181,13 @@ export default function SettingsPage() {
             <div className="flex items-center gap-1.5 pt-0.5">
               {profile?.isVerified ? (
                 <>
-                  <CheckCircle2 className="w-4 h-4 text-slate-700" />
-                  <span className="font-black text-slate-800 text-xs">যাচাইকৃত (Verified)</span>
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  <span className="font-black text-emerald-800 text-xs">যাচাইকৃত (Verified)</span>
+                </>
+              ) : profile?.nid ? (
+                <>
+                  <ShieldCheck className="w-4 h-4 text-amber-600" />
+                  <span className="font-black text-amber-800 text-xs">এনআইডি যুক্ত · যাচাইয়ের অপেক্ষায়</span>
                 </>
               ) : (
                 <>

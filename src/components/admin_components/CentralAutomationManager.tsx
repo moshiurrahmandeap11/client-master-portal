@@ -105,6 +105,12 @@ export default function CentralAutomationManager() {
     }
   };
 
+const safeBnTime = (raw?: string | null) => {
+  if (!raw) return 'আজকে সম্পন্ন';
+  const d = new Date(raw);
+  return isNaN(d.getTime()) ? 'আজকে সম্পন্ন' : d.toLocaleTimeString('bn-BD');
+};
+
   const formatScheduleText = (cron?: string) => {
     if (!cron) return 'প্রতি ৩০ মিনিট পর';
     if (cron.includes('*/15')) return 'প্রতি ১৫ মিনিট পর';

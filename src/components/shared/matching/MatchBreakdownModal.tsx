@@ -194,15 +194,15 @@ export default function MatchBreakdownModal({
               <div className="p-3 rounded-2xl border border-slate-200/80 bg-slate-50/40 space-y-1.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                    <Award className="w-4 h-4 text-emerald-600" /> বিশেষ দক্ষতা ({breakdown.skills.effectiveWeight}%)
+                    <Award className="w-4 h-4 text-emerald-600" /> বিশেষ দক্ষতা ({skillsBreakdown.effectiveWeight}%)
                   </span>
-                  <span className="text-xs font-bold text-slate-900">{breakdown.skills.score}%</span>
+                  <span className="text-xs font-bold text-slate-900">{skillsBreakdown.score}%</span>
                 </div>
                 <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
-                  <div className={`h-full ${getProgressColor(breakdown.skills.score)}`} style={{ width: `${breakdown.skills.score}%` }}></div>
+                  <div className={`h-full ${getProgressColor(skillsBreakdown.score)}`} style={{ width: `${skillsBreakdown.score}%` }}></div>
                 </div>
                 <p className="text-[11px] text-slate-500 font-medium truncate">
-                  {breakdown.skills.detailsBn}
+                  {skillsBreakdown.detailsBn}
                 </p>
               </div>
 

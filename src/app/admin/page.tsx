@@ -693,6 +693,17 @@ function AdminContent() {
           setIsAdminAuthenticated(true);
           return true;
         }
+        // If admin previously clicked Candidate Mode (impersonation), restore preserved admin session
+        if (meData.isLoggedIn && meData.role !== 'admin') {
+          const restoreRes = await fetch('/api/admin/impersonate', { method: 'DELETE', credentials: 'include' });
+          if (restoreRes.ok) {
+            const restoreData = await restoreRes.json().catch(() => ({}));
+            if (restoreData.restoredAdmin) {
+              setIsAdminAuthenticated(true);
+              return true;
+            }
+          }
+        }
       } else if (meRes.status === 401) {
         // Try refresh token if access token has expired
         const refRes = await fetch('/api/auth/refresh-token', { method: 'POST', credentials: 'include' });
@@ -1691,8 +1702,6 @@ function AdminContent() {
           keywords: ['kpi', 'analytics', 'bi', 'report', 'ডাটা কোয়ালিটি', 'রিপোর্ট'],
           subTabs: [
             { id: 'dashboard', label: 'মূল ড্যাশবোর্ড ও KPI' },
-            { id: 'analytics-center', label: 'অ্যানালিটিক্স ও BI' },
-            { id: 'report-builder', label: 'রিপোর্ট এক্সপোর্ট' },
             { id: 'data-quality-inspector', label: 'ডাটা কোয়ালিটি ও অডিট' }
           ]
         },
@@ -1767,12 +1776,10 @@ function AdminContent() {
           keywords: ['পেজ', 'page', 'builder', 'cms', 'seo', 'মিডিয়া', 'media', 'header', 'footer'],
           subTabs: [
             { id: 'content-studio', label: 'কন্টেন্ট ও এসইও স্টুডিও' },
-            { id: 'builder', label: 'ভিজ্যুয়াল পেইজ বিল্ডার' },
             { id: 'pages-sections', label: 'পেইজ ও সেকশন ম্যানেজমেন্ট' },
             { id: 'header-footer', label: 'হেডার ও ফুটার থিম কাস্টমাইজার' },
             { id: 'media-library', label: 'মিডিয়া লাইব্রেরি ও ফাইল ম্যানেজার' },
-            { id: 'seo-meta', label: 'মেটা ও স্কিমা মার্কআপ' },
-            { id: 'revisions', label: 'রিভিশন ও হিস্ট্রি ট্র্যাকিং' }
+            { id: 'seo-meta', label: 'মেটা ও স্কিমা মার্কআপ' }
           ]
         },
         { 

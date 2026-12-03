@@ -635,20 +635,20 @@ export default function PlatformOperationsHub() {
                 <tbody className="divide-y divide-slate-100">
                   {(varianceReport?.categoryBreakdown || []).map((cat) => (
                     <tr key={cat.category} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-4 font-bold text-slate-900">{cat.categoryNameBn}</td>
-                      <td className="py-3 px-4 text-slate-600 font-semibold">৳{cat.budgetBdt.toLocaleString()}</td>
-                      <td className="py-3 px-4 text-blue-700 font-bold">৳{cat.actualBdt.toLocaleString()}</td>
-                      <td className="py-3 px-4 text-amber-700 font-bold">৳{cat.estimatedBdt.toLocaleString()}</td>
-                      <td className="py-3 px-4 font-black text-slate-900">৳{cat.totalBdt.toLocaleString()}</td>
+                      <td className="py-3 px-4 font-bold text-slate-900">{cat.categoryNameBn || cat.category}</td>
+                      <td className="py-3 px-4 text-slate-600 font-semibold">৳{Number(cat.budgetBdt ?? 0).toLocaleString()}</td>
+                      <td className="py-3 px-4 text-blue-700 font-bold">৳{Number(cat.actualBdt ?? 0).toLocaleString()}</td>
+                      <td className="py-3 px-4 text-amber-700 font-bold">৳{Number(cat.estimatedBdt ?? 0).toLocaleString()}</td>
+                      <td className="py-3 px-4 font-black text-slate-900">৳{Number(cat.totalBdt ?? 0).toLocaleString()}</td>
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-2">
                           <div className="w-16 bg-slate-100 rounded-full h-1.5 overflow-hidden">
                             <div
-                              className={`h-full ${cat.burnPercent >= 100 ? 'bg-rose-500' : 'bg-emerald-600'}`}
-                              style={{ width: `${Math.min(100, cat.burnPercent)}%` }}
+                              className={`h-full ${Number(cat.burnPercent ?? 0) >= 100 ? 'bg-rose-500' : 'bg-emerald-600'}`}
+                              style={{ width: `${Math.min(100, Number(cat.burnPercent ?? 0))}%` }}
                             />
                           </div>
-                          <span className="font-bold text-[11px] text-slate-600">{cat.burnPercent}%</span>
+                          <span className="font-bold text-[11px] text-slate-600">{Number(cat.burnPercent ?? 0)}%</span>
                         </div>
                       </td>
                     </tr>

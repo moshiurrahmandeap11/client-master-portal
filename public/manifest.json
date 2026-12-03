@@ -1,0 +1,22 @@
+{
+  "name": "চাকরি সেবা | সরকারি ও ব্যাংক চাকরি আবেদন পোর্টাল",
+  "short_name": "চাকরি সেবা",
+  "description": "বাংলাদেশের সকল সরকারি, ব্যাংক ও বেসরকারি চাকরির বিজ্ঞপ্তি এবং ঘরে বসে ১-ক্লিকে নির্ভুল অনলাইন আবেদন প্ল্যাটফর্ম।",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#047857",
+  "lang": "bn",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64 32x32 24x24 16x16",
+      "type": "image/x-icon"
+    },
+    {
+      "src": "/og-image.png",
+      "sizes": "1200x630",
+      "type": "image/png"
+    }
+  ]
+}

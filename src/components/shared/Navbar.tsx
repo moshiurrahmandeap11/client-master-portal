@@ -21,6 +21,7 @@ import { storage, AuthState } from '@/lib/store';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import axiosInstance from '@/lib/axios';
+import { usePlatformSettings } from '@/hooks/usePlatformQueries';
 
 interface DropdownItem {
   label: string;
@@ -139,6 +140,13 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [unreadNotificationsCount, setUnreadNotificationsCount] = useState(0);
   const [platformSettings, setPlatformSettings] = useState<any>(initialSettings || null);
+  const { data: livePlatformSettings } = usePlatformSettings(initialSettings);
+
+  useEffect(() => {
+    if (livePlatformSettings) {
+      setPlatformSettings(livePlatformSettings);
+    }
+  }, [livePlatformSettings]);
   const navRef = useRef<HTMLDivElement>(null);
   const logoRef = useRef<HTMLAnchorElement>(null);
   const rightAreaRef = useRef<HTMLDivElement>(null);
@@ -290,9 +298,15 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
     }));
   };
 
-  const navItems: NavMenuItem[] = (platformSettings?.general?.headerMenuItems && Array.isArray(platformSettings.general.headerMenuItems))
-    ? platformSettings.general.headerMenuItems
-    : DEFAULT_NAV_ITEMS;
+  const customMenuCandidates = [
+    platformSettings?.general?.headerMenuItems,
+    platformSettings?.headerLinks,
+    platformSettings?.headerMenu,
+  ];
+  const resolvedCustomMenu = customMenuCandidates.find(
+    (arr) => Array.isArray(arr) && arr.length > 0
+  );
+  const navItems: NavMenuItem[] = resolvedCustomMenu || DEFAULT_NAV_ITEMS;
 
   // Dynamic visible count calculation based on calibrated typographical metrics and real DOM
   useEffect(() => {
@@ -411,7 +425,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
               </Link>
             </div>
 
-            {(platformSettings?.general?.whatsappNumber || platformSettings?.general?.supportPhone) && (
+            {(platformSettings?.general?.whatsappNumber || platformSettings?.general?.supportPhone || platformSettings?.supportPhone) && (
               <div className="hidden sm:flex items-center gap-4 text-slate-300 flex-shrink-0 text-[14px]">
                 <a 
                   href={`https://wa.me/${platformSettings?.general?.whatsappNumber || ''}`}
@@ -420,7 +434,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                   className="hover:text-emerald-400 flex items-center gap-1 font-semibold"
                 >
                   <MessageSquare className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>হোয়াটসঅ্যাপ: {platformSettings?.general?.supportPhone || platformSettings?.general?.whatsappNumber}</span>
+                  <span>হোয়াটসঅ্যাপ: {platformSettings?.general?.supportPhone || platformSettings?.supportPhone || platformSettings?.general?.whatsappNumber}</span>
                 </a>
                 <span className="text-slate-600">|</span>
                 <span className="text-emerald-400 font-bold">সকাল ৯টা - রাত ১০টা</span>
@@ -462,7 +476,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 font-medium -mt-1 hidden min-[1800px]:block">
-                {platformSettings?.general?.siteDescription || 'নিউজ ও ১০০% নির্ভুল আবেদন পোর্টাল'}
+                {platformSettings?.general?.tagline || platformSettings?.tagline || platformSettings?.general?.siteDescription || 'নিউজ ও ১০০% নির্ভুল আবেদন পোর্টাল'}
               </p>
             </div>
           </Link>

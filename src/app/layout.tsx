@@ -76,6 +76,7 @@ export async function generateMetadata(): Promise<Metadata> {
     undefined;
   return {
     ...defaultMetadata,
+    manifest: '/manifest.json',
     title: { default: title, template: '%s' },
     description,
     keywords: settings?.seo?.defaultKeywords || defaultMetadata.keywords,
@@ -90,9 +91,10 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [settings, homePage] = await Promise.all([
+  const [settings, homePage, initialJobs] = await Promise.all([
     serverApi.getPlatformSettings(),
     serverApi.getCmsPageBySlug('home'),
+    serverApi.getPublicJobs(50),
   ]);
   const initialHomeHero = (homePage as any)?.sections?.find((s: any) => s.type === 'hero' && s.isVisible !== false) || null;
   const initialHomeSections = (homePage as any)?.sections || [];
@@ -160,6 +162,7 @@ export default async function RootLayout({
             initialSettings={settings} 
             initialHomeHero={initialHomeHero}
             initialHomeSections={initialHomeSections}
+            initialJobs={initialJobs}
           >
             {children}
           </ConditionalLayout>

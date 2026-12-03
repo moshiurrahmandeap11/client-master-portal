@@ -149,7 +149,7 @@ export const serverApi = {
   async getJobByIdOrSlug(idOrSlug: string): Promise<JobCircular | null> {
     const clean = String(idOrSlug || '').trim();
     if (!clean) return null;
-    const data = await fetchBackendJson(`/api/jobs/${encodeURIComponent(clean)}`, 0);
+    const data = await fetchBackendJson(`/api/jobs/${encodeURIComponent(clean)}`, 60);
     const job = data?.job || data?.data;
     if (job && (job.id || job.slug)) return job as JobCircular;
     // Fallback: check public jobs list in case direct endpoint missed or timed out

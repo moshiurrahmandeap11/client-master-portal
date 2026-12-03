@@ -805,10 +805,15 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
 
               <div className="space-y-2">
                 {isExpired ? (
-                  <div className="w-full py-3.5 bg-slate-100 text-slate-400 font-black text-[17px] rounded-2xl border border-slate-300 flex items-center justify-center gap-2 cursor-not-allowed select-none">
+                  <button
+                    type="button"
+                    disabled
+                    aria-disabled="true"
+                    className="w-full py-3.5 bg-slate-100 text-slate-400 font-black text-[17px] rounded-2xl border border-slate-300 flex items-center justify-center gap-2 cursor-not-allowed select-none"
+                  >
                     <Clock className="w-5 h-5 text-slate-400" />
                     <span>আবেদনের সময় শেষ</span>
-                  </div>
+                  </button>
                 ) : (
                   <Link
                     href={applyHref}
@@ -2492,10 +2497,15 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
             {isExpired ? (
-              <div className="px-6 py-3.5 bg-slate-800 text-slate-400 font-bold text-sm rounded-2xl border border-slate-700 flex items-center justify-center gap-2 cursor-not-allowed">
+              <button
+                type="button"
+                disabled
+                aria-disabled="true"
+                className="px-6 py-3.5 bg-slate-800 text-slate-400 font-bold text-sm rounded-2xl border border-slate-700 flex items-center justify-center gap-2 cursor-not-allowed select-none"
+              >
                 <Clock className="w-4 h-4 text-slate-400" />
                 <span>আবেদনের সময় শেষ</span>
-              </div>
+              </button>
             ) : (
               <>
                 <a

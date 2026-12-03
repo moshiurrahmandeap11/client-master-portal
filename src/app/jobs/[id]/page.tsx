@@ -5,7 +5,7 @@ import { serverApi } from '@/lib/server-api';
 import { JobCircular } from '@/types';
 import JobDetailClient from '@/components/jobs_components/JobDetailClient';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 interface Props {
   params: Promise<{ id: string }>;

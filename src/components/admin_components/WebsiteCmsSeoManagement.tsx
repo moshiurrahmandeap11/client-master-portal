@@ -647,7 +647,7 @@ export default function WebsiteCmsSeoManagement({
                         </span>
                       </td>
                       <td className="py-2.5 px-3 font-mono font-bold text-slate-700">
-                        {p.views.toLocaleString('bn-BD')}
+                        {Number(p?.views ?? 0).toLocaleString('bn-BD')}
                       </td>
                       <td className="py-2.5 px-3 text-right">
                         <div className="flex items-center justify-end gap-1.5">

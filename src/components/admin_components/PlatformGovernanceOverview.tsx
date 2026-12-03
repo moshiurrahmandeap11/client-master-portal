@@ -310,7 +310,7 @@ export default function PlatformGovernanceOverview({ onNavigate }: PlatformGover
             </div>
           </div>
           <div className="text-2xl font-black text-indigo-700 group-hover:text-indigo-800 transition-colors">
-            ৳{toBnNumber(metrics?.operations.actualSpendBdt.toLocaleString('bn-BD') ?? '০')}
+            ৳{toBnNumber(Number(metrics?.operations?.actualSpendBdt ?? 0).toLocaleString('bn-BD'))}
           </div>
           <div className="flex items-center justify-between mt-1 text-[11px]">
             <span className="text-indigo-700 font-bold">

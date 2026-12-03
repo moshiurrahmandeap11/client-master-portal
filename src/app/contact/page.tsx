@@ -294,21 +294,23 @@ export default function ContactPage() {
           </div>
 
           {/* Telegram Channel */}
-          <div className="bg-white rounded-3xl border border-slate-200 p-6 space-y-3 shadow-xs hover:border-sky-500 transition-all text-center group">
-            <div className="w-12 h-12 rounded-2xl bg-sky-100 text-sky-700 flex items-center justify-center mx-auto group-hover:scale-105 transition-transform">
-              <Send className="w-6 h-6" />
+          {settings?.general?.telegramUrl && !/chakrisheba/i.test(settings.general.telegramUrl) && (
+            <div className="bg-white rounded-3xl border border-slate-200 p-6 space-y-3 shadow-xs hover:border-sky-500 transition-all text-center group">
+              <div className="w-12 h-12 rounded-2xl bg-sky-100 text-sky-700 flex items-center justify-center mx-auto group-hover:scale-105 transition-transform">
+                <Send className="w-6 h-6" />
+              </div>
+              <h3 className="text-sm font-bold text-slate-900">টেলিগ্রাম চ্যানেল</h3>
+              <a
+                href={settings.general.telegramUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-block text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 px-4 py-2 rounded-xl transition-colors shadow-xs"
+              >
+                চ্যানেলে যুক্ত হোন
+              </a>
+              <p className="text-xs text-slate-500">রিয়েলটাইম পরীক্ষার নোটিশ পেতে</p>
             </div>
-            <h3 className="text-sm font-bold text-slate-900">টেলিগ্রাম চ্যানেল</h3>
-            <a
-              href="https://t.me/chakrisheba"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-block text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 px-4 py-2 rounded-xl transition-colors shadow-xs"
-            >
-              চ্যানেলে যুক্ত হোন
-            </a>
-            <p className="text-xs text-slate-500">রিয়েলটাইম পরীক্ষার নোটিশ পেতে</p>
-          </div>
+          )}
 
           {/* Official Email */}
           <div className="bg-white rounded-3xl border border-slate-200 p-6 space-y-3 shadow-xs hover:border-indigo-500 transition-all text-center group">

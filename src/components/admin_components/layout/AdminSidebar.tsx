@@ -52,15 +52,13 @@ interface AdminSidebarProps {
 }
 
 export const ADMIN_NAV_ITEMS: NavMainItem[] = [
-  // ০১. ড্যাশবোর্ড ও ওভারভিউ (৪টি সাব-ট্যাব)
+  // ০১. ড্যাশবোর্ড ও ওভারভিউ
   {
     id: 'dashboard',
     label: 'ড্যাশবোর্ড ও ওভারভিউ',
     icon: LayoutDashboard,
     subItems: [
       { id: 'dashboard', label: 'মূল ড্যাশবোর্ড ও KPI' },
-      { id: 'analytics-center', label: 'অ্যানালিটিক্স ও BI' },
-      { id: 'report-builder', label: 'রিপোর্ট এক্সপোর্ট' },
       { id: 'data-quality-inspector', label: 'ডাটা কোয়ালিটি ও অডিট' }
     ]
   },
@@ -134,19 +132,17 @@ export const ADMIN_NAV_ITEMS: NavMainItem[] = [
       { id: 'platform-operations', label: 'অপারেশনাল খরচ অপটিমাইজেশন' }
     ]
   },
-  // ০৭. ওয়েবসাইট CMS ও এসইও (৭টি সাব-ট্যাব)
+  // ০৭. ওয়েবসাইট CMS ও এসইও
   {
     id: 'content-studio',
     label: 'ওয়েবসাইট CMS ও এসইও',
     icon: Layout,
     subItems: [
       { id: 'content-studio', label: 'কন্টেন্ট ও এসইও স্টুডিও' },
-      { id: 'builder', label: 'ভিজ্যুয়াল ড্র্যাগ-অ্যান্ড-ড্রপ বিল্ডার' },
       { id: 'pages-sections', label: 'পেইজ ও সেকশন ম্যানেজমেন্ট' },
       { id: 'header-footer', label: 'হেডার ও ফুটার থিম কাস্টমাইজার' },
       { id: 'media-library', label: 'মিডিয়া লাইব্রেরি ও ফাইল ম্যানেজার' },
-      { id: 'seo-meta', label: 'মেটা ও স্কিমা মার্কআপ' },
-      { id: 'revisions', label: 'রিভিশন ও হিস্ট্রি ট্র্যাকিং' }
+      { id: 'seo-meta', label: 'মেটা ও স্কিমা মার্কআপ' }
     ]
   },
   // ০৮. যোগাযোগ ও মেসেজিং (৫টি সাব-ট্যাব)

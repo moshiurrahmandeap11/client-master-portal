@@ -286,12 +286,20 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
     };
   }, []);
 
-  const handleLogout = () => {
-    fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+    } catch {}
     storage.logout();
+    setAuth({ isLoggedIn: false, role: null, name: '' });
+    setWalletBalance(0);
+    setUserProfile(null);
+    setUnreadNotificationsCount(0);
     setProfileDropdownOpen(false);
     setMobileMenuOpen(false);
-    window.location.href = '/login';
+    queryClient.removeQueries({ queryKey: ['candidate'] });
+    queryClient.invalidateQueries({ queryKey: ['auth'] });
+    router.refresh();
   };
 
   const toggleMobileAccordion = (id: string) => {

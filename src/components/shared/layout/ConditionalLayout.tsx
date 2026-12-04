@@ -78,14 +78,31 @@ export default function ConditionalLayout({
     return <div className="min-h-screen bg-slate-100">{children}</div>;
   }
 
+  if (isDashboard) {
+    return (
+      <PlatformContext.Provider value={{ settings, homeHero, homeSections, initialJobs: initialJobs || [], siteContainerClass }}>
+        <CandidateDataProvider>
+          <Navbar initialSettings={settings} />
+          <main className="flex-grow h-[calc(100vh-4rem)] sm:h-[calc(100vh-5rem)] overflow-hidden flex flex-col">
+            {children}
+          </main>
+        </CandidateDataProvider>
+      </PlatformContext.Provider>
+    );
+  }
+
   return (
-    <PlatformContext.Provider value={{ settings, homeHero, homeSections, initialJobs: initialJobs || [] }}>
+    <PlatformContext.Provider value={{ settings, homeHero, homeSections, initialJobs: initialJobs || [], siteContainerClass }}>
       <CandidateDataProvider>
-        <Navbar initialSettings={settings} />
-        <main className={`flex-grow ${isDashboard ? 'h-[calc(100vh-4rem)] sm:h-[calc(100vh-5rem)] overflow-hidden flex flex-col' : ''}`}>
-          {children}
-        </main>
-        {!isDashboard && <Footer initialSettings={settings} />}
+        <div className="min-h-screen flex flex-col">
+          <Navbar initialSettings={settings} />
+          <div className={`${siteContainerClass} flex-grow flex flex-col`}>
+            <main className="flex-grow">
+              {children}
+            </main>
+            <Footer initialSettings={settings} />
+          </div>
+        </div>
       </CandidateDataProvider>
     </PlatformContext.Provider>
   );

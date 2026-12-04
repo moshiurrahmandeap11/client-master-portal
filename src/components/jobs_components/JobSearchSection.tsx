@@ -244,20 +244,17 @@ export default function JobSearchSection({
     });
 
   return (
-    <section className="bg-slate-50 border-b border-slate-200 py-3.5 sm:py-5 lg:py-6 px-4 sm:px-6 lg:px-8 relative z-20">
-      <div className="w-full max-w-[1536px] 2xl:max-w-[1680px] mx-auto">
+    <section className="bg-slate-50 border-b border-slate-200 py-3.5 sm:py-5 lg:py-6 px-4 sm:px-6 lg:px-0 relative z-20">
+      <div className="w-full mx-auto">
         <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5 lg:p-6 space-y-4">
-          
-          {/* First Row: Search Inputs & Action Button */}
+          {/* First Row: Keyword Search Input & Search Button */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-            
-            {/* 1. Job title / Keyword input */}
-            <div className="md:col-span-5">
+            <div className="md:col-span-9 lg:col-span-10">
               <label htmlFor="search-keyword" className="block text-xs sm:text-sm font-normal text-slate-700 mb-1.5">
                 পদের নাম বা কীওয়ার্ড
               </label>
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
                 <input
                   id="search-keyword"
                   type="text"
@@ -265,54 +262,21 @@ export default function JobSearchSection({
                   onChange={(e) => setSearchQuery(e.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder="পদের নাম, প্রতিষ্ঠানের নাম বা কীওয়ার্ড লিখুন..."
-                  className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm font-normal text-slate-900 placeholder:text-slate-400 focus:ring-1 focus:ring-emerald-600 focus:border-emerald-600 focus:outline-none transition-all bg-white hover:border-slate-400"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm font-normal text-slate-900 placeholder:text-slate-400 focus:ring-1 focus:ring-emerald-600 focus:border-emerald-600 focus:outline-none transition-all bg-white hover:border-slate-400"
                 />
               </div>
             </div>
 
-            {/* 2. Job Type Custom Dropdown */}
-            <div className="md:col-span-3">
-              <label className="block text-xs sm:text-sm font-normal text-slate-700 mb-1.5">
-                চাকরির ধরন
-              </label>
-              <CustomSelect
-                id="job-type-select"
-                value={selectedJobType}
-                onChange={(val) => {
-                  setSelectedJobType(val);
-                  if (onCategoryReset) onCategoryReset();
-                }}
-                options={jobTypeOptions}
-                icon={Briefcase}
-              />
-            </div>
-
-            {/* 3. Education Qualification Custom Dropdown */}
-            <div className="md:col-span-2">
-              <label className="block text-xs sm:text-sm font-normal text-slate-700 mb-1.5">
-                শিক্ষাগত যোগ্যতা
-              </label>
-              <CustomSelect
-                id="education-select"
-                value={selectedEducation}
-                onChange={setSelectedEducation}
-                options={educationOptions}
-                icon={GraduationCap}
-              />
-            </div>
-
-            {/* 4. Primary Search Button */}
-            <div className="md:col-span-2">
+            <div className="md:col-span-3 lg:col-span-2">
               <button
                 type="button"
-                onClick={onSearch}
+                onClick={() => onSearch()}
                 className="w-full py-2.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.98] text-white font-normal text-xs sm:text-sm shadow-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer"
               >
                 <Search className="w-4 h-4" />
                 <span>চাকরি খুঁজুন</span>
               </button>
             </div>
-
           </div>
 
           {/* Toggle for Advanced Filters Bar */}

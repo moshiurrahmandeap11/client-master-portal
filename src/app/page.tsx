@@ -504,35 +504,7 @@ export default function HomePage() {
 
   return (
     <div className="pb-20">
-      {/* 1. TOP BREAKING NEWS TICKER */}
-      <div className="bg-slate-900 border-b border-slate-800 text-slate-200 text-[15px] py-2 px-4 overflow-hidden">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-2 overflow-hidden">
-            <span className="bg-red-600 text-white text-[13px] font-black px-2.5 py-0.5 rounded uppercase flex items-center gap-1 flex-shrink-0 animate-pulse">
-              <Flame className="w-3 h-3" />
-              ব্রেকিং বিজ্ঞপ্তি
-            </span>
-            <div className="truncate text-slate-300 font-medium">
-              {jobsList.length > 0 ? (
-                <span>
-                  🔥 {jobsList.slice(0, 3).map(j => `${j.organization || ''} - ${j.title || ''}`).join(' • ')}
-                </span>
-              ) : (
-                <span>অফিসিয়াল সরকারি ও ব্যাংক সার্কুলার পর্যবেক্ষণ চলছে। অনুমোদিত নতুন বিজ্ঞপ্তি এখানে স্বয়ংক্রিয়ভাবে প্রদর্শিত হবে।</span>
-              )}
-            </div>
-          </div>
-
-          <div className="hidden md:flex items-center gap-3 text-slate-400 text-[14px] flex-shrink-0">
-            <span className="flex items-center gap-1 text-emerald-400 font-bold">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-              অফিসিয়াল জব পোর্টাল সিঙ্ক সক্রিয়
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* 2. CHAKRI SHEBA HERO SECTION */}
+      {/* 1. CHAKRI SHEBA HERO SECTION */}
       <HeroSection initialData={homeHero} />
 
       {/* MODERN JOB SEARCH SECTION */}

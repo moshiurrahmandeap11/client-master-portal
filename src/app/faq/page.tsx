@@ -191,7 +191,7 @@ export default function FaqPage() {
     <div className="min-h-screen bg-slate-50 text-slate-800 pb-16">
       
       {/* 1. Breadcrumbs */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-4">
+      <div className="max-w-10/12 mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-4">
         <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
           <Link href="/" className="hover:text-emerald-700 transition-colors">হোম</Link>
           <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
@@ -199,14 +199,10 @@ export default function FaqPage() {
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+      <div className="max-w-10/12 mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
         
         {/* 2. Header & Search Banner */}
         <div className="bg-white rounded-3xl border border-slate-200 p-8 sm:p-12 shadow-xs text-center space-y-5">
-          <span className="bg-emerald-100 text-emerald-900 text-xs font-black px-3.5 py-1 rounded-full uppercase tracking-wider inline-flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>সচরাচর জিজ্ঞাসা ও প্রশ্নোত্তর (FAQ)</span>
-          </span>
           <h1 className="text-2xl sm:text-4xl font-black text-slate-900">
             আপনার যেকোনো জিজ্ঞাসার দ্রুত সমাধান
           </h1>

@@ -140,15 +140,7 @@ export default function CategoriesDirectoryClient({
     <div className="space-y-8">
       {/* Hero Banner */}
       <div className="bg-slate-900 text-white rounded-3xl p-6 sm:p-10 shadow-xs border border-slate-800 relative overflow-hidden">
-        <div className="max-w-4xl space-y-3 relative z-10">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="bg-emerald-500 text-slate-950 text-xs font-black px-3 py-1 rounded-full uppercase tracking-wider">
-              সেন্ট্রাল ট্যাক্সোনমি ও ডিরেক্টরি
-            </span>
-            <span className="bg-white/10 text-emerald-300 border border-white/10 text-xs font-bold px-3 py-1 rounded-full">
-              {toBn(rootCategories.length)}টি মূল সেক্টর • {toBn(subCategories.length)}টি বিশেষায়িত সাব-ক্যাটাগরি
-            </span>
-          </div>
+        <div className="max-w-10/12 space-y-3 relative z-10">
 
           <h1 className="text-2xl sm:text-4xl font-black text-white tracking-tight">
             সকল চাকরির ক্যাটাগরি ও নিয়োগ সেক্টরসমূহ

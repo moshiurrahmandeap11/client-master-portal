@@ -231,7 +231,7 @@ export default function ContactPage() {
     <div className="min-h-screen bg-slate-50 text-slate-800 pb-16">
       
       {/* 1. Breadcrumbs */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-4">
+      <div className="max-w-10/12 mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-4">
         <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
           <Link href="/" className="hover:text-emerald-700 transition-colors">হোম</Link>
           <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
@@ -239,14 +239,10 @@ export default function ContactPage() {
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+      <div className="max-w-10/12 mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
         
         {/* Header Banner */}
-        <div className="text-center max-w-3xl mx-auto space-y-3">
-          <span className="bg-emerald-100 text-emerald-900 text-xs font-black px-3.5 py-1 rounded-full uppercase tracking-wider inline-flex items-center gap-1.5 shadow-xs">
-            <Headphones className="w-3.5 h-3.5" />
-            <span>সরাসরি সহায়তা ও হেল্পডেস্ক</span>
-          </span>
+        <div className="text-left max-w-10/12 mx-auto space-y-3">
           <h1 className="text-2xl sm:text-4xl font-black text-slate-900 leading-tight">
             যেকোনো প্রয়োজনে আমরা আপনার পাশে আছি
           </h1>

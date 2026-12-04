@@ -104,7 +104,7 @@ export default async function AboutUsPage() {
     <div className="min-h-screen bg-slate-50 text-slate-800 pb-16">
       
       {/* 1. Breadcrumbs */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-4">
+      <div className="max-w-10/12 mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-4">
         <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
           <Link href="/" className="hover:text-emerald-700 transition-colors">হোম</Link>
           <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
@@ -112,16 +112,12 @@ export default async function AboutUsPage() {
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+      <div className="max-w-10/12 mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         
         {/* 2. Hero Section */}
         <div className="bg-emerald-900 text-white rounded-3xl p-8 sm:p-14 shadow-lg relative overflow-hidden">
           <div className="absolute -right-16 -top-16 w-80 h-80 bg-emerald-800/40 rounded-full blur-3xl pointer-events-none" />
           <div className="relative z-10 max-w-3xl space-y-4">
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-emerald-800 text-emerald-200 text-xs font-bold uppercase tracking-wider">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>আমাদের লক্ষ্য ও প্রতিশ্রুতি — চাকরি সেবা ২০২৬</span>
-            </span>
             <h1 className="text-2xl sm:text-4xl md:text-5xl font-black leading-tight">
               বাংলাদেশের প্রতিটি চাকরিপ্রার্থীর বিশ্বস্ত ক্যারিয়ার ও আবেদন প্ল্যাটফর্ম
             </h1>

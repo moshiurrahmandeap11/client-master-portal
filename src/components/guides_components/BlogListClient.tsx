@@ -66,7 +66,7 @@ export default function BlogListClient() {
   const featuredPost = posts[0];
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 text-slate-800">
+    <div className="max-w-10/12 mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 text-slate-800">
       
       {/* Breadcrumb */}
       <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
@@ -78,10 +78,6 @@ export default function BlogListClient() {
       {/* Hero Header */}
       <div className="bg-slate-900 text-white rounded-3xl p-6 sm:p-10 shadow-xs border border-slate-800 relative overflow-hidden">
         <div className="max-w-2xl space-y-3">
-          <span className="bg-emerald-500 text-slate-950 text-xs font-black px-3 py-1 rounded-full uppercase tracking-wider inline-flex items-center gap-1.5 shadow-sm">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>জ্ঞান ও ক্যারিয়ার জার্নাল</span>
-          </span>
           <h1 className="text-2xl sm:text-4xl font-black text-white leading-tight">
             চাকরি সেবা ব্লগ ও ক্যারিয়ার বিশ্লেষণ
           </h1>

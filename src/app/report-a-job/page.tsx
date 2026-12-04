@@ -139,7 +139,7 @@ function ReportJobClient() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 text-slate-800">
+    <div className="max-w-10/12 mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 text-slate-800">
       {/* Breadcrumb */}
       <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
         <Link href="/" className="hover:text-emerald-700 transition-colors">হোম</Link>
@@ -152,10 +152,6 @@ function ReportJobClient() {
       {/* Hero Card */}
       <div className="bg-red-600 text-white rounded-3xl p-6 sm:p-8 shadow-xs border border-red-700 relative overflow-hidden">
         <div className="relative z-10 space-y-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 bg-rose-500/20 text-rose-300 border border-rose-400/30 rounded-full text-xs font-bold">
-            <ShieldAlert className="w-4 h-4 text-rose-400" />
-            <span>সতর্কতা ও অভিযোগ পর্যবেক্ষণ সেল</span>
-          </div>
           <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
             চাকরির বিজ্ঞপ্তি সম্পর্কে রিপোর্ট করুন
           </h1>

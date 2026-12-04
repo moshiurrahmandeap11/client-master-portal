@@ -90,7 +90,7 @@ export default function PolicyLayout({
     <div className="min-h-screen bg-slate-50 text-slate-800 pb-20">
       
       {/* 1. Breadcrumbs */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-4">
+      <div className="max-w-10/12 mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-4">
         <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-500">
           <Link href="/" className="hover:text-emerald-700 transition-colors">হোম</Link>
           <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
@@ -100,7 +100,7 @@ export default function PolicyLayout({
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+      <div className="max-w-10/12 mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         
         {/* 2. Centralized Policy Navigation Pills */}
         <div className="bg-white rounded-3xl border border-slate-200 p-3 sm:p-4 shadow-xs">

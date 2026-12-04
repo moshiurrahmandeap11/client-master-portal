@@ -155,7 +155,7 @@ export default function JobAlertsPage() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 text-slate-800">
+    <div className="max-w-10/12 mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 text-slate-800">
       {/* Breadcrumb */}
       <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
         <Link href="/" className="hover:text-emerald-700 transition-colors">হোম</Link>
@@ -166,10 +166,6 @@ export default function JobAlertsPage() {
       {/* Hero Strip */}
       <div className="bg-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-xs border border-slate-800 relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="space-y-3 max-w-xl">
-          <div className="inline-flex items-center gap-2 px-3 py-1 bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 rounded-full text-xs font-bold">
-            <Bell className="w-4 h-4 text-emerald-400 animate-pulse" />
-            <span>সবার আগে ১০০% ভেরিফায়েড সার্কুলার অ্যালার্ট</span>
-          </div>
           <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
             ফ্রি জব অ্যালার্ট সাবস্ক্রিপশন
           </h1>

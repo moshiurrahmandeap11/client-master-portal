@@ -751,10 +751,46 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
 
         </div>
       </div>
+    </header>
 
-      {/* 3. TABLET & MOBILE ACCORDION DRAWER */}
-      {mobileMenuOpen && (
-        <div className="lg:hidden bg-white border-b border-slate-200 px-4 pt-3 pb-6 space-y-3 max-h-[85vh] overflow-y-auto">
+    {/* 3. TABLET & MOBILE SLIDE-IN DRAWER (Left to Right Animation) */}
+    <div
+      aria-hidden={!mobileMenuOpen}
+      onClick={() => setMobileMenuOpen(false)}
+      className={`fixed inset-0 z-[55] lg:hidden bg-slate-950/55 backdrop-blur-[2px] transition-opacity duration-300 ease-in-out ${
+        mobileMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+      }`}
+    />
+    <aside
+      aria-label="মোবাইল নেভিগেশন মেনু"
+      aria-hidden={!mobileMenuOpen}
+      className={`fixed top-0 left-0 bottom-0 z-[60] lg:hidden w-[84%] max-w-[340px] bg-white border-r border-slate-200 shadow-2xl flex flex-col transition-transform duration-300 ease-in-out will-change-transform ${
+        mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+      }`}
+    >
+      <div className="flex items-center justify-between px-4 h-16 border-b border-slate-200 flex-shrink-0">
+        <Link
+          href="/"
+          onClick={() => setMobileMenuOpen(false)}
+          className="text-xl font-black text-slate-900 tracking-tight"
+        >
+          {platformSettings?.general?.siteName ? (
+            platformSettings.general.siteName
+          ) : (
+            <>চাকরি<span className="text-emerald-700">সেবা</span></>
+          )}
+        </Link>
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(false)}
+          className="p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors"
+          aria-label="মেনু বন্ধ করুন"
+        >
+          <X className="w-5 h-5" />
+        </button>
+      </div>
+
+      <div className="flex-1 overflow-y-auto px-4 pt-3 pb-6 space-y-3">
           <nav className="space-y-1 text-[18px] font-bold text-slate-900">
             {navItems.map((item) => {
               const hasDropdown = Boolean(item.dropdown && item.dropdown.length > 0);
@@ -892,9 +928,9 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                 </button>
               </div>
             )}
-          </div></div>
-      )}
-
-    </header>
+          </div>
+      </div>
+    </aside>
+    </>
   );
 }

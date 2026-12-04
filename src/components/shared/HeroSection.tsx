@@ -120,35 +120,44 @@ export default function HeroSection({ initialData }: { initialData?: HeroCmsData
 
   const getTitleSizeClass = (size?: string) => {
     switch (size) {
-      case '2xl': return 'text-xl sm:text-2xl lg:text-3xl';
-      case '3xl': return 'text-2xl sm:text-3xl lg:text-4xl';
-      case '4xl': return 'text-3xl sm:text-4xl lg:text-5xl';
-      case '5xl': return 'text-4xl sm:text-5xl lg:text-6xl';
-      case '6xl': return 'text-5xl sm:text-6xl lg:text-7xl';
-      default: return 'text-5xl sm:text-6xl lg:text-7xl';
+      case '2xl':
+        return 'text-3xl sm:text-4xl lg:text-[42px]';
+      case '3xl':
+        return 'text-3xl sm:text-5xl lg:text-[48px]';
+      case '4xl':
+        return 'text-4xl sm:text-5xl lg:text-[56px]';
+      case '5xl':
+        return 'text-4xl sm:text-5xl lg:text-[62px]';
+      default:
+        return 'text-[36px] sm:text-5xl lg:text-[60px] xl:text-[66px]';
     }
   };
 
-  // Dynamic Subtitle Font Size class
   const getSubtitleSizeClass = (size?: string) => {
     switch (size) {
-      case 'xs': return 'text-[13px] sm:text-[14px]';
-      case 'sm': return 'text-[14px] sm:text-[15px]';
-      case 'lg': return 'text-[17px] sm:text-[18px]';
-      case 'xl': return 'text-[19px] sm:text-[20px]';
-      default: return 'text-[16px]';
+      case 'xs':
+        return 'text-[13px] sm:text-[14px]';
+      case 'sm':
+        return 'text-[14px] sm:text-[15px]';
+      case 'lg':
+        return 'text-[16px] sm:text-[18px]';
+      default:
+        return 'text-[15px] sm:text-[18px]';
     }
   };
 
-  // Dynamic Font Weight class
   const getWeightClass = (weight?: string) => {
     switch (weight) {
-      case 'normal': return 'font-normal';
-      case 'medium': return 'font-medium';
-      case 'semibold': return 'font-semibold';
-      case 'bold': return 'font-bold';
-      case 'black': return 'font-black';
-      default: return 'font-extrabold';
+      case 'normal':
+        return 'font-normal';
+      case 'medium':
+        return 'font-medium';
+      case 'semibold':
+        return 'font-semibold';
+      case 'bold':
+        return 'font-bold';
+      default:
+        return 'font-black';
     }
   };
 

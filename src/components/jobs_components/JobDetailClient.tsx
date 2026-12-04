@@ -5,7 +5,7 @@ import { CentralDeadlineEngine } from '@/lib/deadlines/engine';
 import DeadlineCountdown from '@/components/shared/deadlines/DeadlineCountdown';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { 
   Building2, 
   Clock, 
@@ -124,6 +124,7 @@ function EditorialContentRenderer({ content }: { content: string }) {
 }
 
 export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCircular; relatedJobs?: JobCircular[] }) {
+  const router = useRouter();
   const candidateData = useCandidateData();
 
   // States
@@ -131,48 +132,62 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
   const [isSaved, setIsSaved] = useState(false);
 
   useEffect(() => {
-    setIsSaved(storage.isJobSaved(job.id));
-    const auth = storage.getAuth();
-    if (auth.isLoggedIn && auth.role !== 'admin') {
+    const currentAuth = storage.getAuth();
+    if (currentAuth.isLoggedIn && currentAuth.role !== 'admin') {
+      setIsSaved(storage.isJobSaved(job.id));
       fetch('/api/candidate/saved-jobs', { cache: 'no-store', credentials: 'include' })
         .then(res => (res.ok ? res.json() : null))
         .then(data => {
           if (Array.isArray(data?.savedJobs)) storage.replaceSavedJobIds(data.savedJobs);
         })
         .catch(() => {});
+    } else {
+      setIsSaved(false);
     }
     const handleSavedChange = () => {
-      setIsSaved(storage.isJobSaved(job.id));
+      const latestAuth = storage.getAuth();
+      setIsSaved(latestAuth.isLoggedIn && latestAuth.role !== 'admin' ? storage.isJobSaved(job.id) : false);
     };
     window.addEventListener('cs_saved_changed', handleSavedChange);
     return () => window.removeEventListener('cs_saved_changed', handleSavedChange);
   }, [job.id]);
 
   const handleToggleSave = async () => {
+    const currentAuth = storage.getAuth();
+    if (!currentAuth.isLoggedIn && !auth.isLoggedIn) {
+      router.push(`/login?redirect=${encodeURIComponent(`/jobs/${job.id}`)}`);
+      return;
+    }
+
     const nextSaved = storage.toggleSaveJob(job.id);
     setIsSaved(nextSaved);
     try {
       const response = await fetch('/api/candidate/saved-jobs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({ jobId: job.id, action: nextSaved ? 'save' : 'unsave' })
       });
+      if (response.status === 401) {
+        storage.toggleSaveJob(job.id);
+        setIsSaved(!nextSaved);
+        router.push(`/login?redirect=${encodeURIComponent(`/jobs/${job.id}`)}`);
+        return;
+      }
       if (!response.ok) throw new Error('Could not save job');
     } catch {
       storage.toggleSaveJob(job.id);
       setIsSaved(!nextSaved);
     }
   };
-  const [copiedSms1, setCopiedSms1] = useState(false);
-  const [copiedSms2, setCopiedSms2] = useState(false);
   const [activeNoticePage, setActiveNoticePage] = useState(0);
-  const [viewerTab, setViewerTab] = useState<'pdf' | 'summary'>('pdf');
   const [noticeZoom, setNoticeZoom] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  // Auto-scroll active circular page pill into center view
+  // Auto-scroll active circular page pill into center view (only horizontally inside tab bar)
   const pageTabsContainerRef = useRef<HTMLDivElement>(null);
   const pageButtonRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const isInitialMountRef = useRef(true);
 
   // Modal Interactive Zoom & Touch/Mouse Drag Pan state
   const [modalZoom, setModalZoom] = useState(1);
@@ -673,18 +688,18 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
           </div>
 
           {/* Right Column with Top Share Strip + Quick Apply CTA Box */}
-          <div className="lg:w-[320px] flex-shrink-0 space-y-2.5">
+          <div className="w-full lg:w-[360px] xl:w-[385px] flex-shrink-0 flex flex-col justify-between gap-2.5">
             
-            {/* Small Sleek Social Share Bar on White Background (100% Mobile Overflow Proof) */}
-            <div className="flex items-center gap-1.5 sm:gap-2 w-full justify-between sm:justify-end pb-1 sm:pb-0">
-              <span className="text-xs sm:text-sm font-bold text-slate-500 whitespace-nowrap shrink-0">শেয়ার:</span>
+            {/* Small Sleek Social Share Bar on One Line */}
+            <div className="flex flex-nowrap items-center gap-1 sm:gap-1.5 w-full justify-between lg:justify-end pb-1 sm:pb-0 overflow-x-auto no-scrollbar">
+              <span className="text-[11px] sm:text-xs font-bold text-slate-500 whitespace-nowrap shrink-0">শেয়ার:</span>
               
-              <div className="flex items-center gap-1 sm:gap-1.5 flex-1 sm:flex-none justify-end min-w-0">
+              <div className="flex flex-nowrap items-center gap-1 sm:gap-1.5 justify-end shrink-0">
                 <a
                   href={`https://facebook.com/sharer/sharer.php?u=${encodeURIComponent(`https://job-portal.moshiur.pro/jobs/${job.id}`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex-1 sm:flex-none py-1.5 px-2 sm:px-3 bg-white hover:bg-blue-50 text-slate-700 hover:text-[#1877F2] font-bold text-[11px] sm:text-xs rounded-xl transition-all flex items-center justify-center gap-1 border border-slate-200 hover:border-blue-300 shadow-2xs whitespace-nowrap"
+                  className="py-1.5 px-2 xl:px-2.5 bg-white hover:bg-blue-50 text-slate-700 hover:text-[#1877F2] font-bold text-[11px] xl:text-xs rounded-xl transition-all flex items-center justify-center gap-1 border border-slate-200 hover:border-blue-300 shadow-2xs whitespace-nowrap shrink-0"
                   title="ফেসবুকে শেয়ার করুন"
                 >
                   <Facebook className="w-3.5 h-3.5 text-[#1877F2] shrink-0" />
@@ -695,7 +710,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                   href={`https://wa.me/?text=${encodeURIComponent(job.title + " - বিস্তারিত দেখুন: https://job-portal.moshiur.pro/jobs/" + job.id)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex-1 sm:flex-none py-1.5 px-2 sm:px-3 bg-white hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 font-bold text-[11px] sm:text-xs rounded-xl transition-all flex items-center justify-center gap-1 border border-slate-200 hover:border-emerald-300 shadow-2xs whitespace-nowrap"
+                  className="py-1.5 px-2 xl:px-2.5 bg-white hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 font-bold text-[11px] xl:text-xs rounded-xl transition-all flex items-center justify-center gap-1 border border-slate-200 hover:border-emerald-300 shadow-2xs whitespace-nowrap shrink-0"
                   title="হোয়াটসঅ্যাপে শেয়ার করুন"
                 >
                   <Send className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
@@ -703,8 +718,9 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                 </a>
 
                 <button
+                  type="button"
                   onClick={handleToggleSave}
-                  className={`flex-1 sm:flex-none py-1.5 px-2 sm:px-3 font-bold text-[11px] sm:text-xs rounded-xl transition-all flex items-center justify-center gap-1 border shadow-2xs whitespace-nowrap ${
+                  className={`py-1.5 px-2 xl:px-2.5 font-bold text-[11px] xl:text-xs rounded-xl transition-all flex items-center justify-center gap-1 border shadow-2xs whitespace-nowrap shrink-0 cursor-pointer ${
                     isSaved
                       ? "bg-amber-50 text-amber-700 border-amber-300"
                       : "bg-white hover:bg-slate-50 text-slate-700 border-slate-200"
@@ -715,8 +731,9 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                   <span>{isSaved ? "সংরক্ষিত" : "সেভ"}</span>
                 </button>
                 <button
+                  type="button"
                   onClick={handleCopy}
-                  className={`flex-1 sm:flex-none py-1.5 px-2 sm:px-3 font-bold text-[11px] sm:text-xs rounded-xl transition-all flex items-center justify-center gap-1 border shadow-2xs whitespace-nowrap ${
+                  className={`py-1.5 px-2 xl:px-2.5 font-bold text-[11px] xl:text-xs rounded-xl transition-all flex items-center justify-center gap-1 border shadow-2xs whitespace-nowrap shrink-0 cursor-pointer ${
                     copiedLink
                       ? "bg-emerald-50 text-emerald-700 border-emerald-300"
                       : "bg-white hover:bg-slate-50 text-slate-700 border-slate-200"

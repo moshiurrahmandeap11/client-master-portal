@@ -8,7 +8,6 @@ import { usePlatformContext } from '@/components/shared/layout/ConditionalLayout
 import { usePublicReviews, usePlatformSettings, getPlatformContacts } from '@/hooks/usePlatformQueries';
 import HeroSection from '@/components/shared/HeroSection';
 import JobSearchSection from '@/components/jobs_components/JobSearchSection';
-import JobLogo from '@/components/shared/JobLogo';
 import { SectionBlock } from '@/components/shared/CmsPageRenderer';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -30,7 +29,6 @@ import {
   Users,
   Banknote,
   Calendar,
-  Filter,
   Flame,
   Award,
   Download,
@@ -226,9 +224,6 @@ export default function HomePage() {
   const [onlyUrgent, setOnlyUrgent] = useState(false);
   const [statusFilter, setStatusFilter] = useState<'all' | 'new_today' | 'ongoing' | 'ending_soon' | 'ending_today'>('all');
 
-  const [calcEducation, setCalcEducation] = useState('any');
-  const [calcAge, setCalcAge] = useState<number>(26);
-  const [matcherActive, setMatcherActive] = useState(false);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [expandedJobId, setExpandedJobId] = useState<string | null>(null);
 
@@ -256,7 +251,6 @@ export default function HomePage() {
     selectedPublishedDate === 'all' &&
     statusFilter === 'all' &&
     !onlyUrgent &&
-    !matcherActive &&
     currentPage === 1;
 
   const { data: jobsResponse, isLoading: isJobsLoading } = useQuery({
@@ -270,8 +264,6 @@ export default function HomePage() {
         publishedFilter: selectedPublishedDate,
         statusFilter,
         onlyUrgent,
-        calcAge: matcherActive ? calcAge : undefined,
-        calcEducation: matcherActive ? calcEducation : undefined,
         page: currentPage,
         limit: JOBS_PER_PAGE,
       },
@@ -285,8 +277,6 @@ export default function HomePage() {
         publishedFilter: selectedPublishedDate !== 'all' ? selectedPublishedDate : undefined,
         statusFilter: statusFilter !== 'all' ? statusFilter : undefined,
         onlyUrgent: onlyUrgent || undefined,
-        calcAge: matcherActive ? calcAge : undefined,
-        calcEducation: matcherActive && calcEducation !== 'any' ? calcEducation : undefined,
         page: currentPage,
         limit: JOBS_PER_PAGE,
       }),
@@ -340,8 +330,31 @@ export default function HomePage() {
   const totalPages = Number(jobsResponse?.totalPages ?? Math.max(1, Math.ceil(totalJobsCount / JOBS_PER_PAGE)));
 
   const categoryScrollRef = React.useRef<HTMLDivElement>(null);
+  const categoryTabRefs = React.useRef<Record<string, HTMLButtonElement | null>>({});
+  const [catIndicator, setCatIndicator] = useState<{ left: number; width: number; opacity: number }>({
+    left: 0,
+    width: 0,
+    opacity: 0,
+  });
   const [canScrollCategoryLeft, setCanScrollCategoryLeft] = useState(false);
   const [canScrollCategoryRight, setCanScrollCategoryRight] = useState(true);
+
+  const updateCatIndicator = React.useCallback(() => {
+    const activeBtn = categoryTabRefs.current[selectedCategory];
+    if (activeBtn) {
+      setCatIndicator({
+        left: activeBtn.offsetLeft,
+        width: activeBtn.offsetWidth,
+        opacity: 1,
+      });
+    }
+  }, [selectedCategory]);
+
+  useEffect(() => {
+    updateCatIndicator();
+    window.addEventListener('resize', updateCatIndicator);
+    return () => window.removeEventListener('resize', updateCatIndicator);
+  }, [updateCatIndicator, backendCategories]);
 
   const checkCategoryScroll = () => {
     if (categoryScrollRef.current) {
@@ -463,7 +476,6 @@ export default function HomePage() {
     setSelectedCategory('all');
     setStatusFilter('all');
     setOnlyUrgent(false);
-    setMatcherActive(false);
   };
 
   const handleSelectStatusFilter = (target: 'new_today' | 'ongoing' | 'ending_soon' | 'ending_today') => {
@@ -489,7 +501,7 @@ export default function HomePage() {
   // Reset to first page whenever backend filter criteria change
   useEffect(() => {
     setCurrentPage(1);
-  }, [debouncedSearchQuery, selectedJobType, selectedEducation, selectedDeadline, selectedPublishedDate, selectedCategory, onlyUrgent, statusFilter, matcherActive, calcAge, calcEducation]);
+  }, [debouncedSearchQuery, selectedJobType, selectedEducation, selectedDeadline, selectedPublishedDate, selectedCategory, onlyUrgent, statusFilter]);
 
   return (
     <div className="pb-20">
@@ -538,11 +550,6 @@ export default function HomePage() {
                 }`}>
                   আজ নতুন
                 </span>
-                <span className={`w-8 h-8 rounded-xl flex items-center justify-center ${
-                  statusFilter === 'new_today' ? 'bg-white/20 text-white' : 'bg-emerald-50 text-emerald-700'
-                }`}>
-                  <Sparkles className="w-4 h-4" />
-                </span>
               </div>
               <div className="text-xl sm:text-2xl font-normal">
                 {isJobsLoading && paginatedJobs.length === 0 ? 'লোড হচ্ছে...' : `${toBn(statusCounts.newToday)} টি চাকরি`}
@@ -564,11 +571,6 @@ export default function HomePage() {
                   statusFilter === 'ongoing' ? 'text-emerald-100' : 'text-slate-600'
                 }`}>
                   আবেদন চলছে
-                </span>
-                <span className={`w-8 h-8 rounded-xl flex items-center justify-center ${
-                  statusFilter === 'ongoing' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
-                }`}>
-                  <Briefcase className="w-4 h-4" />
                 </span>
               </div>
               <div className="text-xl sm:text-2xl font-normal">
@@ -592,11 +594,6 @@ export default function HomePage() {
                 }`}>
                   শেষ হতে চলেছে
                 </span>
-                <span className={`w-8 h-8 rounded-xl flex items-center justify-center ${
-                  statusFilter === 'ending_soon' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
-                }`}>
-                  <Clock className="w-4 h-4" />
-                </span>
               </div>
               <div className="text-xl sm:text-2xl font-normal">
                 {isJobsLoading && paginatedJobs.length === 0 ? 'লোড হচ্ছে...' : `${toBn(statusCounts.endingSoon)} টি চাকরি`}
@@ -619,11 +616,6 @@ export default function HomePage() {
                 }`}>
                   আজ শেষ
                 </span>
-                <span className={`w-8 h-8 rounded-xl flex items-center justify-center ${
-                  statusFilter === 'ending_today' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
-                }`}>
-                  <Flame className="w-4 h-4" />
-                </span>
               </div>
               <div className="text-xl sm:text-2xl font-normal">
                 {isJobsLoading && paginatedJobs.length === 0 ? 'লোড হচ্ছে...' : `${toBn(statusCounts.endingToday)} টি চাকরি`}
@@ -635,195 +627,20 @@ export default function HomePage() {
       )}
 
       <div className="space-y-12 mt-8">
-      {/* STEP 07: DYNAMIC JOB FEED DISCOVERY STRIP */}
-      <div className="w-full mx-auto px-4 sm:px-6 lg:px-0">
-        <div className="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-800 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-emerald-400 flex-shrink-0">
-              <Sparkles className="w-4 h-4 text-emerald-400" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-normal text-sm sm:text-base text-white">তাজা জব ফিড এক্সপ্লোরার</span>
-                <span className="bg-emerald-900 text-emerald-200 text-[10px] font-normal px-2 py-0.5 rounded-full uppercase tracking-wider">নতুন</span>
-              </div>
-              <p className="text-xs text-slate-400 mt-0.5 font-normal">সময় ও তারিখ অনুযায়ী চাকরির সার্কুলার ফিল্টার করুন</p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
-            <Link
-              href="/todays-jobs"
-              className="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-normal transition-all flex items-center gap-1.5 shadow-xs"
-            >
-              <Clock className="w-3.5 h-3.5 text-white" />
-              <span>আজকের চাকরি</span>
-            </Link>
-
-            <Link
-              href="/latest-jobs"
-              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-normal transition-all border border-slate-700 flex items-center gap-1.5"
-            >
-              <Layers className="w-3.5 h-3.5 text-slate-300" />
-              <span>সর্বশেষ সব চাকরি</span>
-            </Link>
-
-            <Link
-              href="/featured-jobs"
-              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-normal transition-all border border-slate-700 flex items-center gap-1.5"
-            >
-              <Award className="w-3.5 h-3.5 text-slate-300" />
-              <span>বিশেষ সার্কুলার</span>
-            </Link>
-
-            <Link
-              href="/closing-soon"
-              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-normal transition-all border border-slate-700 flex items-center gap-1.5"
-            >
-              <Clock className="w-3.5 h-3.5 text-emerald-400" />
-              <span>জরুরি ডেডলাইন</span>
-            </Link>
-
-            <Link
-              href="/daily-jobs"
-              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-normal transition-all border border-slate-700 flex items-center gap-1.5"
-            >
-              <Calendar className="w-3.5 h-3.5 text-slate-300" />
-              <span>দৈনিক আর্কাইভ</span>
-            </Link>
-          </div>
-        </div>
-      </div>
-
       {/* 4. CIRCULARS SECTION */}
       <section id="circulars-section" className="w-full mx-auto px-4 sm:px-6 lg:px-0 scroll-mt-24 space-y-6">
         
         {/* Section Header - Beautiful Responsive Layout */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
           <div>
-            <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
-              <h2 className="text-lg sm:text-xl font-normal text-slate-900 tracking-tight">
-                {jobsCms?.title || 'সকল চলমান চাকরির সার্কুলার'}
-              </h2>
-              <span className="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-normal px-2.5 py-0.5 rounded-full whitespace-nowrap shadow-xs">
-                <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
-                <span>{isJobsLoading && paginatedJobs.length === 0 ? 'লোড হচ্ছে...' : `${toBn(totalJobsCount)}টি সক্রিয়`}</span>
-              </span>
-            </div>
+            <h2 className="text-lg sm:text-xl font-normal text-slate-900 tracking-tight">
+              {jobsCms?.title || 'সকল চলমান চাকরির সার্কুলার'}
+            </h2>
             <p className="text-xs sm:text-sm text-slate-600 mt-1 font-normal">
               {jobsCms?.subtitle || 'যেকোনো বিজ্ঞপ্তিতে ১-ক্লিকেই আমাদের প্রফেশনাল টিম দিয়ে আবেদন সম্পন্ন করতে পারবেন।'}
             </p>
           </div>
-
-          {/* Quick Urgency Toggle */}
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <button
-              onClick={handleToggleUrgent}
-              className={`w-full sm:w-auto px-3.5 py-2 rounded-xl text-xs sm:text-sm font-normal transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                onlyUrgent 
-                  ? 'bg-emerald-700 text-white shadow-xs' 
-                  : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300'
-              }`}
-            >
-              <Flame className={`w-3.5 h-3.5 ${onlyUrgent ? 'text-white' : 'text-emerald-700'}`} />
-              <span>জরুরি ডেডলাইন (৩ দিনের মধ্যে শেষ)</span>
-            </button>
-          </div>
         </div>
-
-        {/* 6. ELIGIBILITY & AGE MATCHER TOOL CARD */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs transition-all">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center flex-shrink-0 shadow-xs">
-                <GraduationCap className="w-5 h-5 text-white" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="font-extrabold text-[15px] sm:text-[16px] text-slate-900">
-                    বয়স ও শিক্ষাগত যোগ্যতা ম্যাচিং টুল
-                  </h3>
-                  <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-black px-2 py-0.5 rounded-full uppercase">
-                    ক্যালকুলেটর
-                  </span>
-                </div>
-                <p className="text-[12px] sm:text-[13px] text-slate-500">
-                  আপনার বর্তমান বয়স ও সনদ অনুযায়ী আপনি কোন কোন বিজ্ঞপ্তিতে আবেদনের যোগ্য তা নিমেষেই দেখুন
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setMatcherActive(!matcherActive)}
-                className={`px-3.5 py-2 rounded-xl text-[13px] sm:text-[14px] font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                  matcherActive
-                    ? 'bg-emerald-600 text-white shadow-sm'
-                    : 'bg-white border border-slate-300 text-slate-700 hover:border-emerald-500 hover:text-emerald-700'
-                }`}
-              >
-                <Filter className="w-3.5 h-3.5" />
-                <span>{matcherActive ? 'ফিল্টার সক্রিয় (বন্ধ করুন)' : 'যোগ্যতা ফিল্টার চালু করুন'}</span>
-              </button>
-            </div>
-          </div>
-
-          {matcherActive && (
-            <div className="mt-4 pt-3.5 border-t border-emerald-100 grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4 items-center animate-in fade-in duration-200">
-              <div className="md:col-span-6 space-y-1.5">
-                <div className="flex items-center justify-between text-[13px] font-bold text-slate-700">
-                  <span>আপনার বর্তমান বয়স:</span>
-                  <span className="text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-lg font-black text-[14px]">
-                    {toBn(calcAge)} বছর
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min={18}
-                  max={40}
-                  value={calcAge}
-                  onChange={(e) => setCalcAge(Number(e.target.value))}
-                  className="w-full accent-emerald-600 cursor-pointer"
-                />
-                <div className="flex justify-between text-[11px] text-slate-400 font-semibold">
-                  <span>১৮ বছর</span>
-                  <span>৩০ বছর (সাধারণ)</span>
-                  <span>৩২ বছর (কোটা)</span>
-                  <span>৪০ বছর</span>
-                </div>
-              </div>
-
-              <div className="md:col-span-6 space-y-1.5">
-                <label className="block text-[13px] font-bold text-slate-700">
-                  সর্বোচ্চ শিক্ষাগত সনদ:
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  {[
-                    { id: 'any', label: 'যেকোনো' },
-                    { id: 'hsc', label: 'এইচএসসি' },
-                    { id: 'graduate', label: 'স্নাতক+' }
-                  ].map((edu) => (
-                    <button
-                      key={edu.id}
-                      type="button"
-                      onClick={() => setCalcEducation(edu.id)}
-                      className={`py-2 px-2.5 rounded-xl text-[13px] font-bold text-center transition-all cursor-pointer ${
-                        calcEducation === edu.id
-                          ? 'bg-emerald-700 text-white shadow-xs'
-                          : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
-                      }`}
-                    >
-                      {edu.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-
-        
 
         {/* Category Pills with Perfectly Centered Left & Right Arrow Buttons */}
         {(jobsCms?.content?.showCategoryFilter !== false) && (
@@ -840,28 +657,36 @@ export default function HomePage() {
             </button>
           )}
 
-          {/* Scrollable Track (Symmetrical py-1.5) */}
+          {/* Shared Bordered Scrollable Tab Track with Fluid Sliding Pill Indicator */}
           <div
             ref={categoryScrollRef}
             onScroll={checkCategoryScroll}
-            className="flex items-center gap-2 overflow-x-auto py-1.5 scrollbar-none whitespace-nowrap scroll-smooth w-full px-1"
+            className="relative flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden p-1.5 whitespace-nowrap scroll-smooth w-full bg-white border border-slate-200/90 rounded-2xl shadow-2xs"
           >
+            <div
+              aria-hidden="true"
+              style={{
+                transform: `translateX(${catIndicator.left}px)`,
+                width: `${catIndicator.width}px`,
+                opacity: catIndicator.opacity,
+              }}
+              className="pointer-events-none absolute top-1.5 bottom-1.5 left-0 rounded-xl bg-emerald-700 shadow-xs transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] z-0"
+            />
             {categories.map((cat) => {
-              const IconComp = cat.Icon;
               const isSelected = selectedCategory === cat.id;
               return (
                 <button
                   key={cat.id}
+                  ref={(el) => {
+                    categoryTabRefs.current[cat.id] = el;
+                  }}
                   onClick={(e) => handleCategoryClick(cat.id, e)}
-                  className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-normal whitespace-nowrap transition-all flex items-center gap-1.5 flex-shrink-0 cursor-pointer ${
+                  className={`relative z-10 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-normal whitespace-nowrap transition-colors duration-200 flex items-center flex-shrink-0 cursor-pointer ${
                     isSelected
-                      ? 'bg-emerald-700 text-white shadow-xs'
-                      : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 hover:text-emerald-800'
+                      ? 'text-white'
+                      : 'text-slate-600 hover:text-emerald-800 hover:bg-slate-100/70'
                   }`}
                 >
-                  <IconComp className={`w-3.5 h-3.5 flex-shrink-0 transition-colors ${
-                    isSelected ? 'text-white' : 'text-emerald-700'
-                  }`} />
                   <span>{cat.label} ({cat.count})</span>
                 </button>
               );
@@ -884,9 +709,9 @@ export default function HomePage() {
 
         {/* Circular Cards Grid */}
         {isJobsLoading && paginatedJobs.length === 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-pulse">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5 animate-pulse">
             {[1, 2, 3, 4, 5, 6].map((n) => (
-              <div key={n} className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+              <div key={n} className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
                 <div className="h-5 w-28 bg-slate-200 rounded" />
                 <div className="h-6 w-3/4 bg-slate-200 rounded" />
                 <div className="h-4 w-1/2 bg-slate-100 rounded" />
@@ -896,7 +721,7 @@ export default function HomePage() {
           </div>
         ) : paginatedJobs.length > 0 ? (
           <>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div key={resolvedCategory} className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5 animate-fluid-tab">
             {paginatedJobs.map((job) => {
               const isExpired = Boolean(
                 CentralDeadlineEngine.evaluateDeadline(job).isClosed ||
@@ -909,7 +734,7 @@ export default function HomePage() {
               return (
                 <div 
                   key={job.id} 
-                  className="bg-white rounded-3xl border border-slate-200/90 hover:border-emerald-500 hover:shadow-xl hover:shadow-emerald-950/5 transition-all duration-300 p-6 flex flex-col justify-between group relative overflow-hidden"
+                  className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 hover:border-emerald-500 hover:shadow-xl hover:shadow-emerald-950/5 transition-all duration-300 p-4 sm:p-5 flex flex-col justify-between group relative overflow-hidden"
                 >
                   {/* Top Badge */}
                   {job.featured && (
@@ -919,71 +744,73 @@ export default function HomePage() {
                     </div>
                   )}
 
-                  <div className="space-y-4">
+                  <div className="space-y-3.5 sm:space-y-4">
                     {/* Badges Bar */}
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="bg-emerald-50 text-emerald-800 text-xs font-normal px-2.5 py-1 rounded-md border border-emerald-200">
-                        {job.categoryLabel || (job as any).category?.titleBn || 'সরকারি'}
-                      </span>
-                      {job.positions && job.positions.length > 1 ? (
-                        <span className="bg-slate-100 text-slate-800 text-xs font-normal px-2.5 py-1 rounded-md border border-slate-200 flex items-center gap-1">
-                          <Layers className="w-3.5 h-3.5 text-slate-600" />
-                          <span>{job.positions.length}টি ভিন্ন পদ {job.grade || job.positions?.[0]?.grade ? `(${job.grade || job.positions?.[0]?.grade})` : ''}</span>
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                        <span className="bg-slate-100 text-slate-800 text-[11px] sm:text-xs font-normal px-2 py-0.5 rounded-md border border-slate-200 whitespace-nowrap">
+                          {job.categoryLabel || (job as any).category?.titleBn || 'সরকারি'}
                         </span>
-                      ) : (
-                        <span className="bg-slate-100 text-slate-800 text-xs font-normal px-2.5 py-1 rounded-md border border-slate-200">
-                          {job.grade || job.positions?.[0]?.grade || 'সরকারি গ্রেড'}
+                        {job.positions && job.positions.length > 1 ? (
+                          <span className="bg-slate-100 text-slate-800 text-[11px] sm:text-xs font-normal px-2 py-0.5 rounded-md border border-slate-200 flex items-center gap-1 whitespace-nowrap">
+                            <Layers className="w-3 h-3 text-slate-600" />
+                            <span>{job.positions.length}টি ভিন্ন পদ {job.grade || job.positions?.[0]?.grade ? `(${job.grade || job.positions?.[0]?.grade})` : ''}</span>
+                          </span>
+                        ) : (
+                          <span className="bg-slate-100 text-slate-800 text-[11px] sm:text-xs font-normal px-2 py-0.5 rounded-md border border-slate-200 whitespace-nowrap">
+                            {job.grade || job.positions?.[0]?.grade || 'সরকারি গ্রেড'}
+                          </span>
+                        )}
+                        <span className="bg-slate-100 text-slate-800 text-[11px] sm:text-xs font-normal px-2 py-0.5 rounded-md border border-slate-200 flex items-center gap-1 whitespace-nowrap">
+                          <Users className="w-3 h-3 text-slate-600" />
+                          {(job as any).totalPositions || job.totalPosts || 1} টি পদ
                         </span>
-                      )}
-                      <span className="bg-slate-100 text-slate-800 text-xs font-normal px-2.5 py-1 rounded-md border border-slate-200 flex items-center gap-1">
-                        <Users className="w-3.5 h-3.5 text-slate-600" />
-                        {(job as any).totalPositions || job.totalPosts || 1} টি পদ
-                      </span>
-                      <span className={`text-xs font-normal px-2.5 py-1 rounded-md flex items-center gap-1 ml-auto ${
+                      </div>
+                      <span className={`text-[11px] sm:text-xs font-normal px-2 py-0.5 rounded-md flex items-center gap-1 whitespace-nowrap shrink-0 ${
                         isUrgent ? 'bg-emerald-50 text-emerald-800 border border-emerald-300' : 'bg-slate-100 text-slate-700 border border-slate-200'
                       }`}>
-                        <Clock className="w-3.5 h-3.5" />
+                        <Clock className="w-3 h-3" />
                         {job.daysRemaining ?? Math.max(0, Math.ceil((new Date(job.deadline).getTime() - Date.now()) / (1000 * 60 * 60 * 24)))} দিন বাকি
                       </span>
                     </div>
 
                     {/* Org & Title */}
-                    <div>
-                      <p className="text-[15px] font-semibold text-emerald-700 flex items-center gap-2 mb-1.5">
-                        <JobLogo logo={job.logo} organization={job.organization} size="sm" />
-                        <span className="truncate">{job.organization}</span>
+                    <div className="min-w-0">
+                      <p className="text-xs sm:text-sm font-semibold text-emerald-700 truncate mb-1">
+                        {job.organization}
                       </p>
-                      <Link href={`/jobs/${job.id}`} className="group-hover:text-emerald-700 transition-colors">
-                        <h3 className="text-base font-bold text-slate-900 leading-snug">
+                      <Link href={`/jobs/${job.id}`} className="group-hover:text-emerald-700 transition-colors block">
+                        <h3 className="text-sm sm:text-base font-bold text-slate-900 leading-snug break-words">
                           {job.title}
                         </h3>
                       </Link>
                     </div>
 
                     {/* Summary Card */}
-                    <div className="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-2 text-[15px] text-slate-700">
+                    <div className="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-2 text-xs sm:text-sm text-slate-700">
                       <div className="flex items-start gap-2">
                         <GraduationCap className="w-3.5 h-3.5 text-slate-500 mt-0.5 flex-shrink-0" />
-                        <div>
+                        <div className="min-w-0 break-words">
                           <span className="font-bold text-slate-800">যোগ্যতা: </span>
                           <span className="text-slate-600">{job.minEducation || (job as any).eligibility?.education || job.positions?.[0]?.minEducation || 'বিজ্ঞপ্তি অনুসারে'}</span>
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
                         <Banknote className="w-3.5 h-3.5 text-slate-500 flex-shrink-0" />
-                        <div>
+                        <div className="min-w-0 truncate">
                           <span className="font-bold text-slate-800">বেতন: </span>
                           <span className="text-slate-600">{job.salary || job.positions?.[0]?.salary || 'জাতীয় পে স্কেল অনুযায়ী'}</span>
                         </div>
                       </div>
-                      <div className="pt-2 border-t border-slate-200 text-[14px] flex items-center justify-between gap-1 flex-wrap">
+                      <div className="pt-2 border-t border-slate-200 text-xs sm:text-[13px] flex items-center justify-between gap-1.5 flex-wrap">
                         <span className="text-slate-500 whitespace-nowrap">শেষ তারিখ: <strong className="text-slate-800 font-bold">{(job as any).deadlineFormatted || (job.deadline ? new Date(job.deadline).toISOString().split('T')[0] : job.deadline)}</strong></span>
-                        <span className="text-emerald-800 font-bold bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 whitespace-nowrap">
-                          {job.feeRange ? (
-                            <span>ফি: {job.feeRange} + ৳{job.serviceFee || 50}</span>
-                          ) : (
-                            <span>ফি: ৳{job.govtFee || (job as any).officialFee || 200} + ৳{job.serviceFee || 50}</span>
-                          )}
+                        <span className="text-slate-500 whitespace-nowrap">
+                          ফি:{' '}
+                          <strong className="text-slate-800 font-bold">
+                            {job.feeRange
+                              ? `${job.feeRange} + ৳${job.serviceFee || 50}`
+                              : `৳${job.govtFee || (job as any).officialFee || 200} + ৳${job.serviceFee || 50}`}
+                          </strong>
                         </span>
                       </div>
                     </div>
@@ -1066,27 +893,13 @@ export default function HomePage() {
                   </div>
 
                   {/* Actions */}
-                  <div className="grid grid-cols-2 gap-2 pt-4 border-t border-slate-100 mt-4">
+                  <div className="pt-4 border-t border-slate-100 mt-4">
                     <Link
                       href={`/jobs/${job.id}`}
-                      className="px-3 py-2 rounded-xl border border-slate-300 text-slate-800 hover:bg-slate-50 font-normal text-xs sm:text-sm text-center transition-colors"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-800 font-normal text-xs sm:text-sm text-center whitespace-nowrap flex items-center justify-center gap-1.5"
                     >
-                      সার্কুলার নোটিশ
+                      <span>সার্কুলার নোটিশ</span>
                     </Link>
-                    {isExpired ? (
-                      <div className="px-3 py-2 rounded-xl bg-slate-100 text-slate-500 font-normal text-xs sm:text-sm text-center border border-slate-200 flex items-center justify-center gap-1.5 cursor-not-allowed select-none">
-                        <Clock className="w-3.5 h-3.5 text-slate-500" />
-                        <span>সময় শেষ</span>
-                      </div>
-                    ) : (
-                      <Link
-                        href={`/apply/${job.id}`}
-                        className="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-normal text-xs sm:text-sm text-center shadow-xs transition-all flex items-center justify-center gap-1.5"
-                      >
-                        <span>আবেদন করুন</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
-                    )}
                   </div>
 
                 </div>

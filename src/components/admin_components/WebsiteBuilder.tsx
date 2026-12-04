@@ -2066,10 +2066,9 @@ export default function WebsiteBuilder({ initialPageId, onNavigateToPages }: Web
                   <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                     <span className="text-[11px] font-extrabold text-indigo-800 flex items-center gap-1.5">
                       <Palette className="w-3.5 h-3.5 text-indigo-600" />
-                      <span>হিরো ইমেজ ও গ্রাফিক্স (Hero Image & Resizing)</span>
+                      <span>হিরো ব্যাকগ্রাউন্ড ইমেজ URL</span>
                     </span>
                     <div>
-                      <label className="text-[10px] font-bold text-slate-500 block mb-1">ইমেজ URL (Hero Image URL)</label>
                       <input
                         type="text"
                         value={activeSection.content?.imageUrl || ''}
@@ -2083,54 +2082,9 @@ export default function WebsiteBuilder({ initialPageId, onNavigateToPages }: Web
                             } : s)
                           }));
                         }}
-                        placeholder="https://... বা /images/hero-illustration.png"
+                        placeholder="/images/hero-bg.jpg"
                         className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-xl text-xs font-mono"
                       />
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <label className="text-[10px] font-bold text-slate-500 block mb-1">পজিশন (Position)</label>
-                        <select
-                          value={activeSection.content?.imagePosition || 'right'}
-                          onChange={(e) => {
-                            const imagePosition = e.target.value;
-                            updateCurrentPage(p => ({
-                              ...p,
-                              sections: p.sections.map(s => s.id === activeSection.id ? {
-                                ...s,
-                                content: { ...s.content, imagePosition }
-                              } : s)
-                            }));
-                          }}
-                          className="w-full px-2 py-1.5 bg-white border border-slate-300 rounded-xl text-xs font-bold"
-                        >
-                          <option value="right">ডানপাশে (Right)</option>
-                          <option value="center">কেন্দ্রে (Center)</option>
-                          <option value="background">ব্যাকগ্রাউন্ড (Background)</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="text-[10px] font-bold text-slate-500 block mb-1">ইমেজ সাইজ (Size)</label>
-                        <select
-                          value={activeSection.style?.imageWidth || 'md'}
-                          onChange={(e) => {
-                            const imageWidth = e.target.value;
-                            updateCurrentPage(p => ({
-                              ...p,
-                              sections: p.sections.map(s => s.id === activeSection.id ? {
-                                ...s,
-                                style: { ...s.style, imageWidth }
-                              } : s)
-                            }));
-                          }}
-                          className="w-full px-2 py-1.5 bg-white border border-slate-300 rounded-xl text-xs font-bold"
-                        >
-                          <option value="sm">ছোট (Small)</option>
-                          <option value="md">মাঝারি (Medium)</option>
-                          <option value="lg">বড় (Large)</option>
-                          <option value="full">সম্পূর্ণ (Full)</option>
-                        </select>
-                      </div>
                     </div>
                   </div>
                 </div>

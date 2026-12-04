@@ -265,13 +265,38 @@ export default function HeroSection({ initialData }: { initialData?: HeroCmsData
                       </div>
                     </div>
                   </div>
-                </div>
-              </div>
+                );
+              })}
             </div>
-            )}
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+
+      {/* YouTube Intro Video Modal */}
+      {isVideoModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="প্ল্যাটফর্ম পরিচিতি ভিডিও"
+          onClick={() => setIsVideoModalOpen(false)}
+          className="fixed inset-0 z-[100] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-8 animate-fluid-form cursor-pointer"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-[95vw] max-w-6xl bg-black rounded-2xl sm:rounded-3xl border border-emerald-500/30 shadow-[0_25px_70px_rgba(0,0,0,0.8)] overflow-hidden cursor-default"
+          >
+            <div className="relative aspect-video w-full bg-black">
+              <iframe
+                src={embedVideoUrl}
+                title="চাকরি সেবা ভিডিও গাইড"
+                className="absolute inset-0 w-full h-full border-0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+              />
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

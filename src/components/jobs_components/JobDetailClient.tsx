@@ -259,20 +259,25 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
   };
 
   useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [job.id]);
+
+  useEffect(() => {
+    if (isInitialMountRef.current) {
+      isInitialMountRef.current = false;
+      return;
+    }
+    const container = pageTabsContainerRef.current;
     const activeBtn = pageButtonRefs.current[activeNoticePage];
-    if (activeBtn) {
-      activeBtn.scrollIntoView({
+    if (container && activeBtn) {
+      const targetLeft =
+        activeBtn.offsetLeft - container.clientWidth / 2 + activeBtn.offsetWidth / 2;
+      container.scrollTo({
+        left: Math.max(0, targetLeft),
         behavior: 'smooth',
-        inline: 'center',
-        block: 'nearest',
       });
     }
   }, [activeNoticePage]);
-
-  const isPdfNotice = useMemo(() => {
-    const url = job.circularPdfUrl || job.circularImage || '';
-    return Boolean(url && (url.toLowerCase().includes('.pdf') || url.includes('/uploads/') || url.includes('advertisement')));
-  }, [job]);
 
   const officialPdfUrl = useMemo(() => {
     if (job.circularPdfUrl) return job.circularPdfUrl;
@@ -567,16 +572,16 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
   const totalFee = activeTotalFee !== null ? activeTotalFee : minTotalFee;
 
   return (
-    <div className="max-w-6xl mx-auto px-2.5 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-5 sm:space-y-8 pb-28 md:pb-12 text-slate-800">
+    <div className="w-full px-3 sm:px-6 lg:px-0 py-4 sm:py-8 space-y-5 sm:space-y-8 pb-28 lg:pb-12 text-slate-800 overflow-x-hidden">
       {/* 1. Breadcrumb Navigation */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs font-semibold text-slate-500">
-        <div className="flex items-center gap-1.5">
-          <Link href="/" className="hover:text-emerald-700 transition-colors flex items-center gap-1">
+        <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+          <Link href="/" className="hover:text-emerald-700 transition-colors flex items-center gap-1 shrink-0">
             <ChevronLeft className="w-4 h-4" />
             <span>হোম</span>
           </Link>
           <span className="text-slate-300">/</span>
-          <Link href="/#circulars-section" className="hover:text-emerald-700 transition-colors">
+          <Link href="/#circulars-section" className="hover:text-emerald-700 transition-colors shrink-0">
             {job.categoryLabel}
           </Link>
           <span className="text-slate-300">/</span>
@@ -589,35 +594,35 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
           <span className="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full text-[11px] sm:text-xs whitespace-nowrap font-medium inline-block shrink-0">
             স্মারক নং: {job.refNo || (job as any).memoNo || `CS/${job.id.replace(/^job-/, '').replace(/^alljobs-/, '').toUpperCase()}`}
           </span>
-          <span className="bg-emerald-50 text-emerald-800 px-2.5 py-1 rounded-full text-[11px] sm:text-xs border border-emerald-200 whitespace-nowrap font-medium inline-block shrink-0">
-            প্রকাশ: {job.publishedDate}
+          <span className="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full text-[11px] sm:text-xs border border-slate-200 whitespace-nowrap font-medium inline-block shrink-0">
+            প্রকাশ: {job.publishedDate || (job.createdAt ? new Date(job.createdAt).toLocaleDateString('bn-BD') : 'চলমান')}
           </span>
         </div>
       </div>
 
       {/* 2. Main Header & Snapshot Hero Card */}
-      <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-sm p-3.5 sm:p-8 relative overflow-hidden">
-        <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-8">
+      <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-sm p-4 sm:p-6 lg:p-7 relative overflow-hidden">
+        <div className="flex flex-col lg:flex-row lg:items-stretch justify-between gap-5 lg:gap-7">
           
-          <div className="space-y-4 flex-1">
-            {/* Badges row with Verification Tick (VERIFIED_ACCURATE) */}
-            <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar whitespace-nowrap pb-0.5">
-              <span className="bg-emerald-100 text-emerald-800 text-[11px] sm:text-xs font-bold px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full whitespace-nowrap shrink-0">
+          <div className="flex-1 min-w-0 flex flex-col justify-between gap-4">
+            <div className="space-y-3.5">
+            {/* Badges row */}
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pb-0.5">
+              <span className="bg-slate-100 text-slate-800 border border-slate-200 text-[11px] sm:text-xs font-medium px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-md whitespace-nowrap shrink-0">
                 {job.categoryLabel}
               </span>
-              <span className="bg-slate-100 text-slate-800 text-[11px] sm:text-xs font-bold px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full whitespace-nowrap shrink-0">
+              <span className="bg-slate-100 text-slate-800 border border-slate-200 text-[11px] sm:text-xs font-medium px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-md whitespace-nowrap shrink-0">
                 {job.grade}
               </span>
-              <span className="bg-blue-100 text-blue-800 text-[11px] sm:text-xs font-bold px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full flex items-center gap-1 whitespace-nowrap shrink-0">
-                <Users className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+              <span className="bg-slate-100 text-slate-800 border border-slate-200 text-[11px] sm:text-xs font-medium px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-md flex items-center gap-1 whitespace-nowrap shrink-0">
+                <Users className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-600" />
                 <span>মোট {toBn(job.totalPosts)} টি পদ</span>
               </span>
               <span
-                className="bg-emerald-50 text-emerald-800 border border-emerald-300 text-[11px] sm:text-xs font-bold px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full flex items-center gap-1 whitespace-nowrap shrink-0 shadow-2xs"
-                title="অফিসিয়াল সার্কুলার গেজেট থেকে তথ্য যাচাইকৃত ও শতভাগ নির্ভুল (VERIFIED_ACCURATE)"
+                className="bg-slate-100 text-slate-800 border border-slate-200 text-[11px] sm:text-xs font-medium px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-md whitespace-nowrap shrink-0"
+                title="অফিসিয়াল সার্কুলার গেজেট থেকে তথ্য যাচাইকৃত"
               >
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                <span>যাচাইকৃত সঠিক (VERIFIED_ACCURATE)</span>
+                <span>যাচাইকৃত সার্কুলার</span>
               </span>
             </div>
 
@@ -647,12 +652,11 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
             </h1>
 
             {/* Organization info */}
-            <div className="flex items-center gap-3 text-emerald-800 font-bold text-base sm:text-lg">
-              <JobLogo logo={job.logo} organization={job.organization} size="md" />
+            <div className="text-emerald-800 font-bold text-base sm:text-lg">
               <div>
                 <Link 
                   href={`/organizations/${encodeURIComponent(job.organization)}`}
-                  className="hover:text-emerald-950 hover:underline flex items-center gap-1.5 transition-colors"
+                  className="hover:text-emerald-950 hover:underline inline-flex items-center gap-1.5 transition-colors"
                   title="এই প্রতিষ্ঠানের সকল সার্কুলার দেখুন"
                 >
                   <span>{job.organization}</span>
@@ -661,21 +665,6 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                 <div className="text-xs font-normal text-slate-500">গণপ্রজাতন্ত্রী বাংলাদেশ সরকার অনুমোদিত নিয়োগ বিজ্ঞপ্তি</div>
               </div>
             </div>
-
-            {/* Quick Tag Highlights */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2 text-xs">
-              <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
-                <span className="text-slate-400 block mb-0.5">জাতীয় বেতন স্কেল</span>
-                <span className="font-bold text-slate-800">{job.salary}</span>
-              </div>
-              <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
-                <span className="text-slate-400 block mb-0.5">বয়সসীমা</span>
-                <span className="font-bold text-slate-800">{toBn(job.minAge ?? 18)} হতে {toBn(job.maxAge ?? 30)} বছর</span>
-              </div>
-              <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-100 col-span-2 sm:col-span-1">
-                <span className="text-slate-400 block mb-0.5">প্রযোজ্য জেলা</span>
-                <span className="font-bold text-slate-800 truncate block">{job.districts}</span>
-              </div>
             </div>
 
             {/* Step 08: Central Deadline & Smart Alert Engine Integration */}

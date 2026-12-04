@@ -287,12 +287,6 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
     return `/api/jobs/${job.id}/download`;
   }, [job]);
 
-  const embedPdfUrl = useMemo(() => {
-    if (!officialPdfUrl) return '';
-    if (officialPdfUrl.startsWith('/api/') || officialPdfUrl.startsWith('/')) return officialPdfUrl;
-    return `/api/pdf-proxy?url=${encodeURIComponent(officialPdfUrl)}`;
-  }, [officialPdfUrl]);
-
   const noticePages = useMemo(() => {
     if (job.circularPages && job.circularPages.length > 0) return job.circularPages;
     if (job.circularImage && !job.circularImage.includes('unsplash.com') && !job.circularImage.toLowerCase().endsWith('.pdf') && !job.circularImage.includes('.pdf?')) {
@@ -1845,144 +1839,28 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
 
       </div>
 
-      {/* 7. Interactive Teletalk SMS Formatter & Code Generator */}
-      <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-sm p-3.5 sm:p-8 space-y-4 sm:space-y-6">
-        <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
-          <div className="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center">
-            <Smartphone className="w-5 h-5 text-emerald-700" />
-          </div>
-          <div>
-            <h3 className="text-lg font-black text-slate-900">
-              টেলিটক এসএমএস ফরম্যাট ও ফি দেওয়ার নিয়মাবলী (SMS Generator)
-            </h3>
-            <p className="text-xs text-slate-500">
-              অনলাইনে ফরম পূরণের পর প্রিপেইড টেলিটক সিম দিয়ে ১৬২২২ নম্বরে এসএমএস পাঠিয়ে ফি প্রদান করতে হবে
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-sm text-slate-900 flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs flex items-center justify-center font-black">১</span>
-                <span>১ম এসএমএস ফরম্যাট</span>
-              </span>
-              <span className="text-[11px] text-slate-500">টেলিটক নম্বর: 16222</span>
-            </div>
-
-            <p className="text-xs text-slate-600 leading-relaxed">
-              অনলাইনে আবেদন সাবমিটের পর প্রাপ্ত <strong>User ID</strong> টি নিচের বক্সে লিখুন:
-            </p>
-
-            <div className="space-y-1.5">
-              <label className="text-[11px] font-bold text-slate-500">আপনার প্রাপ্ত User ID লিখুন:</label>
-              <input
-                type="text"
-                value={userIdInput}
-                onChange={(e) => setUserIdInput(e.target.value.toUpperCase())}
-                placeholder="যেমন: ABCDEF"
-                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-bold uppercase text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              />
-            </div>
-
-            <div className="bg-slate-900 text-emerald-400 p-3 rounded-xl font-mono text-sm flex items-center justify-between border border-slate-800">
-              <span>{teletalkCode} {userIdInput || 'USERID'}</span>
-              <button
-                onClick={handleCopySms1}
-                className="text-xs bg-slate-800 hover:bg-slate-700 text-white px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1"
-                title="কপি করুন"
-              >
-                {copiedSms1 ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>{copiedSms1 ? 'কপি হয়েছে' : 'কপি'}</span>
-              </button>
-            </div>
-            <p className="text-[11px] text-slate-500">ফিরতি এসএমএসে প্রার্থীর নাম ও ৮ ডিজিটের একটি পিন কোড (PIN) পাঠানো হবে।</p>
-          </div>
-
-          <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-sm text-slate-900 flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs flex items-center justify-center font-black">২</span>
-                <span>২য় এসএমএস (ফি কনফার্মেশন)</span>
-              </span>
-              <span className="text-[11px] text-slate-500">টেলিটক নম্বর: 16222</span>
-            </div>
-
-            <p className="text-xs text-slate-600 leading-relaxed">
-              ১ম এসএমএসের ফিরতি মেসেজে প্রাপ্ত <strong>PIN</strong> নম্বরটি নিচের বক্সে লিখুন:
-            </p>
-
-            <div className="space-y-1.5">
-              <label className="text-[11px] font-bold text-slate-500">প্রাপ্ত PIN নম্বর লিখুন:</label>
-              <input
-                type="text"
-                value={pinInput}
-                onChange={(e) => setPinInput(e.target.value)}
-                placeholder="যেমন: 12345678"
-                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              />
-            </div>
-
-            <div className="bg-slate-900 text-emerald-400 p-3 rounded-xl font-mono text-sm flex items-center justify-between border border-slate-800">
-              <span>{teletalkCode} YES {pinInput || 'PIN'}</span>
-              <button
-                onClick={handleCopySms2}
-                className="text-xs bg-slate-800 hover:bg-slate-700 text-white px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1"
-                title="কপি করুন"
-              >
-                {copiedSms2 ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>{copiedSms2 ? 'কপি হয়েছে' : 'কপি'}</span>
-              </button>
-            </div>
-            <p className="text-[11px] text-slate-500">২য় এসএমএস সফল হলে আবেদন ফি কাটা হবে এবং চূড়ান্ত পাসওয়ার্ড সম্বলিত নিশ্চিতকরণ এসএমএস আসবে।</p>
-          </div>
-        </div>
-      </div>
-
       {/* 9. Multi-page Official Gazette Notice Viewer (Auto-converted PNG/SVG with SEO attributes) */}
-      <section aria-label="মূল সার্কুলার গেজেট নোটিশ" className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-sm p-3.5 sm:p-8 space-y-4 sm:space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0">
-                <FileText className="w-5 h-5 text-emerald-700" />
-              </div>
-              <span>{job.organization} মূল সার্কুলার গেজেট নোটিশ (Official Gazette Notice)</span>
+      <section id="official-gazette-notice" aria-label="মূল সার্কুলার গেজেট নোটিশ" className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-sm p-3.5 sm:p-8 space-y-4 sm:space-y-6">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div className="min-w-0">
+            <h2 className="text-lg sm:text-2xl font-black text-slate-900 leading-snug">
+              {job.organization} মূল সার্কুলার গেজেট নোটিশ (Official Gazette Notice)
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 mt-1">
               কর্তৃপক্ষ কর্তৃক প্রকাশিত মূল গ্যাজেট বিজ্ঞপ্তির পৃষ্ঠাভিত্তিক অফিসিয়াল কপি (মোট {toBn(noticePages.length)} পৃষ্ঠা)
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
-            {isPdfNotice && (
-              <div className="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200 text-xs font-bold mr-1">
-                <button
-                  type="button"
-                  onClick={() => setViewerTab('pdf')}
-                  className={`px-3 py-1.5 rounded-lg transition-all inline-flex items-center gap-1.5 ${viewerTab === 'pdf' ? 'bg-emerald-700 text-white shadow-xs' : 'text-slate-700 hover:text-slate-900'}`}
-                >
-                  <FileText className="w-3.5 h-3.5" /> মূল অফিশিয়াল PDF
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewerTab('summary')}
-                  className={`px-3 py-1.5 rounded-lg transition-all inline-flex items-center gap-1.5 ${viewerTab === 'summary' ? 'bg-emerald-700 text-white shadow-xs' : 'text-slate-700 hover:text-slate-900'}`}
-                >
-                  <ImageIcon className="w-3.5 h-3.5" /> সারসংক্ষেপ পাতা
-                </button>
-              </div>
-            )}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full lg:w-auto shrink-0">
             <a
               href={officialPdfUrl}
               target="_blank"
               rel="noopener noreferrer"
               download={`${job.organization || 'ChakriSheba'}-Circular.pdf`}
-              className="text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 px-4 py-2.5 rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer"
+              className="text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 px-4 py-2.5 rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
               title="অফিসিয়াল সার্কুলার PDF সরাসরি ডাউনলোড করুন"
             >
-              <Download className="w-4 h-4" />
+              <Download className="w-4 h-4 shrink-0" />
               <span>মূল সার্কুলার PDF ডাউনলোড</span>
             </a>
 
@@ -1991,10 +1869,10 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
               target="_blank"
               rel="noopener noreferrer"
               download
-              className="text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 px-3.5 py-2.5 rounded-xl transition-all border border-slate-200 flex items-center justify-center gap-1.5"
+              className="text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 px-3.5 py-2.5 rounded-xl transition-all border border-slate-200 flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
               title="বর্তমান পৃষ্ঠা ডাউনলোড করুন"
             >
-              <FileDown className="w-4 h-4 text-slate-600" />
+              <FileDown className="w-4 h-4 text-slate-600 shrink-0" />
               <span>পৃষ্ঠা ডাউনলোড ({noticePages[activeNoticePage]?.includes('.svg') ? 'SVG' : 'PNG'})</span>
             </a>
           </div>
@@ -2135,29 +2013,6 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
         </div>
 
         {/* Semantic Figure with Image and SEO Markup */}
-        {isPdfNotice && viewerTab === 'pdf' ? (
-          <div className="w-full rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-slate-900 shadow-md overflow-hidden flex flex-col">
-            <div className="px-4 py-2 bg-slate-800 text-slate-200 text-xs flex items-center justify-between border-b border-slate-700">
-              <span className="font-bold flex items-center gap-1.5 text-emerald-400">
-                <FileText className="w-3.5 h-3.5" />
-                <span>{job.organization} মূল অফিশিয়াল সার্কুলার গেজেট (হাই-রেজোলিউশন PDF)</span>
-              </span>
-              <a
-                href={officialPdfUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs text-white hover:text-emerald-300 font-bold flex items-center gap-1 underline"
-              >
-                নতুন ট্যাবে বড় করে দেখুন <ArrowUpRight className="w-3.5 h-3.5" />
-              </a>
-            </div>
-            <iframe
-              src={`${embedPdfUrl}#view=FitH&toolbar=1`}
-              className="w-full h-[650px] sm:h-[850px] border-0 bg-white"
-              title={`${job.organization} অফিসিয়াল সার্কুলার PDF`}
-            />
-          </div>
-        ) : (
         <figure className="relative rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-slate-100/60 p-2 sm:p-4 transition-all">
           <div className="overflow-auto w-full min-h-[400px] max-h-[95vh] sm:max-h-[1200px] flex justify-center items-start rounded-xl sm:rounded-2xl bg-white p-1 sm:p-4 shadow-xs">
             <div 

@@ -8,7 +8,7 @@ const cspDirectives = [
   "font-src 'self' data: https://fonts.gstatic.com",
   `img-src 'self' data: blob: https:${isProd ? '' : ' http://localhost:*'}`,
   `connect-src 'self' https:${isProd ? '' : ' http://localhost:* ws://localhost:*'}`,
-  "frame-src 'self' https://accounts.google.com blob:",
+  "frame-src 'self' https://accounts.google.com https://www.youtube.com https://www.youtube-nocookie.com blob:",
   "object-src 'self' blob:",
   "base-uri 'self'",
 ];

@@ -1,21 +1,19 @@
 'use client';
 import React, { useState, useRef, useEffect } from 'react';
-import { 
-  Search, 
-  Briefcase, 
-  GraduationCap, 
-  Flame, 
-  SlidersHorizontal, 
-  ChevronDown, 
+import {
+  Search,
+  Briefcase,
+  GraduationCap,
+  Flame,
+  SlidersHorizontal,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Building2, 
-  Banknote, 
-  Award,
-  MapPin,
+  Calendar,
+  CalendarClock,
   RotateCcw,
-  Sparkles
 } from 'lucide-react';
+import { CustomSelect, CustomSelectOption } from '@/components/ui/Select';
 
 interface JobSearchSectionProps {
   searchQuery: string;
@@ -24,101 +22,54 @@ interface JobSearchSectionProps {
   setSelectedJobType: (type: string) => void;
   selectedEducation: string;
   setSelectedEducation: (edu: string) => void;
-  selectedOrg: string;
-  setSelectedOrg: (org: string) => void;
-  selectedGrade: string;
-  setSelectedGrade: (grade: string) => void;
-  selectedSalary: string;
-  setSelectedSalary: (salary: string) => void;
-  selectedDistrict?: string;
-  setSelectedDistrict?: (district: string) => void;
-  districtsList?: string[];
-  onSearch: () => void;
+  selectedDeadline: string;
+  setSelectedDeadline: (deadline: string) => void;
+  selectedPublishedDate: string;
+  setSelectedPublishedDate: (published: string) => void;
+  categoryOptions?: CustomSelectOption[];
+  onSearch: (overrideQuery?: string) => void;
   onReset: () => void;
   onCategoryReset?: () => void;
   activeFilterCount: number;
 }
 
-interface CustomSelectOption {
-  value: string;
-  label: string;
-}
+const DEFAULT_CATEGORY_OPTIONS: CustomSelectOption[] = [
+  { value: 'all', label: 'সব ধরনের চাকরি' },
+  { value: 'govt', label: 'সরকারি চাকরি' },
+  { value: 'bank', label: 'ব্যাংক চাকরি' },
+  { value: 'teacher', label: 'শিক্ষক নিয়োগ' },
+  { value: 'railway', label: 'রেলওয়ে চাকরি' },
+  { value: 'ngo', label: 'এনজিও চাকরি' },
+  { value: 'private', label: 'বেসরকারি চাকরি' },
+];
 
-function CustomSelect({
-  id,
-  value,
-  onChange,
-  options,
-  placeholder,
-  icon: Icon,
-}: {
-  id?: string;
-  value: string;
-  onChange: (val: string) => void;
-  options: CustomSelectOption[];
-  placeholder?: string;
-  icon?: React.ComponentType<{ className?: string }>;
-}) {
-  const [isOpen, setIsOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+const EDUCATION_OPTIONS: CustomSelectOption[] = [
+  { value: 'all', label: 'সব যোগ্যতা' },
+  { value: 'ssc', label: 'এসএসসি (SSC)' },
+  { value: 'hsc', label: 'এইচএসসি (HSC)' },
+  { value: 'diploma', label: 'ডিপ্লোমা (Diploma)' },
+  { value: 'graduate', label: 'স্নাতক (ডিগ্রি/অনার্স)' },
+  { value: 'postgraduate', label: 'মাস্টার্স (স্নাতকোত্তর)' },
+  { value: 'mbbs', label: 'এমবিবিএস (MBBS)' },
+];
 
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+const DEADLINE_OPTIONS: CustomSelectOption[] = [
+  { value: 'all', label: 'শেষ তারিখ (সব)' },
+  { value: 'today', label: 'আজই শেষ' },
+  { value: '3d', label: 'আগামী ৩ দিনের মধ্যে' },
+  { value: '7d', label: 'আগামী ৭ দিনের মধ্যে' },
+  { value: '15d', label: 'আগামী ১৫ দিনের মধ্যে' },
+  { value: '30d', label: 'আগামী ৩০ দিনের মধ্যে' },
+];
 
-  const currentOption = options.find((o) => o.value === value);
-  const displayLabel = currentOption ? currentOption.label : placeholder || 'নির্বাচন করুন';
-
-  return (
-    <div className="relative" ref={ref}>
-      <button
-        id={id}
-        type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className="w-full pl-9 pr-8 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm font-normal text-slate-800 bg-white hover:border-slate-400 focus:outline-none focus:ring-1 focus:ring-emerald-600 transition-all flex items-center justify-between text-left cursor-pointer shadow-2xs"
-      >
-        {Icon && (
-          <Icon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-700 pointer-events-none" />
-        )}
-        <span className="truncate">{displayLabel}</span>
-        <ChevronDown
-          className={`w-3.5 h-3.5 text-slate-500 transition-transform duration-200 pointer-events-none shrink-0 ${
-            isOpen ? 'rotate-180 text-slate-900' : ''
-          }`}
-        />
-      </button>
-
-      {isOpen && (
-        <div className="absolute top-full left-0 right-0 mt-1 max-h-60 bg-white rounded-xl border border-slate-200 shadow-xl z-50 overflow-y-auto text-xs sm:text-sm py-1 animate-in fade-in duration-150">
-          {options.map((opt) => (
-            <button
-              key={opt.value}
-              type="button"
-              onClick={() => {
-                onChange(opt.value);
-                setIsOpen(false);
-              }}
-              className={`w-full px-3 py-2 text-left transition-colors flex items-center justify-between cursor-pointer ${
-                opt.value === value
-                  ? 'bg-emerald-50 text-emerald-800 font-normal'
-                  : 'text-slate-700 hover:bg-slate-50 hover:text-slate-950 font-normal'
-              }`}
-            >
-              <span className="truncate">{opt.label}</span>
-              {opt.value === value && <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0 ml-2" />}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
+const PUBLISHED_OPTIONS: CustomSelectOption[] = [
+  { value: 'all', label: 'প্রকাশের তারিখ (সব)' },
+  { value: 'today', label: 'আজ প্রকাশিত' },
+  { value: '3d', label: 'গত ৩ দিনের মধ্যে' },
+  { value: '7d', label: 'গত ৭ দিনের মধ্যে' },
+  { value: '15d', label: 'গত ১৫ দিনের মধ্যে' },
+  { value: '30d', label: 'গত ৩০ দিনের মধ্যে' },
+];
 
 export default function JobSearchSection({
   searchQuery,
@@ -127,19 +78,15 @@ export default function JobSearchSection({
   setSelectedJobType,
   selectedEducation,
   setSelectedEducation,
-  selectedOrg,
-  setSelectedOrg,
-  selectedGrade,
-  setSelectedGrade,
-  selectedSalary,
-  setSelectedSalary,
-  selectedDistrict = 'all',
-  setSelectedDistrict,
-  districtsList = ['সকল জেলা', 'ঢাকা', 'চট্টগ্রাম', 'রাজশাহী', 'খুলনা', 'বরিশাল', 'সিলেট', 'রংপুর', 'ময়মনসিংহ', 'কুমিল্লা', 'বগুড়া', 'নোয়াখালী'],
+  selectedDeadline,
+  setSelectedDeadline,
+  selectedPublishedDate,
+  setSelectedPublishedDate,
+  categoryOptions,
   onSearch,
   onReset,
   onCategoryReset,
-  activeFilterCount
+  activeFilterCount,
 }: JobSearchSectionProps) {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const chipsScrollRef = useRef<HTMLDivElement>(null);

@@ -1941,15 +1941,15 @@ export default function WebsiteBuilder({ initialPageId, onNavigateToPages }: Web
                     </div>
                   </div>
 
-                  {/* Secondary CTA Button */}
+                  {/* Video / Secondary CTA Button */}
                   <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                     <span className="text-[11px] font-extrabold text-slate-700 flex items-center gap-1.5">
-                      <BookOpen className="w-3.5 h-3.5 text-slate-600" />
-                      <span>সেকেন্ডারি বাটন (আউটলাইন)</span>
+                      <Play className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>ভিডিও বাটন ও YouTube লিংক</span>
                     </span>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-2">
                       <div>
-                        <label className="text-[10px] font-bold text-slate-500 block mb-1">বাটন টেক্সট</label>
+                        <label className="text-[10px] font-bold text-slate-500 block mb-1">ভিডিও বাটন টেক্সট</label>
                         <input
                           type="text"
                           value={activeSection.content?.secondaryCtaText || ''}
@@ -1963,33 +1963,106 @@ export default function WebsiteBuilder({ initialPageId, onNavigateToPages }: Web
                               } : s)
                             }));
                           }}
-                          placeholder="আবেদন প্রক্রিয়া জানুন"
+                          placeholder="ভিডিও দেখুন"
                           className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-xl text-xs font-bold"
                         />
                       </div>
                       <div>
-                        <label className="text-[10px] font-bold text-slate-500 block mb-1">বাটন লিংক</label>
+                        <label className="text-[10px] font-bold text-slate-500 block mb-1">YouTube ভিডিও URL (Modal Player)</label>
                         <input
                           type="text"
-                          value={activeSection.content?.secondaryCtaUrl || ''}
+                          value={activeSection.content?.videoUrl ?? activeSection.content?.secondaryCtaUrl ?? ''}
                           onChange={(e) => {
-                            const secondaryCtaUrl = e.target.value;
+                            const videoUrl = e.target.value;
                             updateCurrentPage(p => ({
                               ...p,
                               sections: p.sections.map(s => s.id === activeSection.id ? {
                                 ...s,
-                                content: { ...s.content, secondaryCtaUrl }
+                                content: { ...s.content, videoUrl, secondaryCtaUrl: videoUrl }
                               } : s)
                             }));
                           }}
-                          placeholder="#how-it-works"
+                          placeholder="https://www.youtube.com/watch?v=..."
                           className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-xl text-xs font-mono"
                         />
                       </div>
                     </div>
                   </div>
 
-                  {/* Hero Graphic & Image Resizing */}
+                  {/* Bottom 4 Feature Dock Items */}
+                  <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-extrabold text-slate-800 flex items-center gap-1.5">
+                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>নিচের ফিচার বার (৪টি আইটেম)</span>
+                      </span>
+                      {(!Array.isArray(activeSection.content?.items) || activeSection.content.items.length === 0) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const defaults = [
+                              { title: 'নির্ভরযোগ্য তথ্য', desc: 'সঠিকতার পূর্ণ নিশ্চয়তা' },
+                              { title: 'দ্রুত আপডেট', desc: 'সর্বশেষ চাকরির খবর' },
+                              { title: 'বিশেষজ্ঞ গাইড', desc: 'ক্যারিয়ার পরামর্শ' },
+                              { title: 'সবার জন্য', desc: 'সমান সুযোগ' },
+                            ];
+                            updateCurrentPage(p => ({
+                              ...p,
+                              sections: p.sections.map(s => s.id === activeSection.id ? {
+                                ...s,
+                                content: { ...s.content, items: defaults }
+                              } : s)
+                            }));
+                          }}
+                          className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-lg"
+                        >
+                          ডিফল্ট ৪টি আনুন
+                        </button>
+                      )}
+                    </div>
+                    <div className="space-y-1.5">
+                      {(
+                        Array.isArray(activeSection.content?.items) && activeSection.content.items.length > 0
+                          ? activeSection.content.items
+                          : [
+                              { title: 'নির্ভরযোগ্য তথ্য', desc: '' },
+                              { title: 'দ্রুত আপডেট', desc: '' },
+                              { title: 'বিশেষজ্ঞ গাইড', desc: '' },
+                              { title: 'সবার জন্য', desc: '' },
+                            ]
+                      ).slice(0, 4).map((item: any, idx: number) => (
+                        <div key={idx} className="flex items-center gap-2">
+                          <span className="text-[10px] font-black text-slate-400 w-4 text-center">{idx + 1}.</span>
+                          <input
+                            type="text"
+                            value={item.title || ''}
+                            onChange={(e) => {
+                              const currentItems = Array.isArray(activeSection.content?.items) && activeSection.content.items.length > 0
+                                ? [...activeSection.content.items]
+                                : [
+                                    { title: 'নির্ভরযোগ্য তথ্য', desc: '' },
+                                    { title: 'দ্রুত আপডেট', desc: '' },
+                                    { title: 'বিশেষজ্ঞ গাইড', desc: '' },
+                                    { title: 'সবার জন্য', desc: '' },
+                                  ];
+                              currentItems[idx] = { ...currentItems[idx], title: e.target.value };
+                              updateCurrentPage(p => ({
+                                ...p,
+                                sections: p.sections.map(s => s.id === activeSection.id ? {
+                                  ...s,
+                                  content: { ...s.content, items: currentItems }
+                                } : s)
+                              }));
+                            }}
+                            placeholder={`ফিচার ${idx + 1}`}
+                            className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-900"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Hero Background Image */}
                   <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                     <span className="text-[11px] font-extrabold text-indigo-800 flex items-center gap-1.5">
                       <Palette className="w-3.5 h-3.5 text-indigo-600" />

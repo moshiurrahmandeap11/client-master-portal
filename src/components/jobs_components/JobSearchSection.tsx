@@ -351,18 +351,16 @@ export default function JobSearchSection({
                 {renderFilterFields('mobile', true)}
               </div>
             </div>
-          )}
+          </div>
 
           {/* Third Row: Popular Searches */}
           <div className="pt-3 border-t border-slate-100 flex items-center gap-3">
-            
             <div className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-normal text-slate-700 flex-shrink-0">
               <Flame className="w-3.5 h-3.5 text-emerald-700" />
               <span className="hidden sm:inline">জনপ্রিয় অনুসন্ধান:</span>
               <span className="sm:hidden">জনপ্রিয়:</span>
             </div>
 
-            {/* Scroll Container with Left/Right Arrow Buttons */}
             <div className="relative flex items-center min-w-0 flex-1 overflow-hidden">
               {canScrollLeft && (
                 <button
@@ -375,15 +373,15 @@ export default function JobSearchSection({
                 </button>
               )}
 
-              {/* Chips Track */}
-              <div 
+              <div
                 ref={chipsScrollRef}
                 onScroll={checkScroll}
                 className="flex items-center gap-2 overflow-x-auto scrollbar-none whitespace-nowrap scroll-smooth px-1 py-1"
               >
                 {popularSearches.map((chip, idx) => {
-                  const isActive = (chip.type !== 'all' && selectedJobType === chip.type) || 
-                                   (chip.keyword && searchQuery === chip.keyword);
+                  const isActive =
+                    (chip.type !== 'all' && selectedJobType === chip.type) ||
+                    (chip.keyword && searchQuery === chip.keyword);
                   return (
                     <button
                       key={idx}
@@ -412,9 +410,7 @@ export default function JobSearchSection({
                 </button>
               )}
             </div>
-
           </div>
-
         </div>
       </div>
     </section>

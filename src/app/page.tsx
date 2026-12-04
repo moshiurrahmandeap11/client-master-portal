@@ -977,7 +977,7 @@ export default function HomePage() {
                         </div>
                       </div>
                       <div className="pt-2 border-t border-slate-200 text-[14px] flex items-center justify-between gap-1 flex-wrap">
-                        <span className="text-slate-500 whitespace-nowrap">শেষ তারিখ: <strong className="text-slate-800 font-bold">{job.deadlineFormatted || (job.deadline ? new Date(job.deadline).toISOString().split('T')[0] : job.deadline)}</strong></span>
+                        <span className="text-slate-500 whitespace-nowrap">শেষ তারিখ: <strong className="text-slate-800 font-bold">{(job as any).deadlineFormatted || (job.deadline ? new Date(job.deadline).toISOString().split('T')[0] : job.deadline)}</strong></span>
                         <span className="text-emerald-800 font-bold bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 whitespace-nowrap">
                           {job.feeRange ? (
                             <span>ফি: {job.feeRange} + ৳{job.serviceFee || 50}</span>
@@ -1099,9 +1099,9 @@ export default function HomePage() {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 pt-6 border-t border-slate-200 w-full">
             {/* Information Count */}
             <p className="text-[14px] sm:text-[16px] text-slate-600 font-medium text-center sm:text-left">
-              মোট <strong className="text-emerald-800 font-bold">{toBn(filteredJobs.length)}টি</strong> সার্কুলারের মধ্যে{' '}
+              মোট <strong className="text-emerald-800 font-bold">{toBn(totalJobsCount)}টি</strong> সার্কুলারের মধ্যে{' '}
               <strong className="text-slate-900 font-bold">
-                {toBn((currentPage - 1) * JOBS_PER_PAGE + 1)} - {toBn(Math.min(currentPage * JOBS_PER_PAGE, filteredJobs.length))}
+                {toBn((currentPage - 1) * JOBS_PER_PAGE + 1)} - {toBn(Math.min(currentPage * JOBS_PER_PAGE, totalJobsCount))}
               </strong>{' '}
               দেখাচ্ছে (পেজ {toBn(currentPage)}/{toBn(totalPages)})
             </p>
@@ -1206,8 +1206,8 @@ export default function HomePage() {
             <h3 className="text-base font-bold text-slate-800">কোনো সার্কুলার খুঁজে পাওয়া যায়নি</h3>
             <p className="text-[16px] text-slate-600">আপনার ফিল্টার শর্ত পরিবর্তন করে আবার চেষ্টা করুন।</p>
             <button
-              onClick={() => { setSelectedCategory('all'); setSearchQuery(''); setSelectedDistrict('all'); setOnlyUrgent(false); setMatcherActive(false); }}
-              className="px-4 py-2 bg-emerald-700 text-white text-xs font-bold rounded-xl"
+              onClick={handleResetFilters}
+              className="px-4 py-2 bg-emerald-700 text-white text-xs font-bold rounded-xl cursor-pointer"
             >
               সকল সার্কুলার দেখুন
             </button>

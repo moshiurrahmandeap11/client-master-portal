@@ -4,7 +4,6 @@ import {
   Search,
   Briefcase,
   GraduationCap,
-  Flame,
   SlidersHorizontal,
   ChevronDown,
   ChevronLeft,
@@ -354,14 +353,8 @@ export default function JobSearchSection({
           </div>
 
           {/* Third Row: Popular Searches */}
-          <div className="pt-3 border-t border-slate-100 flex items-center gap-3">
-            <div className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-normal text-slate-700 flex-shrink-0">
-              <Flame className="w-3.5 h-3.5 text-emerald-700" />
-              <span className="hidden sm:inline">জনপ্রিয় অনুসন্ধান:</span>
-              <span className="sm:hidden">জনপ্রিয়:</span>
-            </div>
-
-            <div className="relative flex items-center min-w-0 flex-1 overflow-hidden">
+          <div className="pt-3 border-t border-slate-100">
+            <div className="relative flex items-center min-w-0 w-full overflow-hidden">
               {canScrollLeft && (
                 <button
                   type="button"
@@ -376,8 +369,13 @@ export default function JobSearchSection({
               <div
                 ref={chipsScrollRef}
                 onScroll={checkScroll}
-                className="flex items-center gap-2 overflow-x-auto scrollbar-none whitespace-nowrap scroll-smooth px-1 py-1"
+                className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden whitespace-nowrap scroll-smooth py-1 w-full"
               >
+                <span className="inline-flex items-center text-xs sm:text-sm font-normal text-slate-700 flex-shrink-0 pr-1">
+                  <span className="hidden sm:inline">জনপ্রিয় অনুসন্ধান:</span>
+                  <span className="sm:hidden">জনপ্রিয়:</span>
+                </span>
+
                 {popularSearches.map((chip, idx) => {
                   const isActive =
                     (chip.type !== 'all' && selectedJobType === chip.type) ||

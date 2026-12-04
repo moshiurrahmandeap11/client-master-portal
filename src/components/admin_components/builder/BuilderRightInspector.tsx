@@ -226,19 +226,35 @@ export default function BuilderRightInspector({
               />
             </div>
 
-            {/* Badge (Optional) */}
-            <div>
-              <label className="text-xs font-bold text-slate-700 block mb-1">
-                টপ ব্যাজ টেক্সট (Badge)
-              </label>
-              <input
-                type="text"
-                value={content.badge || ''}
-                onChange={(e) => updateContent('badge', e.target.value)}
-                placeholder="যেমন: নতুন সার্কুলার"
-                className="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-500"
-              />
-            </div>
+            {/* Hero Line 2 Fields */}
+            {activeSection.type === 'hero' && (
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="text-[11px] font-bold text-slate-700 block mb-1">
+                    লাইন ২ সাধারণ অংশ
+                  </label>
+                  <input
+                    type="text"
+                    value={content.titleLine2Prefix ?? ''}
+                    onChange={(e) => updateContent('titleLine2Prefix', e.target.value)}
+                    placeholder="জানুন"
+                    className="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-emerald-700 block mb-1">
+                    সবুজ হাইলাইট অংশ
+                  </label>
+                  <input
+                    type="text"
+                    value={content.titleHighlight ?? ''}
+                    onChange={(e) => updateContent('titleHighlight', e.target.value)}
+                    placeholder="সবার আগে"
+                    className="w-full px-2.5 py-1.5 rounded-xl border border-emerald-300 text-xs font-bold text-emerald-800"
+                  />
+                </div>
+              </div>
+            )}
 
             {/* CTA Buttons for Hero / CTA */}
             {(activeSection.type === 'hero' || activeSection.type === 'cta') && (

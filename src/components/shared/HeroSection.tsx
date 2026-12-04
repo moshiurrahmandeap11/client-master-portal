@@ -1,20 +1,39 @@
 'use client';
 import React, { useState, useEffect } from 'react';
-import { Sparkles, FileText, ArrowRight, BookOpen, ShieldCheck, Bell, Users, Briefcase } from 'lucide-react';
+import {
+  Search,
+  ArrowRight,
+  Play,
+  ShieldCheck,
+  Zap,
+  Headphones,
+  Users,
+} from 'lucide-react';
 import { usePlatformContext } from '@/components/shared/layout/ConditionalLayout';
 
-interface HeroCmsData {
+export interface HeroFeatureItem {
+  title: string;
+  desc: string;
+}
+
+export interface HeroCmsData {
   title?: string;
   subtitle?: string;
   content?: {
     badge?: string;
+    yearBadge?: string;
+    titleLine2Prefix?: string;
+    titleHighlight?: string;
+    verifiedBadgeText?: string;
+    portalSubtitle?: string;
     ctaText?: string;
     ctaUrl?: string;
     secondaryCtaText?: string;
     secondaryCtaUrl?: string;
+    videoUrl?: string;
     imageUrl?: string;
-    imagePosition?: string;
-    items?: Array<{ title: string; desc: string }>;
+    floatingHighlights?: string[];
+    items?: HeroFeatureItem[];
   };
   style?: {
     titleFontSize?: string;

@@ -486,94 +486,10 @@ export default function HomePage() {
                             (selectedDeadline !== 'all' ? 1 : 0) +
                             (selectedPublishedDate !== 'all' ? 1 : 0);
 
-  const filteredJobs = useMemo(() => {
-    return jobsList.filter((job) => {
-      // Category pills filter
-      if (selectedCategory !== 'all' && job.category !== selectedCategory) return false;
-      
-      // Job Type dropdown
-      if (selectedJobType !== 'all') {
-        const catLabel = job.categoryLabel || '';
-        if (selectedJobType === 'govt' && !(job.category === 'govt' || job.category === 'railway' || catLabel.includes('সরকারি') || catLabel.includes('বিসিএস'))) return false;
-        if (selectedJobType === 'bank' && !(job.category === 'bank' || catLabel.includes('ব্যাংক'))) return false;
-        if (selectedJobType === 'teacher' && !(job.category === 'teacher' || catLabel.includes('শিক্ষক'))) return false;
-        if (selectedJobType === 'railway' && !(job.category === 'railway' || catLabel.includes('রেলওয়ে'))) return false;
-        if (selectedJobType === 'ngo' && !(job.category === 'ngo' || catLabel.includes('এনজিও'))) return false;
-        if (selectedJobType === 'private' && !(job.category === 'private' || catLabel.includes('বেসরকারি'))) return false;
-      }
-
-      // Education qualification dropdown
-      if (selectedEducation !== 'all') {
-        const minEdu = job.minEducation || '';
-        if (selectedEducation === 'hsc' && !minEdu.includes('HSC') && !minEdu.includes('উচ্চ মাধ্যমিক') && !minEdu.includes('এইচএসসি')) return false;
-        if (selectedEducation === 'graduate' && !minEdu.includes('স্নাতক') && !minEdu.includes('ডিগ্রি') && !minEdu.includes('অনার্স') && !minEdu.includes('Honours')) return false;
-        if (selectedEducation === 'postgraduate' && !minEdu.includes('মাস্টার্স') && !minEdu.includes('স্নাতকোত্তর') && !minEdu.includes('Masters')) return false;
-      }
-
-      // Organization filter
-      if (selectedOrg !== 'all' && !(job.organization || '').includes(selectedOrg)) return false;
-
-      // Grade filter (supports single, range, or composite grade matching)
-      if (!matchGradeComprehensive(job.grade, selectedGrade)) return false;
-
-      // Salary range filter (dynamically parsed for all 20 national pay grades)
-      if (selectedSalary !== 'all') {
-        const { min, max } = parseSalaryRange(job.salary);
-        if (selectedSalary === 'under_25k' && (min === 0 || min > 25000)) return false;
-        if (selectedSalary === '25k_50k' && (max < 25000 || min > 50000)) return false;
-        if (selectedSalary === 'above_35k' && max < 35000) return false;
-      }
-
-      // District quota/eligibility filter
-      if (selectedDistrict !== 'all') {
-        const d = job.districts || '';
-        if (d && !d.includes('সকল জেলা') && !d.includes(selectedDistrict)) return false;
-      }
-
-      if (onlyUrgent && (job.daysRemaining ?? 15) > 3) return false;
-
-      // Status Metric Card Filtering
-      if (statusFilter === 'new_today') {
-        const days = job.daysRemaining ?? 15;
-        const isExpired = job.status === 'EXPIRED' || days <= 0 || CentralDeadlineEngine.evaluateDeadline(job).isClosed;
-        if (isExpired) return false;
-        const pub = String(job.publishedDate || '');
-        const createdAt = (job as any).createdAt ? new Date((job as any).createdAt).getTime() : 0;
-        const within48h = createdAt > 0 && (Date.now() - createdAt) <= 48 * 60 * 60 * 1000;
-        const isNew = Boolean(job.featured || job.isHot || pub.includes('আজ') || within48h);
-        if (!isNew) return false;
-      } else if (statusFilter === 'ongoing') {
-        if (job.status === 'EXPIRED' || (job.daysRemaining ?? 15) <= 0 || CentralDeadlineEngine.evaluateDeadline(job).isClosed) return false;
-      } else if (statusFilter === 'ending_soon') {
-        if (job.daysRemaining === undefined || job.daysRemaining > 7 || job.daysRemaining <= 0 || CentralDeadlineEngine.evaluateDeadline(job).isClosed) return false;
-      } else if (statusFilter === 'ending_today') {
-        if (job.daysRemaining === undefined || job.daysRemaining > 1 || job.daysRemaining < 0 || CentralDeadlineEngine.evaluateDeadline(job).isClosed) return false;
-      }
-
-      // Keyword search input (smart bilingual, multi-field & position-level matching)
-      if (searchQuery.trim()) {
-        if (!matchJobQuery(job, searchQuery)) return false;
-      }
-
-      if (matcherActive) {
-        if (calcAge < job.minAge || calcAge > job.maxAge) return false;
-        if (calcEducation === 'hsc' && job.minEducation.includes('স্নাতক')) return false;
-      }
-
-      return true;
-    });
-  }, [jobsList, selectedCategory, selectedJobType, selectedEducation, selectedOrg, selectedGrade, selectedSalary, selectedDistrict, onlyUrgent, statusFilter, searchQuery, matcherActive, calcAge, calcEducation]);
-
-  // Reset to first page whenever search or filter criteria change
+  // Reset to first page whenever backend filter criteria change
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, selectedJobType, selectedEducation, selectedOrg, selectedGrade, selectedSalary, selectedCategory, selectedDistrict, onlyUrgent, statusFilter]);
-
-  const totalPages = Math.ceil(filteredJobs.length / JOBS_PER_PAGE);
-  const paginatedJobs = useMemo(() => {
-    const startIndex = (currentPage - 1) * JOBS_PER_PAGE;
-    return filteredJobs.slice(startIndex, startIndex + JOBS_PER_PAGE);
-  }, [filteredJobs, currentPage]);
+  }, [debouncedSearchQuery, selectedJobType, selectedEducation, selectedDeadline, selectedPublishedDate, selectedCategory, onlyUrgent, statusFilter, matcherActive, calcAge, calcEducation]);
 
   return (
     <div className="pb-20">
@@ -582,22 +498,18 @@ export default function HomePage() {
 
       {/* MODERN JOB SEARCH SECTION */}
       {(jobsCms?.content?.showSearchBar !== false) && (
-        <JobSearchSection 
+        <JobSearchSection
           searchQuery={searchQuery}
           setSearchQuery={setSearchQuery}
           selectedJobType={selectedJobType}
           setSelectedJobType={setSelectedJobType}
           selectedEducation={selectedEducation}
           setSelectedEducation={setSelectedEducation}
-          selectedOrg={selectedOrg}
-          setSelectedOrg={setSelectedOrg}
-          selectedGrade={selectedGrade}
-          setSelectedGrade={setSelectedGrade}
-          selectedSalary={selectedSalary}
-          setSelectedSalary={setSelectedSalary}
-          selectedDistrict={selectedDistrict}
-          setSelectedDistrict={setSelectedDistrict}
-          districtsList={districtsList}
+          selectedDeadline={selectedDeadline}
+          setSelectedDeadline={setSelectedDeadline}
+          selectedPublishedDate={selectedPublishedDate}
+          setSelectedPublishedDate={setSelectedPublishedDate}
+          categoryOptions={categorySelectOptions}
           onSearch={handleSearch}
           onReset={handleResetFilters}
           onCategoryReset={() => setSelectedCategory('all')}

@@ -221,7 +221,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       await axiosInstance.post('/api/auth/logout');
     } catch {}
     storage.logout();
-    router.push('/login');
+    router.refresh();
   };
 
   const handleExitImpersonation = async () => {

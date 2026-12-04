@@ -417,10 +417,14 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
   const initialLetter = auth.name ? auth.name.trim().charAt(0).toUpperCase() : 'U';
 
   return (
-    <header className={`z-50 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm w-full max-w-full ${platformSettings?.general?.stickyHeader !== false ? 'sticky top-0' : 'relative'}`} ref={navRef}>
+    <>
+    <header className={`z-50 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm w-full max-w-full ${platformSettings?.general?.stickyHeader !== false ? 'sticky top-0' : 'relative'}`}>
 
       {/* 1. MAIN HEADER NAVIGATION BAR */}
-      <div className="w-full px-4 sm:px-6 lg:px-8">
+      <div
+        ref={navRef}
+        className={`${pathname?.startsWith('/dashboard') ? 'w-full px-4 sm:px-6 lg:px-8' : `${siteContainerClass} px-4 sm:px-6 lg:px-0`}`}
+      >
         <div className="flex items-center justify-between h-16 sm:h-20 gap-2 sm:gap-4 w-full">
           
           {/* Logo */}

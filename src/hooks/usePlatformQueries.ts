@@ -63,6 +63,19 @@ export function usePlatformSettings(initialData?: PlatformSettingsData | null) {
   });
 }
 
+export function useHomePageCms(initialSections?: any[]) {
+  return useQuery<any | null>({
+    queryKey: ['cms-home-page'],
+    queryFn: async () => {
+      const res = await api.get<any>('/api/cms/pages/home');
+      return res?.page || res?.data || null;
+    },
+    initialData: initialSections && initialSections.length > 0 ? { slug: 'home', sections: initialSections } : undefined,
+    staleTime: 10 * 1000,
+    refetchOnWindowFocus: false,
+  });
+}
+
 export function getPlatformContacts(settings?: PlatformSettingsData | null) {
   const bkash = (settings?.operational?.bkashNumber || '').trim();
   const nagad = (settings?.operational?.nagadNumber || '').trim();

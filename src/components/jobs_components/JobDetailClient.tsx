@@ -773,9 +773,9 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
 
         </div>
 
-        {/* Smart Candidate Eligibility Audit Section (Replaced Audio Strip) */}
-        <div className="mt-5 sm:mt-8 pt-4 sm:pt-6 border-t border-slate-100">
-          {auth.isLoggedIn && userEvaluation ? (
+        {/* Smart Candidate Eligibility Audit Section (Logged-in Users Only) */}
+        {auth.isLoggedIn && userEvaluation && (
+          <div className="mt-5 sm:mt-8 pt-4 sm:pt-6 border-t border-slate-100">
             <div className={`p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl border shadow-xs transition-all duration-300 ${
               userEvaluation.status === 'eligible' 
                 ? 'bg-emerald-50/80 border-emerald-300' 
@@ -886,300 +886,16 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                 </div>
               )}
             </div>
-          ) : (
-            <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 shadow-xs p-4 sm:p-6 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-                    <Sparkles className="w-5 h-5 text-emerald-200" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-black text-emerald-800 bg-emerald-100 px-2.5 py-0.5 rounded-full">
-                        স্মার্ট এআই যোগ্যতা যাচাইকারী
-                      </span>
-                      <span className="text-[11px] text-slate-500 font-semibold hidden sm:inline">
-                        • তাৎক্ষণিক ১-ক্লিক অডিট
-                      </span>
-                    </div>
-                    <h3 className="text-sm sm:text-base font-black text-slate-900 mt-0.5">
-                      এই বিজ্ঞপ্তির পদসমূহে আপনি কি আবেদনের যোগ্য? এখনই পরীক্ষা করুন
-                    </h3>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 self-start sm:self-center">
-                  <Link
-                    href="/login"
-                    className="text-xs font-bold text-slate-600 hover:text-emerald-700 hover:underline px-2 py-1 inline-flex items-center gap-1"
-                  >
-                    লগইন করে প্রোফাইল থেকে যাচাই <ArrowUpRight className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
-              </div>
-
-              {/* Interactive Evaluation Form */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-                <div>
-                  <label className="text-slate-600 font-bold block mb-1">সর্বোচ্চ শিক্ষাগত ডিগ্রি:</label>
-                  <select
-                    value={guestDegree}
-                    onChange={(e) => setGuestDegree(e.target.value)}
-                    className="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-slate-900 font-bold text-xs focus:ring-2 focus:ring-emerald-500 outline-none cursor-pointer"
-                  >
-                    <option value="এসএসসি বা সমমান">এসএসসি বা সমমান</option>
-                    <option value="এইচএসসি বা সমমান">এইচএসসি বা সমমান</option>
-                    <option value="ডিপ্লোমা ইন ইঞ্জিনিয়ারিং">ডিপ্লোমা ইন ইঞ্জিনিয়ারিং</option>
-                    <option value="স্নাতক (পাস) / ডিগ্রি">স্নাতক (পাস) / ডিগ্রি</option>
-                    <option value="স্নাতক (সম্মান)">স্নাতক (সম্মান) / অনার্স</option>
-                    <option value="স্নাতকোত্তর / মাস্টার্স">স্নাতকোত্তর / মাস্টার্স</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-slate-600 font-bold block mb-1">জন্মতারিখ (দিন/মাস/বছর):</label>
-                  <div className="grid grid-cols-3 gap-1">
-                    <select
-                      value={guestBirthDay}
-                      onChange={(e) => setGuestBirthDay(e.target.value)}
-                      className="bg-white border border-slate-300 rounded-xl p-2 text-slate-900 font-bold text-xs focus:ring-2 focus:ring-emerald-500 outline-none cursor-pointer"
-                    >
-                      {Array.from({ length: 31 }, (_, i) => i + 1).map(d => (
-                        <option key={d} value={d}>{toBn(d)}</option>
-                      ))}
-                    </select>
-                    <select
-                      value={guestBirthMonth}
-                      onChange={(e) => setGuestBirthMonth(e.target.value)}
-                      className="bg-white border border-slate-300 rounded-xl p-2 text-slate-900 font-bold text-xs focus:ring-2 focus:ring-emerald-500 outline-none cursor-pointer"
-                    >
-                      {['১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯', '১০', '১১', '১২'].map((m, idx) => (
-                        <option key={idx + 1} value={idx + 1}>{m} মাস</option>
-                      ))}
-                    </select>
-                    <select
-                      value={guestBirthYear}
-                      onChange={(e) => setGuestBirthYear(e.target.value)}
-                      className="bg-white border border-slate-300 rounded-xl p-2 text-slate-900 font-bold text-xs focus:ring-2 focus:ring-emerald-500 outline-none cursor-pointer"
-                    >
-                      {Array.from({ length: 35 }, (_, i) => 2012 - i).map(y => (
-                        <option key={y} value={y}>{toBn(y)}</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-slate-600 font-bold block mb-1">কোটা সুবিধা:</label>
-                  <select
-                    value={guestQuota}
-                    onChange={(e) => setGuestQuota(e.target.value as any)}
-                    className="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-slate-900 font-bold text-xs focus:ring-2 focus:ring-emerald-500 outline-none cursor-pointer"
-                  >
-                    <option value="general">সাধারণ (১৮-৩০ বছর)</option>
-                    <option value="freedom_fighter">মুক্তিযোদ্ধা কোটা (৩২ বছর)</option>
-                    <option value="disabled">প্রতিবন্ধী কোটা (৩২ বছর)</option>
-                  </select>
-                </div>
-
-                <div className="flex flex-col justify-end">
-                  <button
-                    type="button"
-                    onClick={handleEvaluateGuest}
-                    disabled={isEvaluatingGuest}
-                    className="w-full py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
-                  >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>{isEvaluatingGuest ? 'যাচাই করা হচ্ছে...' : '১-ক্লিকে যোগ্যতা যাচাই'}</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Evaluation Result Display */}
-              {hasEvaluatedGuest && guestEvaluationResult && (
-                <div className={`p-4 rounded-2xl border transition-all duration-300 space-y-3 ${
-                  guestEvaluationResult.status === 'eligible'
-                    ? 'bg-emerald-50/70 border-emerald-300 text-emerald-950'
-                    : 'bg-rose-50/70 border-rose-300 text-rose-950'
-                }`}>
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5">
-                      <div className={`w-8 h-8 rounded-xl flex items-center justify-center text-white shrink-0 ${
-                        guestEvaluationResult.status === 'eligible' ? 'bg-emerald-600' : 'bg-rose-600'
-                      }`}>
-                        {guestEvaluationResult.status === 'eligible' ? <CheckCircle2 className="w-5 h-5" /> : <AlertTriangle className="w-5 h-5" />}
-                      </div>
-                      <div>
-                        <div className="font-black text-xs sm:text-sm">
-                          {guestEvaluationResult.statusLabel}
-                        </div>
-                        <div className="text-[11px] text-slate-600">
-                          কাট-অফ তারিখ: {job.ageCutOffDate || job.deadline}
-                        </div>
-                      </div>
-                    </div>
-
-                    {guestEvaluationResult.status === 'eligible' && !isExpired && (
-                      <Link
-                        href={`/apply/${job.id}`}
-                        className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white font-black text-xs rounded-xl shadow-sm flex items-center justify-center gap-1.5 self-start sm:self-center transition-all"
-                      >
-                        <span>এই পদে আবেদন করুন</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
-                    )}
-                  </div>
-
-                  {/* Positions breakdown */}
-                  {guestEvaluationResult.positionsEvaluated && guestEvaluationResult.positionsEvaluated.length > 0 && (
-                    <div className="bg-white/95 p-3 rounded-xl border border-slate-200 space-y-2 text-xs">
-                      <span className="font-bold text-slate-800 flex items-center gap-1">
-                        <Layers className="w-3.5 h-3.5 text-amber-600" />
-                        <span>পদভিত্তিক যোগ্যতা ফলাফল ({toBn(guestEvaluationResult.eligiblePositionsCount)}/{toBn(guestEvaluationResult.positionsEvaluated.length)}টি পদে আবেদনযোগ্য):</span>
-                      </span>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        {guestEvaluationResult.positionsEvaluated.map((pos, idx) => (
-                          <div key={idx} className={`p-2 rounded-xl border flex items-center justify-between gap-2 ${
-                            pos.isEligible ? 'bg-emerald-50/80 border-emerald-200 text-emerald-950' : 'bg-rose-50/80 border-rose-200 text-rose-950'
-                          }`}>
-                            <div>
-                              <div className="font-bold text-xs">{pos.title} <span className="text-[10px] text-slate-500 font-normal">({pos.grade})</span></div>
-                              <div className="text-[11px] text-slate-600">{pos.reason}</div>
-                            </div>
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                              pos.isEligible ? 'bg-emerald-200 text-emerald-900' : 'bg-rose-200 text-rose-900'
-                            }`}>
-                              {pos.isEligible ? 'যোগ্য' : 'অনুপযুক্ত'}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Reasons list */}
-                  <div className="space-y-1 text-xs">
-                    {guestEvaluationResult.reasons.map((r, rIdx) => (
-                      <div key={rIdx} className="flex items-start gap-1.5">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                        <span>{r}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+          </div>
+        )}
 
       </div>
 
       {/* 2.5. Keyword-rich Job Summary (Natural Editorial Snippet) */}
       <section aria-label="নিয়োগ বিজ্ঞপ্তির সারসংক্ষেপ" className="job-summary-facts bg-slate-50 border border-slate-200 rounded-2xl sm:rounded-3xl p-3.5 sm:p-7 shadow-2xs space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-200/50 pb-3">
-          <div className="flex items-center gap-2">
-            <span className="px-3 py-1 bg-emerald-600 text-white text-xs font-bold rounded-full shadow-2xs flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>নিয়োগ বিজ্ঞপ্তির সারসংক্ষেপ</span>
-            </span>
-            <span className="text-xs text-slate-500 font-medium hidden sm:inline">• নির্ভরযোগ্য ও হালনাগাদ তথ্য</span>
-          </div>
-          <span className="text-xs font-semibold text-emerald-800 bg-white/90 px-2.5 py-1 rounded-lg border border-emerald-200/60 flex items-center gap-1">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-            <span>অফিশিয়ালি অনুমোদিত বিজ্ঞপ্তি ২০২৬</span>
-          </span>
-        </div>
-        
         <h2 className="text-lg sm:text-xl font-black text-slate-900 leading-snug">
           {job.organization} নিয়োগ বিজ্ঞপ্তি ২০২৬ — এক নজরে সারসংক্ষেপ (Job Overview)
         </h2>
-
-        {/* 6-Card Dedicated Job Summary Facts Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 my-3">
-          {/* 1. Grade & Salary */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
-            <div className="flex items-center gap-2 text-slate-500 text-xs font-bold">
-              <Banknote className="w-4 h-4 text-emerald-600" />
-              <span>গ্রেড ও মূল বেতন</span>
-            </div>
-            <div className="text-[15px] font-black text-slate-900">
-              {job.salary}
-            </div>
-            <div className="text-xs text-emerald-700 font-semibold">
-              নির্ধারিত গ্রেড: {job.grade}
-            </div>
-          </div>
-
-          {/* 2. Total Vacancies */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
-            <div className="flex items-center gap-2 text-slate-500 text-xs font-bold">
-              <Users className="w-4 h-4 text-blue-600" />
-              <span>মোট শূন্যপদ সংখ্যা</span>
-            </div>
-            <div className="text-[15px] font-black text-slate-900">
-              মোট {toBn(job.totalPosts)} টি পদ
-            </div>
-            <div className="text-xs text-slate-500 font-semibold">
-              {positions.length > 1 ? `${toBn(positions.length)}টি ভিন্ন পদে নিয়োগ` : 'একক পদে নিয়োগ'}
-            </div>
-          </div>
-
-          {/* 3. Minimum Education */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
-            <div className="flex items-center gap-2 text-slate-500 text-xs font-bold">
-              <GraduationCap className="w-4 h-4 text-purple-600" />
-              <span>শিক্ষাগত যোগ্যতা</span>
-            </div>
-            <div className="text-[15px] font-black text-slate-900 line-clamp-1" title={job.minEducation}>
-              {job.minEducation}
-            </div>
-            <div className="text-xs text-slate-500 font-semibold">
-              {job.allowThirdDivision === false ? '৩য় বিভাগ গ্রহণযোগ্য নয়' : 'ন্যূনতম শিক্ষাগত শর্ত'}
-            </div>
-          </div>
-
-          {/* 4. Age Limit & Cut-off Date */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
-            <div className="flex items-center gap-2 text-slate-500 text-xs font-bold">
-              <Calendar className="w-4 h-4 text-amber-600" />
-              <span>বয়সসীমা ও কাট-অফ ডেট</span>
-            </div>
-            <div className="text-[15px] font-black text-slate-900">
-              {toBn(job.minAge ?? 18)} হতে {toBn(job.maxAge ?? 30)} বছর
-            </div>
-            <div className="text-xs text-amber-800 font-semibold">
-              কাট-অফ: {job.ageCutOffDate || job.deadline || 'বিজ্ঞপ্তি অনুসারে'} (কোটা ৩২ বছর)
-            </div>
-          </div>
-
-          {/* 5. Job Location & District Availability */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
-            <div className="flex items-center gap-2 text-slate-500 text-xs font-bold">
-              <Building2 className="w-4 h-4 text-teal-600" />
-              <span>কর্মস্থল ও জেলার প্রাপ্যতা</span>
-            </div>
-            <div className="text-[15px] font-black text-slate-900 line-clamp-1" title={job.districts}>
-              {job.districts === 'সকল জেলা' ? 'সারাদেশ (সকল জেলা)' : job.districts}
-            </div>
-            <div className="text-xs text-slate-500 font-semibold">
-              কর্মস্থল: {job.division || 'বাংলাদেশ'}
-            </div>
-          </div>
-
-          {/* 6. Application Timeline */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
-            <div className="flex items-center gap-2 text-slate-500 text-xs font-bold">
-              <Clock className="w-4 h-4 text-rose-600" />
-              <span>আবেদনের সময়সূচি</span>
-            </div>
-            <div className="text-[15px] font-black text-rose-700">
-              শেষ: {job.deadline}
-            </div>
-            <div className="text-xs text-slate-500 font-semibold">
-              শুরু: {job.applicationStartDate || job.publishedDate || 'চলমান'} (বাকি: {toBn(job.daysRemaining)} দিন)
-            </div>
-          </div>
-        </div>
 
         {job.bengaliDescription ? (
           <div className="job-editorial-lead bg-slate-50/70 p-5 sm:p-6 rounded-2xl border border-slate-200/80">
@@ -1187,264 +903,138 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
           </div>
         ) : (
           <p className="text-[16px] text-slate-800 leading-relaxed font-normal">
-            <strong className="font-bold text-slate-950">{job.organization}</strong> সম্প্রতি ২০২৬ সালের নতুন নিয়োগ বিজ্ঞপ্তি প্রকাশ করেছে। এই সার্কুলারে <strong className="font-bold text-emerald-900">{job.grade}</strong> গ্রেডের <strong className="font-bold text-slate-950">{job.title}</strong> পদে মোট <strong className="font-bold text-emerald-800">{toBn(job.totalPosts)} টি শূন্যপদে</strong> জনবল নিয়োগ দেওয়া হবে। আবেদনের জন্য প্রার্থীদের স্বীকৃত বিশ্ববিদ্যালয় বা শিক্ষা বোর্ড থেকে ন্যূনতম <strong className="font-bold text-slate-900">{job.minEducation}</strong> থাকতে হবে। সাধারণ প্রার্থীদের বয়স <strong className="font-bold text-slate-900">{toBn(job.minAge ?? 18)} হতে {toBn(job.maxAge ?? 30)} বছর</strong> হতে হবে এবং বীর মুক্তিযোদ্ধা কোটার ক্ষেত্রে বয়স ৩২ বছর পর্যন্ত প্রযোজ্য। নির্বাচিত প্রার্থীদের সরকারি জাতীয় বেতন স্কেল অনুযায়ী মাসিক <strong className="font-bold text-emerald-900">{job.salary}</strong> টাকা স্কেলে মূল বেতন ও বাড়িভাড়া, চিকিৎসা ভাতাসহ যাবতীয় সরকারি সুযোগ-সুবিধা প্রদান করা হবে। আগ্রহী নারী ও পুরুষ উভয় প্রার্থী আগামী <strong className="font-bold text-rose-700">{job.deadline}</strong> তারিখের মধ্যে অফিশিয়াল ওয়েবসাইট <strong className="font-bold text-blue-700">{job.officialLink}</strong> এর মাধ্যমে অনলাইনে আবেদন সম্পন্ন করতে পারবেন।
+            <strong className="font-bold text-slate-950">{job.organization}</strong> সম্প্রতি ২০২৬ সালের নতুন নিয়োগ বিজ্ঞপ্তি প্রকাশ করেছে। এই সার্কুলারে <strong className="font-bold text-emerald-900">{job.grade}</strong> গ্রেডের <strong className="font-bold text-slate-950">{job.title}</strong> পদে মোট <strong className="font-bold text-emerald-800">{toBn(job.totalPosts)} টি শূন্যপদে</strong> জনবল নিয়োগ দেওয়া হবে। আবেদনের জন্য প্রার্থীদের স্বীকৃত বিশ্ববিদ্যালয় বা শিক্ষা বোর্ড থেকে ন্যূনতম <strong className="font-bold text-slate-900">{job.minEducation}</strong> থাকতে হবে। সাধারণ প্রার্থীদের বয়স <strong className="font-bold text-slate-900">{toBn(job.minAge ?? 18)} হতে {toBn(job.maxAge ?? 30)} বছর</strong> হতে হবে এবং বীর মুক্তিযোদ্ধা কোটার ক্ষেত্রে বয়স ৩২ বছর পর্যন্ত প্রযোজ্য। নির্বাচিত প্রার্থীদের সরকারি জাতীয় বেতন স্কেল অনুযায়ী মাসিক <strong className="font-bold text-emerald-900">{job.salary}</strong> টাকা স্কেলে মূল বেতন ও বাড়িভাড়া, চিকিৎসা ভাতাসহ যাবতীয় সরকারি সুযোগ-সুবিধা প্রদান করা হবে। আগ্রহী নারী ও পুরুষ উভয় প্রার্থী আগামী <strong className="font-bold text-rose-700">{job.deadline}</strong> তারিখের মধ্যে অফিশিয়াল ওয়েবসাইট {resolvedOfficialLink ? <strong className="font-bold text-blue-700">{resolvedOfficialLink}</strong> : 'বা নির্ধারিত পোর্টাল'} এর মাধ্যমে অনলাইনে আবেদন সম্পন্ন করতে পারবেন।
           </p>
         )}
       </section>
 
       {/* 3. Comprehensive Circular Specifications Table (The 10 Basic Elements) */}
-      <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden">
-        <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
-          <div className="font-bold text-sm sm:text-base flex items-center gap-2">
-            <Layers className="w-4 h-4 text-emerald-400" />
-            <span>{job.organization} সার্কুলারের সম্পূর্ণ মৌলিক তথ্য ছক (Official Summary Table)</span>
-          </div>
-          <span className="text-xs text-slate-400 font-normal">১০টি মৌলিক বিষয় এক নজরে</span>
+      <div className="bg-white rounded-2xl border border-slate-300 shadow-2xs overflow-hidden">
+        <div className="px-4 sm:px-6 py-3.5 bg-slate-100 border-b border-slate-300 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-bold text-sm sm:text-base text-slate-900">
+            {job.organization} সার্কুলারের সম্পূর্ণ মৌলিক তথ্য ছক
+          </h3>
+          <span className="text-xs text-slate-600 font-medium">১০টি মৌলিক বিষয় এক নজরে</span>
         </div>
 
-        <div className="divide-y divide-slate-100 text-sm">
-          <div className="grid grid-cols-1 sm:grid-cols-3 p-4 hover:bg-slate-50/60 transition-colors">
-            <span className="font-bold text-slate-500">১. প্রতিষ্ঠানের নাম ও ধরন</span>
-            <span className="sm:col-span-2 font-semibold text-slate-900">{job.organization} (সরকারি রাজস্ব/স্বায়ত্তশাসিত)</span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 p-4 hover:bg-slate-50/60 transition-colors">
-            <span className="font-bold text-slate-500">২. পদের নাম ও মোট পদসংখ্যা</span>
-            <span className="sm:col-span-2 font-semibold text-slate-900">
-              {job.title} — মোট <strong className="text-emerald-700">{toBn(job.totalPosts)} টি পদ</strong>
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 p-4 hover:bg-slate-50/60 transition-colors">
-            <span className="font-bold text-slate-500">৩. গ্রেড ও বেতন স্কেল</span>
-            <span className="sm:col-span-2 font-bold text-emerald-700">{job.salary} ({job.grade})</span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 p-4 hover:bg-slate-50/60 transition-colors">
-            <span className="font-bold text-slate-500">৪. শিক্ষাগত যোগ্যতা ও বিভাগ</span>
-            <span className="sm:col-span-2 font-semibold text-slate-900">{job.minEducation}</span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 p-4 hover:bg-slate-50/60 transition-colors">
-            <span className="font-bold text-slate-500">৫. বয়সসীমা ও বয়স গণনার কাট-অফ ডেট</span>
-            <span className="sm:col-span-2 font-semibold text-slate-900">
-              সাধারণ প্রার্থী: {toBn(job.minAge ?? 18)} হতে {toBn(job.maxAge ?? 30)} বছর (কোটা প্রার্থীদের ক্ষেত্রে ৩২ বছর পর্যন্ত শিথিলযোগ্য) • <strong className="text-amber-800">কাট-অফ ডেট: {job.ageCutOffDate || job.deadline || 'বিজ্ঞপ্তি অনুসারে'}</strong>
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 p-4 hover:bg-slate-50/60 transition-colors">
-            <span className="font-bold text-slate-500">৬. কর্মস্থল ও প্রযোজ্য জেলা তালিকা</span>
-            <span className="sm:col-span-2 font-semibold text-slate-900">
-              কর্মস্থল: {job.division || 'বাংলাদেশ'} • আবেদনযোগ্য জেলা: <strong className="text-emerald-800">{job.districts || 'সকল জেলা'}</strong>
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 p-4 hover:bg-slate-50/60 transition-colors">
-            <span className="font-bold text-slate-500">৭. আবেদনের শুরুর তারিখ ও শেষ সময়</span>
-            <span className="sm:col-span-2 font-semibold text-slate-900">
-              শুরুর তারিখ: <strong>{job.applicationStartDate || job.publishedDate || 'চলমান'}</strong> • শেষ তারিখ ও সময়: <strong className="text-rose-600">{job.deadline}</strong> (বাকি আছে {toBn(job.daysRemaining)} দিন)
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 p-4 hover:bg-slate-50/60 transition-colors">
-            <span className="font-bold text-slate-500">৮. সরকারি পরীক্ষার ফি ও চার্জ</span>
-            <span className="sm:col-span-2 font-semibold text-slate-900">
-              {hasVariableFee 
-                ? `সরকারি ফি ৳${toBn(minGovtFee)} হতে ৳${toBn(maxGovtFee)} টাকা (পদভেদে) + টেলিটক/সার্ভিস চার্জ (আবেদনের ৭২ ঘণ্টার মধ্যে প্রদেয়)`
-                : `সরকারি ফি ৳${toBn(job.govtFee)} + টেলিটক/সার্ভিস চার্জ (আবেদনের ৭২ ঘণ্টার মধ্যে প্রদেয়)`}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 p-4 hover:bg-slate-50/60 transition-colors">
-            <span className="font-bold text-slate-500">৯. ছবি ও স্বাক্ষরের পরিমাপ</span>
-            <span className="sm:col-span-2 font-semibold text-slate-900">
-              রঙিন ছবি: ৩০০ × ৩০০ পিক্সেল (সর্বোচ্চ ১০০ KB) • স্বাক্ষর: ৩০০ × ৮০ পিক্সেল (সর্বোচ্চ ৬০ KB)
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 p-4 hover:bg-slate-50/60 transition-colors">
-            <span className="font-bold text-slate-500">১০. অফিশিয়াল অনলাইন আবেদনের ঠিকানা</span>
-            <span className="sm:col-span-2 font-semibold text-blue-600">
-              {job.officialLink ? (
-                <a href={job.officialLink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 hover:underline break-all">
-                  <span>{job.officialLink}</span>
-                  <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                </a>
-              ) : (
-                <span className="text-slate-600">অফিশিয়াল ওয়েবসাইট / মূল বিজ্ঞপ্তি অনুসারে</span>
-              )}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* 4. Positions, Vacancies & Educational Qualification (Hybrid Mobile Cards + Desktop Table) */}
-      <section aria-label="পদের নাম, পদসংখ্যা ও শিক্ষাগত যোগ্যতা" className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-sm p-3.5 sm:p-8 space-y-4 sm:space-y-6">
-        <div className="border-b border-slate-100 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-                <GraduationCap className="w-5 h-5" />
-              </div>
-              <span>{job.organization} নিয়োগ বিজ্ঞপ্তি — পদের নাম, পদসংখ্যা ও শিক্ষাগত যোগ্যতা</span>
-            </h2>
-            <p className="text-slate-600 text-sm mt-1.5 leading-relaxed">
-              {job.organization} নিয়োগ বিজ্ঞপ্তির পদভিত্তিক বিস্তারিত শূন্যপদ, প্রয়োজনীয় শিক্ষাগত যোগ্যতা, জাতীয় বেতন স্কেল ও সরকারি আবেদন ফি নিচে তুলে ধরা হলো:
-            </p>
-          </div>
-          <span className="text-xs font-bold px-3 py-1 bg-emerald-50 text-emerald-800 rounded-full shrink-0 self-start sm:self-auto border border-emerald-200">
-            মোট শূন্যপদ: {toBn(job.totalPosts)} টি
-          </span>
-        </div>
-
-        {/* Desktop / Tablet View: Spacious Table */}
-        <div className="hidden md:block overflow-x-auto">
-          <table className="w-full text-left text-sm border-collapse min-w-[740px]">
-            <thead className="bg-slate-50 text-slate-700 font-bold border-y border-slate-200">
-              <tr>
-                <th className="py-3.5 px-3 text-center w-12 whitespace-nowrap">ক্র.</th>
-                <th className="py-3.5 px-4 min-w-[170px] whitespace-nowrap">পদের নাম ও গ্রেড</th>
-                <th className="py-3.5 px-4 text-center whitespace-nowrap min-w-[100px]">পদসংখ্যা</th>
-                <th className="py-3.5 px-4 min-w-[220px]">শিক্ষাগত যোগ্যতা ও বিভাগ/শর্ত</th>
-                <th className="py-3.5 px-4 whitespace-nowrap min-w-[160px]">জাতীয় বেতন স্কেল</th>
-                <th className="py-3.5 px-4 text-right whitespace-nowrap min-w-[110px]">সরকারি ফি</th>
-                <th className="py-3.5 px-3 text-center whitespace-nowrap min-w-[90px]">আবেদন</th>
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-sm">
+            <tbody className="divide-y divide-slate-200">
+              <tr className="flex flex-col sm:table-row">
+                <th scope="row" className="sm:w-1/3 text-left font-semibold text-slate-700 bg-slate-50/80 px-4 py-2.5 sm:py-3 sm:border-r border-slate-200">
+                  ১. প্রতিষ্ঠানের নাম ও ধরন
+                </th>
+                <td className="sm:w-2/3 px-4 py-2.5 sm:py-3 font-medium text-slate-900">
+                  {job.organization} (সরকারি রাজস্ব/স্বায়ত্তশাসিত)
+                </td>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {(job.positions && job.positions.length > 0 ? job.positions : [
-                {
-                  title: job.title,
-                  grade: job.grade,
-                  posts: job.totalPosts,
-                  salary: job.salary,
-                  minEducation: job.minEducation,
-                  govtFee: job.govtFee
-                }
-              ] as JobPosition[]).map((pos: JobPosition, idx: number) => (
-                <tr key={idx} className="hover:bg-slate-50/60 transition-colors">
-                  <td className="py-4 px-3 text-center font-bold text-slate-400 whitespace-nowrap">{toBn(idx + 1)}</td>
-                  <td className="py-4 px-4 min-w-[170px]">
-                    <div className="font-bold text-slate-900 text-[15px]">{pos.title}</div>
-                    <span className="inline-block mt-1 px-2.5 py-0.5 bg-slate-100 text-slate-700 font-semibold text-xs rounded-md border border-slate-200 whitespace-nowrap">
-                      {pos.grade}
-                    </span>
-                  </td>
-                  <td className="py-4 px-4 text-center whitespace-nowrap min-w-[100px]">
-                    <span className="inline-block px-3 py-1 bg-emerald-50 text-emerald-800 font-black text-sm rounded-lg border border-emerald-200 whitespace-nowrap">
-                      {toBn(pos.posts)} টি
-                    </span>
-                  </td>
-                  <td className="py-4 px-4 text-slate-700 text-xs sm:text-sm leading-relaxed max-w-xs">
-                    <div>{pos.minEducation}</div>
-                    {pos.experience && (
-                      <div className="text-[11px] text-amber-800 font-semibold mt-1">অভিজ্ঞতা: {pos.experience}</div>
-                    )}
-                  </td>
-                  <td className="py-4 px-4 font-semibold text-slate-900 text-xs sm:text-sm whitespace-nowrap min-w-[160px]">
-                    {pos.salary}
-                  </td>
-                  <td className="py-4 px-4 text-right font-bold text-emerald-900 text-sm whitespace-nowrap min-w-[110px]">
-                    ৳{toBn(pos.govtFee || job.govtFee || 200)}
-                  </td>
-                  <td className="py-4 px-3 text-center whitespace-nowrap min-w-[90px]">
-                    {isExpired ? (
-                      <span className="px-3 py-1.5 bg-slate-100 text-slate-400 font-bold text-xs rounded-xl border border-slate-200 inline-block">
-                        সময় শেষ
-                      </span>
-                    ) : (
-                      <Link
-                        href={`/apply/${job.id}?position=${encodeURIComponent(pos.title)}`}
-                        className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs rounded-xl shadow-2xs inline-flex items-center gap-1 transition-all whitespace-nowrap hover:scale-105"
-                      >
-                        <span>আবেদন</span>
-                        <ArrowRight className="w-3 h-3" />
-                      </Link>
-                    )}
-                  </td>
-                </tr>
-              ))}
+
+              <tr className="flex flex-col sm:table-row">
+                <th scope="row" className="sm:w-1/3 text-left font-semibold text-slate-700 bg-slate-50/80 px-4 py-2.5 sm:py-3 sm:border-r border-slate-200">
+                  ২. পদের নাম ও মোট পদসংখ্যা
+                </th>
+                <td className="sm:w-2/3 px-4 py-2.5 sm:py-3 font-medium text-slate-900">
+                  {job.title} — মোট <strong className="text-emerald-800">{toBn(job.totalPosts)} টি পদ</strong>
+                </td>
+              </tr>
+
+              <tr className="flex flex-col sm:table-row">
+                <th scope="row" className="sm:w-1/3 text-left font-semibold text-slate-700 bg-slate-50/80 px-4 py-2.5 sm:py-3 sm:border-r border-slate-200">
+                  ৩. গ্রেড ও বেতন স্কেল
+                </th>
+                <td className="sm:w-2/3 px-4 py-2.5 sm:py-3 font-semibold text-slate-900">
+                  {job.salary} ({job.grade})
+                </td>
+              </tr>
+
+              <tr className="flex flex-col sm:table-row">
+                <th scope="row" className="sm:w-1/3 text-left font-semibold text-slate-700 bg-slate-50/80 px-4 py-2.5 sm:py-3 sm:border-r border-slate-200">
+                  ৪. শিক্ষাগত যোগ্যতা ও বিভাগ
+                </th>
+                <td className="sm:w-2/3 px-4 py-2.5 sm:py-3 font-medium text-slate-900">
+                  {job.minEducation}
+                </td>
+              </tr>
+
+              <tr className="flex flex-col sm:table-row">
+                <th scope="row" className="sm:w-1/3 text-left font-semibold text-slate-700 bg-slate-50/80 px-4 py-2.5 sm:py-3 sm:border-r border-slate-200">
+                  ৫. বয়সসীমা ও বয়স গণনার কাট-অফ ডেট
+                </th>
+                <td className="sm:w-2/3 px-4 py-2.5 sm:py-3 font-medium text-slate-900">
+                  সাধারণ প্রার্থী: {toBn(job.minAge ?? 18)} হতে {toBn(job.maxAge ?? 30)} বছর (কোটা প্রার্থীদের ক্ষেত্রে ৩২ বছর পর্যন্ত শিথিলযোগ্য) • <strong>কাট-অফ ডেট: {job.ageCutOffDate || job.deadline || 'বিজ্ঞপ্তি অনুসারে'}</strong>
+                </td>
+              </tr>
+
+              <tr className="flex flex-col sm:table-row">
+                <th scope="row" className="sm:w-1/3 text-left font-semibold text-slate-700 bg-slate-50/80 px-4 py-2.5 sm:py-3 sm:border-r border-slate-200">
+                  ৬. কর্মস্থল ও প্রযোজ্য জেলা তালিকা
+                </th>
+                <td className="sm:w-2/3 px-4 py-2.5 sm:py-3 font-medium text-slate-900">
+                  কর্মস্থল: {job.division || 'বাংলাদেশ'} • আবেদনযোগ্য জেলা: <strong>{job.districts || 'সকল জেলা'}</strong>
+                </td>
+              </tr>
+
+              <tr className="flex flex-col sm:table-row">
+                <th scope="row" className="sm:w-1/3 text-left font-semibold text-slate-700 bg-slate-50/80 px-4 py-2.5 sm:py-3 sm:border-r border-slate-200">
+                  ৭. আবেদনের শুরুর তারিখ ও শেষ সময়
+                </th>
+                <td className="sm:w-2/3 px-4 py-2.5 sm:py-3 font-medium text-slate-900">
+                  শুরুর তারিখ: <strong>{job.applicationStartDate || job.publishedDate || 'চলমান'}</strong> • শেষ তারিখ: <strong className="text-rose-700">{job.deadline}</strong> (বাকি আছে {toBn(job.daysRemaining)} দিন)
+                </td>
+              </tr>
+
+              <tr className="flex flex-col sm:table-row">
+                <th scope="row" className="sm:w-1/3 text-left font-semibold text-slate-700 bg-slate-50/80 px-4 py-2.5 sm:py-3 sm:border-r border-slate-200">
+                  ৮. সরকারি পরীক্ষার ফি ও চার্জ
+                </th>
+                <td className="sm:w-2/3 px-4 py-2.5 sm:py-3 font-medium text-slate-900">
+                  {hasVariableFee 
+                    ? `সরকারি ফি ৳${toBn(minGovtFee)} হতে ৳${toBn(maxGovtFee)} টাকা (পদভেদে) + টেলিটক/সার্ভিস চার্জ (আবেদনের ৭২ ঘণ্টার মধ্যে প্রদেয়)`
+                    : `সরকারি ফি ৳${toBn(job.govtFee)} + টেলিটক/সার্ভিস চার্জ (আবেদনের ৭২ ঘণ্টার মধ্যে প্রদেয়)`}
+                </td>
+              </tr>
+
+              <tr className="flex flex-col sm:table-row">
+                <th scope="row" className="sm:w-1/3 text-left font-semibold text-slate-700 bg-slate-50/80 px-4 py-2.5 sm:py-3 sm:border-r border-slate-200">
+                  ৯. ছবি ও স্বাক্ষরের পরিমাপ
+                </th>
+                <td className="sm:w-2/3 px-4 py-2.5 sm:py-3 font-medium text-slate-900">
+                  রঙিন ছবি: ৩০০ × ৩০০ পিক্সেল (সর্বোচ্চ ১০০ KB) • স্বাক্ষর: ৩০০ × ৮০ পিক্সেল (সর্বোচ্চ ৬০ KB)
+                </td>
+              </tr>
+
+              <tr className="flex flex-col sm:table-row">
+                <th scope="row" className="sm:w-1/3 text-left font-semibold text-slate-700 bg-slate-50/80 px-4 py-2.5 sm:py-3 sm:border-r border-slate-200">
+                  ১০. অফিশিয়াল অনলাইন আবেদনের ঠিকানা
+                </th>
+                <td className="sm:w-2/3 px-4 py-2.5 sm:py-3 font-medium">
+                  {resolvedOfficialLink ? (
+                    <a href={resolvedOfficialLink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-emerald-700 hover:underline break-all font-semibold">
+                      <span>{resolvedOfficialLink}</span>
+                      <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                    </a>
+                  ) : (
+                    <span className="text-slate-600">অফিশিয়াল ওয়েবসাইট / মূল বিজ্ঞপ্তি অনুসারে</span>
+                  )}
+                </td>
+              </tr>
             </tbody>
           </table>
         </div>
-
-        {/* Mobile View: High-clarity Structured Cards */}
-        <div className="block md:hidden space-y-4">
-          {(job.positions && job.positions.length > 0 ? job.positions : [
-            {
-              title: job.title,
-              grade: job.grade,
-              posts: job.totalPosts,
-              salary: job.salary,
-              minEducation: job.minEducation,
-              govtFee: job.govtFee
-            }
-          ] as JobPosition[]).map((pos: JobPosition, idx: number) => (
-            <div key={idx} className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200 space-y-3">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <span className="text-xs font-bold text-emerald-700">পদ নং #{toBn(idx + 1)}</span>
-                  <h4 className="font-black text-slate-900 text-base leading-snug">{pos.title}</h4>
-                  <span className="inline-block mt-1 px-2 py-0.5 bg-white text-slate-700 font-semibold text-xs rounded border border-slate-200">
-                    {pos.grade}
-                  </span>
-                </div>
-                <span className="px-3 py-1 bg-emerald-600 text-white font-black text-xs rounded-xl shadow-2xs shrink-0 whitespace-nowrap">
-                  {toBn(pos.posts)} টি পদ
-                </span>
-              </div>
-
-              <div className="text-xs space-y-1.5 pt-1 border-t border-slate-200/60">
-                <div>
-                  <span className="font-bold text-slate-500">শিক্ষাগত যোগ্যতা: </span>
-                  <span className="text-slate-800 leading-relaxed">{pos.minEducation}</span>
-                  {pos.experience && (
-                    <div className="text-[11px] text-amber-800 font-semibold mt-0.5">অভিজ্ঞতা: {pos.experience}</div>
-                  )}
-                </div>
-                <div className="flex items-center justify-between text-slate-700 pt-1">
-                  <span><strong>বেতন স্কেল:</strong> {pos.salary}</span>
-                  <span className="font-bold text-emerald-800">ফি: ৳{toBn(pos.govtFee || job.govtFee || 200)}</span>
-                </div>
-                <div className="pt-2 flex items-center justify-between border-t border-slate-200/60">
-                  <span className="text-[11px] font-bold text-slate-500">মোট খরচ: ৳{toBn((pos.govtFee || job.govtFee || 200) + job.serviceFee)}</span>
-                  {isExpired ? (
-                    <span className="px-3 py-1 bg-slate-100 text-slate-400 font-bold text-xs rounded-lg border border-slate-200">
-                      সময় শেষ
-                    </span>
-                  ) : (
-                    <Link
-                      href={`/apply/${job.id}?position=${encodeURIComponent(pos.title)}`}
-                      className="px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs rounded-xl shadow-2xs inline-flex items-center gap-1"
-                    >
-                      <span>এই পদে আবেদন</span>
-                      <ArrowRight className="w-3 h-3" />
-                    </Link>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
+      </div>
 
       {/* 5. FULL OFFICIAL CIRCULAR CONTENT & GUIDELINES (ড্রপডাউন ও অ্যাকর্ডিয়ন ভিউ) */}
       <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-sm p-3.5 sm:p-8 space-y-4 sm:space-y-6">
         
         {/* Section Header */}
         <div className="border-b border-slate-100 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0">
-              <FileCheck2 className="w-5 h-5 text-emerald-700" />
-            </div>
-            <div>
-              <h2 className="text-xl sm:text-2xl font-black text-slate-900 leading-snug">
-                {job.organization} নিয়োগ বিজ্ঞপ্তি ২০২৬ — আবেদন করার বিস্তারিত নিয়ম ও আবশ্যিক শর্তাবলী
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                কর্তৃপক্ষ কর্তৃক জারিকৃত অফিশিয়াল বিজ্ঞপ্তি থেকে সংকলিত নিয়মাবলী ও আবশ্যকীয় নির্দেশনাসমূহ
-              </p>
-            </div>
+          <div>
+            <h2 className="text-xl sm:text-2xl font-black text-slate-900 leading-snug">
+              {job.organization} নিয়োগ বিজ্ঞপ্তি ২০২৬ — আবেদন করার বিস্তারিত নিয়ম ও আবশ্যিক শর্তাবলী
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              কর্তৃপক্ষ কর্তৃক জারিকৃত অফিশিয়াল বিজ্ঞপ্তি থেকে সংকলিত নিয়মাবলী ও আবশ্যকীয় নির্দেশনাসমূহ
+            </p>
           </div>
 
           <button

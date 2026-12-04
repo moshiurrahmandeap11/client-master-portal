@@ -170,60 +170,78 @@ export default function JobSearchSection({
     }
   };
 
-  const hasAnyFilterActive = activeFilterCount > 0 || 
-                             selectedJobType !== 'all' || 
-                             selectedEducation !== 'all' || 
-                             searchQuery.trim() !== '' ||
-                             (selectedDistrict && selectedDistrict !== 'all');
+  const resolvedCategoryOptions =
+    categoryOptions && categoryOptions.length > 1
+      ? categoryOptions
+      : DEFAULT_CATEGORY_OPTIONS;
 
-  const jobTypeOptions: CustomSelectOption[] = [
-    { value: 'all', label: 'সব ধরনের চাকরি' },
-    { value: 'govt', label: 'সরকারি চাকরি' },
-    { value: 'bank', label: 'ব্যাংক চাকরি' },
-    { value: 'teacher', label: 'শিক্ষক নিয়োগ' },
-    { value: 'railway', label: 'রেলওয়ে চাকরি' },
-    { value: 'ngo', label: 'এনজিও চাকরি' },
-    { value: 'private', label: 'বেসরকারি চাকরি' },
+  const hasAnyFilterActive =
+    activeFilterCount > 0 ||
+    selectedJobType !== 'all' ||
+    selectedEducation !== 'all' ||
+    selectedDeadline !== 'all' ||
+    selectedPublishedDate !== 'all' ||
+    searchQuery.trim() !== '';
+
+  const filterFieldConfigs = [
+    {
+      key: 'category',
+      label: 'ক্যাটাগরি / চাকরির ধরন',
+      value: selectedJobType,
+      onChange: (val: string) => {
+        setSelectedJobType(val);
+        if (onCategoryReset) onCategoryReset();
+      },
+      options: resolvedCategoryOptions,
+      icon: Briefcase,
+    },
+    {
+      key: 'education',
+      label: 'শিক্ষাগত যোগ্যতা',
+      value: selectedEducation,
+      onChange: setSelectedEducation,
+      options: EDUCATION_OPTIONS,
+      icon: GraduationCap,
+    },
+    {
+      key: 'deadline',
+      label: 'আবেদনের শেষ তারিখ',
+      value: selectedDeadline,
+      onChange: setSelectedDeadline,
+      options: DEADLINE_OPTIONS,
+      icon: CalendarClock,
+    },
+    {
+      key: 'published',
+      label: 'প্রকাশের তারিখ',
+      value: selectedPublishedDate,
+      onChange: setSelectedPublishedDate,
+      options: PUBLISHED_OPTIONS,
+      icon: Calendar,
+    },
   ];
 
-  const educationOptions: CustomSelectOption[] = [
-    { value: 'all', label: 'সব যোগ্যতা' },
-    { value: 'hsc', label: 'এইচএসসি (HSC)' },
-    { value: 'graduate', label: 'স্নাতক (ডিগ্রি/অনার্স)' },
-    { value: 'postgraduate', label: 'মাস্টার্স (স্নাতকোত্তর)' },
-  ];
-
-  const orgOptions: CustomSelectOption[] = [
-    { value: 'all', label: 'সকল প্রতিষ্ঠান' },
-    { value: 'বাংলাদেশ ব্যাংক', label: 'বাংলাদেশ ব্যাংক' },
-    { value: 'বিসিএস', label: 'বিসিএস / পিএসসি' },
-    { value: 'রেলওয়ে', label: 'বাংলাদেশ রেলওয়ে' },
-    { value: 'পেট্রোবাংলা', label: 'পেট্রোবাংলা' },
-    { value: 'বিদ্যুৎ', label: 'বিদ্যুৎ উন্নয়ন বোর্ড' },
-    { value: 'শিক্ষা', label: 'শিক্ষা মন্ত্রণালয় / অধিদপ্তর' },
-    { value: 'পুলিশ', label: 'পুলিশ ও স্বরাষ্ট্র' },
-    { value: 'আশুগঞ্জ', label: 'আশুগঞ্জ পাওয়ার' },
-  ];
-
-  const gradeOptions: CustomSelectOption[] = [
-    { value: 'all', label: 'সকল গ্রেড' },
-    { value: '৯ম গ্রেড', label: '৯ম গ্রেড (১ম শ্রেণি)' },
-    { value: '১০ম গ্রেড', label: '১০ম গ্রেড (২য় শ্রেণি)' },
-    { value: '১১তম - ১৬তম', label: '১১তম - ১৬তম গ্রেড' },
-    { value: '১৭তম - ২০তম', label: '১৭তম - ২০তম গ্রেড' },
-  ];
-
-  const salaryOptions: CustomSelectOption[] = [
-    { value: 'all', label: 'সকল বেতন স্কেল' },
-    { value: 'under_25k', label: 'শুরুর মূল বেতন ২৫,০০০ এর নিচে' },
-    { value: '25k_50k', label: 'স্কেল ২৫,০০০ থেকে ৫০,০০০ টাকা' },
-    { value: 'above_35k', label: 'সর্বোচ্চ স্কেল ৩৫,০০০ টাকার বেশি' },
-  ];
-
-  const districtOptions: CustomSelectOption[] = districtsList.map(dist => ({
-    value: dist === 'সকল জেলা' ? 'all' : dist,
-    label: dist,
-  }));
+  const renderFilterFields = (idPrefix: string, showLabels: boolean) =>
+    filterFieldConfigs.map((field) => {
+      const IconComp = field.icon;
+      return (
+        <div key={`${idPrefix}-${field.key}`} className="min-w-0">
+          {showLabels && (
+            <label className="text-xs font-normal text-slate-700 mb-1 flex items-center gap-1.5">
+              <IconComp className="w-3.5 h-3.5 text-emerald-700" />
+              <span>{field.label}</span>
+            </label>
+          )}
+          <CustomSelect
+            id={`${idPrefix}-filter-${field.key}`}
+            value={field.value}
+            onChange={field.onChange}
+            options={field.options}
+            icon={IconComp}
+          />
+        </div>
+      );
+    });
 
   return (
     <section className="bg-slate-50 border-b border-slate-200 py-3.5 sm:py-5 lg:py-6 px-4 sm:px-6 lg:px-8 relative z-20">

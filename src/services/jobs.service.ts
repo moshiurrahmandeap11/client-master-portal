@@ -6,8 +6,22 @@ export interface JobsQueryParams {
   page?: number;
   limit?: number;
   category?: string;
+  education?: string;
+  deadlineFilter?: string;
+  publishedFilter?: string;
+  statusFilter?: string;
+  onlyUrgent?: boolean;
+  calcAge?: number;
+  calcEducation?: string;
   search?: string;
   q?: string;
+}
+
+export interface JobStatusCounts {
+  newToday: number;
+  ongoing: number;
+  endingSoon: number;
+  endingToday: number;
 }
 
 export const jobsService = {

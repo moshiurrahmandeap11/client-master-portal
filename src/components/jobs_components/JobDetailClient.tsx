@@ -415,96 +415,22 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
     };
   }, [birthDay, birthMonth, birthYear, selectedQuota, job.minAge, job.maxAge, job.ageCutOffDate, job.deadline]);
 
-  // Smart Teletalk Organization Code Extraction (e.g. fri.teletalk.com.bd -> FRI, cpgcbl.teletalk.com.bd -> CPGCBL)
-  const teletalkCode = useMemo(() => {
-    if (job.smsPrefix && job.smsPrefix.trim() !== '') return job.smsPrefix.trim().toUpperCase();
-    if (job.officialLink) {
-      const match = job.officialLink.match(/https?:\/\/([a-zA-Z0-9_\-]+)\.teletalk\.com\.bd/i);
-      if (match && match[1] && match[1].toLowerCase() !== 'alljobs') {
-        return match[1].toUpperCase();
-      }
-    }
-    if (job.id.includes('teletalk')) {
-      const parts = job.id.split('-');
-      if (parts.length > 2) return parts[2].toUpperCase();
-    }
-    const cleanId = job.id.replace(/^job-/, '').replace(/^alljobs-/, '');
-    const parts = cleanId.split('-');
-    return parts[0].toUpperCase() || 'ORG';
-  }, [job.smsPrefix, job.officialLink, job.id]);
+  const resolvedOfficialLink = useMemo(() => {
+    const raw = String(job.officialLink || (job as any).sourceUrl || '').trim();
+    if (!raw) return '';
+    return /^https?:\/\//i.test(raw) || raw.startsWith('/') ? raw : `https://${raw}`;
+  }, [job]);
 
   // Clean official hostname / subdomain for direct apply CTA
   const officialSubdomain = useMemo(() => {
-    if (!job.officialLink) return null;
+    if (!resolvedOfficialLink) return null;
     try {
-      const url = new URL(job.officialLink.startsWith('http') ? job.officialLink : `https://${job.officialLink}`);
+      const url = new URL(resolvedOfficialLink.startsWith('http') ? resolvedOfficialLink : `https://${resolvedOfficialLink}`);
       return url.hostname;
     } catch {
-      return job.officialLink.replace(/^https?:\/\//, '').split('/')[0];
+      return resolvedOfficialLink.replace(/^https?:\/\//, '').split('/')[0];
     }
-  }, [job.officialLink]);
-
-  // Guest AI Eligibility Evaluator States
-  const [guestDegree, setGuestDegree] = useState<string>('স্নাতক (সম্মান)');
-  const [guestBirthDay, setGuestBirthDay] = useState<string>('15');
-  const [guestBirthMonth, setGuestBirthMonth] = useState<string>('6');
-  const [guestBirthYear, setGuestBirthYear] = useState<string>('1998');
-  const [guestQuota, setGuestQuota] = useState<'general' | 'freedom_fighter' | 'disabled'>('general');
-  const [guestDistrict, setGuestDistrict] = useState<string>('সকল জেলা');
-  const [guestEvaluationResult, setGuestEvaluationResult] = useState<EligibilityResult | null>(null);
-  const [hasEvaluatedGuest, setHasEvaluatedGuest] = useState<boolean>(false);
-  const [isEvaluatingGuest, setIsEvaluatingGuest] = useState<boolean>(false);
-
-  const handleEvaluateGuest = () => {
-    setIsEvaluatingGuest(true);
-    setTimeout(() => {
-      const guestProfile = {
-        id: 'guest',
-        name: 'অতিথি চাকরিপ্রার্থী',
-        nameBn: 'অতিথি চাকরিপ্রার্থী',
-        fatherName: '',
-        motherName: '',
-        nid: '',
-        email: '',
-        phone: '',
-        dob: `${guestBirthYear}-${String(guestBirthMonth).padStart(2, '0')}-${String(guestBirthDay).padStart(2, '0')}`,
-        gender: 'male' as const,
-        district: guestDistrict,
-        quota: guestQuota === 'general' ? 'none' : guestQuota,
-        education: [
-          {
-            id: 'edu-guest',
-            level: guestDegree,
-            degree: guestDegree,
-            boardOrUni: 'স্বীকৃত বিশ্ববিদ্যালয়/বোর্ড',
-            year: '2021',
-            result: '3.25',
-            resultType: 'CGPA' as const,
-            cgpa: 3.25,
-            scale: 4.0
-          }
-        ]
-      } as unknown as CandidateProfile;
-      const evalRes = storage.checkEligibility(guestProfile, job, []);
-      setGuestEvaluationResult(evalRes);
-      setHasEvaluatedGuest(true);
-      setIsEvaluatingGuest(false);
-    }, 250);
-  };
-
-  const handleCopySms1 = () => {
-    const text = `${teletalkCode} ${userIdInput}`;
-    navigator.clipboard.writeText(text);
-    setCopiedSms1(true);
-    setTimeout(() => setCopiedSms1(false), 2000);
-  };
-
-  const handleCopySms2 = () => {
-    const text = `${teletalkCode} YES ${pinInput}`;
-    navigator.clipboard.writeText(text);
-    setCopiedSms2(true);
-    setTimeout(() => setCopiedSms2(false), 2000);
-  };
+  }, [resolvedOfficialLink]);
 
   // Multi-position Fee Calculation & State
   const positions: JobPosition[] = useMemo(() => {
@@ -729,15 +655,15 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
               </div>
             </div>
             {/* Quick Apply CTA Box in Header (Desktop Only: on mobile, handled by bottom floating bar) */}
-            <div className="hidden lg:block bg-emerald-50 border border-emerald-200 rounded-3xl p-6 text-center space-y-4 shadow-xs relative overflow-hidden">
-              <div className="space-y-1.5">
-                <div className="text-xs font-bold text-emerald-800 uppercase tracking-wider flex items-center justify-center gap-1">
-                  <span>সহজ অনলাইন আবেদন সার্ভিস</span>
+            <div className="hidden lg:block bg-slate-50 border border-slate-200 rounded-2xl p-4 text-center space-y-2.5 shadow-2xs relative overflow-hidden">
+              <div className="space-y-0.5">
+                <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider flex items-center justify-center gap-1">
+                  <span>অনলাইন আবেদন সার্ভিস</span>
                 </div>
 
                 {/* Multi-position selector if multiple positions exist */}
                 {hasMultiplePositions && (
-                  <div className="text-left bg-white/95 border border-emerald-300 rounded-2xl p-3 my-2 shadow-sm space-y-1.5">
+                  <div className="text-left bg-white/95 border border-emerald-300 rounded-xl p-2 my-1.5 shadow-2xs space-y-1">
                     <div className="flex items-center justify-between text-[11px] font-bold text-slate-700">
                       <span className="flex items-center gap-1 text-emerald-900">
                         <Briefcase className="w-3.5 h-3.5 text-emerald-700" />
@@ -752,7 +678,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                     <select
                       value={selectedPosIndex !== null ? selectedPosIndex : ''}
                       onChange={(e) => setSelectedPosIndex(e.target.value === '' ? null : Number(e.target.value))}
-                      className="w-full text-xs font-bold text-slate-900 bg-emerald-50/70 border border-emerald-300 rounded-xl p-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+                      className="w-full text-xs font-bold text-slate-900 bg-emerald-50/70 border border-emerald-300 rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
                     >
                       {hasVariableFee && (
                         <option value="">সকল পদ / খরচের রেঞ্জ (৳{toBn(minTotalFee)} - ৳{toBn(maxTotalFee)})</option>
@@ -771,17 +697,17 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                 )}
 
                 {/* Dynamic Price Display */}
-                <div className="text-2xl font-black text-emerald-950">
+                <div className="text-xl font-black text-emerald-950 leading-tight">
                   {selectedPosition ? (
                     <>মোট খরচ: ৳{toBn(activeTotalFee!)}</>
                   ) : hasVariableFee ? (
-                    <>মোট খরচ: ৳{toBn(minTotalFee)} - ৳{toBn(maxTotalFee)} <span className="text-sm font-bold text-emerald-700">(পদভেদে)</span></>
+                    <>মোট খরচ: ৳{toBn(minTotalFee)} - ৳{toBn(maxTotalFee)} <span className="text-xs font-bold text-emerald-700">(পদভেদে)</span></>
                   ) : (
                     <>মোট খরচ: ৳{toBn(minTotalFee)}</>
                   )}
                 </div>
 
-                <div className="text-[12px] text-slate-500">
+                <div className="text-[11px] text-slate-500">
                   {selectedPosition ? (
                     <>(সরকারি ফি ৳{toBn(activeGovtFee!)} + টিম চার্জ ৳{toBn(job.serviceFee)})</>
                   ) : hasVariableFee ? (
@@ -797,56 +723,51 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                     onClick={() => setShowFeeModal(true)}
                     className="text-[11px] font-bold text-emerald-700 hover:text-emerald-900 hover:underline inline-flex items-center gap-1 pt-0.5"
                   >
-                    <Info className="w-3.5 h-3.5 text-emerald-600" />
+                    <Info className="w-3 h-3 text-emerald-600" />
                     <span>পদ ও গ্রেড অনুযায়ী সম্পূর্ণ ফি তালিকা</span>
                   </button>
                 )}
               </div>
 
-              <div className="space-y-2">
+              <div className="flex items-center gap-2">
                 {isExpired ? (
                   <button
                     type="button"
                     disabled
                     aria-disabled="true"
-                    className="w-full py-3.5 bg-slate-100 text-slate-400 font-black text-[17px] rounded-2xl border border-slate-300 flex items-center justify-center gap-2 cursor-not-allowed select-none"
+                    className="flex-1 py-2.5 px-2.5 bg-slate-100 text-slate-400 font-bold text-xs rounded-xl border border-slate-300 flex items-center justify-center gap-1.5 cursor-not-allowed select-none whitespace-nowrap"
                   >
-                    <Clock className="w-5 h-5 text-slate-400" />
+                    <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                     <span>আবেদনের সময় শেষ</span>
                   </button>
                 ) : (
                   <Link
                     href={applyHref}
-                    className="w-full py-3.5 bg-emerald-700 hover:bg-emerald-800 text-white font-black text-[17px] rounded-2xl shadow-xs flex items-center justify-center gap-2 transition-all hover:scale-[1.01]"
+                    className="flex-1 py-2.5 px-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs rounded-xl shadow-xs flex items-center justify-center gap-1 transition-all whitespace-nowrap"
                   >
                     <span>আমাদের মাধ্যমে আবেদন করুন</span>
-                    <ArrowRight className="w-5 h-5" />
+                    <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                   </Link>
                 )}
-                <div className="text-[12px] text-emerald-800 font-semibold flex items-center justify-center gap-1">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                  <span>১০০% নির্ভুল আবেদন ও সিকিউর স্লিপ</span>
-                </div>
-              </div>
 
-              <div className="pt-2 border-t border-emerald-200/60">
                 <a
-                  href={job.officialLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-xs font-bold text-slate-600 hover:text-emerald-700 flex items-center justify-center gap-1 transition-colors"
+                  href={resolvedOfficialLink || '#official-gazette-notice'}
+                  target={resolvedOfficialLink ? '_blank' : undefined}
+                  rel={resolvedOfficialLink ? 'noopener noreferrer' : undefined}
+                  className="py-2.5 px-3 bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs rounded-xl border border-slate-300 shadow-2xs flex items-center justify-center gap-1 transition-all whitespace-nowrap shrink-0"
+                  title={resolvedOfficialLink ? 'অফিশিয়াল ওয়েবসাইটে আবেদন করুন' : 'মূল সার্কুলার নোটিশ দেখুন'}
                 >
-                  <span>নিজে নিজে অফিশিয়াল পোর্টালে ফরম পূরণ</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>অফিশিয়াল সাইট</span>
+                  <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                 </a>
               </div>
 
-              <div className="pt-2 border-t border-emerald-200/40 flex items-center justify-center">
+              <div className="pt-2 border-t border-slate-200 flex items-center justify-center">
                 <Link
                   href={`/report-a-job?jobId=${encodeURIComponent(job.id)}&title=${encodeURIComponent(job.title)}`}
-                  className="text-[11px] font-bold text-rose-600 hover:text-rose-800 flex items-center gap-1 transition-colors"
+                  className="text-[11px] font-bold text-rose-600 hover:text-rose-800 flex items-center justify-center gap-1 transition-colors"
                 >
-                  <AlertCircle className="w-3.5 h-3.5 text-rose-500" />
+                  <AlertCircle className="w-3 h-3 text-rose-500" />
                   <span>ভুল তথ্য বা ভুয়া নিয়োগ রিপোর্ট করুন</span>
                 </Link>
               </div>

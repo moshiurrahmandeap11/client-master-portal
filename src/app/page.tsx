@@ -636,7 +636,7 @@ export default function HomePage() {
 
       <div className="space-y-12 mt-8">
       {/* STEP 07: DYNAMIC JOB FEED DISCOVERY STRIP */}
-      <div className="w-full max-w-[1536px] 2xl:max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="w-full mx-auto px-4 sm:px-6 lg:px-0">
         <div className="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-800 flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-emerald-400 flex-shrink-0">
@@ -696,7 +696,7 @@ export default function HomePage() {
       </div>
 
       {/* 4. CIRCULARS SECTION */}
-      <section id="circulars-section" className="w-full max-w-[1536px] 2xl:max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-24 space-y-6">
+      <section id="circulars-section" className="w-full mx-auto px-4 sm:px-6 lg:px-0 scroll-mt-24 space-y-6">
         
         {/* Section Header - Beautiful Responsive Layout */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
@@ -707,7 +707,7 @@ export default function HomePage() {
               </h2>
               <span className="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-normal px-2.5 py-0.5 rounded-full whitespace-nowrap shadow-xs">
                 <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
-                <span>{isJobsLoading && jobsList.length === 0 ? 'লোড হচ্ছে...' : `${toBn(filteredJobs.length)}টি সক্রিয়`}</span>
+                <span>{isJobsLoading && paginatedJobs.length === 0 ? 'লোড হচ্ছে...' : `${toBn(totalJobsCount)}টি সক্রিয়`}</span>
               </span>
             </div>
             <p className="text-xs sm:text-sm text-slate-600 mt-1 font-normal">
@@ -883,7 +883,7 @@ export default function HomePage() {
         )}
 
         {/* Circular Cards Grid */}
-        {isJobsLoading && jobsList.length === 0 ? (
+        {isJobsLoading && paginatedJobs.length === 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-pulse">
             {[1, 2, 3, 4, 5, 6].map((n) => (
               <div key={n} className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
@@ -894,7 +894,7 @@ export default function HomePage() {
               </div>
             ))}
           </div>
-        ) : filteredJobs.length > 0 ? (
+        ) : paginatedJobs.length > 0 ? (
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {paginatedJobs.map((job) => {

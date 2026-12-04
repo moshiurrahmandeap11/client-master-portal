@@ -318,10 +318,6 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
   const [birthYear, setBirthYear] = useState('1998');
   const [selectedQuota, setSelectedQuota] = useState<'general' | 'freedom_fighter' | 'disabled'>('general');
 
-  // Teletalk SMS generator state
-  const [userIdInput, setUserIdInput] = useState('ABCDEF');
-  const [pinInput, setPinInput] = useState('12345678');
-
   const handleCopy = () => {
     if (typeof window !== 'undefined') {
       navigator.clipboard.writeText(window.location.href);
@@ -1683,8 +1679,8 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
               title: '৬. পরীক্ষা পদ্ধতি ও মানবন্টন নির্দেশিকা',
               content: (
                 <div className="pt-1">
-                  <div className="bg-emerald-50/70 border border-emerald-200/80 rounded-2xl p-4 sm:p-5 text-sm text-slate-800 leading-relaxed">
-                    <p className="font-semibold text-emerald-950 mb-1 flex items-center gap-1.5"><FaLandmarkFlag className="w-4 h-4 text-emerald-700" /> নিয়োগ পরীক্ষা ও মানবন্টন বিবরণ:</p>
+                  <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 text-sm text-slate-800 leading-relaxed">
+                    <p className="font-semibold text-slate-900 mb-1 flex items-center gap-1.5"><FaLandmarkFlag className="w-4 h-4 text-emerald-700" /> নিয়োগ পরীক্ষা ও মানবন্টন বিবরণ:</p>
                     <p>{job.selectionProcess}</p>
                   </div>
                 </div>
@@ -1695,7 +1691,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
               title: '৫. কর্তৃপক্ষের আইনি সতর্কবার্তা ও সাধারণ শর্তাবলী',
               content: (
                 <div className="pt-1">
-                  <div className="bg-rose-50/70 border border-rose-200/80 rounded-2xl p-5 space-y-2.5 text-sm text-slate-800">
+                  <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2.5 text-sm text-slate-800">
                     <div className="flex items-start gap-2.5">
                       <AlertTriangle className="w-5 h-5 text-rose-600 flex-shrink-0 mt-0.5" />
                       <div className="space-y-2 leading-relaxed">

@@ -129,7 +129,7 @@ export default async function RootLayout({
   };
 
   return (
-    <html lang="bn" className="overflow-x-hidden max-w-full" suppressHydrationWarning>
+    <html lang="bn" className="overflow-x-clip max-w-full" suppressHydrationWarning>
       <head>
         <script
           type="application/ld+json"
@@ -156,7 +156,7 @@ export default async function RootLayout({
         )}
       </head>
       <body 
-        className="font-solaiman min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-emerald-600 selection:text-white overflow-x-hidden max-w-full"
+        className="font-solaiman min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-emerald-600 selection:text-white overflow-x-clip max-w-full"
         suppressHydrationWarning
       >
         <SweetAlertInitializer />

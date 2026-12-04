@@ -203,7 +203,7 @@ export function SectionBlock({ section, initialJobs = [] }: { section: PageSecti
     case 'hero':
       return (
         <div 
-          className={`w-full ${pyClass} px-4 sm:px-6 lg:px-8 text-white relative overflow-hidden ${customClass}`}
+          className={`w-full ${pyClass} px-4 sm:px-6 lg:px-8 text-white relative overflow-hidden rounded-2xl sm:rounded-3xl ${customClass}`}
           style={{ backgroundColor: bg !== 'transparent' ? bg : '#0f172a', color: textCol }}
         >
           <div className={`${mwClass} mx-auto grid grid-cols-1 md:grid-cols-12 gap-8 items-center`}>

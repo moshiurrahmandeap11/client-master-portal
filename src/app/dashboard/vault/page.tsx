@@ -323,11 +323,23 @@ export default function DocumentVaultPage() {
     a.click();
   };
 
+  const dataUrlToBlob = (dataUrl: string): Blob => {
+    const [header, base64Data] = dataUrl.split(',');
+    const mimeMatch = header.match(/data:([^;]+);/);
+    const mime = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+    const binary = atob(base64Data);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return new Blob([bytes], { type: mime });
+  };
+
   const handleSaveToVault = async () => {
     if (!resizedDataUrl || uploadingDocType) return;
     setUploadingDocType(activeResizerTab);
     try {
-      const blob = await fetch(resizedDataUrl).then(response => response.blob());
+      const blob = dataUrlToBlob(resizedDataUrl);
       const formData = new FormData();
       formData.append('file', blob, activeResizerTab + '.jpg');
       formData.append('docType', activeResizerTab);

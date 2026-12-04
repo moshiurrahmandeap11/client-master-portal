@@ -418,7 +418,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
 
   return (
     <>
-    <header className={`z-50 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm w-full max-w-full ${platformSettings?.general?.stickyHeader !== false ? 'sticky top-0' : 'relative'}`}>
+    <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm w-full max-w-full">
 
       {/* 1. MAIN HEADER NAVIGATION BAR */}
       <div

@@ -681,7 +681,7 @@ function JobListingViewContent({
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 text-slate-800">
+    <div className="w-full px-4 sm:px-6 lg:px-0 py-6 sm:py-8 space-y-8 text-slate-800">
       
       {/* JSON-LD Schema */}
       <script
@@ -1283,7 +1283,7 @@ function JobListingViewContent({
 export default function JobListingView(props: JobListingViewProps) {
   return (
     <Suspense fallback={
-      <div className="max-w-7xl mx-auto px-4 py-20 text-center space-y-4">
+      <div className="w-full px-4 sm:px-6 lg:px-0 py-20 text-center space-y-4">
         <div className="w-10 h-10 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin mx-auto" />
         <p className="text-slate-500 text-xs font-medium">চাকরির তালিকা প্রস্তুত হচ্ছে...</p>
       </div>

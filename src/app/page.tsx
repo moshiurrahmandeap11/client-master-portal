@@ -1225,7 +1225,7 @@ export default function HomePage() {
             backgroundImage: howItWorksCms?.style?.backgroundColor ? 'none' : undefined,
             color: howItWorksCms?.style?.textColor || undefined
           }}
-          className="w-full max-w-[1536px] 2xl:max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 scroll-mt-24"
+          className="w-full mx-auto px-4 sm:px-6 lg:px-0 pt-8 scroll-mt-24"
         >
           <div className="text-center max-w-2xl mx-auto mb-8 space-y-2">
             <span className="text-xs font-normal uppercase tracking-wider text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
@@ -1275,7 +1275,7 @@ export default function HomePage() {
 
       {/* 6. FREE PREVIOUS EXAM QUESTIONS TEASER BANNER */}
       {(ctaBannerCms?.isVisible !== false) && (
-        <section className="w-full max-w-[1536px] 2xl:max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8">
+        <section className="w-full mx-auto px-4 sm:px-6 lg:px-0">
           <div 
             style={{
               backgroundColor: ctaBannerCms?.style?.backgroundColor || undefined,
@@ -1311,7 +1311,7 @@ export default function HomePage() {
 
       {/* 7. CANDIDATE TESTIMONIALS & REVIEWS SECTION (Auto-Scrolling Marquee) */}
       {(reviewsCms?.isVisible !== false && reviewsToDisplay.length > 0) && (
-        <section id="reviews-section" className="w-full max-w-[1536px] 2xl:max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 scroll-mt-24">
+        <section id="reviews-section" className="w-full mx-auto px-4 sm:px-6 lg:px-0 pt-6 scroll-mt-24">
           <div 
             style={{
               backgroundColor: reviewsCms?.style?.backgroundColor || undefined,
@@ -1496,7 +1496,7 @@ export default function HomePage() {
       {(homeSections || [])
         .filter((s: any) => s.isVisible !== false && !['sec-home-hero', 'sec-home-how-it-works', 'sec-home-cta-banner', 'sec-home-reviews', 'sec-home-faq', 'sec-home-jobs'].includes(s.id))
         .map((sec: any, idx: number) => (
-          <SectionBlock key={sec.id || idx} section={sec} initialJobs={jobsList} />
+          <SectionBlock key={sec.id || idx} section={sec} initialJobs={initialJobs || []} />
         ))}
 
       </div>

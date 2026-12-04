@@ -1,6 +1,6 @@
 'use client';
-import { matchJobQuery, matchGradeComprehensive, parseSalaryRange, toBn, toEnDigits } from '@/lib/search-helper';
-import { fetchPublicJobs } from '@/services/jobs.service';
+import { toBn, toEnDigits } from '@/lib/search-helper';
+import { jobsService, JobStatusCounts } from '@/services/jobs.service';
 import { useQuery } from '@tanstack/react-query';
 import { CentralDeadlineEngine } from '@/lib/deadlines/engine';
 
@@ -216,29 +216,13 @@ export default function HomePage() {
     })).filter((r: any) => Boolean(r.quote));
   }, [liveReviews, reviewsCms]);
 
-  const { data: publicJobs = [], isLoading: isJobsLoading } = useQuery({
-    queryKey: ['publicJobs'],
-    queryFn: fetchPublicJobs,
-    initialData: initialJobs && initialJobs.length > 0 ? initialJobs : undefined,
-    staleTime: 5 * 60 * 1000,
-    gcTime: 15 * 60 * 1000,
-  });
-
   const [searchQuery, setSearchQuery] = useState('');
-  const [jobsList, setJobsList] = useState<any[]>(initialJobs && initialJobs.length > 0 ? initialJobs : []);
-
-  useEffect(() => {
-    if (publicJobs.length > 0) {
-      setJobsList(publicJobs);
-    }
-  }, [publicJobs]);
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [selectedJobType, setSelectedJobType] = useState('all');
   const [selectedEducation, setSelectedEducation] = useState('all');
-  const [selectedOrg, setSelectedOrg] = useState('all');
-  const [selectedGrade, setSelectedGrade] = useState('all');
-  const [selectedSalary, setSelectedSalary] = useState('all');
+  const [selectedDeadline, setSelectedDeadline] = useState('all');
+  const [selectedPublishedDate, setSelectedPublishedDate] = useState('all');
   const [selectedCategory, setSelectedCategory] = useState('all');
-  const [selectedDistrict, setSelectedDistrict] = useState('all');
   const [onlyUrgent, setOnlyUrgent] = useState(false);
   const [statusFilter, setStatusFilter] = useState<'all' | 'new_today' | 'ongoing' | 'ending_soon' | 'ending_today'>('all');
 

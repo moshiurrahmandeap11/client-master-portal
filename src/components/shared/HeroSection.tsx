@@ -47,10 +47,32 @@ export interface HeroCmsData {
   };
 }
 
+const DEFAULT_HERO_VIDEO_EMBED = 'https://www.youtube.com/embed/lu72YfaDU1o?autoplay=1&rel=0';
+
+function toYouTubeEmbedUrl(rawUrl?: string): string {
+  if (!rawUrl || !rawUrl.trim() || rawUrl.startsWith('#')) {
+    return DEFAULT_HERO_VIDEO_EMBED;
+  }
+  const clean = rawUrl.trim();
+  const watchMatch = clean.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/);
+  if (watchMatch && watchMatch[1]) {
+    return `https://www.youtube.com/embed/${watchMatch[1]}?autoplay=1&rel=0`;
+  }
+  return clean;
+}
+
+const DEFAULT_BOTTOM_FEATURES: HeroFeatureItem[] = [
+  { title: 'নির্ভরযোগ্য তথ্য', desc: 'সঠিকতার পূর্ণ নিশ্চয়তা' },
+  { title: 'দ্রুত আপডেট', desc: 'সর্বশেষ চাকরির খবর' },
+  { title: 'বিশেষজ্ঞ গাইড', desc: 'ক্যারিয়ার পরামর্শ' },
+  { title: 'সবার জন্য', desc: 'সমান সুযোগ' },
+];
+
 export default function HeroSection({ initialData }: { initialData?: HeroCmsData | null } = {}) {
   const { homeHero } = usePlatformContext();
   const effectiveInitial = initialData || homeHero || null;
   const [cmsData, setCmsData] = useState<HeroCmsData | null>(effectiveInitial);
+  const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
 
   useEffect(() => {
     if (homeHero) {
@@ -58,15 +80,44 @@ export default function HeroSection({ initialData }: { initialData?: HeroCmsData
     }
   }, [homeHero]);
 
-  const badgeText = cmsData?.content?.badge || 'সঠিক তথ্য • নির্ভরযোগ্য চাকরির খবর • আপনার ক্যারিয়ারের সঙ্গী';
-  const heroTitle = cmsData?.title || 'চাকরির খবর জানুন সবার আগে — ১০০% নির্ভুল আবেদন ও স্মার্ট ক্যারিয়ার সেবা ২০২৬';
-  const heroSubtitle = cmsData?.subtitle || 'সরকারি ও বেসরকারি চাকরির সর্বশেষ বিজ্ঞপ্তি, আবেদন প্রক্রিয়া, যোগ্যতা, প্রয়োজনীয় কাগজপত্র এবং পরীক্ষার আপডেট—সবকিছু এক জায়গায়, আপনার জন্য।';
+  useEffect(() => {
+    if (!isVideoModalOpen) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsVideoModalOpen(false);
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [isVideoModalOpen]);
+
+  const hasCmsHero = Boolean(cmsData);
+  const titleLine1 = hasCmsHero ? (cmsData?.title ?? '') : 'চাকরির খবর';
+  const titleLine2Prefix = hasCmsHero
+    ? (cmsData?.content?.titleLine2Prefix ?? '')
+    : 'জানুন';
+  const titleHighlight = hasCmsHero
+    ? (cmsData?.content?.titleHighlight ?? '')
+    : 'সবার আগে';
+
+  const heroSubtitle = hasCmsHero
+    ? (cmsData?.subtitle ?? '')
+    : 'সরকারি ও বেসরকারি চাকরির সর্বশেষ বিজ্ঞপ্তি, আবেদন প্রক্রিয়া ও ক্যারিয়ার গাইড।';
+
   const cta1Text = cmsData?.content?.ctaText || 'চাকরির বিজ্ঞপ্তি দেখুন';
   const cta1Url = cmsData?.content?.ctaUrl || '#circulars-section';
-  const cta2Text = cmsData?.content?.secondaryCtaText || 'আবেদন প্রক্রিয়া জানুন';
-  const cta2Url = cmsData?.content?.secondaryCtaUrl || '#how-it-works';
+  const cta2Text = cmsData?.content?.secondaryCtaText || 'ভিডিও দেখুন';
+  const embedVideoUrl = toYouTubeEmbedUrl(
+    cmsData?.content?.videoUrl || cmsData?.content?.secondaryCtaUrl
+  );
 
-  // Dynamic Title Font Size class
+  const bgImageUrl = cmsData?.content?.imageUrl || '/images/hero-bg.jpg';
+
+  const bottomFeatures =
+    Array.isArray(cmsData?.content?.items) && cmsData.content.items.length > 0
+      ? cmsData.content.items.slice(0, 4)
+      : DEFAULT_BOTTOM_FEATURES;
+
+  const featureIcons = [ShieldCheck, Zap, Headphones, Users];
+
   const getTitleSizeClass = (size?: string) => {
     switch (size) {
       case '2xl': return 'text-xl sm:text-2xl lg:text-3xl';

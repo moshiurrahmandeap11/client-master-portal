@@ -1041,139 +1041,105 @@ export default function WebsiteBuilder({ initialPageId, onNavigateToPages }: Web
 
                       <div className="max-w-4xl mx-auto px-6 space-y-4">
                         {sec.type === 'hero' && (
-                          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-b from-[#011612] via-[#022b22] to-[#011a14] text-white p-6 sm:p-10 border border-emerald-900/60 shadow-xl space-y-5">
-                            {/* Ambient Glows */}
-                            <div className="absolute top-0 right-1/4 w-72 h-44 bg-emerald-500/15 blur-[80px] rounded-full pointer-events-none" />
-                            <div className="absolute bottom-4 left-1/4 w-60 h-36 bg-teal-500/10 blur-[70px] rounded-full pointer-events-none" />
+                          <div
+                            style={{
+                              backgroundColor: sec.style?.backgroundColor || '#021b14',
+                              color: sec.style?.textColor || '#ffffff'
+                            }}
+                            className="relative overflow-hidden rounded-3xl text-white p-6 sm:p-10 border border-emerald-900/60 shadow-xl space-y-6"
+                          >
+                            {/* Background Image Layer */}
+                            <div
+                              aria-hidden="true"
+                              className="absolute inset-0 bg-cover bg-no-repeat bg-[position:right_20%]"
+                              style={{
+                                backgroundImage: `url('${sec.content?.imageUrl || '/images/hero-bg.jpg'}')`
+                              }}
+                            />
+                            <div
+                              aria-hidden="true"
+                              className="absolute inset-0 bg-gradient-to-r from-[#011610]/95 via-[#02241a]/65 to-transparent"
+                            />
 
-                            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-                              <div className="lg:col-span-8 space-y-4 text-center lg:text-left">
-                                {/* Badge Pill */}
-                                <div className="inline-flex items-center gap-2 bg-[#022822]/90 border border-emerald-500/40 text-emerald-300 px-3.5 py-1 rounded-full text-xs font-bold tracking-wide shadow-xs">
-                                  <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-                                  <span>{sec.content?.badge || '২০২৬ এর সর্বশেষ নিয়োগ সার্কুলার'}</span>
-                                </div>
+                            <div className="relative z-10 max-w-xl space-y-4 text-left">
+                              {/* Dynamic H2 Title */}
+                              <h2
+                                style={{
+                                  fontSize: sec.style?.titleFontSize === '6xl' ? '2.5rem' :
+                                            sec.style?.titleFontSize === '5xl' ? '2.25rem' :
+                                            sec.style?.titleFontSize === '4xl' ? '1.85rem' :
+                                            sec.style?.titleFontSize === '3xl' ? '1.5rem' :
+                                            sec.style?.titleFontSize === '2xl' ? '1.25rem' : '2.25rem',
+                                  fontWeight: sec.style?.fontWeight === 'black' ? 900 :
+                                              sec.style?.fontWeight === 'bold' ? 700 :
+                                              sec.style?.fontWeight === 'semibold' ? 600 :
+                                              sec.style?.fontWeight === 'normal' ? 400 : 800
+                                }}
+                                className="text-white leading-[1.18] tracking-tight"
+                              >
+                                <span className="block">{sec.title}</span>
+                                {(sec.content?.titleLine2Prefix || sec.content?.titleHighlight) && (
+                                  <span className="block mt-1">
+                                    {sec.content?.titleLine2Prefix && <span>{sec.content.titleLine2Prefix} </span>}
+                                    {sec.content?.titleHighlight && (
+                                      <span className="text-[#34d399]">{sec.content.titleHighlight}</span>
+                                    )}
+                                  </span>
+                                )}
+                              </h2>
 
-                                {/* Dynamic H2 Title */}
-                                <h2 
+                              {/* Dynamic Subtitle */}
+                              {sec.subtitle && (
+                                <p
                                   style={{
-                                    fontSize: sec.style?.titleFontSize === '6xl' ? '2.5rem' :
-                                              sec.style?.titleFontSize === '5xl' ? '2.1rem' :
-                                              sec.style?.titleFontSize === '4xl' ? '1.75rem' :
-                                              sec.style?.titleFontSize === '3xl' ? '1.45rem' :
-                                              sec.style?.titleFontSize === '2xl' ? '1.25rem' : '2.1rem',
-                                    fontWeight: sec.style?.fontWeight === 'black' ? 900 :
-                                                sec.style?.fontWeight === 'bold' ? 700 :
-                                                sec.style?.fontWeight === 'semibold' ? 600 :
-                                                sec.style?.fontWeight === 'normal' ? 400 : 800
+                                    fontSize: sec.style?.subtitleFontSize === 'xl' ? '1.15rem' :
+                                              sec.style?.subtitleFontSize === 'lg' ? '1.05rem' :
+                                              sec.style?.subtitleFontSize === 'sm' ? '0.85rem' :
+                                              sec.style?.subtitleFontSize === 'xs' ? '0.75rem' : '0.95rem'
                                   }}
-                                  className="text-white leading-[1.3] font-black tracking-tight"
+                                  className="text-slate-200 leading-relaxed opacity-95"
                                 >
-                                  {sec.title}
-                                </h2>
+                                  {sec.subtitle}
+                                </p>
+                              )}
 
-                                {/* Dynamic Subtitle */}
-                                {sec.subtitle && (
-                                  <p 
-                                    style={{
-                                      fontSize: sec.style?.subtitleFontSize === 'xl' ? '1.2rem' :
-                                                sec.style?.subtitleFontSize === 'lg' ? '1.05rem' :
-                                                sec.style?.subtitleFontSize === 'sm' ? '0.85rem' :
-                                                sec.style?.subtitleFontSize === 'xs' ? '0.75rem' : '0.95rem'
-                                    }}
-                                    className="text-slate-300 leading-relaxed max-w-xl mx-auto lg:mx-0 opacity-90"
-                                  >
-                                    {sec.subtitle}
-                                  </p>
-                                )}
-
-                                {/* Dual Action Buttons */}
-                                <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-2">
-                                  <span className="px-4 py-2.5 rounded-xl bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-lg flex items-center gap-2">
-                                    <FileText className="w-4 h-4" />
-                                    <span>{sec.content?.ctaText || sec.content?.buttonLabel || 'চাকরির বিজ্ঞপ্তি দেখুন'}</span>
-                                    <ArrowRight className="w-3.5 h-3.5" />
+                              {/* Dual Action Buttons */}
+                              <div className="flex flex-wrap items-center gap-3 pt-1">
+                                <span className="px-4 py-2 rounded-full bg-[#22c55e] text-slate-950 font-black text-xs sm:text-sm shadow-lg flex items-center gap-2">
+                                  <Search className="w-3.5 h-3.5" />
+                                  <span>{sec.content?.ctaText || sec.content?.buttonLabel || 'চাকরির বিজ্ঞপ্তি দেখুন'}</span>
+                                  <ArrowRight className="w-3.5 h-3.5" />
+                                </span>
+                                <span className="px-4 py-2 rounded-full bg-[#02241a]/85 text-white font-bold text-xs sm:text-sm border border-emerald-400/60 flex items-center gap-2">
+                                  <span className="w-4 h-4 rounded-full bg-white text-[#043326] flex items-center justify-center">
+                                    <Play className="w-2 h-2 fill-current ml-0.5" />
                                   </span>
-                                  <span className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs sm:text-sm border border-white/20 flex items-center gap-2">
-                                    <BookOpen className="w-4 h-4 text-emerald-300" />
-                                    <span>{sec.content?.secondaryCtaText || 'আবেদন প্রক্রিয়া জানুন'}</span>
-                                  </span>
-                                </div>
-
-                                {/* 4 Trust Metric Badges */}
-                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-4 border-t border-emerald-900/50 text-left">
-                                  <div className="flex items-center gap-2">
-                                    <div className="w-7 h-7 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center flex-shrink-0 text-xs font-bold">
-                                      <ShieldCheck className="w-4 h-4" />
-                                    </div>
-                                    <div>
-                                      <div className="text-[12px] font-bold text-white leading-tight">নির্ভরযোগ্য তথ্য</div>
-                                      <div className="text-[10px] text-slate-400">অফিসিয়াল সূত্র</div>
-                                    </div>
-                                  </div>
-                                  <div className="flex items-center gap-2">
-                                    <div className="w-7 h-7 rounded-full bg-sky-500 text-white flex items-center justify-center flex-shrink-0 text-xs font-bold">
-                                      <FileText className="w-4 h-4" />
-                                    </div>
-                                    <div>
-                                      <div className="text-[12px] font-bold text-white leading-tight">ধাপে ধাপে গাইড</div>
-                                      <div className="text-[10px] text-slate-400">সহজ নির্দেশিকা</div>
-                                    </div>
-                                  </div>
-                                  <div className="flex items-center gap-2">
-                                    <div className="w-7 h-7 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center flex-shrink-0 text-xs font-bold">
-                                      <Flame className="w-4 h-4" />
-                                    </div>
-                                    <div>
-                                      <div className="text-[12px] font-bold text-white leading-tight">নিয়মিত আপডেট</div>
-                                      <div className="text-[10px] text-slate-400">তাৎক্ষণিক অ্যালার্ট</div>
-                                    </div>
-                                  </div>
-                                  <div className="flex items-center gap-2">
-                                    <div className="w-7 h-7 rounded-full bg-teal-500 text-slate-950 flex items-center justify-center flex-shrink-0 text-xs font-bold">
-                                      <Check className="w-4 h-4" />
-                                    </div>
-                                    <div>
-                                      <div className="text-[12px] font-bold text-white leading-tight">সবার জন্য উন্মুক্ত</div>
-                                      <div className="text-[10px] text-slate-400">১০০% ফ্রি সেবা</div>
-                                    </div>
-                                  </div>
-                                </div>
+                                  <span>{sec.content?.secondaryCtaText || 'ভিডিও দেখুন'}</span>
+                                </span>
                               </div>
+                            </div>
 
-                              {/* Right Side 3D Floating Orb Emblems or Custom Hero Image */}
-                              <div className="hidden lg:flex lg:col-span-4 flex-col items-center justify-center">
-                                {sec.content?.imageUrl ? (
-                                  <div className="relative overflow-hidden rounded-2xl border border-emerald-500/30 shadow-2xl">
-                                    <img 
-                                      src={sec.content.imageUrl} 
-                                      alt={sec.title} 
-                                      style={{
-                                        maxWidth: sec.style?.imageWidth === 'sm' ? '200px' : sec.style?.imageWidth === 'lg' ? '400px' : sec.style?.imageWidth === 'full' ? '100%' : '300px',
-                                        maxHeight: '320px',
-                                        objectFit: 'cover'
-                                      }}
-                                      className="rounded-2xl"
-                                    />
+                            {/* Bottom 4 Feature Items Preview */}
+                            <div className="relative z-10 w-full rounded-2xl bg-[#021912]/88 border border-emerald-400/35 px-4 py-3 grid grid-cols-2 sm:grid-cols-4 gap-3 text-left">
+                              {((Array.isArray(sec.content?.items) && sec.content.items.length > 0)
+                                ? sec.content.items.slice(0, 4)
+                                : [
+                                    { title: 'নির্ভরযোগ্য তথ্য' },
+                                    { title: 'দ্রুত আপডেট' },
+                                    { title: 'বিশেষজ্ঞ গাইড' },
+                                    { title: 'সবার জন্য' },
+                                  ]
+                              ).map((feat: any, idx: number) => {
+                                const Icon = [ShieldCheck, Zap, Headphones, Users][idx] || ShieldCheck;
+                                return (
+                                  <div key={idx} className="flex items-center gap-2.5">
+                                    <div className="w-7 h-7 rounded-full bg-[#22c55e]/15 border border-emerald-400/35 text-[#4ade80] flex items-center justify-center flex-shrink-0">
+                                      <Icon className="w-3.5 h-3.5" />
+                                    </div>
+                                    <div className="text-xs font-bold text-white truncate">{feat.title}</div>
                                   </div>
-                                ) : (
-                                <div className="relative p-6 rounded-3xl bg-emerald-900/30 border border-emerald-500/30 backdrop-blur-md text-center space-y-3 shadow-2xl">
-                                  <div className="w-16 h-16 rounded-2xl bg-emerald-700 mx-auto flex items-center justify-center shadow-lg shadow-emerald-500/30">
-                                    <Briefcase className="w-8 h-8 text-slate-950" />
-                                  </div>
-                                  <div className="space-y-1">
-                                    <div className="text-xl font-black text-white">৫২,০০০+</div>
-                                    <div className="text-xs text-emerald-300 font-bold">সফল সরকারি ও ব্যাংক আবেদন</div>
-                                  </div>
-                                  <div className="flex items-center justify-center gap-1 text-amber-400 text-xs pt-1">
-                                    {[1, 2, 3, 4, 5].map(st => (
-                                      <Star key={st} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                                    ))}
-                                    <span className="text-white text-[11px] font-bold ml-1">৫.০ রেটিং</span>
-                                  </div>
-                                </div>
-                                )}
-                              </div>
+                                );
+                              })}
                             </div>
                           </div>
                         )}

@@ -1040,10 +1040,8 @@ export default function HomePage() {
           }}
           className="w-full mx-auto px-4 sm:px-6 lg:px-0 pt-8 scroll-mt-24"
         >
-          <div className="text-center max-w-2xl mx-auto mb-8 space-y-2">
-            <span className="text-xs font-normal uppercase tracking-wider text-emerald-800 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
-              {howItWorksCms?.content?.badge || 'সহজ ৩ ধাপের প্রক্রিয়া'}
-            </span>
+          <div className="text-left max-w-10/12 mx-auto mb-8 space-y-2">
+
             <h2 className="text-lg sm:text-2xl font-normal text-slate-900">
               {howItWorksCms?.title || 'কীভাবে ঘরে বসেই নির্ভুল চাকরি আবেদন করবেন?'}
             </h2>
@@ -1195,17 +1193,13 @@ export default function HomePage() {
             backgroundImage: faqCms?.style?.backgroundColor ? 'none' : undefined,
             color: faqCms?.style?.textColor || undefined
           }}
-          className="w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 scroll-mt-24"
+          className="w-full max-w-10/12 mx-auto pt-8 scroll-mt-24"
         >
-          <div className="text-center space-y-2 mb-8">
-            <div className="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-0.5 rounded-full text-xs font-normal">
-              <HelpCircle className="w-3.5 h-3.5 text-emerald-700" />
-              <span>{faqCms?.content?.badge || 'সাধারণ জিজ্ঞাসা • স্পষ্ট উত্তর'}</span>
-            </div>
+          <div className="text-left space-y-2 mb-8">
             <h2 className="text-xl sm:text-2xl font-normal text-slate-900 tracking-tight">
               {faqCms?.title || 'সচরাচর জিজ্ঞাসিত প্রশ্নাবলী (FAQ)'}
             </h2>
-            <p className="text-xs sm:text-sm text-slate-600 max-w-xl mx-auto leading-relaxed font-normal">
+            <p className="text-xs sm:text-sm text-slate-600 max-w-10/12 mx-auto leading-relaxed font-normal">
               {faqCms?.subtitle || 'অনলাইন আবেদন ও চাকরি সেবা প্ল্যাটফর্ম সংক্রান্ত আপনার সকল প্রয়োজনীয় প্রশ্নের সহজ ও দ্রুত সমাধান:'}
             </p>
           </div>
@@ -1286,7 +1280,7 @@ export default function HomePage() {
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
               <Link
                 href="/contact"
-                className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[15px] shadow-sm flex items-center gap-2 transition-all hover:scale-105"
+                className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[15px] shadow-sm flex items-center gap-2 transition-all"
               >
                 <MessageSquare className="w-4 h-4" />
                 <span>সাপোর্ট টিকেট / যোগাযোগ করুন</span>

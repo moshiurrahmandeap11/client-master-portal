@@ -116,7 +116,8 @@ export default function SettingsPage() {
       await axiosInstance.post('/api/auth/logout');
     } catch {}
     await storage.logout();
-    router.replace('/login');
+    setIsLoggingOut(false);
+    router.refresh();
   };
 
   const handleExportData = async () => {

@@ -286,6 +286,45 @@ export default function BuilderRightInspector({
                     />
                   </div>
                 </div>
+                {activeSection.type === 'hero' && (
+                  <>
+                    <div className="grid grid-cols-2 gap-2 pt-1">
+                      <div>
+                        <span className="text-[10px] text-slate-500">ভিডিও বাটন টেক্সট</span>
+                        <input
+                          type="text"
+                          value={content.secondaryCtaText || ''}
+                          onChange={(e) => updateContent('secondaryCtaText', e.target.value)}
+                          placeholder="ভিডিও দেখুন"
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold"
+                        />
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-slate-500">YouTube ভিডিও URL</span>
+                        <input
+                          type="text"
+                          value={content.videoUrl ?? content.secondaryCtaUrl ?? ''}
+                          onChange={(e) => {
+                            updateContent('videoUrl', e.target.value);
+                            updateContent('secondaryCtaUrl', e.target.value);
+                          }}
+                          placeholder="https://youtube.com/watch?v=..."
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-mono"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-slate-500">ব্যাকগ্রাউন্ড ইমেজ URL</span>
+                      <input
+                        type="text"
+                        value={content.imageUrl || ''}
+                        onChange={(e) => updateContent('imageUrl', e.target.value)}
+                        placeholder="/images/hero-bg.jpg"
+                        className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-mono"
+                      />
+                    </div>
+                  </>
+                )}
               </div>
             )}
 

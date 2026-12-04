@@ -8,3 +8,5 @@ export { default as JobLogo } from './JobLogo';
 export { default as JobEligibilityLabel } from './JobEligibilityLabel';
 export { default as CmsPageRenderer } from './CmsPageRenderer';
 export { default as PublishedPage } from './PublishedPage';
+export { Select, CustomSelect } from '@/components/ui/Select';
+export type { SelectProps, CustomSelectOption, CustomSelectProps } from '@/components/ui/Select';

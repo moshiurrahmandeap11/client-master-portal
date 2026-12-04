@@ -2,7 +2,7 @@
 import React, { createContext, useContext, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import { usePlatformSettings } from '@/hooks/usePlatformQueries';
+import { usePlatformSettings, useHomePageCms } from '@/hooks/usePlatformQueries';
 import Navbar from '@/components/shared/Navbar';
 import Footer from '@/components/shared/Footer';
 import { CandidateDataProvider } from '@/components/shared/CandidateDataProvider';
@@ -12,13 +12,17 @@ export interface PlatformContextType {
   homeHero: any;
   homeSections: any[];
   initialJobs: any[];
+  siteContainerClass: string;
 }
+
+const DEFAULT_SITE_CONTAINER = 'w-full lg:w-10/12 lg:mx-auto';
 
 export const PlatformContext = createContext<PlatformContextType>({
   settings: null,
   homeHero: null,
   homeSections: [],
-  initialJobs: []
+  initialJobs: [],
+  siteContainerClass: DEFAULT_SITE_CONTAINER,
 });
 
 export const usePlatformContext = () => useContext(PlatformContext);
@@ -28,13 +32,15 @@ export default function ConditionalLayout({
   initialSettings,
   initialHomeHero,
   initialHomeSections,
-  initialJobs = []
+  initialJobs = [],
+  siteContainerClass = DEFAULT_SITE_CONTAINER,
 }: { 
   children: React.ReactNode;
   initialSettings?: any;
   initialHomeHero?: any;
   initialHomeSections?: any[];
   initialJobs?: any[];
+  siteContainerClass?: string;
 }) {
   const pathname = usePathname();
   const isAdmin = pathname?.startsWith('/admin');

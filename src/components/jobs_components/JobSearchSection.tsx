@@ -89,9 +89,19 @@ export default function JobSearchSection({
   activeFilterCount,
 }: JobSearchSectionProps) {
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [drawerOverflowVisible, setDrawerOverflowVisible] = useState(false);
   const chipsScrollRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
+
+  // Allow dropdown popovers to extend cleanly outside the drawer once the open transition completes
+  useEffect(() => {
+    if (showAdvanced) {
+      const timer = setTimeout(() => setDrawerOverflowVisible(true), 280);
+      return () => clearTimeout(timer);
+    }
+    setDrawerOverflowVisible(false);
+  }, [showAdvanced]);
 
   const checkScroll = () => {
     if (chipsScrollRef.current) {
@@ -143,13 +153,15 @@ export default function JobSearchSection({
     if (chip.type !== 'all') {
       setSelectedJobType(chip.type);
       setSearchQuery('');
+      onSearch('');
     } else if (chip.keyword) {
       setSearchQuery(chip.keyword);
       setSelectedJobType('all');
+      onSearch(chip.keyword);
     } else {
       setSearchQuery(chip.label);
+      onSearch(chip.label);
     }
-    onSearch();
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {

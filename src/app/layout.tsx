@@ -86,6 +86,9 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+// Master layout width configuration for public pages (controls Navbar, Hero, Search, Content & Footer alignment)
+const PUBLIC_SITE_CONTAINER = 'w-full lg:w-10/12 lg:mx-auto';
+
 export default async function RootLayout({
   children,
 }: {
@@ -163,6 +166,7 @@ export default async function RootLayout({
             initialHomeHero={initialHomeHero}
             initialHomeSections={initialHomeSections}
             initialJobs={initialJobs}
+            siteContainerClass={PUBLIC_SITE_CONTAINER}
           >
             {children}
           </ConditionalLayout>

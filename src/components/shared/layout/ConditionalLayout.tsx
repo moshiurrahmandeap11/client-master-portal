@@ -48,19 +48,29 @@ export default function ConditionalLayout({
 
   const queryClient = useQueryClient();
   const { data: settings } = usePlatformSettings(initialSettings);
-  const homeHero = initialHomeHero || null;
-  const homeSections = initialHomeSections || [];
+  const { data: homePageData } = useHomePageCms(initialHomeSections);
+  const homeSections = Array.isArray(homePageData?.sections)
+    ? homePageData.sections
+    : (initialHomeSections || []);
+  const homeHero =
+    homeSections.find((s: any) => s.type === 'hero' && s.isVisible !== false) ||
+    initialHomeHero ||
+    null;
 
   useEffect(() => {
     const handleSettingsChanged = () => {
       queryClient.invalidateQueries({ queryKey: ['platform-settings'] });
+      queryClient.invalidateQueries({ queryKey: ['cms-home-page'] });
+    };
+    const handlePageChanged = () => {
+      queryClient.invalidateQueries({ queryKey: ['cms-home-page'] });
     };
 
     window.addEventListener('cs_settings_changed', handleSettingsChanged);
-    window.addEventListener('cs_page_changed', handleSettingsChanged);
+    window.addEventListener('cs_page_changed', handlePageChanged);
     return () => {
       window.removeEventListener('cs_settings_changed', handleSettingsChanged);
-      window.removeEventListener('cs_page_changed', handleSettingsChanged);
+      window.removeEventListener('cs_page_changed', handlePageChanged);
     };
   }, [queryClient]);
 

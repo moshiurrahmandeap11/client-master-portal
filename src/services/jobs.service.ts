@@ -149,6 +149,16 @@ export const jobsService = {
     }
   },
 
+  async getCategories(): Promise<Array<{ id: string; slug: string; titleBn: string; titleEn?: string; jobCount?: number }>> {
+    try {
+      const response = await apiClient.get('/api/jobs/categories');
+      const resData = response.data;
+      return Array.isArray(resData?.data) ? resData.data : Array.isArray(resData?.categories) ? resData.categories : [];
+    } catch {
+      return [];
+    }
+  },
+
   async submitRecommendationFeedback(payload: Record<string, unknown>): Promise<ApiResponse> {
     try {
       const response = await apiClient.post('/api/user/recommendations/feedback', payload);

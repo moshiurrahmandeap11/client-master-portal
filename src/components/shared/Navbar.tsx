@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { 
   Briefcase, 
   Wallet, 
@@ -22,6 +22,7 @@ import { useAuthSession } from '@/hooks/useAuthSession';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import axiosInstance from '@/lib/axios';
 import { usePlatformSettings } from '@/hooks/usePlatformQueries';
+import { usePlatformContext } from '@/components/shared/layout/ConditionalLayout';
 
 interface DropdownItem {
   label: string;
@@ -129,6 +130,7 @@ const DEFAULT_NAV_ITEMS: NavMenuItem[] = [
 
 export default function Navbar({ initialSettings }: { initialSettings?: any } = {}) {
   const pathname = usePathname();
+  const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [expandedMobileAccordions, setExpandedMobileAccordions] = useState<Record<string, boolean>>({});
@@ -140,6 +142,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [unreadNotificationsCount, setUnreadNotificationsCount] = useState(0);
   const [platformSettings, setPlatformSettings] = useState<any>(initialSettings || null);
+  const { siteContainerClass } = usePlatformContext();
   const { data: livePlatformSettings } = usePlatformSettings(initialSettings);
 
   useEffect(() => {

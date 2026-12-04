@@ -455,13 +455,12 @@ export default function HomePage() {
 
   const handleResetFilters = () => {
     setSearchQuery('');
+    setDebouncedSearchQuery('');
     setSelectedJobType('all');
     setSelectedEducation('all');
-    setSelectedOrg('all');
-    setSelectedGrade('all');
-    setSelectedSalary('all');
+    setSelectedDeadline('all');
+    setSelectedPublishedDate('all');
     setSelectedCategory('all');
-    setSelectedDistrict('all');
     setStatusFilter('all');
     setOnlyUrgent(false);
     setMatcherActive(false);
@@ -482,10 +481,10 @@ export default function HomePage() {
     document.getElementById('circulars-section')?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const activeFilterCount = (selectedOrg !== 'all' ? 1 : 0) + 
-                            (selectedGrade !== 'all' ? 1 : 0) + 
-                            (selectedSalary !== 'all' ? 1 : 0) +
-                            (selectedDistrict !== 'all' ? 1 : 0);
+  const activeFilterCount = (selectedJobType !== 'all' ? 1 : 0) +
+                            (selectedEducation !== 'all' ? 1 : 0) +
+                            (selectedDeadline !== 'all' ? 1 : 0) +
+                            (selectedPublishedDate !== 'all' ? 1 : 0);
 
   const filteredJobs = useMemo(() => {
     return jobsList.filter((job) => {

@@ -107,7 +107,7 @@ export const serverApi = {
 
   async getCmsPageBySlug(slug: string): Promise<PageRecord | null> {
     const clean = slug.replace(/^\/+/, '') || 'home';
-    const data = await fetchBackendJson(`/api/cms/pages/${encodeURIComponent(clean)}`, 60);
+    const data = await fetchBackendJson(`/api/cms/pages/${encodeURIComponent(clean)}`, 0);
     const page = data?.page || data?.data;
     if (page && page.status === 'published') return page as PageRecord;
     return null;

@@ -1846,24 +1846,51 @@ export default function WebsiteBuilder({ initialPageId, onNavigateToPages }: Web
               {/* Hero Specific */}
               {activeSection.type === 'hero' && (
                 <div className="space-y-3 pt-2 border-t border-slate-100">
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">টপ ব্যাজ (Badge)</label>
-                    <input
-                      type="text"
-                      value={activeSection.content?.badge || ''}
-                      onChange={(e) => {
-                        const badge = e.target.value;
-                        updateCurrentPage(p => ({
-                          ...p,
-                          sections: p.sections.map(s => s.id === activeSection.id ? {
-                            ...s,
-                            content: { ...s.content, badge }
-                          } : s)
-                        }));
-                      }}
-                      placeholder="উদা: বিশেষ বিজ্ঞপ্তি"
-                      className="w-full px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900"
-                    />
+                  {/* Second Headline Line (Prefix + Green Highlight) */}
+                  <div className="p-3 bg-emerald-50/60 rounded-2xl border border-emerald-200 space-y-2">
+                    <span className="text-[11px] font-extrabold text-emerald-900 block">
+                      শিরোনামের ২য় লাইন (Headline Line 2)
+                    </span>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="text-[10px] font-bold text-slate-600 block mb-1">সাধারণ অংশ (Prefix)</label>
+                        <input
+                          type="text"
+                          value={activeSection.content?.titleLine2Prefix ?? ''}
+                          onChange={(e) => {
+                            const titleLine2Prefix = e.target.value;
+                            updateCurrentPage(p => ({
+                              ...p,
+                              sections: p.sections.map(s => s.id === activeSection.id ? {
+                                ...s,
+                                content: { ...s.content, titleLine2Prefix }
+                              } : s)
+                            }));
+                          }}
+                          placeholder="জানুন"
+                          className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-900"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[10px] font-bold text-emerald-700 block mb-1">সবুজ হাইলাইট অংশ</label>
+                        <input
+                          type="text"
+                          value={activeSection.content?.titleHighlight ?? ''}
+                          onChange={(e) => {
+                            const titleHighlight = e.target.value;
+                            updateCurrentPage(p => ({
+                              ...p,
+                              sections: p.sections.map(s => s.id === activeSection.id ? {
+                                ...s,
+                                content: { ...s.content, titleHighlight }
+                              } : s)
+                            }));
+                          }}
+                          placeholder="সবার আগে"
+                          className="w-full px-2.5 py-1.5 bg-white border border-emerald-300 rounded-xl text-xs font-bold text-emerald-800"
+                        />
+                      </div>
+                    </div>
                   </div>
 
                   {/* Primary CTA Button */}
@@ -1907,7 +1934,7 @@ export default function WebsiteBuilder({ initialPageId, onNavigateToPages }: Web
                               } : s)
                             }));
                           }}
-                          placeholder="/jobs"
+                          placeholder="#circulars-section"
                           className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-xl text-xs font-mono"
                         />
                       </div>

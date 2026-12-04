@@ -25,9 +25,17 @@ export interface JobStatusCounts {
 }
 
 export const jobsService = {
-  async getJobs(params: JobsQueryParams = {}): Promise<{ jobs: JobCircular[]; total?: number; totalPages?: number }> {
+  async getJobs(
+    params: JobsQueryParams = {},
+  ): Promise<{ jobs: JobCircular[]; total?: number; totalPages?: number; statusCounts?: JobStatusCounts }> {
     try {
-      const response = await apiClient.get('/api/jobs', { params });
+      const cleanParams: Record<string, any> = {};
+      for (const [k, v] of Object.entries(params)) {
+        if (v !== undefined && v !== null && v !== '' && v !== 'all') {
+          cleanParams[k] = v;
+        }
+      }
+      const response = await apiClient.get('/api/jobs', { params: cleanParams });
       const resData = response.data;
       const rawJobs = Array.isArray(resData?.jobs)
         ? resData.jobs
@@ -38,6 +46,7 @@ export const jobsService = {
         jobs: rawJobs,
         total: resData?.total ?? resData?.meta?.total ?? rawJobs.length,
         totalPages: resData?.totalPages ?? resData?.meta?.totalPages ?? 1,
+        statusCounts: resData?.statusCounts ?? resData?.meta?.statusCounts,
       };
     } catch (error) {
       return handleApiError(error);

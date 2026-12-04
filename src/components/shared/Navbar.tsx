@@ -558,19 +558,8 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
             {!isMounted ? (
               <div className="w-28 h-9 rounded-xl bg-slate-100/60 animate-pulse border border-slate-200" />
             ) : !auth.isLoggedIn ? (
-              /* GUEST BUTTONS: Track Application | Login | Free Register */
+              /* GUEST BUTTONS: Login | Free Register */
               <div className="flex items-center gap-2">
-                {platformSettings?.general?.guestButtons?.showTrackApplication !== false && (
-                  <Link
-                    href="/dashboard/application-check"
-                    className="hidden xl:flex items-center gap-1.5 px-2.5 py-1.5 rounded-[7px] border border-slate-200 text-slate-700 bg-white hover:bg-slate-50 text-xs font-bold transition-all shadow-2xs"
-                    title="আবেদনের ট্র্যাকিং ও স্ট্যাটাস যাচাই"
-                  >
-                    <FileText className="w-3.5 h-3.5 text-slate-600" />
-                    <span>{platformSettings?.general?.guestButtons?.trackApplicationText || 'আবেদন ট্র্যাক'}</span>
-                  </Link>
-                )}
-
                 {platformSettings?.general?.guestButtons?.showLogin !== false && (
                   <Link
                     href="/login"

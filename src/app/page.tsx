@@ -519,7 +519,7 @@ export default function HomePage() {
 
       {/* 3. LIVE JOB STATUS DASHBOARD METRICS (4 Clean Cards) */}
       {(jobsCms?.content?.showStatusCards !== false) && (
-        <section className="w-full max-w-[1536px] 2xl:max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 mt-4 sm:mt-6">
+        <section className="w-full mx-auto px-4 sm:px-6 lg:px-0 mt-4 sm:mt-6">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
             
             {/* 1. আজ নতুন */}
@@ -545,7 +545,7 @@ export default function HomePage() {
                 </span>
               </div>
               <div className="text-xl sm:text-2xl font-normal">
-                {isJobsLoading && jobsList.length === 0 ? 'লোড হচ্ছে...' : `${toBn(statusCounts.newToday)} টি চাকরি`}
+                {isJobsLoading && paginatedJobs.length === 0 ? 'লোড হচ্ছে...' : `${toBn(statusCounts.newToday)} টি চাকরি`}
               </div>
             </button>
 
@@ -572,7 +572,7 @@ export default function HomePage() {
                 </span>
               </div>
               <div className="text-xl sm:text-2xl font-normal">
-                {isJobsLoading && jobsList.length === 0 ? 'লোড হচ্ছে...' : `${toBn(statusCounts.ongoing)} টি চাকরি`}
+                {isJobsLoading && paginatedJobs.length === 0 ? 'লোড হচ্ছে...' : `${toBn(statusCounts.ongoing)} টি চাকরি`}
               </div>
             </button>
 
@@ -599,7 +599,7 @@ export default function HomePage() {
                 </span>
               </div>
               <div className="text-xl sm:text-2xl font-normal">
-                {isJobsLoading && jobsList.length === 0 ? 'লোড হচ্ছে...' : `${toBn(statusCounts.endingSoon)} টি চাকরি`}
+                {isJobsLoading && paginatedJobs.length === 0 ? 'লোড হচ্ছে...' : `${toBn(statusCounts.endingSoon)} টি চাকরি`}
               </div>
             </button>
 
@@ -626,7 +626,7 @@ export default function HomePage() {
                 </span>
               </div>
               <div className="text-xl sm:text-2xl font-normal">
-                {isJobsLoading && jobsList.length === 0 ? 'লোড হচ্ছে...' : `${toBn(statusCounts.endingToday)} টি চাকরি`}
+                {isJobsLoading && paginatedJobs.length === 0 ? 'লোড হচ্ছে...' : `${toBn(statusCounts.endingToday)} টি চাকরি`}
               </div>
             </button>
 

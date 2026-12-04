@@ -232,6 +232,13 @@ export default function HomePage() {
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [expandedJobId, setExpandedJobId] = useState<string | null>(null);
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchQuery(searchQuery);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
   const togglePositions = (jobId: string) => {
     setExpandedJobId(prev => prev === jobId ? null : jobId);
   };
@@ -239,6 +246,98 @@ export default function HomePage() {
   // Pagination state: 3 columns x 3 rows = exactly 9 jobs (3 lines of cards)
   const [currentPage, setCurrentPage] = useState(1);
   const JOBS_PER_PAGE = 9;
+
+  const resolvedCategory = selectedCategory !== 'all' ? selectedCategory : selectedJobType;
+  const isDefaultUnfiltered =
+    !debouncedSearchQuery.trim() &&
+    resolvedCategory === 'all' &&
+    selectedEducation === 'all' &&
+    selectedDeadline === 'all' &&
+    selectedPublishedDate === 'all' &&
+    statusFilter === 'all' &&
+    !onlyUrgent &&
+    !matcherActive &&
+    currentPage === 1;
+
+  const { data: jobsResponse, isLoading: isJobsLoading } = useQuery({
+    queryKey: [
+      'publicJobs',
+      {
+        q: debouncedSearchQuery.trim(),
+        category: resolvedCategory,
+        education: selectedEducation,
+        deadlineFilter: selectedDeadline,
+        publishedFilter: selectedPublishedDate,
+        statusFilter,
+        onlyUrgent,
+        calcAge: matcherActive ? calcAge : undefined,
+        calcEducation: matcherActive ? calcEducation : undefined,
+        page: currentPage,
+        limit: JOBS_PER_PAGE,
+      },
+    ],
+    queryFn: () =>
+      jobsService.getJobs({
+        search: debouncedSearchQuery.trim() || undefined,
+        category: resolvedCategory !== 'all' ? resolvedCategory : undefined,
+        education: selectedEducation !== 'all' ? selectedEducation : undefined,
+        deadlineFilter: selectedDeadline !== 'all' ? selectedDeadline : undefined,
+        publishedFilter: selectedPublishedDate !== 'all' ? selectedPublishedDate : undefined,
+        statusFilter: statusFilter !== 'all' ? statusFilter : undefined,
+        onlyUrgent: onlyUrgent || undefined,
+        calcAge: matcherActive ? calcAge : undefined,
+        calcEducation: matcherActive && calcEducation !== 'any' ? calcEducation : undefined,
+        page: currentPage,
+        limit: JOBS_PER_PAGE,
+      }),
+    initialData:
+      isDefaultUnfiltered && initialJobs && initialJobs.length > 0
+        ? {
+            jobs: initialJobs.slice(0, JOBS_PER_PAGE),
+            total: initialJobs.length,
+            totalPages: Math.max(1, Math.ceil(initialJobs.length / JOBS_PER_PAGE)),
+          }
+        : undefined,
+    staleTime: 30 * 1000,
+    gcTime: 10 * 60 * 1000,
+  });
+
+  const { data: backendCategories = [] } = useQuery({
+    queryKey: ['jobCategories'],
+    queryFn: () => jobsService.getCategories(),
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const [statusCounts, setStatusCounts] = useState<JobStatusCounts>(() => {
+    const src = Array.isArray(initialJobs) ? initialJobs : [];
+    let newToday = 0;
+    let ongoing = 0;
+    let endingSoon = 0;
+    let endingToday = 0;
+    src.forEach((job: any) => {
+      const days = job.daysRemaining ?? 15;
+      const isExpired = job.status === 'EXPIRED' || days <= 0 || CentralDeadlineEngine.evaluateDeadline(job).isClosed;
+      if (!isExpired) {
+        ongoing++;
+        const createdAt = job.createdAt ? new Date(job.createdAt).getTime() : 0;
+        const within48h = createdAt > 0 && (Date.now() - createdAt) <= 48 * 60 * 60 * 1000;
+        if (job.featured || job.isHot || within48h) newToday++;
+        if (days > 0 && days <= 7) endingSoon++;
+        if (days <= 1) endingToday++;
+      }
+    });
+    return { newToday, ongoing, endingSoon, endingToday };
+  });
+
+  useEffect(() => {
+    if (jobsResponse?.statusCounts) {
+      setStatusCounts(jobsResponse.statusCounts);
+    }
+  }, [jobsResponse?.statusCounts]);
+
+  const paginatedJobs = Array.isArray(jobsResponse?.jobs) ? jobsResponse.jobs : [];
+  const totalJobsCount = Number(jobsResponse?.total ?? paginatedJobs.length);
+  const totalPages = Number(jobsResponse?.totalPages ?? Math.max(1, Math.ceil(totalJobsCount / JOBS_PER_PAGE)));
 
   const categoryScrollRef = React.useRef<HTMLDivElement>(null);
   const [canScrollCategoryLeft, setCanScrollCategoryLeft] = useState(false);
@@ -295,68 +394,59 @@ export default function HomePage() {
     return () => window.removeEventListener('resize', checkCategoryScroll);
   }, []);
 
-  const statusCounts = useMemo(() => {
-    let newToday = 0;
-    let ongoing = 0;
-    let endingSoon = 0;
-    let endingToday = 0;
+  const categorySelectOptions = useMemo(() => {
+    const base = [{ value: 'all', label: 'সব ধরনের চাকরি' }];
+    if (!Array.isArray(backendCategories) || backendCategories.length === 0) {
+      return [
+        ...base,
+        { value: 'govt', label: 'সরকারি চাকরি' },
+        { value: 'bank', label: 'ব্যাংক চাকরি' },
+        { value: 'teacher', label: 'শিক্ষক নিয়োগ' },
+        { value: 'railway', label: 'রেলওয়ে চাকরি' },
+        { value: 'ngo', label: 'এনজিও চাকরি' },
+        { value: 'private', label: 'বেসরকারি চাকরি' },
+      ];
+    }
+    const seen = new Set<string>(['all']);
+    const mapped = backendCategories
+      .map((cat) => ({
+        value: cat.slug || cat.id,
+        label: cat.titleBn || cat.titleEn || cat.slug,
+      }))
+      .filter((opt) => {
+        if (!opt.value || seen.has(opt.value)) return false;
+        seen.add(opt.value);
+        return true;
+      });
+    return [...base, ...mapped];
+  }, [backendCategories]);
 
-    const isRecentJob = (job: any) => {
-      if (job.featured || job.isHot) return true;
-      const pub = String(job.publishedDate || '');
-      if (pub.includes('আজ')) return true;
-      if (job.createdAt) {
-        const ageHours = (Date.now() - new Date(job.createdAt).getTime()) / (1000 * 60 * 60);
-        if (!isNaN(ageHours) && ageHours <= 48) return true;
-      }
-      return false;
+  const categories = useMemo(() => {
+    const getCatCount = (slugs: string[]) => {
+      if (!Array.isArray(backendCategories) || backendCategories.length === 0) return 0;
+      const found = backendCategories.find((c) => slugs.includes(c.slug) || slugs.includes(c.id));
+      return Number(found?.jobCount ?? 0);
     };
+    return [
+      { id: 'all', label: 'সকল চাকরি', Icon: LayoutGrid, count: statusCounts.ongoing || totalJobsCount },
+      { id: 'govt', label: 'সরকারি / বিসিএস', Icon: Landmark, count: getCatCount(['government-jobs', 'govt', 'cat-govt']) },
+      { id: 'bank', label: 'ব্যাংক জব', Icon: Banknote, count: getCatCount(['bank-jobs', 'bank', 'cat-bank']) },
+      { id: 'teacher', label: 'শিক্ষক নিয়োগ', Icon: GraduationCap, count: getCatCount(['teacher-jobs', 'education-jobs', 'teacher', 'cat-teacher']) },
+      { id: 'railway', label: 'বাংলাদেশ রেলওয়ে', Icon: Train, count: getCatCount(['railway-jobs', 'railway']) },
+      { id: 'defense', label: 'প্রতিরক্ষা ও পুলিশ', Icon: ShieldCheck, count: getCatCount(['defense-jobs', 'police-jobs', 'defense']) },
+      { id: 'health', label: 'স্বাস্থ্য ও চিকিৎসা', Icon: Stethoscope, count: getCatCount(['medical-jobs', 'health']) },
+      { id: 'engineer', label: 'ইঞ্জিনিয়ারিং ও টেকনিক্যাল', Icon: Wrench, count: getCatCount(['engineering-jobs', 'engineer']) },
+      { id: 'ngo', label: 'এনজিও ও উন্নয়ন সংস্থা', Icon: HeartHandshake, count: getCatCount(['ngo-jobs', 'development-jobs', 'ngo']) },
+      { id: 'private', label: 'বেসরকারি ও কর্পোরেট', Icon: Briefcase, count: getCatCount(['private-jobs', 'private']) },
+    ];
+  }, [backendCategories, statusCounts.ongoing, totalJobsCount]);
 
-    jobsList.forEach(job => {
-      const days = job.daysRemaining ?? 15;
-      const isExpired = job.status === 'EXPIRED' || days <= 0 || CentralDeadlineEngine.evaluateDeadline(job).isClosed;
-      
-      if (!isExpired) {
-        ongoing++;
-        if (isRecentJob(job)) {
-          newToday++;
-        }
-        if (days > 0 && days <= 7) {
-          endingSoon++;
-        }
-        if (days <= 1) {
-          endingToday++;
-        }
-      }
-    });
-
-    return {
-      newToday,
-      ongoing,
-      endingSoon,
-      endingToday
-    };
-  }, [jobsList]);
-
-  const categories = useMemo(() => [
-    { id: 'all', label: 'সকল চাকরি', Icon: LayoutGrid, count: jobsList.length },
-    { id: 'govt', label: 'সরকারি / বিসিএস', Icon: Landmark, count: jobsList.filter(j => j.category === 'govt' || j.category === 'railway' || j.categoryLabel?.includes('সরকারি') || j.categoryLabel?.includes('বিসিএস')).length },
-    { id: 'bank', label: 'ব্যাংক জব', Icon: Banknote, count: jobsList.filter(j => j.category === 'bank' || j.categoryLabel?.includes('ব্যাংক')).length },
-    { id: 'teacher', label: 'শিক্ষক নিয়োগ', Icon: GraduationCap, count: jobsList.filter(j => j.category === 'teacher' || j.categoryLabel?.includes('শিক্ষক')).length },
-    { id: 'railway', label: 'বাংলাদেশ রেলওয়ে', Icon: Train, count: jobsList.filter(j => j.category === 'railway' || j.categoryLabel?.includes('রেলওয়ে')).length },
-    { id: 'defense', label: 'প্রতিরক্ষা ও পুলিশ', Icon: ShieldCheck, count: jobsList.filter(j => j.category === 'defense' || j.categoryLabel?.includes('প্রতিরক্ষা') || j.categoryLabel?.includes('পুলিশ')).length },
-    { id: 'health', label: 'স্বাস্থ্য ও চিকিৎসা', Icon: Stethoscope, count: jobsList.filter(j => j.category === 'health' || j.categoryLabel?.includes('স্বাস্থ্য')).length },
-    { id: 'engineer', label: 'ইঞ্জিনিয়ারিং ও টেকনিক্যাল', Icon: Wrench, count: jobsList.filter(j => j.category === 'engineer' || j.categoryLabel?.includes('ইঞ্জিনিয়ারিং')).length },
-    { id: 'ngo', label: 'এনজিও ও উন্নয়ন সংস্থা', Icon: HeartHandshake, count: jobsList.filter(j => j.category === 'ngo' || j.categoryLabel?.includes('এনজিও')).length },
-    { id: 'private', label: 'বেসরকারি ও কর্পোরেট', Icon: Briefcase, count: jobsList.filter(j => j.category === 'private' || j.categoryLabel?.includes('বেসরকারি')).length },
-  ], [jobsList]);
-
-  const districtsList = [
-    'সকল জেলা', 'ঢাকা', 'চট্টগ্রাম', 'রাজশাহী', 'খুলনা', 'বরিশাল', 
-    'সিলেট', 'রংপুর', 'ময়মনসিংহ', 'কুমিল্লা', 'বগুড়া', 'নোয়াখালী'
-  ];
-
-  const handleSearch = () => {
+  const handleSearch = (overrideQuery?: string) => {
+    if (typeof overrideQuery === 'string') {
+      setDebouncedSearchQuery(overrideQuery);
+    } else {
+      setDebouncedSearchQuery(searchQuery);
+    }
     const el = document.getElementById('circulars-section');
     if (el) {
       el.scrollIntoView({ behavior: 'smooth' });

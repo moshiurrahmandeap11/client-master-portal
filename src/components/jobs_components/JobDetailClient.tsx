@@ -1059,14 +1059,14 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                     গণপ্রজাতন্ত্রী বাংলাদেশ সরকারের প্রচলিত নিয়োগ বিধিমালা এবং {job.organization}-এর রাজস্ব খাতভুক্ত শূন্য পদসমূহে স্থায়ীভাবে জনবল নিয়োগের নিমিত্তে প্রকৃত বাংলাদেশি নাগরিকদের নিকট হতে অনলাইনে দরখাস্ত আহ্বান করা যাচ্ছে। আগ্রহী প্রার্থীরা অনলাইনে নির্ধারিত সময়ের মধ্যে আবেদনপত্র দাখিল করতে পারবেন।
                   </p>
                   <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-                    <span className="px-3 py-1 bg-emerald-50 text-emerald-800 font-bold rounded-lg border border-emerald-200 inline-flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5" /> প্রকাশ: {job.publishedDate}
+                    <span className="px-3 py-1 bg-slate-100 text-slate-700 font-semibold rounded-lg border border-slate-200 inline-flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-slate-500" /> প্রকাশ: {job.publishedDate || (job.createdAt ? new Date(job.createdAt).toLocaleDateString('bn-BD') : 'চলমান')}
                     </span>
-                    <span className="px-3 py-1 bg-rose-50 text-rose-800 font-bold rounded-lg border border-rose-200 inline-flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5" /> আবেদনের শেষ সময়: {job.deadline}
+                    <span className="px-3 py-1 bg-slate-100 text-slate-700 font-semibold rounded-lg border border-slate-200 inline-flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5 text-slate-500" /> আবেদনের শেষ সময়: {job.deadline}
                     </span>
-                    <span className="px-3 py-1 bg-blue-50 text-blue-800 font-bold rounded-lg border border-blue-200 inline-flex items-center gap-1.5">
-                      <FaLandmarkFlag className="w-3.5 h-3.5" /> মোট শূন্যপদ: {toBn(job.totalPosts)} টি
+                    <span className="px-3 py-1 bg-slate-100 text-slate-700 font-semibold rounded-lg border border-slate-200 inline-flex items-center gap-1.5">
+                      <FaLandmarkFlag className="w-3.5 h-3.5 text-slate-500" /> মোট শূন্যপদ: {toBn(job.totalPosts)} টি
                     </span>
                   </div>
                 </div>
@@ -1111,15 +1111,15 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
               title: '৩. প্রার্থীর বয়সসীমা ও কোটা সম্পর্কিত নিয়মাবলী',
               content: (
                 <div className="pt-1">
-                  <div className="bg-amber-50/70 border border-amber-200/80 rounded-2xl p-4 sm:p-5 space-y-3 text-sm text-slate-800">
+                  <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3 text-sm text-slate-800">
                     <div className="flex items-start gap-2">
-                      <AlertCircle className="w-4 h-4 text-amber-700 mt-0.5 flex-shrink-0" />
+                      <AlertCircle className="w-4 h-4 text-slate-600 mt-0.5 flex-shrink-0" />
                       <span className="font-semibold text-slate-900 leading-relaxed">
                         <strong>বয়স নির্ধারণের তারিখ:</strong> প্রার্থীর বয়স <strong>{job.ageCutOffDate || job.deadline || "বিজ্ঞপ্তি অনুযায়ী"}</strong> তারিখের হিসেবে ন্যূনতম <strong>{toBn(job.minAge ?? 18)} বছর</strong> এবং সর্বোচ্চ <strong>{toBn(job.maxAge ?? 30)} বছর</strong> হতে হবে।
                       </span>
                     </div>
                     <div className="flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 mt-0.5 flex-shrink-0" />
+                      <CheckCircle2 className="w-4 h-4 text-emerald-700 mt-0.5 flex-shrink-0" />
                       <span className="leading-relaxed">
                         <strong>কোটা সুবিধা:</strong> বীর মুক্তিযোদ্ধা/শহীদ মুক্তিযোদ্ধার সন্তান এবং শারীরিক প্রতিবন্ধী প্রার্থীদের ক্ষেত্রে সরকারি বিধি অনুযায়ী সর্বোচ্চ বয়সসীমা <strong>৩২ বছর</strong> পর্যন্ত শিথিলযোগ্য।
                       </span>
@@ -1132,13 +1132,13 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                     </div>
 
                     {/* Interactive Live Age Calculator Widget */}
-                    <div className="mt-4 p-4 sm:p-5 bg-white rounded-2xl border border-amber-200/90 shadow-sm space-y-4">
+                    <div className="mt-4 p-4 sm:p-5 bg-white rounded-2xl border border-slate-200 shadow-2xs space-y-4">
                       <div className="flex items-center justify-between flex-wrap gap-2">
                         <span className="font-bold text-slate-900 text-sm flex items-center gap-2">
-                          <Calculator className="w-4 h-4 text-amber-600" />
-                          <span>আপনার বয়স ও যোগ্যতা যাচাই করুন (Live Age Checker)</span>
+                          <Calculator className="w-4 h-4 text-emerald-700" />
+                          <span>আপনার বয়স ও যোগ্যতা যাচাই করুন</span>
                         </span>
-                        <span className="text-xs text-amber-800 bg-amber-100 font-semibold px-2.5 py-1 rounded-full">
+                        <span className="text-xs text-slate-700 bg-slate-100 border border-slate-200 font-semibold px-2.5 py-1 rounded-md">
                           কাট-অফ তারিখ: {job.ageCutOffDate || job.deadline}
                         </span>
                       </div>
@@ -1258,7 +1258,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
               title: '৫. টেলিটক অনলাইন আবেদন ও এসএমএস নির্দেশিকা',
               content: (
                 <div className="pt-1">
-                  <div className="bg-blue-50/70 border border-blue-200/80 rounded-2xl p-4 sm:p-5 space-y-2.5 text-sm text-slate-800 whitespace-pre-line leading-relaxed font-normal">
+                  <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-2.5 text-sm text-slate-800 whitespace-pre-line leading-relaxed font-normal">
                     {job.applicationInstructions}
                   </div>
                 </div>
@@ -1547,7 +1547,6 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
             <span className="text-emerald-700 font-bold">• সম্পূর্ণ দেখতে ছবিতে ক্লিক করুন</span>
           </figcaption>
         </figure>
-        )}
       </section>
 
       {/* Fullscreen Interactive Lightbox Modal - 100% Pan & Drag + Zoom Support */}
@@ -1713,7 +1712,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
       <section aria-label="সচরাচর জিজ্ঞাসিত প্রশ্নাবলী (FAQ)" className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-sm p-3.5 sm:p-8 space-y-4 sm:space-y-6">
         <div className="border-b border-slate-100 pb-4">
           <h2 className="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-slate-100 text-emerald-700 border border-slate-200 flex items-center justify-center shrink-0">
               <HelpCircle className="w-5 h-5" />
             </div>
             <span>{job.organization} নিয়োগ বিজ্ঞপ্তি ২০২৬ — সচরাচর জিজ্ঞাসিত প্রশ্নাবলী (FAQ)</span>
@@ -1779,8 +1778,8 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                 key={item.id}
                 className={`rounded-2xl border transition-all duration-200 overflow-hidden ${
                   isOpen
-                    ? 'bg-amber-50/40 border-amber-300 shadow-2xs'
-                    : 'bg-slate-50/70 hover:bg-slate-50 border-slate-200/80'
+                    ? 'bg-slate-50 border-slate-300 shadow-2xs'
+                    : 'bg-white hover:bg-slate-50/70 border-slate-200/80'
                 }`}
               >
                 <button
@@ -1791,7 +1790,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                 >
                   <div className="flex items-center gap-3">
                     <span className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs font-black shrink-0 transition-colors ${
-                      isOpen ? 'bg-amber-500 text-white' : 'bg-slate-200 text-slate-700'
+                      isOpen ? 'bg-emerald-700 text-white' : 'bg-slate-200 text-slate-700'
                     }`}>
                       {toBn(item.id + 1)}
                     </span>
@@ -1799,7 +1798,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                   </div>
                   <ChevronDown
                     className={`w-5 h-5 text-slate-500 shrink-0 transition-transform duration-200 ${
-                      isOpen ? 'rotate-180 text-amber-600' : ''
+                      isOpen ? 'rotate-180 text-emerald-700' : ''
                     }`}
                   />
                 </button>
@@ -1840,88 +1839,11 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
       </div>
 
       
-      {/* 10.4. Dedicated Direct Official Portal & Teletalk Subdomain Apply CTA */}
-      <section aria-label="সরাসরি অফিশিয়াল পোর্টালে আবেদন" className="bg-slate-900 text-white rounded-2xl sm:rounded-3xl p-5 sm:p-8 shadow-xs border border-slate-800 space-y-5">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-5">
-          <div className="space-y-1.5 max-w-2xl">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="px-3 py-1 bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-black rounded-full flex items-center gap-1.5">
-                <ExternalLink className="w-3.5 h-3.5" />
-                <span>অফিশিয়াল সাবডোমেইনে সরাসরি আবেদন</span>
-              </span>
-              {officialSubdomain && (
-                <span className="text-xs font-mono font-bold text-emerald-400 bg-white/10 px-2.5 py-0.5 rounded-lg border border-white/10">
-                  {officialSubdomain}
-                </span>
-              )}
-            </div>
-            <h2 className="text-xl sm:text-2xl font-black text-white leading-tight">
-              {job.organization} — অফিশিয়াল পোর্টালে সরাসরি অনলাইনে ফরম পূরণ
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              আপনি কি নিজে নিজে আবেদন করতে চান? নিচের বোতামে ক্লিক করে সংশ্লিষ্ট প্রতিষ্ঠানের সরকারি সাবডোমেইনে প্রবেশ করে সরাসরি ফরম পূরণ ও ফি পরিশোধ করতে পারেন।
-            </p>
-          </div>
-
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
-            {isExpired ? (
-              <button
-                type="button"
-                disabled
-                aria-disabled="true"
-                className="px-6 py-3.5 bg-slate-800 text-slate-400 font-bold text-sm rounded-2xl border border-slate-700 flex items-center justify-center gap-2 cursor-not-allowed select-none"
-              >
-                <Clock className="w-4 h-4 text-slate-400" />
-                <span>আবেদনের সময় শেষ</span>
-              </button>
-            ) : (
-              <>
-                <a
-                  href={job.officialLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-6 py-3.5 bg-white hover:bg-slate-100 text-slate-950 font-black text-sm rounded-2xl transition-all shadow-xs flex items-center justify-center gap-2"
-                  title="অফিশিয়াল সাবডোমেইনে যান"
-                >
-                  <span className="inline-flex items-center gap-1.5">অফিশিয়াল সাবডোমেইনে সরাসরি আবেদন <ArrowUpRight className="w-4 h-4" /></span>
-                </a>
-                <Link
-                  href={applyHref}
-                  className="px-6 py-3.5 bg-emerald-700 hover:bg-emerald-800 text-white font-black text-sm rounded-2xl transition-all shadow-xs flex items-center justify-center gap-2"
-                >
-                  <span>আমাদের মাধ্যমে আবেদন করুন</span>
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-              </>
-            )}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-slate-300">
-          <div className="bg-white/5 p-3 rounded-xl border border-white/10 flex items-start gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-            <span>ছবি ৩০০×৩০০ ও স্বাক্ষর ৩০০×৮০ পিক্সেল সাইজে আগেই প্রস্তুত রাখুন।</span>
-          </div>
-          <div className="bg-white/5 p-3 rounded-xl border border-white/10 flex items-start gap-2">
-            <Smartphone className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-            <span>আবেদন সাবমিটের পর ৭২ ঘণ্টার মধ্যে প্রিপেইড টেলিটক সিম থেকে ফি পরিশোধ করতে হবে।</span>
-          </div>
-          <div className="bg-white/5 p-3 rounded-xl border border-white/10 flex items-start gap-2">
-            <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-            <span>চাকরি সেবার মাধ্যমে আবেদন করলে আমাদের টিম ছবি রিসাইজ ও পেমেন্ট সম্পন্ন করে নিশ্চিত কপি প্রদান করে।</span>
-          </div>
-        </div>
-      </section>
-
       {/* 10.5. Semantic Related Jobs & Topic Clusters (Internal Linking Engine) */}
       {relatedJobs && relatedJobs.length > 0 && (
         <section aria-label="সম্পর্কিত অন্যান্য চলমান সার্কুলার" className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 sm:p-8 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
             <div>
-              <div className="flex items-center gap-2 text-xs font-bold text-emerald-700 uppercase tracking-wider mb-1">
-                <Layers className="w-4 h-4 text-emerald-600" />
-                <span>সেমান্টিক টপিক ক্লাস্টার ও সম্পর্কিত সার্কুলার</span>
-              </div>
               <h2 className="text-xl sm:text-2xl font-black text-slate-900">
                 একই ক্যাটাগরি ও যোগ্যতার ৩টি প্রাসঙ্গিক চাকরি
               </h2>
@@ -1974,9 +1896,9 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
         </section>
       )}
 
-      {/* 11. Sticky Mobile Floating Booking Bar */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 p-3 px-4 shadow-2xl md:hidden flex items-center justify-between gap-3">
-        <div className="space-y-0.5">
+      {/* 11. Sticky Mobile & Tablet Floating Booking Bar */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 p-3 px-4 shadow-2xl lg:hidden flex items-center justify-between gap-3">
+        <div className="space-y-0.5 min-w-0">
           <div className="text-[11px] font-bold text-rose-600 flex items-center gap-1">
             <Clock className="w-3 h-3" />
             <span>{toBn(job.daysRemaining)} দিন বাকি</span>

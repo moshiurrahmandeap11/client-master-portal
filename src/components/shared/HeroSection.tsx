@@ -162,34 +162,66 @@ export default function HeroSection({ initialData }: { initialData?: HeroCmsData
   };
 
   return (
-    <section 
-      style={{
-        backgroundColor: cmsData?.style?.backgroundColor || undefined,
-        backgroundImage: cmsData?.style?.backgroundColor ? 'none' : undefined,
-        color: cmsData?.style?.textColor || undefined
-      }}
-      className="relative overflow-hidden bg-gradient-to-b from-[#011612] via-[#022b22] to-[#011a14] text-white pt-4 pb-5 sm:pt-8 sm:pb-12 lg:pt-10 lg:pb-16 px-4 sm:px-6 lg:px-8 border-b border-emerald-900/40"
-    >
-      <div className="absolute top-0 right-1/4 w-[600px] h-[350px] bg-emerald-500/15 blur-[140px] rounded-full pointer-events-none"></div>
-      <div className="absolute bottom-10 left-1/4 w-[450px] h-[250px] bg-teal-500/10 blur-[130px] rounded-full pointer-events-none"></div>
-      <div className="max-w-7xl mx-auto relative z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-center">
-          <div className="lg:col-span-7 space-y-3 sm:space-y-4 lg:space-y-5 text-center lg:text-left">
-            <div className="inline-flex items-center gap-2 bg-[#022822]/90 border border-emerald-500/40 text-emerald-300 px-4 py-1.5 rounded-full text-xs font-bold tracking-wide shadow-sm font-hind">
-              <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-              <span>{badgeText}</span>
-            </div>
-            <h1 className={`${getTitleSizeClass(cmsData?.style?.titleFontSize)} ${getWeightClass(cmsData?.style?.fontWeight)} text-white leading-[1.32] sm:leading-[1.35] whitespace-pre-line`}>
-              {heroTitle}
+    <>
+      <section
+        style={{
+          backgroundColor: cmsData?.style?.backgroundColor || '#021b14',
+          color: cmsData?.style?.textColor || '#ffffff',
+        }}
+        className="relative overflow-hidden text-white rounded-none lg:rounded-3xl lg:mt-4 border border-emerald-900/50 shadow-lg"
+      >
+        {/* Full-bleed Clean Background Image */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-cover bg-no-repeat bg-[position:78%_15%] lg:bg-[position:right_20%] transition-transform duration-700"
+          style={{
+            backgroundImage: `url('${bgImageUrl}')`,
+          }}
+        />
+
+        {/* Responsive Readability Overlay */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-r from-[#011610]/95 via-[#022118]/78 to-[#011610]/20 lg:from-[#011610]/92 lg:via-[#02241a]/55 lg:to-transparent"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-t from-[#01130e]/85 via-transparent to-[#01130e]/25 lg:from-[#01130e]/60 lg:via-transparent lg:to-transparent"
+        />
+
+        {/* Main Content Container */}
+        <div className="relative z-10 w-full mx-auto px-4 sm:px-6 lg:px-10 pt-10 pb-6 sm:pt-12 sm:pb-8 lg:pt-14 lg:pb-8 min-h-[460px] sm:min-h-[520px] lg:min-h-[560px] flex flex-col justify-between gap-10">
+          {/* Main Hero Left Copy & CTAs */}
+          <div className="my-auto w-full lg:w-[54%] xl:w-[50%] space-y-5 text-center lg:text-left">
+            {/* Main Headline */}
+            <h1
+              className={`${getTitleSizeClass(cmsData?.style?.titleFontSize)} ${getWeightClass(cmsData?.style?.fontWeight)} text-white leading-[1.16] tracking-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)]`}
+            >
+              <span className="block">{titleLine1}</span>
+              {(titleLine2Prefix || titleHighlight) && (
+                <span className="block mt-1.5">
+                  {titleLine2Prefix && <span>{titleLine2Prefix} </span>}
+                  {titleHighlight && (
+                    <span className="text-[#34d399]">{titleHighlight}</span>
+                  )}
+                </span>
+              )}
             </h1>
 
-            <p className={`${getSubtitleSizeClass(cmsData?.style?.subtitleFontSize)} text-slate-300 font-solaiman leading-relaxed max-w-xl mx-auto lg:mx-0 pt-1 whitespace-pre-line`}>
+            {/* Subtitle */}
+            <p
+              className={`${getSubtitleSizeClass(cmsData?.style?.subtitleFontSize)} text-slate-200 font-solaiman leading-relaxed max-w-lg mx-auto lg:mx-0 whitespace-pre-line`}
+            >
               {heroSubtitle}
             </p>
 
-            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-1 font-hind">
-              <a href={cta1Url} className="px-4 py-2.5 sm:px-6 sm:py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-bold text-[15px] sm:text-[17px] shadow-xl shadow-emerald-950/60 flex items-center gap-2 transition-all hover:scale-[1.02]">
-                <FileText className="w-4 h-4" />
+            {/* CTA Buttons */}
+            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3.5 pt-1">
+              <a
+                href={cta1Url}
+                className="h-[46px] px-5 sm:px-6 rounded-full bg-[#22c55e] hover:bg-[#16a34a] text-slate-950 font-black text-sm sm:text-[15px] shadow-[0_6px_22px_rgba(34,197,94,0.38)] flex items-center gap-2 transition-all hover:scale-[1.02]"
+              >
+                <Search className="w-4 h-4 stroke-[2.5]" />
                 <span>{cta1Text}</span>
                 <ArrowRight className="w-4 h-4" />
               </a>

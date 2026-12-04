@@ -47,7 +47,10 @@ import {
   Square,
   PanelTop,
   X,
-  Zap
+  Zap,
+  Play,
+  Headphones,
+  Users
 } from 'lucide-react';
 import { PageRecord, PageSection, SectionType, PageRevision } from '@/types';
 import BuilderLeftSidebar from '@/components/admin_components/builder/BuilderLeftSidebar';
@@ -378,7 +381,7 @@ export default function WebsiteBuilder({ initialPageId, onNavigateToPages }: Web
     const newSec: PageSection = {
       id: 'sec-' + Date.now(),
       type,
-      title: type === 'hero' ? 'নতুন ব্যানার শিরোনাম' :
+      title: type === 'hero' ? 'চাকরির খবর' :
              type === 'banner-image' ? 'প্রচারণামূলক ব্যানার ও ছবি' :
              type === 'jobs' ? 'চলমান সকল চাকরির সার্কুলার ও বিজ্ঞপ্তি' :
              type === 'how-it-works' ? 'কীভাবে ঘরে বসেই নির্ভুল চাকরি আবেদন করবেন?' :
@@ -428,11 +431,20 @@ export default function WebsiteBuilder({ initialPageId, onNavigateToPages }: Web
         buttonLabel: 'সার্কুলার দেখুন',
         buttonUrl: '/jobs'
       } : type === 'hero' ? {
-        badge: 'বিশেষ বিজ্ঞপ্তি',
-        ctaText: 'সার্কুলার দেখুন',
-        ctaUrl: '/jobs',
-        secondaryCtaText: 'আবেদন প্রক্রিয়া জানুন',
-        secondaryCtaUrl: '#how-it-works'
+        titleLine2Prefix: 'জানুন',
+        titleHighlight: 'সবার আগে',
+        ctaText: 'চাকরির বিজ্ঞপ্তি দেখুন',
+        ctaUrl: '#circulars-section',
+        secondaryCtaText: 'ভিডিও দেখুন',
+        secondaryCtaUrl: 'https://www.youtube.com/watch?v=lu72YfaDU1o',
+        videoUrl: 'https://www.youtube.com/watch?v=lu72YfaDU1o',
+        imageUrl: '/images/hero-bg.jpg',
+        items: [
+          { title: 'নির্ভরযোগ্য তথ্য', desc: 'সঠিকতার পূর্ণ নিশ্চয়তা' },
+          { title: 'দ্রুত আপডেট', desc: 'সর্বশেষ চাকরির খবর' },
+          { title: 'বিশেষজ্ঞ গাইড', desc: 'ক্যারিয়ার পরামর্শ' },
+          { title: 'সবার জন্য', desc: 'সমান সুযোগ' }
+        ]
       } : {},
       style: {
         backgroundColor: type === 'hero' ? '#064e3b' : type === 'cta' ? '#0f172a' : type === 'jobs' ? '#f8fafc' : '#ffffff',

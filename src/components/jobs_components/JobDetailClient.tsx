@@ -3,6 +3,7 @@ import { CentralDeadlineEngine } from '@/lib/deadlines/engine';
 
 
 import DeadlineCountdown from '@/components/shared/deadlines/DeadlineCountdown';
+import ReportJobModal from '@/components/jobs_components/ReportJobModal';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
@@ -183,6 +184,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
   const [activeNoticePage, setActiveNoticePage] = useState(0);
   const [noticeZoom, setNoticeZoom] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isReportModalOpen, setIsReportModalOpen] = useState(false);
 
   // Auto-scroll active circular page pill into center view (only horizontally inside tab bar)
   const pageTabsContainerRef = useRef<HTMLDivElement>(null);
@@ -280,22 +282,24 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
   }, [activeNoticePage]);
 
   const officialPdfUrl = useMemo(() => {
-    if (job.circularPdfUrl) return job.circularPdfUrl;
-    if (job.circularImage && (job.circularImage.toLowerCase().endsWith('.pdf') || job.circularImage.includes('.pdf?'))) {
+    if (job.circularPdfUrl && !/\.(png|jpe?g|webp|svg)(\?|$)/i.test(job.circularPdfUrl)) {
+      return job.circularPdfUrl;
+    }
+    if (job.circularImage && /\.(pdf)(\?|$)/i.test(job.circularImage)) {
       return job.circularImage;
     }
-    return `/api/jobs/${job.id}/download`;
+    return '';
   }, [job]);
 
   const noticePages = useMemo(() => {
     if (job.circularPages && job.circularPages.length > 0) return job.circularPages;
-    if (job.circularImage && !job.circularImage.includes('unsplash.com') && !job.circularImage.toLowerCase().endsWith('.pdf') && !job.circularImage.includes('.pdf?')) {
+    if (job.circularImage && !job.circularImage.includes('unsplash.com') && !/\.pdf(\?|$)/i.test(job.circularImage)) {
       return [job.circularImage];
     }
-    return [
-      `/api/circulars/${job.id}/page-1.svg`,
-      `/api/circulars/${job.id}/page-2.svg`
-    ];
+    if (job.circularPdfUrl && /\.(png|jpe?g|webp)(\?|$)/i.test(job.circularPdfUrl)) {
+      return [job.circularPdfUrl];
+    }
+    return [];
   }, [job]);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
@@ -455,7 +459,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
   const [openRulesIndices, setOpenRulesIndices] = useState<number[]>([0]);
   const toggleRuleAccordion = (idx: number) => {
     setOpenRulesIndices((prev) =>
-      prev.includes(idx) ? prev.filter((i) => i !== idx) : [...prev, idx]
+      prev.includes(idx) ? [] : [idx]
     );
   };
   const toggleAllRules = () => {
@@ -759,13 +763,14 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
               </div>
 
               <div className="pt-2 border-t border-slate-200 flex items-center justify-center">
-                <Link
-                  href={`/report-a-job?jobId=${encodeURIComponent(job.id)}&title=${encodeURIComponent(job.title)}`}
-                  className="text-[11px] font-bold text-rose-600 hover:text-rose-800 flex items-center justify-center gap-1 transition-colors"
+                <button
+                  type="button"
+                  onClick={() => setIsReportModalOpen(true)}
+                  className="text-[11px] font-bold text-rose-600 hover:text-rose-800 flex items-center justify-center gap-1 transition-colors cursor-pointer"
                 >
                   <AlertCircle className="w-3 h-3 text-rose-500" />
                   <span>ভুল তথ্য বা ভুয়া নিয়োগ রিপোর্ট করুন</span>
-                </Link>
+                </button>
               </div>
             </div>
 
@@ -1305,10 +1310,10 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
             return (
               <div
                 key={item.id}
-                className={`rounded-2xl border transition-all duration-200 overflow-hidden ${
+                className={`rounded-2xl border border-slate-200 transition-all duration-200 overflow-hidden ${
                   isOpen 
-                    ? 'bg-white border-emerald-300 shadow-sm ring-1 ring-emerald-500/10' 
-                    : 'bg-slate-50/70 border-slate-200 hover:border-slate-300 hover:bg-slate-100/60'
+                    ? 'bg-white shadow-2xs' 
+                    : 'bg-slate-50/70 hover:bg-slate-100/60'
                 }`}
               >
                 <button
@@ -1316,29 +1321,28 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                   onClick={() => toggleRuleAccordion(item.id)}
                   className="w-full p-4 sm:p-5 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer"
                 >
-                  <div className="flex items-center gap-3">
-                    <span className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 transition-colors ${
-                      isOpen ? 'bg-emerald-600 text-white shadow-2xs' : 'bg-slate-200 text-slate-700'
-                    }`}>
-                      {toBn(item.id + 1)}
-                    </span>
-                    <h3 className="text-[15px] sm:text-base font-black text-slate-900 leading-snug">
-                      {item.title}
-                    </h3>
-                  </div>
+                  <h3 className="text-[15px] sm:text-base font-black text-slate-900 leading-snug">
+                    {item.title}
+                  </h3>
 
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center transition-all duration-200 shrink-0 ${
-                    isOpen ? 'rotate-180 bg-emerald-100 text-emerald-800' : 'bg-white text-slate-500 border border-slate-200'
+                  <div className={`w-8 h-8 rounded-full bg-white text-slate-600 border border-slate-200 flex items-center justify-center transition-transform duration-200 shrink-0 ${
+                    isOpen ? 'rotate-180' : ''
                   }`}>
                     <ChevronDown className="w-4 h-4" />
                   </div>
                 </button>
 
-                {isOpen && (
-                  <div className="px-4 pb-5 sm:px-6 sm:pb-6 pt-1 text-slate-700 border-t border-slate-100 animate-in fade-in duration-150">
-                    {item.content}
+                <div
+                  className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+                    isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                  }`}
+                >
+                  <div className="overflow-hidden">
+                    <div className="px-4 pb-5 sm:px-6 sm:pb-6 pt-2 text-slate-700 border-t border-slate-100">
+                      {item.content}
+                    </div>
                   </div>
-                )}
+                </div>
               </div>
             );
           })}
@@ -1346,7 +1350,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
 
       </div>
 
-      {/* 9. Multi-page Official Gazette Notice Viewer (Auto-converted PNG/SVG with SEO attributes) */}
+      {/* 9. Official Gazette Notice Viewer (Only Real Uploaded Circular Images / PDF) */}
       <section id="official-gazette-notice" aria-label="মূল সার্কুলার গেজেট নোটিশ" className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-sm p-3.5 sm:p-8 space-y-4 sm:space-y-6">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-4">
           <div className="min-w-0">
@@ -1354,39 +1358,51 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
               {job.organization} মূল সার্কুলার গেজেট নোটিশ (Official Gazette Notice)
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 mt-1">
-              কর্তৃপক্ষ কর্তৃক প্রকাশিত মূল গ্যাজেট বিজ্ঞপ্তির পৃষ্ঠাভিত্তিক অফিসিয়াল কপি (মোট {toBn(noticePages.length)} পৃষ্ঠা)
+              {noticePages.length > 0
+                ? `কর্তৃপক্ষ কর্তৃক প্রকাশিত মূল গ্যাজেট বিজ্ঞপ্তির পৃষ্ঠাভিত্তিক অফিসিয়াল কপি (মোট ${toBn(noticePages.length)} পৃষ্ঠা)`
+                : officialPdfUrl
+                  ? 'কর্তৃপক্ষ কর্তৃক প্রকাশিত মূল অফিশিয়াল সার্কুলার PDF নিচের বাটন থেকে ডাউনলোড করুন'
+                  : 'এই বিজ্ঞপ্তির মূল সার্কুলার ফাইল (PDF বা ছবি) এখনো সংযুক্ত করা হয়নি'}
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full lg:w-auto shrink-0">
-            <a
-              href={officialPdfUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              download={`${job.organization || 'ChakriSheba'}-Circular.pdf`}
-              className="text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 px-4 py-2.5 rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
-              title="অফিসিয়াল সার্কুলার PDF সরাসরি ডাউনলোড করুন"
-            >
-              <Download className="w-4 h-4 shrink-0" />
-              <span>মূল সার্কুলার PDF ডাউনলোড</span>
-            </a>
+          {(officialPdfUrl || noticePages.length > 0) && (
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full lg:w-auto shrink-0">
+              {officialPdfUrl && (
+                <a
+                  href={officialPdfUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  download={`${job.organization || 'ChakriSheba'}-Circular.pdf`}
+                  className="text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 px-4 py-2.5 rounded-xl transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                  title="অফিসিয়াল সার্কুলার PDF সরাসরি ডাউনলোড করুন"
+                >
+                  <Download className="w-4 h-4 shrink-0" />
+                  <span>মূল সার্কুলার PDF ডাউনলোড</span>
+                </a>
+              )}
 
-            <a
-              href={noticePages[activeNoticePage]}
-              target="_blank"
-              rel="noopener noreferrer"
-              download
-              className="text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 px-3.5 py-2.5 rounded-xl transition-all border border-slate-200 flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
-              title="বর্তমান পৃষ্ঠা ডাউনলোড করুন"
-            >
-              <FileDown className="w-4 h-4 text-slate-600 shrink-0" />
-              <span>পৃষ্ঠা ডাউনলোড ({noticePages[activeNoticePage]?.includes('.svg') ? 'SVG' : 'PNG'})</span>
-            </a>
-          </div>
+              {noticePages.length > 0 && (
+                <a
+                  href={noticePages[activeNoticePage]}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  download
+                  className="text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 px-3.5 py-2.5 rounded-xl transition-all border border-slate-200 flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
+                  title="বর্তমান পৃষ্ঠা ডাউনলোড করুন"
+                >
+                  <FileDown className="w-4 h-4 text-slate-600 shrink-0" />
+                  <span>পৃষ্ঠা ডাউনলোড</span>
+                </a>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* Page Selector Tabs & Zoom Toolbar - 100% Centered & Auto-Scrolling */}
-        <div className="bg-slate-50/90 p-2.5 sm:p-3 rounded-2xl border border-slate-200/90 space-y-2.5 flex flex-col items-center justify-center text-center">
+        {noticePages.length > 0 ? (
+          <>
+            {/* Page Selector Tabs & Zoom Toolbar - 100% Centered & Auto-Scrolling */}
+            <div className="bg-slate-50/90 p-2.5 sm:p-3 rounded-2xl border border-slate-200/90 space-y-2.5 flex flex-col items-center justify-center text-center">
           {/* Row 1: Single Unified Toolbar (Page Navigation + Zoom + Fullscreen Strictly on 1 Single Line) */}
           <div className="w-full flex items-center justify-center overflow-x-auto no-scrollbar py-0.5">
             <div className="inline-flex items-center gap-1 sm:gap-1.5 bg-white px-2 py-1 sm:px-3 sm:py-1.5 rounded-2xl border border-slate-200/90 shadow-2xs whitespace-nowrap select-none">
@@ -1529,12 +1545,6 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
               <img
                 src={noticePages[activeNoticePage]}
                 alt={`${job.organization} নিয়োগ বিজ্ঞপ্তি ২০২৬ অফিসিয়াল মূল সার্কুলার গেজেট নোটিশ - পৃষ্ঠা ${toBn(activeNoticePage + 1)}`}
-                onError={(e) => {
-                  const target = e.currentTarget;
-                  if (!target.src.includes('/api/circulars/')) {
-                    target.src = `/api/circulars/${job.id}/page-1.svg`;
-                  }
-                }}
                 title={`${job.organization} সার্কুলার গেজেট কপি - পৃষ্ঠা ${toBn(activeNoticePage + 1)} (ক্লিক করে বড় করুন)`}
                 loading="eager"
                 className="w-full max-w-4xl h-auto shadow-md rounded-lg border border-slate-200/80 cursor-zoom-in block"
@@ -1547,6 +1557,29 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
             <span className="text-emerald-700 font-bold">• সম্পূর্ণ দেখতে ছবিতে ক্লিক করুন</span>
           </figcaption>
         </figure>
+          </>
+        ) : (
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:p-6 text-center space-y-3">
+            <p className="text-xs sm:text-sm text-slate-600 font-medium">
+              {officialPdfUrl
+                ? 'এই সার্কুলারের মূল নথি PDF আকারে সংযুক্ত রয়েছে। উপরের "মূল সার্কুলার PDF ডাউনলোড" বাটনে ক্লিক করে সরাসরি ডাউনলোড করুন।'
+                : 'এই বিজ্ঞপ্তির মূল সার্কুলার ইমেজ বা PDF এখনো অ্যাডমিন প্যানেল থেকে আপলোড করা হয়নি।'}
+            </p>
+            {resolvedOfficialLink && (
+              <div>
+                <a
+                  href={resolvedOfficialLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:underline"
+                >
+                  <span>অফিশিয়াল ওয়েবসাইটে বিজ্ঞপ্তি দেখুন</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+            )}
+          </div>
+        )}
       </section>
 
       {/* Fullscreen Interactive Lightbox Modal - 100% Pan & Drag + Zoom Support */}
@@ -1618,12 +1651,6 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
               <img
                 src={noticePages[activeNoticePage]}
                 alt={`${job.organization} সার্কুলার পূর্ণাঙ্গ কপি`}
-                onError={(e) => {
-                  const target = e.currentTarget;
-                  if (!target.src.includes('/api/circulars/')) {
-                    target.src = `/api/circulars/${job.id}/page-1.svg`;
-                  }
-                }}
                 className="w-full h-auto object-contain shadow-2xl rounded-xl border border-white/10 block pointer-events-none select-none"
                 draggable={false}
               />
@@ -1711,11 +1738,8 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
       {/* 9.5. Google SEO FAQ Section with Dropdown Accordion */}
       <section aria-label="সচরাচর জিজ্ঞাসিত প্রশ্নাবলী (FAQ)" className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 shadow-sm p-3.5 sm:p-8 space-y-4 sm:space-y-6">
         <div className="border-b border-slate-100 pb-4">
-          <h2 className="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-slate-100 text-emerald-700 border border-slate-200 flex items-center justify-center shrink-0">
-              <HelpCircle className="w-5 h-5" />
-            </div>
-            <span>{job.organization} নিয়োগ বিজ্ঞপ্তি ২০২৬ — সচরাচর জিজ্ঞাসিত প্রশ্নাবলী (FAQ)</span>
+          <h2 className="text-xl sm:text-2xl font-black text-slate-900">
+            {job.organization} নিয়োগ বিজ্ঞপ্তি ২০২৬ — সচরাচর জিজ্ঞাসিত প্রশ্নাবলী (FAQ)
           </h2>
           <p className="text-slate-600 text-sm mt-1.5 leading-relaxed">
             চাকরিপ্রার্থীদের সাধারণ প্রশ্নসমূহ ও অফিশিয়াল নীতিমালার আলোকে প্রয়োজনীয় উত্তর নিচে দেওয়া হলো (ক্লিক করে উত্তর দেখুন):
@@ -1771,15 +1795,15 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
               ),
               rawAnswer: `সাধারণ প্রার্থীদের বয়স ${toBn(job.minAge ?? 18)} হতে ${toBn(job.maxAge ?? 30)} বছর এবং কোটা প্রার্থীদের ক্ষেত্রে ৩২ বছর পর্যন্ত প্রযোজ্য।`
             }
-          ].map((item) => {
+          ].map((item, idx) => {
             const isOpen = openFaqIndex === item.id;
             return (
               <div
                 key={item.id}
-                className={`rounded-2xl border transition-all duration-200 overflow-hidden ${
+                className={`rounded-2xl border border-slate-200 transition-all duration-200 overflow-hidden ${
                   isOpen
-                    ? 'bg-slate-50 border-slate-300 shadow-2xs'
-                    : 'bg-white hover:bg-slate-50/70 border-slate-200/80'
+                    ? 'bg-slate-50 shadow-2xs'
+                    : 'bg-white hover:bg-slate-50/70'
                 }`}
               >
                 <button
@@ -1788,26 +1812,30 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                   className="w-full text-left p-4 sm:p-4.5 flex items-center justify-between gap-3 font-bold text-slate-900 transition-colors cursor-pointer select-none"
                   aria-expanded={isOpen}
                 >
-                  <div className="flex items-center gap-3">
-                    <span className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs font-black shrink-0 transition-colors ${
-                      isOpen ? 'bg-emerald-700 text-white' : 'bg-slate-200 text-slate-700'
-                    }`}>
-                      {toBn(item.id + 1)}
+                  <div className="flex items-start gap-2">
+                    <span className="text-slate-500 font-bold text-sm sm:text-base shrink-0">
+                      {toBn(idx + 1)}.
                     </span>
                     <span className="text-sm sm:text-base leading-snug">{item.question}</span>
                   </div>
                   <ChevronDown
                     className={`w-5 h-5 text-slate-500 shrink-0 transition-transform duration-200 ${
-                      isOpen ? 'rotate-180 text-emerald-700' : ''
+                      isOpen ? 'rotate-180' : ''
                     }`}
                   />
                 </button>
 
-                {isOpen && (
-                  <div className="px-4 pb-4 sm:px-5 sm:pb-4.5 pt-0 text-xs sm:text-sm text-slate-700 leading-relaxed border-t border-amber-200/50 mt-1 pl-13 sm:pl-13.5">
-                    {item.answer}
+                <div
+                  className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+                    isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                  }`}
+                >
+                  <div className="overflow-hidden">
+                    <div className="px-4 pb-4 sm:px-5 sm:pb-4.5 pt-2 text-xs sm:text-sm text-slate-700 leading-relaxed border-t border-slate-200/70">
+                      {item.answer}
+                    </div>
                   </div>
-                )}
+                </div>
               </div>
             );
           })}
@@ -1817,10 +1845,6 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
       {/* 10. Previous Year Question Bank Promo Card */}
       <div className="bg-slate-900 text-white rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-xs relative overflow-hidden border border-slate-800">
         <div className="space-y-2 max-w-xl relative z-10">
-          <div className="flex items-center gap-2 text-emerald-400 font-bold text-xs">
-            <Award className="w-4 h-4 text-emerald-400" />
-            <span>বিগত ১০ বছরের প্রশ্নব্যাংক ও সমাধান</span>
-          </div>
           <h3 className="text-xl sm:text-2xl font-black leading-snug">
             এই পদের বিগত বছরের প্রশ্ন ব্যাখ্যাসহ অনুশীলন করবেন?
           </h3>
@@ -1866,7 +1890,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                    <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">
                       {rel.categoryLabel || 'সরকারি'}
                     </span>
                     <span className="text-[11px] font-mono text-slate-500 font-bold">
@@ -2042,6 +2066,13 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
           </div>
         </div>
       )}
+
+      <ReportJobModal
+        isOpen={isReportModalOpen}
+        onClose={() => setIsReportModalOpen(false)}
+        jobId={job.id}
+        jobTitle={job.title}
+      />
 
     </div>
   );

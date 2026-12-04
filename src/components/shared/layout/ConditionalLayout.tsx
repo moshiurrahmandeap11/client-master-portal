@@ -100,8 +100,8 @@ export default function ConditionalLayout({
             <main className="flex-grow">
               {children}
             </main>
-            <Footer initialSettings={settings} />
           </div>
+          <Footer initialSettings={settings} />
         </div>
       </CandidateDataProvider>
     </PlatformContext.Provider>

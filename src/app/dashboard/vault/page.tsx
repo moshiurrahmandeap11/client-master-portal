@@ -30,6 +30,7 @@ import { fetchWithAuth } from '@/lib/axios';
 import { CandidateDocument } from '@/types';
 import { useCandidateData } from '@/components/shared/CandidateDataProvider';
 import { UiIcon } from '@/components/shared/UiIcon';
+import ImageCropperModal from '@/components/shared/ImageCropperModal';
 
 export default function DocumentVaultPage() {
   const candidateData = useCandidateData();
@@ -42,6 +43,9 @@ export default function DocumentVaultPage() {
 
   // Preview Modal State
   const [previewModalDoc, setPreviewModalDoc] = useState<{ title: string; url: string; mimeType?: string } | null>(null);
+  // Interactive Image Cropper State
+  const [cropModalSrc, setCropModalSrc] = useState<string | null>(null);
+  const [isCropModalOpen, setIsCropModalOpen] = useState(false);
 
   // Custom Document Upload State
   const [showCustomDocModal, setShowCustomDocModal] = useState(false);
@@ -248,10 +252,7 @@ export default function DocumentVaultPage() {
     }
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
+  const loadImageForCrop = (file: File) => {
     if (!file.type.startsWith('image/')) {
       alert('অনুগ্রহ করে শুধুমাত্র JPEG বা PNG ফরম্যাটের ছবি নির্বাচন করুন।');
       return;
@@ -262,9 +263,17 @@ export default function DocumentVaultPage() {
     reader.onload = (event) => {
       const src = event.target?.result as string;
       setImagePreview(src);
-      processImage(src, targetWidth, targetHeight);
+      setCropModalSrc(src);
+      setIsCropModalOpen(true);
     };
     reader.readAsDataURL(file);
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    loadImageForCrop(file);
+    e.target.value = '';
   };
 
   // Canvas processing & resizing
@@ -439,13 +448,8 @@ export default function DocumentVaultPage() {
     <div className="space-y-8 w-full">
       {/* Header */}
       <div>
-        <div className="inline-flex items-center gap-2 px-3 py-1 bg-slate-100/90 text-slate-800 rounded-full text-xs font-semibold border border-slate-200/80 mb-2">
-          <ShieldCheck className="w-3.5 h-3.5 text-slate-700" />
-          <span>১০০% এনক্রিপ্টেড ব্যক্তিগত ভল্ট (AES-256)</span>
-        </div>
-        <h1 className="text-2xl font-black text-slate-900 flex items-center gap-2">
-          <FileBox className="w-6 h-6 text-slate-800" />
-          <span>স্মার্ট ডকুমেন্ট ভল্ট ও ইমেজ রিসাইজার</span>
+        <h1 className="text-2xl font-black text-slate-900">
+          স্মার্ট ডকুমেন্ট ভল্ট ও ইমেজ রিসাইজার
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 mt-1">
           সরকারি বা ব্যাংক চাকরির জন্য নির্ধারিত মাপে (ছবি: ৩০০×৩০০ এবং স্বাক্ষর: ৩০০×৮০) ছবি রিসাইজ করুন এবং সার্টিফিকেট নিরাপদে সংরক্ষণ করুন।
@@ -462,21 +466,6 @@ export default function DocumentVaultPage() {
 
       {/* 1. Official Identity & Verification Documents Vault (10 Standard Slots) */}
       <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-sm space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
-          <div>
-            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-slate-800" />
-              <span>মূল জাতীয় পরিচয়পত্র ও প্রমাণপত্র ভল্ট (১০টি অফিসিয়াল স্লট)</span>
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              প্রার্থীর NID, ছবি, স্বাক্ষর, পিতা-মাতার আইডি কার্ড, চেয়ারম্যান সার্টিফিকেট ও অন্যান্য ডকুমেন্টস আপলোড করুন। অ্যাডমিন প্যানেলে এগুলো সরাসরি ভেরিফাই করা হবে।
-            </p>
-          </div>
-          <span className="text-xs font-semibold px-3 py-1 bg-slate-100/90 text-slate-700 border border-slate-200/80 rounded-xl w-fit">
-            এনক্রিপ্টেড ও সুরক্ষিত
-          </span>
-        </div>
-
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {officialDocumentSlots.map((item) => {
             const matchedDoc = documents.find(d => d.type === item.type);
@@ -496,14 +485,9 @@ export default function DocumentVaultPage() {
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="w-8 h-8 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center shrink-0 border border-slate-200/60">
-                        <UiIcon name={item.icon} className="w-4 h-4" />
-                      </span>
-                      <div>
-                        <h3 className="text-xs font-semibold text-slate-900 line-clamp-1">{item.title}</h3>
-                        <p className="text-[10px] text-slate-500 line-clamp-1">{item.desc}</p>
-                      </div>
+                    <div>
+                      <h3 className="text-xs font-semibold text-slate-900 line-clamp-1">{item.title}</h3>
+                      <p className="text-[10px] text-slate-500 line-clamp-1">{item.desc}</p>
                     </div>
 
                     <div className="flex items-center gap-1">
@@ -608,9 +592,8 @@ export default function DocumentVaultPage() {
       <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-4">
           <div>
-            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <FolderPlus className="w-5 h-5 text-slate-800" />
-              <span>কাস্টম ও পেশাগত প্রমাণপত্র ভল্ট (Custom & Professional Documents)</span>
+            <h2 className="text-base font-bold text-slate-900">
+              কাস্টম ও পেশাগত প্রমাণপত্র ভল্ট (Custom & Professional Documents)
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               কম্পিউটার প্রশিক্ষণ, ড্রাইভিং লাইসেন্স, অভিজ্ঞতা সনদ, আইইএলটিএস বা যেকোনো কাস্টম সার্টিফিকেট আপনার পছন্দমতো নামে আপলোড করুন। চাকরির আবেদনের সময় এগুলো ইচ্ছামতো যুক্ত করতে পারবেন।
@@ -619,18 +602,14 @@ export default function DocumentVaultPage() {
           <button
             type="button"
             onClick={() => setShowCustomDocModal(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-xl transition-all shadow-xs cursor-pointer shrink-0"
+            className="inline-flex items-center justify-center px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-xl transition-all shadow-xs cursor-pointer shrink-0"
           >
-            <Plus className="w-4 h-4" />
             <span>+ নতুন কাস্টম ডকুমেন্ট যোগ করুন</span>
           </button>
         </div>
 
         {customDocumentsList.length === 0 ? (
           <div className="text-center py-10 bg-slate-50/70 border-2 border-dashed border-slate-200 rounded-3xl p-6 space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center mx-auto border border-slate-200/60">
-              <Award className="w-6 h-6" />
-            </div>
             <div className="space-y-1">
               <div className="font-bold text-sm text-slate-900">কোনো কাস্টম ডকুমেন্ট যোগ করা হয়নি</div>
               <p className="text-xs text-slate-500 max-w-md mx-auto">
@@ -733,9 +712,8 @@ export default function DocumentVaultPage() {
       <div ref={resizerSectionRef} className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-sm space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
           <div>
-            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <Camera className="w-4 h-4 text-slate-800" />
-              <span>টেলিটক অফিসিয়াল ফটো ও সিগনেচার রিসাইজার</span>
+            <h2 className="text-base font-bold text-slate-900">
+              টেলিটক অফিসিয়াল ফটো ও সিগনেচার রিসাইজার
             </h2>
             <p className="text-xs text-slate-500">কোনো সাইবার ক্যাফেতে যাওয়ার প্রয়োজন নেই, ঘরে বসেই নিখুঁত মাপ তৈরি করুন।</p>
           </div>
@@ -781,6 +759,12 @@ export default function DocumentVaultPage() {
             />
             <div
               onClick={() => fileInputRef.current?.click()}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                const file = e.dataTransfer.files?.[0];
+                if (file) loadImageForCrop(file);
+              }}
               className="border-2 border-dashed border-slate-300 hover:border-slate-400 rounded-3xl p-8 text-center cursor-pointer transition-colors bg-slate-50 hover:bg-slate-100/50 space-y-3"
             >
               <div className="w-12 h-12 rounded-2xl bg-white shadow-xs border border-slate-200 flex items-center justify-center mx-auto text-slate-700">
@@ -800,9 +784,20 @@ export default function DocumentVaultPage() {
             </div>
 
             {selectedFile && (
-              <div className="text-xs text-slate-500 flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-200">
-                <span>মূল ফাইল: <strong>{selectedFile.name}</strong></span>
-                <span>সাইজ: {Math.round(selectedFile.size / 1024)} KB</span>
+              <div className="text-xs text-slate-500 flex items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                <span className="truncate">মূল ফাইল: <strong>{selectedFile.name}</strong> ({Math.round(selectedFile.size / 1024)} KB)</span>
+                {imagePreview && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCropModalSrc(imagePreview);
+                      setIsCropModalOpen(true);
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-semibold shrink-0 cursor-pointer"
+                  >
+                    পুনরায় ক্রপ করুন
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -1152,6 +1147,20 @@ export default function DocumentVaultPage() {
           </div>
         </div>
       )}
+
+      {/* Interactive Photo / Signature Cropper Modal */}
+      <ImageCropperModal
+        isOpen={isCropModalOpen}
+        imageSrc={cropModalSrc}
+        targetWidth={targetWidth}
+        targetHeight={targetHeight}
+        title={activeResizerTab === 'photo' ? 'পাসপোর্ট সাইজ ছবি ক্রপ করুন' : 'স্বাক্ষরের ছবি ক্রপ করুন'}
+        onClose={() => setIsCropModalOpen(false)}
+        onCropComplete={(croppedDataUrl) => {
+          setIsCropModalOpen(false);
+          processImage(croppedDataUrl, targetWidth, targetHeight);
+        }}
+      />
     </div>
   );
 }

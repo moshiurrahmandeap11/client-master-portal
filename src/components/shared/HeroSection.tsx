@@ -228,7 +228,7 @@ export default function HeroSection({ initialData }: { initialData?: HeroCmsData
               <button
                 type="button"
                 onClick={() => setIsVideoModalOpen(true)}
-                className="relative h-[46px] px-5 sm:px-6 rounded-full bg-[#02241a]/85 hover:bg-[#033627] backdrop-blur-md text-white font-bold text-sm sm:text-[15px] border border-emerald-400/60 shadow-[0_0_20px_rgba(52,211,153,0.22)] transition-all flex items-center gap-2 group cursor-pointer"
+                className="relative h-[46px] px-5 sm:px-6 rounded-full bg-[#02241a]/85 backdrop-blur-md text-white font-bold text-sm sm:text-[15px] border border-emerald-400/60 shadow-[0_0_20px_rgba(52,211,153,0.22)] flex items-center gap-2 cursor-pointer"
               >
                 <span
                   aria-hidden="true"
@@ -238,7 +238,7 @@ export default function HeroSection({ initialData }: { initialData?: HeroCmsData
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 rounded-full border border-emerald-300/60 btn-video-wave-2"
                 />
-                <span className="relative z-10 w-5 h-5 rounded-full bg-white text-[#043326] flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+                <span className="relative z-10 w-5 h-5 rounded-full bg-white text-[#043326] flex items-center justify-center flex-shrink-0">
                   <Play className="w-2.5 h-2.5 fill-current ml-0.5" />
                 </span>
                 <span className="relative z-10">{cta2Text}</span>

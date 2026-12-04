@@ -106,19 +106,15 @@ export default function Footer({ initialSettings }: { initialSettings?: any } = 
     ? settings.general.footerColumns
     : DEFAULT_FOOTER_COLUMNS;
   return (
-    <footer className="bg-slate-900 text-slate-300 border-t border-slate-800 text-sm mt-12 rounded-none lg:rounded-t-3xl overflow-hidden">
-      <div className="w-full mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <footer className="w-full bg-slate-900 text-slate-300 border-t border-slate-800 text-sm mt-12 overflow-hidden">
+      <div className="w-full lg:w-10/12 mx-auto px-4 sm:px-6 lg:px-0 py-10 sm:py-12">
         <div className={`grid grid-cols-1 sm:grid-cols-2 ${footerCols.length >= 4 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-8`}>
           
           {/* Col 1: About & Trust & Socials */}
           <div className="space-y-4">
             <div className="flex items-center gap-2.5">
-              {settings?.general?.logoUrl && settings.general.logoUrl !== '/icons/icon-192x192.png' ? (
-                <img src={settings.general.logoUrl} alt={settings.general.siteName || 'চাকরি সেবা'} className="h-9 w-auto object-contain" />
-              ) : (
-                <div className="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center text-white shadow-md">
-                  <Briefcase className="w-5 h-5" />
-                </div>
+              {settings?.general?.logoUrl && settings.general.logoUrl !== '/icons/icon-192x192.png' && (
+                <img src={settings.general.logoUrl} alt={settings.general.siteName || 'চাকরি সেবা'} className="h-8 w-auto object-contain" />
               )}
               <span className="text-xl font-black text-white tracking-tight">
                 {settings?.general?.siteName || <>চাকরি<span className="text-emerald-400">সেবা</span></>}
@@ -127,65 +123,14 @@ export default function Footer({ initialSettings }: { initialSettings?: any } = 
             <p className="text-[14px] text-slate-400 leading-relaxed">
               {aboutText}
             </p>
-            {(fbUrl || tgUrl || whatsapp || ytUrl) && (
-            <div className="pt-1">
-              <span className="text-xs font-semibold text-slate-400 block mb-2">আমাদের সাথে যুক্ত থাকুন:</span>
-              <div className="flex items-center gap-2">
-                {fbUrl && (
-                <a 
-                  href={fbUrl} 
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-8 h-8 rounded-full bg-slate-800 hover:bg-[#1877F2] text-slate-300 hover:text-white flex items-center justify-center transition-all shadow-sm hover:scale-105"
-                  title="ফেসবুক পেজ ও কমিউনিটি"
-                >
-                  <Facebook className="w-4 h-4" />
-                </a>
-                )}
-                {tgUrl && (
-                <a 
-                  href={tgUrl} 
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-8 h-8 rounded-full bg-slate-800 hover:bg-[#229ED9] text-slate-300 hover:text-white flex items-center justify-center transition-all shadow-sm hover:scale-105"
-                  title="টেলিগ্রাম চ্যানেল"
-                >
-                  <Send className="w-4 h-4" />
-                </a>
-                )}
-                {whatsapp && (
-                <a 
-                  href={`https://wa.me/${whatsapp}`} 
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-8 h-8 rounded-full bg-slate-800 hover:bg-[#25D366] text-slate-300 hover:text-white flex items-center justify-center transition-all shadow-sm hover:scale-105"
-                  title="হোয়াটসঅ্যাপ হেল্পলাইন"
-                >
-                  <MessageSquare className="w-4 h-4" />
-                </a>
-                )}
-                {ytUrl && (
-                <a 
-                  href={ytUrl} 
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-8 h-8 rounded-full bg-slate-800 hover:bg-[#FF0000] text-slate-300 hover:text-white flex items-center justify-center transition-all shadow-sm hover:scale-105"
-                  title="ইউটিউব চ্যানেল"
-                >
-                  <Youtube className="w-4 h-4" />
-                </a>
-                )}
-              </div>
-            </div>
-            )}
 
-            <div className="pt-2">
-              <div className="bg-slate-800/80 p-3 rounded-xl border border-slate-700/60 text-xs text-slate-400 space-y-1">
-                <div className="text-emerald-400 font-bold flex items-center gap-1.5">
-                  <Phone className="w-3.5 h-3.5" />
+            <div className="pt-1">
+              <div className="bg-slate-800/80 px-3.5 py-2.5 rounded-xl border border-slate-700/60 text-xs text-slate-400 space-y-1 w-full sm:inline-block sm:w-auto">
+                <div className="text-emerald-400 font-bold flex items-center gap-1.5 whitespace-nowrap">
+                  <Phone className="w-3.5 h-3.5 shrink-0" />
                   <span>{phone}</span>
                 </div>
-                <div>সকাল ৯:০০টা - রাত ১১:০০টা (প্রতিদিন)</div>
+                <div className="text-[11px] sm:text-xs">সকাল ৯:০০টা - রাত ১১:০০টা (প্রতিদিন)</div>
               </div>
             </div>
           </div>
@@ -205,17 +150,6 @@ export default function Footer({ initialSettings }: { initialSettings?: any } = 
                     </Link>
                   </li>
                 ))}
-                {idx === footerCols.length - 1 && (
-                  <li className="pt-2">
-                    <Link 
-                      href="/register" 
-                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-300 rounded-lg text-xs font-bold transition-colors border border-emerald-500/30"
-                    >
-                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>বিনামূল্যে অ্যাকাউন্ট খুলুন</span>
-                    </Link>
-                  </li>
-                )}
               </ul>
             </div>
           ))}

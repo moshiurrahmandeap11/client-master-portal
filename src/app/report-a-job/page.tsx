@@ -102,7 +102,7 @@ function ReportJobClient() {
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        throw new Error(data.error || 'অভিযোগ সাবমিট করা সম্ভব হয়নি।');
+        throw new Error(data.message || data.error || 'অভিযোগ সাবমিট করা সম্ভব হয়নি।');
       }
 
       setSubmittedData({
@@ -128,7 +128,7 @@ function ReportJobClient() {
       const res = await fetch(`/api/jobs/report?id=${encodeURIComponent(trackingInput.trim())}`);
       const data = await res.json();
       if (!res.ok || !data.success || !data.report) {
-        throw new Error(data.error || 'এই ট্র্যাকিং নম্বরের কোনো অভিযোগ পাওয়া যায়নি।');
+        throw new Error(data.message || data.error || 'এই ট্র্যাকিং নম্বরের কোনো অভিযোগ পাওয়া যায়নি।');
       }
       setTrackResult(data.report);
     } catch (err: any) {

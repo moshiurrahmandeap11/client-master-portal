@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { 
   User, 
@@ -35,6 +35,8 @@ import { fetchWithAuth } from '@/lib/axios';
 import { useCandidateData } from '@/components/shared/CandidateDataProvider';
 import { toast, showAlert, showConfirm, showSuccess, showError } from '@/lib/sweetalert';
 import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Select, CustomSelect } from '@/components/ui/Select';
 import { CandidateProfile, EducationRecord, ExperienceRecord } from '@/types';
 import { emptyCandidateProfile as mockUserProfile } from '@/data/candidateDefaults';
 import { BD_DIVISIONS_EN, BD_DIVISIONS_MAP, getAllDistrictsList, getDivisionForDistrict, getDistrictsForDivision, getUpazilasForDistrict, normalizeToEnglishDistrict, normalizeToEnglishDivision } from '@/constants';
@@ -43,6 +45,16 @@ export default function ProfilePage() {
   const { profile: candidateProfile, refresh: refreshCandidateData } = useCandidateData();
   const [profile, setProfile] = useState<CandidateProfile>(mockUserProfile);
   const [activeTab, setActiveTab] = useState<'personal' | 'education' | 'skills' | 'experience' | 'preferences' | 'quota'>('personal');
+  const tabButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [tabPillStyle, setTabPillStyle] = useState<{ left: number; width: number }>({ left: 0, width: 0 });
+
+  useEffect(() => {
+    const el = tabButtonRefs.current[activeTab];
+    if (el) {
+      setTabPillStyle({ left: el.offsetLeft, width: el.offsetWidth });
+      el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }
+  }, [activeTab, profile.education?.length, profile.skills?.length, profile.experiences?.length]);
 
   // Skills state
   const [newSkillName, setNewSkillName] = useState('');
@@ -827,85 +839,49 @@ export default function ProfilePage() {
         )}
       </div>
 
-      {/* AI Resume / CV PDF Import Banner */}
-      <div className="bg-gradient-to-r from-emerald-950 via-slate-900 to-emerald-900 text-white rounded-2xl p-5 sm:p-6 shadow-md border border-emerald-800/40 relative overflow-hidden transition-all duration-300">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20"></div>
-
-        <div className="flex items-start justify-between gap-4 relative z-10">
-          <div className="flex items-start gap-3.5">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center shrink-0 text-emerald-300 shadow-inner">
-              <Sparkles className="w-5 h-5 animate-pulse" />
-            </div>
-            <div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/20 text-emerald-300 text-[11px] font-semibold mb-1">
-                <span>AI রেজ্যুমে অটোপাইলট</span>
-                <span className="w-1 h-1 rounded-full bg-emerald-400"></span>
-                <span>Gemini OCR</span>
-              </div>
-              <h2 className="text-base sm:text-lg font-bold text-white tracking-tight">
-                বিদ্যমান সিভি (PDF) থেকে ১-ক্লিকে প্রোফাইল তৈরি করুন
-              </h2>
-              <p className="text-xs text-emerald-100/80 mt-0.5 max-w-2xl leading-relaxed">
-                আপনার বিদ্যমান জীবনবৃত্তান্ত / রেজ্যুমে PDF আপলোড করুন। AI স্বয়ংক্রিয়ভাবে আপনার শিক্ষাগত যোগ্যতা, চাকুরির অভিজ্ঞতা, ব্যক্তিগত বিবরণ ও স্কিল পড়ে নিয়ে প্রোফাইল তৈরি করে দেবে।
-              </p>
-            </div>
+      {/* Resume / CV PDF Import Card */}
+      <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-2xs transition-all duration-200">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight">
+              বিদ্যমান সিভি (PDF) থেকে ১-ক্লিকে প্রোফাইল তৈরি করুন
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">
+              আপনার সিভি বা রেজ্যুমে PDF আপলোড করলে শিক্ষাগত যোগ্যতা, অভিজ্ঞতা, ব্যক্তিগত বিবরণ ও স্কিল অটো-ফিল হয়ে যাবে।
+            </p>
           </div>
 
           <button
             type="button"
             onClick={() => setIsResumeCardExpanded(!isResumeCardExpanded)}
-            className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white/80 transition-colors shrink-0 cursor-pointer"
+            className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors shrink-0 cursor-pointer"
             title={isResumeCardExpanded ? 'সংকোচন করুন' : 'প্রসারিত করুন'}
           >
             {isResumeCardExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </button>
         </div>
 
-        {isResumeCardExpanded && (
-          <div className="mt-4 pt-4 border-t border-emerald-800/40 relative z-10 space-y-3.5">
-            {/* Upload Dropzone */}
-            <div
-              onDragOver={(e) => {
-                e.preventDefault();
-                setIsDraggingResume(true);
-              }}
-              onDragLeave={(e) => {
-                e.preventDefault();
-                setIsDraggingResume(false);
-              }}
-              onDrop={(e) => {
-                e.preventDefault();
-                setIsDraggingResume(false);
-                const file = e.dataTransfer.files?.[0];
-                if (file) {
-                  if (file.type !== 'application/pdf' && !file.name.endsWith('.pdf')) {
-                    toast.fire({ icon: 'warning', title: 'শুধুমাত্র PDF ফাইল আপলোড করা যাবে।' });
-                    return;
-                  }
-                  setResumeFile(file);
-                  setResumeImportError(null);
-                  setResumeImportSuccess(null);
-                }
-              }}
-              className={`border-2 border-dashed rounded-xl p-4 sm:p-5 text-center transition-all duration-200 cursor-pointer ${
-                isDraggingResume
-                  ? 'border-emerald-400 bg-emerald-500/20 ring-4 ring-emerald-500/20'
-                  : resumeFile
-                  ? 'border-emerald-400/80 bg-emerald-950/40'
-                  : 'border-emerald-700/50 hover:border-emerald-500/70 bg-black/20 hover:bg-black/30'
-              }`}
-              onClick={() => {
-                const input = document.getElementById('resume-pdf-input');
-                if (input) input.click();
-              }}
-            >
-              <input
-                id="resume-pdf-input"
-                type="file"
-                accept=".pdf,application/pdf"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
+        <div
+          className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+            isResumeCardExpanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+          }`}
+        >
+          <div className="overflow-hidden">
+            <div className="mt-3.5 pt-3.5 border-t border-slate-200/80 space-y-3">
+              {/* Upload Dropzone */}
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDraggingResume(true);
+                }}
+                onDragLeave={(e) => {
+                  e.preventDefault();
+                  setIsDraggingResume(false);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setIsDraggingResume(false);
+                  const file = e.dataTransfer.files?.[0];
                   if (file) {
                     if (file.type !== 'application/pdf' && !file.name.endsWith('.pdf')) {
                       toast.fire({ icon: 'warning', title: 'শুধুমাত্র PDF ফাইল আপলোড করা যাবে।' });
@@ -916,107 +892,142 @@ export default function ProfilePage() {
                     setResumeImportSuccess(null);
                   }
                 }}
-              />
+                className={`border border-dashed rounded-xl p-4 text-center transition-all duration-200 cursor-pointer ${
+                  isDraggingResume
+                    ? 'border-emerald-500 bg-emerald-50/70'
+                    : resumeFile
+                    ? 'border-emerald-400 bg-emerald-50/40'
+                    : 'border-slate-300 hover:border-slate-400 bg-slate-50/70 hover:bg-slate-100/70'
+                }`}
+                onClick={() => {
+                  const input = document.getElementById('resume-pdf-input');
+                  if (input) input.click();
+                }}
+              >
+                <input
+                  id="resume-pdf-input"
+                  type="file"
+                  accept=".pdf,application/pdf"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      if (file.type !== 'application/pdf' && !file.name.endsWith('.pdf')) {
+                        toast.fire({ icon: 'warning', title: 'শুধুমাত্র PDF ফাইল আপলোড করা যাবে।' });
+                        return;
+                      }
+                      setResumeFile(file);
+                      setResumeImportError(null);
+                      setResumeImportSuccess(null);
+                    }
+                  }}
+                />
 
-              {resumeFile ? (
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-left">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 shrink-0">
-                      <FileText className="w-5 h-5" />
+                {resumeFile ? (
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-left">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-9 h-9 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 shrink-0">
+                        <FileText className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs sm:text-sm font-semibold text-slate-900 truncate max-w-xs sm:max-w-md">
+                          {resumeFile.name}
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          সাইজ: {(resumeFile.size / (1024 * 1024)).toFixed(2)} MB • PDF ফাইল নির্বাচিত
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setResumeFile(null);
+                          setResumeImportError(null);
+                          setResumeImportSuccess(null);
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-xs font-medium text-slate-700 transition-colors cursor-pointer"
+                      >
+                        বাতিল
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isImportingResume}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleImportResumePdf();
+                        }}
+                        className="px-4 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      >
+                        {isImportingResume ? (
+                          <>
+                            <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                            <span>সিভি বিশ্লেষণ হচ্ছে...</span>
+                          </>
+                        ) : (
+                          <span>সিভি থেকে তথ্য ইম্পোর্ট করুন</span>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center justify-center gap-1.5 py-1">
+                    <div className="w-9 h-9 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-500 shadow-2xs">
+                      <Upload className="w-4 h-4" />
                     </div>
                     <div>
-                      <p className="text-sm font-semibold text-white truncate max-w-xs sm:max-w-md">
-                        {resumeFile.name}
+                      <p className="text-xs sm:text-sm font-semibold text-slate-800">
+                        আপনার সিভি বা রেজ্যুমে PDF এখানে ড্র্যাগ করুন অথবা ক্লিক করে ফাইল সিলেক্ট করুন
                       </p>
-                      <p className="text-xs text-emerald-200/70">
-                        সাইজ: {(resumeFile.size / (1024 * 1024)).toFixed(2)} MB • PDF ফাইল নির্বাচিত
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        (সর্বোচ্চ ১৫ MB, বাংলা বা ইংরেজি যেকোনো স্ট্যান্ডার্ড কারিকুলাম ভিটা / জীবনবৃত্তান্ত)
                       </p>
                     </div>
                   </div>
+                )}
+              </div>
 
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setResumeFile(null);
-                        setResumeImportError(null);
-                        setResumeImportSuccess(null);
-                      }}
-                      className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium text-white transition-colors cursor-pointer"
-                    >
-                      বাতিল
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isImportingResume}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleImportResumePdf();
-                      }}
-                      className="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition-all shadow-sm flex items-center gap-2 cursor-pointer disabled:opacity-50"
-                    >
-                      {isImportingResume ? (
-                        <>
-                          <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                          <span>সিভি বিশ্লেষণ হচ্ছে...</span>
-                        </>
-                      ) : (
-                        <>
-                          <Sparkles className="w-3.5 h-3.5" />
-                          <span>এআই দিয়ে তথ্য ইম্পোর্ট করুন</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
+              {/* Status Feedback */}
+              {resumeImportSuccess && (
+                <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>{resumeImportSuccess}</span>
                 </div>
-              ) : (
-                <div className="flex flex-col items-center justify-center gap-2 py-2">
-                  <div className="w-11 h-11 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
-                    <Upload className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <p className="text-xs sm:text-sm font-semibold text-white">
-                      আপনার সিভি বা রেজ্যুমে PDF এখানে ড্র্যাগ করুন অথবা ক্লিক করে ফাইল সিলেক্ট করুন
-                    </p>
-                    <p className="text-[11px] text-emerald-200/60 mt-0.5">
-                      (সর্বোচ্চ ১৫ MB, বাংলা বা ইংরেজি যেকোনো স্ট্যান্ডার্ড কারিকুলাম ভিটা / জীবনবৃত্তান্ত)
-                    </p>
-                  </div>
+              )}
+              {resumeImportError && (
+                <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
+                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                  <span>{resumeImportError}</span>
                 </div>
               )}
             </div>
-
-            {/* Status Feedback */}
-            {resumeImportSuccess && (
-              <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-xs font-medium animate-in fade-in">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>{resumeImportSuccess}</span>
-              </div>
-            )}
-            {resumeImportError && (
-              <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-rose-500/20 border border-rose-400/30 text-rose-200 text-xs font-medium animate-in fade-in">
-                <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
-                <span>{resumeImportError}</span>
-              </div>
-            )}
           </div>
-        )}
+        </div>
       </div>
 
-      {/* Profile Section Tabs (Liquid Glass Capsule with Smooth Sliding Transition) */}
-      <div className="p-1.5 bg-slate-100/90 backdrop-blur-md rounded-xl border border-slate-200/80 inline-flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full">
+      {/* Profile Section Tabs (Fluid Sliding Pill) */}
+      <div className="relative p-1.5 bg-slate-100/90 backdrop-blur-md rounded-xl border border-slate-200/80 inline-flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full">
+        {tabPillStyle.width > 0 && (
+          <span
+            aria-hidden="true"
+            className="absolute top-1.5 bottom-1.5 bg-white rounded-lg shadow-[0_1px_4px_rgba(0,0,0,0.06)] border border-slate-200/80 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] pointer-events-none"
+            style={{ left: tabPillStyle.left, width: tabPillStyle.width }}
+          />
+        )}
         {PROFILE_TABS.map((tab) => {
           const isActive = activeTab === tab.id;
           return (
             <button
               key={tab.id}
+              ref={(el) => { tabButtonRefs.current[tab.id] = el; }}
               type="button"
               onClick={() => setActiveTab(tab.id as any)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs transition-all duration-300 ease-[cubic-bezier(0.2,0,0,1)] whitespace-nowrap cursor-pointer ${
+              className={`relative z-10 px-3.5 py-1.5 rounded-lg text-xs transition-colors duration-200 whitespace-nowrap cursor-pointer ${
                 isActive
-                  ? 'bg-white text-slate-950 font-semibold shadow-[0_1px_4px_rgba(0,0,0,0.06)] border border-slate-200/80 ring-1 ring-slate-900/[0.03]'
-                  : 'text-slate-600 hover:text-slate-950 hover:bg-white/50 font-medium'
+                  ? 'text-slate-950 font-semibold'
+                  : 'text-slate-600 hover:text-slate-950 font-medium'
               }`}
             >
               {tab.label}
@@ -1025,13 +1036,14 @@ export default function ProfilePage() {
         })}
       </div>
 
+      <div key={activeTab} className="animate-fluid-tab">
       {/* Tab 1: Personal Information */}
       {activeTab === 'personal' && (
         <form onSubmit={handleSaveProfile} className="bg-white/90 backdrop-blur-md p-6 sm:p-8 rounded-2xl border border-slate-200/80 shadow-xs space-y-6" suppressHydrationWarning>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
             <div className="space-y-1.5">
               <label className="font-bold text-slate-700">পূর্ণ নাম (ইংরেজি ক্যাপিটাল লেটার)</label>
-              <input
+              <Input
                 type="text"
                 value={profile.name ?? ''}
                 onChange={(e) => setProfile({ ...profile, name: e.target.value })}
@@ -1042,7 +1054,7 @@ export default function ProfilePage() {
 
             <div className="space-y-1.5">
               <label className="font-bold text-slate-700">পূর্ণ নাম (বাংলায়)</label>
-              <input
+              <Input
                 type="text"
                 value={profile.nameBn ?? ''}
                 onChange={(e) => setProfile({ ...profile, nameBn: e.target.value })}
@@ -1053,7 +1065,7 @@ export default function ProfilePage() {
 
             <div className="space-y-1.5">
               <label className="font-bold text-slate-700">পিতার নাম (ইংরেজি ক্যাপিটাল)</label>
-              <input
+              <Input
                 type="text"
                 value={profile.fatherName ?? ''}
                 onChange={(e) => setProfile({ ...profile, fatherName: e.target.value.toUpperCase() })}
@@ -1065,7 +1077,7 @@ export default function ProfilePage() {
 
             <div className="space-y-1.5">
               <label className="font-bold text-slate-700">পিতার নাম (বাংলায়)</label>
-              <input
+              <Input
                 type="text"
                 value={profile.fatherNameBn || ''}
                 onChange={(e) => setProfile({ ...profile, fatherNameBn: e.target.value })}
@@ -1076,7 +1088,7 @@ export default function ProfilePage() {
 
             <div className="space-y-1.5">
               <label className="font-bold text-slate-700">মাতার নাম (ইংরেজি ক্যাপিটাল)</label>
-              <input
+              <Input
                 type="text"
                 value={profile.motherName ?? ''}
                 onChange={(e) => setProfile({ ...profile, motherName: e.target.value.toUpperCase() })}
@@ -1088,7 +1100,7 @@ export default function ProfilePage() {
 
             <div className="space-y-1.5">
               <label className="font-bold text-slate-700">মাতার নাম (বাংলায়)</label>
-              <input
+              <Input
                 type="text"
                 value={profile.motherNameBn || ''}
                 onChange={(e) => setProfile({ ...profile, motherNameBn: e.target.value })}
@@ -1106,7 +1118,7 @@ export default function ProfilePage() {
                   </span>
                 )}
               </div>
-              <input
+              <Input
                 type="date"
                 value={profile.dob ?? ''}
                 onChange={(e) => setProfile({ ...profile, dob: e.target.value })}
@@ -1117,7 +1129,7 @@ export default function ProfilePage() {
 
             <div className="space-y-1.5">
               <label className="font-bold text-slate-700">প্রার্থীর জাতীয় পরিচয়পত্র (NID / Smart Card)</label>
-              <input
+              <Input
                 type="text"
                 value={profile.nid ?? ''}
                 onChange={(e) => setProfile({ ...profile, nid: e.target.value })}
@@ -1129,7 +1141,7 @@ export default function ProfilePage() {
 
             <div className="space-y-1.5">
               <label className="font-bold text-slate-700">পিতার NID নম্বর (ঐচ্ছিক / ভেরিফিকেশন সহায়ক)</label>
-              <input
+              <Input
                 type="text"
                 value={profile.fatherNid && !profile.fatherNid.startsWith('/') && !profile.fatherNid.startsWith('http') ? profile.fatherNid : ''}
                 onChange={(e) => setProfile({ ...profile, fatherNid: e.target.value })}
@@ -1140,7 +1152,7 @@ export default function ProfilePage() {
 
             <div className="space-y-1.5">
               <label className="font-bold text-slate-700">মাতার NID নম্বর (ঐচ্ছিক / ভেরিফিকেশন সহায়ক)</label>
-              <input
+              <Input
                 type="text"
                 value={profile.motherNid && !profile.motherNid.startsWith('/') && !profile.motherNid.startsWith('http') ? profile.motherNid : ''}
                 onChange={(e) => setProfile({ ...profile, motherNid: e.target.value })}
@@ -1151,7 +1163,7 @@ export default function ProfilePage() {
 
             <div className="space-y-1.5">
               <label className="font-bold text-slate-700">মোবাইল নম্বর (এসএমএস প্রাপ্তির জন্য)</label>
-              <input
+              <Input
                 type="tel"
                 value={profile.phone ?? ''}
                 onChange={(e) => setProfile({ ...profile, phone: e.target.value })}
@@ -1162,7 +1174,7 @@ export default function ProfilePage() {
 
             <div className="space-y-1.5">
               <label className="font-bold text-slate-700">ইমেইল ঠিকানা</label>
-              <input
+              <Input
                 type="email"
                 value={profile.email ?? ''}
                 onChange={(e) => setProfile({ ...profile, email: e.target.value })}
@@ -1183,7 +1195,7 @@ export default function ProfilePage() {
                 </button>
               </div>
               {homeDistrictCustomMode ? (
-                <input
+                <Input
                   type="text"
                   value={profile.district ?? ''}
                   onChange={(e) => setProfile({ ...profile, district: e.target.value })}
@@ -1192,7 +1204,7 @@ export default function ProfilePage() {
                   required
                 />
               ) : (
-                <select
+                <Select
                   value={profile.district ?? ''}
                   onChange={(e) => {
                     if (e.target.value === '__custom__') {
@@ -1208,25 +1220,25 @@ export default function ProfilePage() {
                     <option key={d.en} value={d.bn}>{d.bn} ({d.en}) — {d.division}</option>
                   ))}
                   <option value="__custom__">অন্যান্য (কাস্টম জেলা লিখুন)...</option>
-                </select>
+                </Select>
               )}
             </div>
 
             <div className="space-y-1.5">
               <label className="font-bold text-slate-700">লিঙ্গ (Gender)</label>
-              <select
+              <Select
                 value={profile.gender || 'male'}
                 onChange={(e) => setProfile({ ...profile, gender: e.target.value as any })}
                 className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none"
               >
                 <option value="male">পুরুষ (Male)</option>
                 <option value="female">নারী (Female)</option>
-              </select>
+              </Select>
             </div>
 
             <div className="space-y-1.5">
               <label className="font-bold text-slate-700">বৈবাহিক অবস্থা (Marital Status)</label>
-              <select
+              <Select
                 value={profile.maritalStatus || 'single'}
                 onChange={(e) => setProfile({ ...profile, maritalStatus: e.target.value as any })}
                 className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none"
@@ -1234,12 +1246,12 @@ export default function ProfilePage() {
                 <option value="single">অবিবাহিত (Single)</option>
                 <option value="married">বিবাহিত (Married)</option>
                 <option value="other">অন্যান্য (Other)</option>
-              </select>
+              </Select>
             </div>
 
             <div className="space-y-1.5">
               <label className="font-bold text-slate-700">ধর্ম (Religion)</label>
-              <select
+              <Select
                 value={(profile as any).religion || 'ইসলাম'}
                 onChange={(e) => setProfile({ ...profile, religion: e.target.value } as any)}
                 className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none"
@@ -1249,12 +1261,12 @@ export default function ProfilePage() {
                 <option value="বৌদ্ধ">বৌদ্ধ (Buddhism)</option>
                 <option value="খ্রিস্টান">খ্রিস্টান (Christianity)</option>
                 <option value="অন্যান্য">অন্যান্য (Other)</option>
-              </select>
+              </Select>
             </div>
 
             <div className="space-y-1.5">
               <label className="font-bold text-slate-700">জাতীয়তা (Nationality)</label>
-              <input
+              <Input
                 type="text"
                 value={profile.nationality || 'বাংলাদেশি (Bangladeshi)'}
                 onChange={(e) => setProfile({ ...profile, nationality: e.target.value })}
@@ -1275,7 +1287,7 @@ export default function ProfilePage() {
                   {/* Row 1 */}
                   <div className="space-y-1.5">
                     <label className="font-bold text-slate-700">অভিভাবক / পিতা (Care Of — English)</label>
-                    <input
+                    <Input
                       type="text"
                       value={presentCareOf}
                       onChange={(e) => setPresentCareOf(e.target.value.toUpperCase())}
@@ -1286,7 +1298,7 @@ export default function ProfilePage() {
 
                   <div className="space-y-1.5">
                     <label className="font-bold text-slate-700">গ্রাম / রোড / বাসা (Village / Road — English)</label>
-                    <input
+                    <Input
                       type="text"
                       value={presentVillageRoad}
                       onChange={(e) => setPresentVillageRoad(e.target.value.toUpperCase())}
@@ -1309,7 +1321,7 @@ export default function ProfilePage() {
                       </button>
                     </div>
                     {presentCustomDivisionMode ? (
-                      <input
+                      <Input
                         type="text"
                         value={presentDivision}
                         onChange={(e) => setPresentDivision(e.target.value.toUpperCase())}
@@ -1317,7 +1329,7 @@ export default function ProfilePage() {
                         className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-mono uppercase text-xs text-slate-900 font-bold focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none"
                       />
                     ) : (
-                      <select
+                      <Select
                         value={presentDivision}
                         onChange={(e) => {
                           if (e.target.value === '__custom__') {
@@ -1334,7 +1346,7 @@ export default function ProfilePage() {
                           </option>
                         ))}
                         <option value="__custom__">OTHER (TYPE CUSTOM DIVISION)...</option>
-                      </select>
+                      </Select>
                     )}
                   </div>
 
@@ -1350,7 +1362,7 @@ export default function ProfilePage() {
                       </button>
                     </div>
                     {presentCustomDistrictMode ? (
-                      <input
+                      <Input
                         type="text"
                         value={presentDistrict}
                         onChange={(e) => setPresentDistrict(e.target.value.toUpperCase())}
@@ -1358,7 +1370,7 @@ export default function ProfilePage() {
                         className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-mono uppercase text-xs text-slate-900 font-bold focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none"
                       />
                     ) : (
-                      <select
+                      <Select
                         value={presentDistrict}
                         onChange={(e) => {
                           if (e.target.value === '__custom__') {
@@ -1375,7 +1387,7 @@ export default function ProfilePage() {
                           </option>
                         ))}
                         <option value="__custom__">OTHER (TYPE CUSTOM DISTRICT)...</option>
-                      </select>
+                      </Select>
                     )}
                   </div>
 
@@ -1393,7 +1405,7 @@ export default function ProfilePage() {
                     </div>
 
                     {presentCustomThanaMode ? (
-                      <input
+                      <Input
                         type="text"
                         value={presentThana}
                         onChange={(e) => setPresentThana(e.target.value.toUpperCase())}
@@ -1402,7 +1414,7 @@ export default function ProfilePage() {
                         required
                       />
                     ) : (
-                      <select
+                      <Select
                         value={presentThana}
                         onChange={(e) => {
                           if (e.target.value === '__custom__') {
@@ -1417,21 +1429,21 @@ export default function ProfilePage() {
                           <option key={u} value={u}>{u}</option>
                         ))}
                         <option value="__custom__">OTHER (TYPE CUSTOM)...</option>
-                      </select>
+                      </Select>
                     )}
                   </div>
 
                   <div className="space-y-1.5">
                     <label className="font-bold text-slate-700">ডাকঘর ও পোস্ট কোড (Post Office & Code)</label>
                     <div className="grid grid-cols-2 gap-2">
-                      <input
+                      <Input
                         type="text"
                         value={presentPostOffice}
                         onChange={(e) => setPresentPostOffice(e.target.value.toUpperCase())}
                         placeholder="e.g. MIRPUR"
                         className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-medium focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none text-xs text-slate-900 uppercase font-mono"
                       />
-                      <input
+                      <Input
                         type="text"
                         value={presentPostCode}
                         onChange={(e) => setPresentPostCode(e.target.value)}
@@ -1481,7 +1493,7 @@ export default function ProfilePage() {
                     {/* Row 1 */}
                     <div className="space-y-1.5">
                       <label className="font-bold text-slate-700">অভিভাবক / পিতা (Care Of — English)</label>
-                      <input
+                      <Input
                         type="text"
                         value={permanentCareOf}
                         onChange={(e) => setPermanentCareOf(e.target.value.toUpperCase())}
@@ -1492,7 +1504,7 @@ export default function ProfilePage() {
 
                     <div className="space-y-1.5">
                       <label className="font-bold text-slate-700">গ্রাম / রোড / বাসা (Village / Road — English)</label>
-                      <input
+                      <Input
                         type="text"
                         value={permanentVillageRoad}
                         onChange={(e) => setPermanentVillageRoad(e.target.value.toUpperCase())}
@@ -1514,7 +1526,7 @@ export default function ProfilePage() {
                         </button>
                       </div>
                       {permanentCustomDivisionMode ? (
-                        <input
+                        <Input
                           type="text"
                           value={permanentDivision}
                           onChange={(e) => setPermanentDivision(e.target.value.toUpperCase())}
@@ -1522,7 +1534,7 @@ export default function ProfilePage() {
                           className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-mono uppercase text-xs text-slate-900 font-bold focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none"
                         />
                       ) : (
-                        <select
+                        <Select
                           value={permanentDivision}
                           onChange={(e) => {
                             if (e.target.value === '__custom__') {
@@ -1539,7 +1551,7 @@ export default function ProfilePage() {
                             </option>
                           ))}
                           <option value="__custom__">OTHER (TYPE CUSTOM DIVISION)...</option>
-                        </select>
+                        </Select>
                       )}
                     </div>
 
@@ -1555,7 +1567,7 @@ export default function ProfilePage() {
                         </button>
                       </div>
                       {permanentCustomDistrictMode ? (
-                        <input
+                        <Input
                           type="text"
                           value={permanentDistrict}
                           onChange={(e) => setPermanentDistrict(e.target.value.toUpperCase())}
@@ -1563,7 +1575,7 @@ export default function ProfilePage() {
                           className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-mono uppercase text-xs text-slate-900 font-bold focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none"
                         />
                       ) : (
-                        <select
+                        <Select
                           value={permanentDistrict}
                           onChange={(e) => {
                             if (e.target.value === '__custom__') {
@@ -1580,7 +1592,7 @@ export default function ProfilePage() {
                             </option>
                           ))}
                           <option value="__custom__">OTHER (TYPE CUSTOM DISTRICT)...</option>
-                        </select>
+                        </Select>
                       )}
                     </div>
 
@@ -1598,7 +1610,7 @@ export default function ProfilePage() {
                       </div>
 
                       {permanentCustomThanaMode ? (
-                        <input
+                        <Input
                           type="text"
                           value={permanentThana}
                           onChange={(e) => setPermanentThana(e.target.value.toUpperCase())}
@@ -1606,7 +1618,7 @@ export default function ProfilePage() {
                           className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-medium focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none text-xs text-slate-900 uppercase font-mono"
                         />
                       ) : (
-                        <select
+                        <Select
                           value={permanentThana}
                           onChange={(e) => {
                             if (e.target.value === '__custom__') {
@@ -1621,21 +1633,21 @@ export default function ProfilePage() {
                             <option key={u} value={u}>{u}</option>
                           ))}
                           <option value="__custom__">OTHER (TYPE CUSTOM)...</option>
-                        </select>
+                        </Select>
                       )}
                     </div>
 
                     <div className="space-y-1.5">
                       <label className="font-bold text-slate-700">ডাকঘর ও পোস্ট কোড (Post Office & Code)</label>
                       <div className="grid grid-cols-2 gap-2">
-                        <input
+                        <Input
                           type="text"
                           value={permanentPostOffice}
                           onChange={(e) => setPermanentPostOffice(e.target.value.toUpperCase())}
                           placeholder="e.g. MIRPUR"
                           className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl font-medium focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none text-xs text-slate-900 uppercase font-mono"
                         />
-                        <input
+                        <Input
                           type="text"
                           value={permanentPostCode}
                           onChange={(e) => setPermanentPostCode(e.target.value)}
@@ -1667,18 +1679,178 @@ export default function ProfilePage() {
       {/* Tab 2: Education CRUD */}
       {activeTab === 'education' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <span className="text-xs text-slate-500 font-semibold">
               সর্বনিম্ন এসএসসি থেকে শুরু করে আপনার সর্বোচ্চ ডিগ্রি যুক্ত করুন:
             </span>
             <Button
-              onClick={() => setShowEduModal(true)}
+              type="button"
+              onClick={() => setShowEduModal(!showEduModal)}
               variant="primary"
               size="sm"
-              leftIcon={<Plus className="w-4 h-4" />}
+              className="self-start sm:self-auto"
             >
-              নতুন শিক্ষাগত যোগ্যতা যোগ করুন
+              {showEduModal ? 'ফর্ম বন্ধ করুন' : 'নতুন শিক্ষাগত যোগ্যতা যোগ করুন'}
             </Button>
+          </div>
+
+          {/* Inline Fluid Expand/Collapse Education Form */}
+          <div
+            className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+              showEduModal ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 pointer-events-none'
+            }`}
+          >
+            <div className="overflow-hidden">
+              <div className="bg-white rounded-2xl p-4 sm:p-6 space-y-4 border border-slate-200 shadow-2xs">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <h3 className="font-bold text-sm sm:text-base text-slate-900">শিক্ষাগত রেকর্ড যুক্ত করুন</h3>
+                  <button
+                    type="button"
+                    onClick={() => setShowEduModal(false)}
+                    className="text-xs font-semibold text-slate-500 hover:text-slate-800 px-2 py-1 rounded-lg hover:bg-slate-100 cursor-pointer"
+                  >
+                    বন্ধ করুন
+                  </button>
+                </div>
+
+                <form onSubmit={handleAddEducation} className="space-y-3.5 text-xs">
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="font-bold text-slate-700">পর্যায় (Level)</label>
+                      <button
+                        type="button"
+                        onClick={() => setEduCustomLevelMode(!eduCustomLevelMode)}
+                        className="text-[11px] text-slate-600 hover:text-slate-900 hover:underline font-semibold cursor-pointer"
+                      >
+                        {eduCustomLevelMode ? 'তালিকা থেকে বাছুন' : 'কাস্টম পর্যায় লিখুন'}
+                      </button>
+                    </div>
+                    {eduCustomLevelMode ? (
+                      <Input
+                        type="text"
+                        value={eduLevel}
+                        onChange={(e) => setEduLevel(e.target.value)}
+                        placeholder="যেমন: ও-লেভেল, এ-লেভেল, ডিপ্লোমা ইন নার্সিং..."
+                        className="bg-slate-50 border-slate-200 rounded-xl font-medium text-xs"
+                        required={showEduModal}
+                      />
+                    ) : (
+                      <CustomSelect
+                        value={eduLevel}
+                        onChange={(val) => {
+                          if (val === '__custom__') {
+                            setEduCustomLevelMode(true);
+                            setEduLevel('');
+                          } else {
+                            setEduLevel(val);
+                          }
+                        }}
+                        options={[
+                          { value: 'জেএসসি (JSC) / জেডিসি (JDC)', label: 'জেএসসি (JSC) / জেডিসি (JDC) / ৮ম শ্রেণি' },
+                          { value: 'মাধ্যমিক (SSC)', label: 'মাধ্যমিক (SSC) / দাখিল' },
+                          { value: 'উচ্চ মাধ্যমিক (HSC)', label: 'উচ্চ মাধ্যমিক (HSC) / আলিম' },
+                          { value: 'ডিপ্লোমা ইন ইঞ্জিনিয়ারিং', label: 'ডিপ্লোমা ইন ইঞ্জিনিয়ারিং / কারিগরি / মেডিকেল' },
+                          { value: 'ডিগ্রি (পাস কোর্স)', label: 'ডিগ্রি (পাস কোর্স) - ৩ বছর মেয়াদী' },
+                          { value: 'স্নাতক (অনার্স)', label: 'স্নাতক (অনার্স) / সমমান - ৪ বছর মেয়াদী' },
+                          { value: 'স্নাতকোত্তর (মাস্টার্স)', label: 'স্নাতকোত্তর (মাস্টার্স) / কামিল' },
+                          { value: 'উচ্চতর গবেষণা (এমফিল / পিএইচডি)', label: 'উচ্চতর গবেষণা (এমফিল / পিএইচডি)' },
+                          { value: '__custom__', label: 'অন্যান্য / কাস্টম শিক্ষাগত পর্যায় লিখুন...' },
+                        ]}
+                        buttonClassName="bg-slate-50 border-slate-200 rounded-xl text-xs font-medium py-2.5"
+                      />
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="font-bold text-slate-700 block mb-1">ডিগ্রির নাম ও বিষয় (যেমন: বিএসসি ইন সিএসই)</label>
+                    <Input
+                      type="text"
+                      placeholder="যেমন: বিএসসি ইন কম্পিউটার সায়েন্স"
+                      value={eduDegree}
+                      onChange={(e) => setEduDegree(e.target.value)}
+                      className="bg-slate-50 border-slate-200 rounded-xl font-medium text-xs"
+                      required={showEduModal}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">বোর্ড / বিশ্ববিদ্যালয়</label>
+                      <Input
+                        type="text"
+                        placeholder="যেমন: ঢাকা বিশ্ববিদ্যালয়"
+                        value={eduBoard}
+                        onChange={(e) => setEduBoard(e.target.value)}
+                        className="bg-slate-50 border-slate-200 rounded-xl font-medium text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">পাসের বছর</label>
+                      <Input
+                        type="text"
+                        value={eduYear}
+                        onChange={(e) => setEduYear(e.target.value)}
+                        className="bg-slate-50 border-slate-200 rounded-xl font-medium text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">রোল নম্বর</label>
+                      <Input
+                        type="text"
+                        placeholder="180214"
+                        value={eduRoll}
+                        onChange={(e) => setEduRoll(e.target.value)}
+                        className="bg-slate-50 border-slate-200 rounded-xl font-medium text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">রেজিস্ট্রেশন</label>
+                      <Input
+                        type="text"
+                        placeholder="201755123"
+                        value={eduReg}
+                        onChange={(e) => setEduReg(e.target.value)}
+                        className="bg-slate-50 border-slate-200 rounded-xl font-medium text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">GPA / CGPA</label>
+                      <Input
+                        type="text"
+                        placeholder="৩.৫০"
+                        value={eduResult}
+                        onChange={(e) => setEduResult(e.target.value)}
+                        className="bg-slate-50 border-slate-200 rounded-xl font-medium text-xs"
+                        required={showEduModal}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="pt-3 border-t border-slate-100 flex justify-end gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setShowEduModal(false)}
+                    >
+                      বাতিল
+                    </Button>
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      size="sm"
+                      loading={isSavingEdu}
+                      loadingText="সংরক্ষণ হচ্ছে..."
+                    >
+                      সংরক্ষণ করুন
+                    </Button>
+                  </div>
+                </form>
+              </div>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-3">
@@ -1740,155 +1912,6 @@ export default function ProfilePage() {
               </div>
             ))}
           </div>
-
-          {/* Add Education Modal */}
-          {showEduModal && (
-            <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-              <div className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-xl border border-slate-200">
-                <div className="flex items-center justify-between border-b pb-3">
-                  <h3 className="font-bold text-base text-slate-900">শিক্ষাগত রেকর্ড যুক্ত করুন</h3>
-                  <button onClick={() => setShowEduModal(false)} className="text-slate-400 hover:text-slate-600 p-1"><X className="w-4 h-4" /></button>
-                </div>
-
-                <form onSubmit={handleAddEducation} className="space-y-3 text-xs">
-                  <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <label className="font-bold text-slate-700">পর্যায় (Level)</label>
-                      <button
-                        type="button"
-                        onClick={() => setEduCustomLevelMode(!eduCustomLevelMode)}
-                        className="text-[10px] text-slate-600 hover:text-slate-900 hover:underline font-bold cursor-pointer"
-                      >
-                        {eduCustomLevelMode ? 'তালিকা থেকে বাছুন' : 'কাস্টম পর্যায় লিখুন'}
-                      </button>
-                    </div>
-                    {eduCustomLevelMode ? (
-                      <input
-                        type="text"
-                        value={eduLevel}
-                        onChange={(e) => setEduLevel(e.target.value)}
-                        placeholder="যেমন: ও-লেভেল, এ-লেভেল, ডিপ্লোমা ইন নার্সিং..."
-                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-xs outline-none"
-                        required
-                      />
-                    ) : (
-                      <select
-                        value={eduLevel}
-                        onChange={(e) => {
-                          if (e.target.value === '__custom__') {
-                            setEduCustomLevelMode(true);
-                            setEduLevel('');
-                          } else {
-                            setEduLevel(e.target.value);
-                          }
-                        }}
-                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none cursor-pointer"
-                      >
-                        <option value="জেএসসি (JSC) / জেডিসি (JDC)">জেএসসি (JSC) / জেডিসি (JDC) / ৮ম শ্রেণি</option>
-                        <option value="মাধ্যমিক (SSC)">মাধ্যমিক (SSC) / দাখিল</option>
-                        <option value="উচ্চ মাধ্যমিক (HSC)">উচ্চ মাধ্যমিক (HSC) / আলিম</option>
-                        <option value="ডিপ্লোমা ইন ইঞ্জিনিয়ারিং">ডিপ্লোমা ইন ইঞ্জিনিয়ারিং / কারিগরি / মেডিকেল</option>
-                        <option value="ডিগ্রি (পাস কোর্স)">ডিগ্রি (পাস কোর্স) - ৩ বছর মেয়াদী</option>
-                        <option value="স্নাতক (অনার্স)">স্নাতক (অনার্স) / সমমান - ৪ বছর মেয়াদী</option>
-                        <option value="স্নাতকোত্তর (মাস্টার্স)">স্নাতকোত্তর (মাস্টার্স) / কামিল</option>
-                        <option value="উচ্চতর গবেষণা (এমফিল / পিএইচডি)">উচ্চতর গবেষণা (এমফিল / পিএইচডি)</option>
-                        <option value="__custom__">অন্যান্য / কাস্টম শিক্ষাগত পর্যায় লিখুন...</option>
-                      </select>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="font-bold text-slate-700 block mb-1">ডিগ্রির নাম ও বিষয় (যেমন: বিএসসি ইন সিএসই)</label>
-                    <input
-                      type="text"
-                      placeholder="যেমন: বিএসসি ইন কম্পিউটার সায়েন্স"
-                      value={eduDegree}
-                      onChange={(e) => setEduDegree(e.target.value)}
-                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
-                      required
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">বোর্ড / বিশ্ববিদ্যালয়</label>
-                      <input
-                        type="text"
-                        placeholder="যেমন: ঢাকা বিশ্ববিদ্যালয়"
-                        value={eduBoard}
-                        onChange={(e) => setEduBoard(e.target.value)}
-                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">পাসের বছর</label>
-                      <input
-                        type="text"
-                        value={eduYear}
-                        onChange={(e) => setEduYear(e.target.value)}
-                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-3">
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">রোল নম্বর</label>
-                      <input
-                        type="text"
-                        placeholder="180214"
-                        value={eduRoll}
-                        onChange={(e) => setEduRoll(e.target.value)}
-                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">রেজিস্ট্রেশন</label>
-                      <input
-                        type="text"
-                        placeholder="201755123"
-                        value={eduReg}
-                        onChange={(e) => setEduReg(e.target.value)}
-                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">GPA / CGPA</label>
-                      <input
-                        type="text"
-                        placeholder="৩.৫০"
-                        value={eduResult}
-                        onChange={(e) => setEduResult(e.target.value)}
-                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium outline-none"
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  <div className="pt-3 border-t flex justify-end gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setShowEduModal(false)}
-                    >
-                      বাতিল
-                    </Button>
-                    <Button
-                      type="submit"
-                      variant="primary"
-                      size="sm"
-                      loading={isSavingEdu}
-                      loadingText="সংরক্ষণ হচ্ছে..."
-                      leftIcon={<Save className="w-4 h-4" />}
-                    >
-                      সংরক্ষণ করুন
-                    </Button>
-                  </div>
-                </form>
-              </div>
-            </div>
-          )}
         </div>
       )}
 
@@ -2046,7 +2069,7 @@ export default function ProfilePage() {
                 <span className="text-slate-500">অন্যান্য বিশেষ কোটা সুবিধা থাকলে নিজে নাম লিখে উল্লেখ করুন।</span>
                 {(customQuotaMode || (profile.quota as any) === 'custom') && (
                   <div className="mt-2">
-                    <input
+                    <Input
                       type="text"
                       value={customQuotaTitle || (profile as any).customQuotaName || ''}
                       onChange={(e) => {
@@ -2103,7 +2126,7 @@ export default function ProfilePage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
               <div className="sm:col-span-2 space-y-1">
                 <label className="font-semibold text-slate-700">দক্ষতার নাম</label>
-                <input
+                <Input
                   type="text"
                   placeholder="যেমন: এমএস এক্সেল, পাইথন, জাভাস্ক্রিপ্ট, অ্যাকাউন্টিং..."
                   value={newSkillName}
@@ -2115,7 +2138,7 @@ export default function ProfilePage() {
 
               <div className="space-y-1">
                 <label className="font-semibold text-slate-700">দক্ষতা স্তর (Proficiency)</label>
-                <select
+                <Select
                   value={newSkillProficiency}
                   onChange={(e) => setNewSkillProficiency(e.target.value as any)}
                   className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-bold text-slate-700 outline-none"
@@ -2124,7 +2147,7 @@ export default function ProfilePage() {
                   <option value="INTERMEDIATE">মাঝারি (Intermediate)</option>
                   <option value="ADVANCED">উন্নত (Advanced)</option>
                   <option value="EXPERT">বিশেষজ্ঞ (Expert)</option>
-                </select>
+                </Select>
               </div>
             </div>
 
@@ -2220,7 +2243,7 @@ export default function ProfilePage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <div className="space-y-1">
                 <label className="font-semibold text-slate-700">পদবী (Designation)</label>
-                <input
+                <Input
                   type="text"
                   placeholder="যেমন: সহকারী কর্মকর্তা, সফটওয়্যার ডেভেলপার..."
                   value={newExpDesignation}
@@ -2232,7 +2255,7 @@ export default function ProfilePage() {
 
               <div className="space-y-1">
                 <label className="font-semibold text-slate-700">প্রতিষ্ঠান বা কোম্পানির নাম</label>
-                <input
+                <Input
                   type="text"
                   placeholder="যেমন: রূপালী ব্যাংক লিমিটেড, গ্রামীণফোন..."
                   value={newExpOrg}
@@ -2244,7 +2267,7 @@ export default function ProfilePage() {
 
               <div className="space-y-1">
                 <label className="font-semibold text-slate-700">শুরুর তারিখ (Start Date)</label>
-                <input
+                <Input
                   type="date"
                   value={newExpStartDate}
                   onChange={(e) => setNewExpStartDate(e.target.value)}
@@ -2265,7 +2288,7 @@ export default function ProfilePage() {
                     <span>বর্তমানে কর্মরত</span>
                   </label>
                 </div>
-                <input
+                <Input
                   type="date"
                   disabled={newExpIsCurrent}
                   value={newExpEndDate}
@@ -2454,7 +2477,7 @@ export default function ProfilePage() {
 
               <div className="space-y-1.5">
                 <label className="font-bold text-slate-800 block">বর্তমান পদবি (Current Position — যদি থাকে)</label>
-                <input
+                <Input
                   type="text"
                   placeholder="যেমন: কম্পিউটার অপারেটর / ডাটা এন্ট্রি অ্যাসিস্ট্যান্ট"
                   value={profile.currentPosition || ''}
@@ -2465,7 +2488,7 @@ export default function ProfilePage() {
 
               <div className="space-y-1.5">
                 <label className="font-bold text-slate-800 block">বর্তমান প্রতিষ্ঠান (Current Organization — যদি থাকে)</label>
-                <input
+                <Input
                   type="text"
                   placeholder="যেমন: বাংলাদেশ কম্পিউটার কাউন্সিল / ফ্রিল্যান্সার"
                   value={profile.currentOrganization || ''}
@@ -2507,7 +2530,7 @@ export default function ProfilePage() {
               <div className="space-y-4">
                 <div className="space-y-1.5">
                   <label className="font-bold text-slate-800 block">প্রত্যাশিত সর্বনিম্ন মাসিক মূল বেতন (BDT)</label>
-                  <input
+                  <Input
                     type="number"
                     placeholder="যেমন: ২৫০০০"
                     value={prefSalaryMin}
@@ -2538,6 +2561,7 @@ export default function ProfilePage() {
           </div>
         </form>
       )}
+      </div>
     </div>
   );
 }

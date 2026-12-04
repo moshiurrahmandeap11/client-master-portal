@@ -164,34 +164,30 @@ export default function DashboardOverview() {
 
   return (
     <div className="space-y-8" suppressHydrationWarning>
-      {/* 1. Hero Welcome Card with Profile Completion */}
-      <div className="bg-gradient-to-r from-emerald-700 via-emerald-800 to-emerald-800 text-white rounded-3xl p-6 sm:p-8 shadow-sm border border-emerald-600 relative overflow-hidden">
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-1">
-            <h1 className="text-2xl sm:text-3xl tracking-tight text-white" suppressHydrationWarning>
-              {isMounted ? `স্বাগতম, ${profile.nameBn || profile.name}!` : 'স্বাগতম!'}
-            </h1>
-          </div>
+      {/* 1. Clean Single-Line Header with Profile Completion */}
+      <div className="bg-white border border-slate-200/90 rounded-2xl px-4 sm:px-6 py-3.5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight" suppressHydrationWarning>
+          {isMounted ? `স্বাগতম, ${profile.nameBn || profile.name}!` : 'স্বাগতম!'}
+        </h1>
 
-          <div className="bg-black/15 p-4 rounded-2xl border border-white/20 min-w-[220px] space-y-2 backdrop-blur-xs">
-            <div className="flex items-center justify-between text-xs text-white">
-              <span>প্রোফাইল সম্পূর্ণতা</span>
-              <span className="text-white">{completion}%</span>
-            </div>
-            <div className="w-full h-2 bg-black/25 rounded-full overflow-hidden">
-              <div 
-                className="h-full bg-emerald-300 rounded-full transition-all"
+        <div className="flex flex-wrap items-center gap-3 text-xs">
+          <div className="flex items-center gap-2">
+            <span className="text-slate-600 font-medium whitespace-nowrap">প্রোফাইল সম্পূর্ণতা:</span>
+            <span className="font-bold text-slate-900">{completion}%</span>
+            <div className="w-24 sm:w-28 h-1.5 bg-slate-200 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-emerald-600 rounded-full transition-all"
                 style={{ width: `${completion}%` }}
               />
             </div>
-            <Link 
-              href="/dashboard/profile"
-              className="text-[11px] text-emerald-100 hover:text-white flex items-center justify-between pt-1 group"
-            >
-              <span>প্রোফাইল আপডেট করুন</span>
-              <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-            </Link>
           </div>
+          <Link
+            href="/dashboard/profile"
+            className="text-emerald-700 hover:text-emerald-800 font-semibold flex items-center gap-0.5 whitespace-nowrap hover:underline"
+          >
+            <span>আপডেট করুন</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+          </Link>
         </div>
       </div>
 
@@ -236,8 +232,7 @@ export default function DashboardOverview() {
 
       {/* 3. Quick Action Bar */}
       <div className="bg-slate-100/90 backdrop-blur-md border border-slate-200/80 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-xs font-semibold text-slate-800">
-          <Sparkles className="w-4 h-4 text-slate-600" />
+        <div className="text-xs font-semibold text-slate-800">
           <span>প্রয়োজনীয় অ্যাকশন:</span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -277,9 +272,8 @@ export default function DashboardOverview() {
         {/* Left Column: Top Eligible Jobs (2 Cols) */}
         <div className="lg:col-span-2 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-slate-600" />
-              <span>আপনার জন্য সাজেস্টেড যোগ্য চাকরি</span>
+            <h2 className="text-base font-bold text-slate-900">
+              আপনার জন্য সাজেস্টেড যোগ্য চাকরি
             </h2>
             <Link href="/dashboard/recommended-jobs" className="text-xs font-semibold text-slate-800 hover:text-slate-950 flex items-center gap-1">
               <span>সব দেখুন ({eligibleJobs.length})</span>
@@ -293,11 +287,11 @@ export default function DashboardOverview() {
                 const job = rec?.job || rec;
                 const match = rec?.match || {};
                 const score = match?.overallScore ?? 85;
-                const badgeColor = score >= 90 
-                  ? 'bg-slate-900 text-white' 
-                  : score >= 75 
-                  ? 'bg-blue-600 text-white' 
-                  : 'bg-amber-500 text-white';
+                const badgeColor = score >= 75
+                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                  : 'bg-slate-100 text-slate-700 border-slate-200';
+                const categoryText = (job.categoryLabel || job.category || '').trim();
+                const deadlineDisplay = job.deadline ? String(job.deadline).slice(0, 10) : '';
 
                 return (
                   <div 
@@ -306,12 +300,14 @@ export default function DashboardOverview() {
                   >
                     <div className="space-y-1.5 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-2xs ${badgeColor}`}>
+                        <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-md border ${badgeColor}`}>
                           {score}% স্মার্ট ম্যাচ
                         </span>
-                        <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
-                          {job.categoryLabel || job.category}
-                        </span>
+                        {categoryText && (
+                          <span className="text-xs font-medium px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">
+                            {categoryText}
+                          </span>
+                        )}
                         {job.grade && (
                           <span className="text-xs text-slate-500 font-medium">{job.grade}</span>
                         )}
@@ -323,7 +319,7 @@ export default function DashboardOverview() {
                         <span>{job.organization}</span>
                         <span>•</span>
                         {job.totalPosts && <span>পদসংখ্যা: {job.totalPosts} টি • </span>}
-                        <span className="text-rose-600 font-semibold">শেষ সময়: {job.deadline}</span>
+                        {deadlineDisplay && <span className="text-rose-600 font-semibold">শেষ সময়: {deadlineDisplay}</span>}
                       </div>
                       {match?.matchReasonsBn?.[0] && (
                         <p className="text-[11px] text-slate-600 font-medium pt-0.5 line-clamp-1">
@@ -393,9 +389,8 @@ export default function DashboardOverview() {
           {/* Urgent Deadlines Carousel */}
           <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <Clock className="w-4 h-4 text-rose-600" />
-                <span>আবেদনের শেষ সময় অতি নিকটে</span>
+              <h3 className="text-sm font-bold text-slate-900">
+                আবেদনের শেষ সময় অতি নিকটে
               </h3>
               {urgentDeadlines.length > 2 && (
                 <div className="flex items-center gap-1">

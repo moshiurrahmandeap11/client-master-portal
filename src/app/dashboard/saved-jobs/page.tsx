@@ -31,6 +31,7 @@ export default function SavedJobsPage() {
   const [reminderToast, setReminderToast] = useState<string | null>(null);
 
   useEffect(() => {
+    setIsMounted(true);
     // 1. Initial hydration from local store
     setJobs(storage.getJobs());
     const localSaved = storage.getSavedJobIds();

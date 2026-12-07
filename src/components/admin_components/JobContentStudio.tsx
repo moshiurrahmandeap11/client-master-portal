@@ -234,7 +234,7 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
     if (!selectedDraftId) return;
     try {
       setLoading(true);
-      const res = await fetch(`/api/admin/content-studio/${selectedDraftId}/validate`, {
+      const res = await fetch('/api/admin/content-studio/validate', {
         method: 'POST',
         headers: getAdminHeaders()
       });

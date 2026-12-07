@@ -287,8 +287,8 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
             coupons: data.coupons || [],
             raffleCampaign: activeRaffle,
           });
-          if (data.raffleCampaign) {
-            validateDiscounts(null, data.raffleCampaign.id);
+          if (activeRaffle) {
+            validateDiscounts(null, activeRaffle.id);
           }
         }
       })

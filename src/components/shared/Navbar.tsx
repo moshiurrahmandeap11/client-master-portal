@@ -679,7 +679,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                           <div className="min-w-0 flex-1">
                             <div className="font-bold text-slate-800 truncate">{auth.name || 'ইউজার'}</div>
                             <div className="text-[10px] text-slate-500 font-medium">
-                              {auth.role === 'admin' ? 'Super Admin' : 'ভেরিফাইড প্রার্থী'}
+                              {auth.role === 'admin' ? 'Super Admin' : t('verifiedCandidate')}
                             </div>
                           </div>
                         </div>
@@ -692,7 +692,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                               className="flex items-center gap-2 px-4 py-2 hover:bg-slate-50 text-slate-700 font-medium text-xs transition-colors"
                             >
                               <UserCheck className="w-4 h-4 text-slate-500" />
-                              <span>আমার প্রোফাইল</span>
+                              <span>{t('myProfile')}</span>
                             </Link>
                             <Link
                               href="/dashboard/applications"
@@ -700,7 +700,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                               className="flex items-center gap-2 px-4 py-2 hover:bg-slate-50 text-slate-700 font-medium text-xs transition-colors"
                             >
                               <FileText className="w-4 h-4 text-slate-500" />
-                              <span>আমার আবেদন ও ট্র্যাকিং</span>
+                              <span>{t('myApplications')}</span>
                             </Link>
                             <Link
                               href="/dashboard/vault"
@@ -708,7 +708,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                               className="flex items-center gap-2 px-4 py-2 hover:bg-slate-50 text-slate-700 font-medium text-xs transition-colors"
                             >
                               <ShieldCheck className="w-4 h-4 text-slate-500" />
-                              <span>মাস্টার ডকুমেন্ট ভল্ট</span>
+                              <span>{t('docVault')}</span>
                             </Link>
                             <Link
                               href="/dashboard/wallet"
@@ -716,7 +716,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                               className="flex items-center gap-2 px-4 py-2 hover:bg-slate-50 text-slate-700 font-medium text-xs transition-colors"
                             >
                               <Wallet className="w-4 h-4 text-slate-500" />
-                              <span>ডিজিটাল ওয়ালেট</span>
+                              <span>{t('digitalWallet')}</span>
                             </Link>
                           </>
                         ) : (

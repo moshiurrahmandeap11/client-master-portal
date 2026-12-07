@@ -215,8 +215,9 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
         })
       });
       const data = await res.json();
-      if (data.success && data.state) {
-        setStudioState(data.state);
+      const nextState = data.state || data.draft;
+      if (data.success && nextState) {
+        setStudioState(nextState);
         setSaveStatusText('কন্টেন্ট সফলভাবে জেনারেট হয়েছে');
       } else if (data.error) {
         alert(data.error);

@@ -751,6 +751,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
 
           {/* Mobile Menu Toggle Button */}
           <div className="flex lg:hidden items-center gap-2">
+            <LanguageSwitcher className="sm:hidden" />
             {!isMounted ? (
               <div className="w-14 h-8 rounded-xl bg-slate-100 animate-pulse" />
             ) : !auth.isLoggedIn ? (
@@ -758,7 +759,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                 href="/login"
                 className="bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 rounded-[7px] text-xs font-semibold"
               >
-                লগইন
+                {t('login')}
               </Link>
             ) : (
               <Link 

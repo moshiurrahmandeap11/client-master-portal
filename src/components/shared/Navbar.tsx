@@ -634,7 +634,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                     className="flex items-center gap-1.5 bg-slate-900 text-white px-3 py-1.5 rounded-[7px] text-xs font-bold shadow"
                   >
                     <ShieldCheck className="w-3.5 h-3.5 text-slate-300" />
-                    <span>অ্যাডমিন</span>
+                    <span>{t('admin')}</span>
                   </Link>
                 )}
 

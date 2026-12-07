@@ -285,7 +285,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
             data.raffleCampaign || (Array.isArray(data.raffles) ? data.raffles[0] : null);
           setAvailableOffers({
             coupons: data.coupons || [],
-            raffleCampaign: data.raffleCampaign || null,
+            raffleCampaign: activeRaffle,
           });
           if (data.raffleCampaign) {
             validateDiscounts(null, data.raffleCampaign.id);

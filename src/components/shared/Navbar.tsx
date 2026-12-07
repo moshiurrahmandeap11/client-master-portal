@@ -438,7 +438,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
       if (resizeObserver) resizeObserver.disconnect();
       window.removeEventListener('resize', calculateVisibleItems);
     };
-  }, [navItems, auth.isLoggedIn, auth.role, isMounted, walletBalance, platformSettings]);
+  }, [navItems, auth.isLoggedIn, auth.role, isMounted, walletBalance, platformSettings, locale]);
 
   const userPhoto = (isMounted && !avatarError)
     ? (userProfile?.photoUrl || userProfile?.avatarUrl || (typeof window !== 'undefined' ? storage.getUser()?.photoUrl : ''))

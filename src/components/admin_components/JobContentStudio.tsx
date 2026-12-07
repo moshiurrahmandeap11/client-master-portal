@@ -203,7 +203,7 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
     try {
       setGenerating(true);
       setSaveStatusText('AI কন্টেন্ট তৈরি হচ্ছে...');
-      const res = await fetch(`/api/admin/content-studio/${selectedDraftId}/generate`, {
+      const res = await fetch('/api/admin/content-studio/generate', {
         method: 'POST',
         headers: getAdminHeaders(),
         body: JSON.stringify({

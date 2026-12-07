@@ -510,6 +510,8 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
           candidateDistrict: candidateDistrict || userProfile?.district || '',
           totalAmount: totalFee,
           paymentMethod,
+          useWalletSplit: paymentMethod !== 'Wallet' && Boolean(useWalletSplit),
+          couponCode: appliedCouponCode || undefined,
           trxId: trxId || (paymentMethod === 'Wallet' ? 'WALLET-AUTO-DEBIT' : ''),
           status: 'pending_payment',
           senderPhone,

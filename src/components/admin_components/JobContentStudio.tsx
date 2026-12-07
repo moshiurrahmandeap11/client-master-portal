@@ -136,6 +136,8 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
         headers: getAdminHeaders(),
         body: JSON.stringify({
           ...studioState,
+          id: selectedDraftId,
+          draftId: selectedDraftId,
           createRevision: createRev,
           changeSummary: summary || 'ম্যানুয়াল সম্পাদনা'
         })

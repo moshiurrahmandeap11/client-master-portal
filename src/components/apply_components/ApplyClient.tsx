@@ -281,6 +281,8 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (data?.success) {
+          const activeRaffle =
+            data.raffleCampaign || (Array.isArray(data.raffles) ? data.raffles[0] : null);
           setAvailableOffers({
             coupons: data.coupons || [],
             raffleCampaign: data.raffleCampaign || null,

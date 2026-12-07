@@ -182,8 +182,17 @@ export default function AdmitCardsPage() {
             const isCompleted = item.status === 'completed' || item.status === 'admit_issued' || item.status === 'fee_paid';
             const userId = item.teleTalkUserId || item.teleTalkTrackingId || item.id;
             const password = item.teleTalkPassword || 'SMS-এ প্রেরিত';
-            const pdfUrl = item.applicantCopyPdfUrl || `/api/download?type=application&id=${item.id}`;
-            const admitCardUrl = item.admitCardUrl || item.applicantCopyPdfUrl || pdfUrl;
+            const pdfUrl = item.applicantCopyPdfUrl
+              ? (item.applicantCopyPdfUrl.startsWith('http') || item.applicantCopyPdfUrl.startsWith('/api/')
+                  ? item.applicantCopyPdfUrl
+                  : `/api/download?file=${encodeURIComponent(item.applicantCopyPdfUrl)}`)
+              : '';
+            const rawAdmitUrl = item.admitCardUrl || item.applicantCopyPdfUrl || '';
+            const admitCardUrl = rawAdmitUrl
+              ? (rawAdmitUrl.startsWith('http') || rawAdmitUrl.startsWith('/api/')
+                  ? rawAdmitUrl
+                  : `/api/download?file=${encodeURIComponent(rawAdmitUrl)}`)
+              : '';
 
             return (
               <div

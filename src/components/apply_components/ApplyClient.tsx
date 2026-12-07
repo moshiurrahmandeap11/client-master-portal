@@ -453,7 +453,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
       formData.append('file', file);
       formData.append('docType', 'payment_proof');
       formData.append('docTitle', 'পেমেন্ট স্ক্রিনশট');
-      const res = await fetch('/api/candidate/upload-document', { method: 'POST', body: formData });
+      const res = await fetchWithAuth('/api/candidate/upload-document', { method: 'POST', body: formData });
       const data = await res.json();
       if (data.success && data.fileUrl) {
         setPaymentScreenshotUrl(data.fileUrl);

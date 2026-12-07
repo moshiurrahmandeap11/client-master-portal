@@ -1138,10 +1138,11 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
                                 body: JSON.stringify({ id: selectedDraftId, draftId: selectedDraftId, revisionId: rev.id })
                               });
                               const data = await res.json();
-                              if (data.success && data.state) {
-                                setStudioState(data.state);
+                              const nextState = data.state || data.draft;
+                              if (data.success && nextState) {
+                                setStudioState(nextState);
                                 setShowHistoryModal(false);
-                                alert(data.message);
+                                alert(data.message || 'ভার্সন পুনরুদ্ধার হয়েছে');
                               }
                             } catch (e) {
                               alert('পুনরুদ্ধার ব্যর্থ হয়েছে');

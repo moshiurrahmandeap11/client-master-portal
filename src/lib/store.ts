@@ -879,7 +879,7 @@ export const storage = {
 
       // If circular has positions and candidate is eligible for AT LEAST ONE position, candidate can apply!
       if (positionsEvaluated.length > 0) {
-        if (eligiblePositionsCount > 0) {
+        if (eligiblePositionsCount > 0 && districtMeets) {
           isEligible = true;
           reasons.unshift('এই বিজ্ঞপ্তির ' + positionsEvaluated.length + 'টি পদের মধ্যে ' + eligiblePositionsCount + 'টি পদে আপনি আবেদনযোগ্য!');
         } else {

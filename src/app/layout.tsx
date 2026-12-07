@@ -135,6 +135,7 @@ export default async function RootLayout({
   return (
     <html lang={locale} translate="no" className="overflow-x-clip max-w-full notranslate" suppressHydrationWarning>
       <head>
+        <meta name="google" content="notranslate" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
@@ -164,17 +165,19 @@ export default async function RootLayout({
         suppressHydrationWarning
       >
         <SweetAlertInitializer />
-        <QueryProvider>
-          <ConditionalLayout 
-            initialSettings={settings} 
-            initialHomeHero={initialHomeHero}
-            initialHomeSections={initialHomeSections}
-            initialJobs={initialJobs}
-            siteContainerClass={PUBLIC_SITE_CONTAINER}
-          >
-            {children}
-          </ConditionalLayout>
-        </QueryProvider>
+        <NextIntlClientProvider locale={locale} messages={messages}>
+          <QueryProvider>
+            <ConditionalLayout 
+              initialSettings={settings} 
+              initialHomeHero={initialHomeHero}
+              initialHomeSections={initialHomeSections}
+              initialJobs={initialJobs}
+              siteContainerClass={PUBLIC_SITE_CONTAINER}
+            >
+              {children}
+            </ConditionalLayout>
+          </QueryProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );

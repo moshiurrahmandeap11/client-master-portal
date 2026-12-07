@@ -4,6 +4,8 @@ import ConditionalLayout from '@/components/shared/layout/ConditionalLayout';
 import SweetAlertInitializer from '@/components/shared/SweetAlertInitializer';
 import { QueryProvider } from '@/providers/QueryProvider';
 import { serverApi } from '@/lib/server-api';
+import { NextIntlClientProvider } from 'next-intl';
+import { getLocale, getMessages } from 'next-intl/server';
 
 export const revalidate = 60;
 
@@ -94,7 +96,7 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [settings, homePage, initialJobs] = await Promise.all([
+  const [settings, homePage, initialJobs, locale, messages] = await Promise.all([
     serverApi.getPlatformSettings(),
     serverApi.getCmsPageBySlug('home'),
     serverApi.getPublicJobs(50),

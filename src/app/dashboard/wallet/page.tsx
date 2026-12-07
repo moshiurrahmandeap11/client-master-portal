@@ -159,9 +159,6 @@ export default function WalletPage() {
         u.walletBalance = nextBal;
         storage.updateUser(u);
       }
-      window.dispatchEvent(new Event('cs_wallet_changed'));
-      window.dispatchEvent(new Event('cs_txs_changed'));
-      window.dispatchEvent(new Event('cs_user_changed'));
       await candidateData.refresh();
       setRechargeSuccess(true);
       setTrxId('');

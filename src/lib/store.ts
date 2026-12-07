@@ -859,7 +859,7 @@ export const storage = {
 
         let posReason = 'যোগ্য পদ (আবেদন করা যাবে)';
         if (!meetsGeneralReqs) {
-          posReason = !ageMeets ? 'বয়সসীমা অতিক্রম' : (hasThirdDivision ? '৩য় বিভাগ গ্রহণযোগ্য নয়' : 'ফলাফল শর্ত অপূর্ণ');
+          posReason = !ageMeets ? 'বয়সসীমা অতিক্রম' : !districtMeets ? 'জেলা কোটা মেলেনি' : (hasThirdDivision ? '৩য় বিভাগ গ্রহণযোগ্য নয়' : 'ফলাফল শর্ত অপূর্ণ');
         } else if (!meetsPosDegree) {
           posReason = 'ডিগ্রি মেলেনি (প্রয়োজন: ' + pos.minEducation + ')';
         }

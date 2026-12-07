@@ -458,7 +458,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
       if (data.success && data.fileUrl) {
         setPaymentScreenshotUrl(data.fileUrl);
       } else {
-        alert(data.error || 'আপলোড ব্যর্থ হয়েছে');
+        alert(data.message || data.error || 'আপলোড ব্যর্থ হয়েছে');
       }
     } catch {
       alert('স্ক্রিনশট আপলোডে সমস্যা হয়েছে');

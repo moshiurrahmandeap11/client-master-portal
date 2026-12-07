@@ -782,6 +782,7 @@ export const storage = {
       const userDist = profile.district.trim().toLowerCase();
       if (!districtsStr.toLowerCase().includes(userDist)) {
         isEligible = false;
+        districtMeets = false;
         reasons.push(`জেলা কোটা সীমাবদ্ধ: আপনার জেলা (${profile.district}) এই বিজ্ঞপ্তির অনুমোদিত জেলা তালিকায় (${districtsStr}) নেই`);
       } else {
         reasons.push(`জেলা কোটা পূরণ হয়েছে (${profile.district})`);

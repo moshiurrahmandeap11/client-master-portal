@@ -841,6 +841,7 @@ export const storage = {
     // 5. District Quota Check
     if (job.districts && !job.districts.includes('সকল') && !job.districts.includes(profile.district)) {
       isEligible = false;
+      districtMeets = false;
       reasons.push('জেলা কোটা মেলেনি (বিজ্ঞপ্তি অনুযায়ী প্রযোজ্য জেলা: ' + job.districts + '; প্রার্থীর জেলা: ' + profile.district + ')');
     } else {
       reasons.push('জেলা কোটার শর্ত প্রযোজ্য (সকল জেলা / ' + profile.district + ')');

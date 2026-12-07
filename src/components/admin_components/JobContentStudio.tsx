@@ -207,6 +207,8 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
         method: 'POST',
         headers: getAdminHeaders(),
         body: JSON.stringify({
+          id: selectedDraftId,
+          draftId: selectedDraftId,
           action,
           sectionToRegenerate: sectionId,
           lengthPreset: 'standard'

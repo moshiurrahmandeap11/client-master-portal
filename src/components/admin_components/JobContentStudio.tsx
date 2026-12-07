@@ -219,8 +219,8 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
       if (data.success && nextState) {
         setStudioState(nextState);
         setSaveStatusText('কন্টেন্ট সফলভাবে জেনারেট হয়েছে');
-      } else if (data.error) {
-        alert(data.error);
+      } else if (data.error || data.message) {
+        alert(data.error || data.message);
       }
     } catch (err) {
       alert('জেনারেশন ব্যর্থ হয়েছে');

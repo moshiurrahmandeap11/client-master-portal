@@ -1132,7 +1132,7 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
                           onClick={async () => {
                             if (!confirm(`আপনি কি ভার্সন #${rev.versionNumber}-এ ফেরত যেতে চান?`)) return;
                             try {
-                              const res = await fetch(`/api/admin/content-studio/${selectedDraftId}/revisions`, {
+                              const res = await fetch('/api/admin/content-studio/generate', {
                                 method: 'POST',
                                 headers: getAdminHeaders(),
                                 body: JSON.stringify({ revisionId: rev.id })

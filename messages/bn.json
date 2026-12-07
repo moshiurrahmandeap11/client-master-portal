@@ -1,0 +1,47 @@
+{
+  "nav": {
+    "home": "হোম",
+    "allJobs": "সকল চাকরি",
+    "govtJobs": "সরকারি চাকরি",
+    "privateJobs": "বেসরকারি চাকরি",
+    "categories": "চাকরির ক্যাটাগরি",
+    "examResults": "পরীক্ষা ও ফলাফল",
+    "careerGuide": "ক্যারিয়ার গাইড",
+    "more": "আরও",
+    "login": "লগইন",
+    "register": "ফ্রি রেজিস্ট্রেশন",
+    "admin": "অ্যাডমিন",
+    "logout": "লগআউট করুন",
+    "myProfile": "আমার প্রোফাইল",
+    "myApplications": "আমার আবেদন ও ট্র্যাকিং",
+    "docVault": "মাস্টার ডকুমেন্ট ভল্ট",
+    "digitalWallet": "ডিজিটাল ওয়ালেট",
+    "teamDashboard": "টিম ড্যাশবোর্ড",
+    "notifications": "নোটিফিকেশন",
+    "verifiedCandidate": "ভেরিফাইড প্রার্থী",
+    "whatsappHelpline": "WhatsApp হেল্পলাইন",
+    "switchLanguage": "ভাষা পরিবর্তন করুন"
+  },
+  "hero": {
+    "titleLine1": "চাকরির খবর",
+    "titleLine2Prefix": "জানুন",
+    "titleHighlight": "সবার আগে",
+    "subtitle": "সরকারি ও বেসরকারি চাকরির সর্বশেষ বিজ্ঞপ্তি, আবেদন প্রক্রিয়া ও ক্যারিয়ার গাইড।",
+    "ctaPrimary": "চাকরির বিজ্ঞপ্তি দেখুন",
+    "ctaSecondary": "ভিডিও দেখুন",
+    "reliableInfo": "নির্ভরযোগ্য তথ্য",
+    "reliableInfoDesc": "সঠিকতার পূর্ণ নিশ্চয়তা",
+    "fastUpdates": "দ্রুত আপডেট",
+    "fastUpdatesDesc": "সর্বশেষ চাকরির খবর",
+    "expertGuide": "বিশেষজ্ঞ গাইড",
+    "expertGuideDesc": "ক্যারিয়ার পরামর্শ",
+    "forEveryone": "সবার জন্য",
+    "forEveryoneDesc": "সমান সুযোগ"
+  },
+  "footer": {
+    "colJobs": "চাকরি ও পরীক্ষা",
+    "colEducation": "শিক্ষাগত যোগ্যতা ও অভিজ্ঞতা",
+    "colGuides": "ক্যারিয়ার গাইড ও সার্ভিস",
+    "colPolicies": "নীতিমালা ও সহায়তা"
+  }
+}

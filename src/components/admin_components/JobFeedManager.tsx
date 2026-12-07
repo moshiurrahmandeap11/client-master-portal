@@ -213,8 +213,8 @@ export default function JobFeedManager() {
   const handleSaveConfig = async () => {
     if (!config) return;
     try {
-      const res = await fetch('/api/admin/job-feeds/config', {
-        method: 'PATCH',
+      const res = await fetch('/api/admin/job-feeds', {
+        method: 'POST',
         headers: ADMIN_REQ_HEADERS,
         body: JSON.stringify(config)
       });

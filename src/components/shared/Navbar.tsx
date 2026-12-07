@@ -583,6 +583,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
 
           {/* Right Action Area: Language Switcher + Customizable Guest Buttons & User Widgets */}
           <div ref={rightAreaRef} className="hidden sm:flex items-center gap-2 flex-shrink-0 ml-auto z-10">
+            <LanguageSwitcher />
             
             {!isMounted ? (
               <div className="w-28 h-9 rounded-xl bg-slate-100/60 animate-pulse border border-slate-200" />

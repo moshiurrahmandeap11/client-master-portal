@@ -263,7 +263,7 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
     if (!confirm('আপনি কি নিশ্চিত যে এই সার্কুলারটির কন্টেন্ট ও এসইও তথ্য অনুমোদিত করে পাবলিক সাইটে প্রকাশ করতে চান?')) return;
     try {
       setLoading(true);
-      const res = await fetch(`/api/admin/content-studio/${selectedDraftId}/approve`, {
+      const res = await fetch('/api/admin/content-studio/approve', {
         method: 'POST',
         headers: getAdminHeaders()
       });

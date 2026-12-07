@@ -263,7 +263,7 @@ export function evaluateAcademicResult(level: string, rawResult: string): Evalua
     return { gpa: 2.0, scale: 4.0, division: '3rd', divisionBn: '৩য় শ্রেণি/বিভাগ', isFirst: false, isSecond: false, isThird: true, raw: normalizedRaw };
   }
 
-  const match = enStr.match(/(\\d+(?:\\.\\d+)?)/);
+  const match = enStr.match(/(\d+(?:\.\d+)?)/);
   const val = match ? parseFloat(match[1]) : 0;
 
   const isScale5 = /ssc|hsc|আলিম|দাখিল|মাধ্যমিক|উচ্চ মাধ্যমিক|diploma|ডিপ্লোমা/i.test(level) || val > 4.0;

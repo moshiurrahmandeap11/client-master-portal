@@ -854,7 +854,7 @@ export const storage = {
     if (job.positions && job.positions.length > 0) {
       positionsEvaluated = job.positions.map(pos => {
         const meetsPosDegree = checkDegreeMeets(pos.minEducation);
-        const meetsGeneralReqs = ageMeets && (!disallowThird || !hasThirdDivision) && (requiredFirsts === 0 || firstDivisionsCount >= requiredFirsts);
+        const meetsGeneralReqs = ageMeets && districtMeets && (!disallowThird || !hasThirdDivision) && (requiredFirsts === 0 || firstDivisionsCount >= requiredFirsts);
         const posEligible = meetsPosDegree && meetsGeneralReqs;
 
         let posReason = 'যোগ্য পদ (আবেদন করা যাবে)';

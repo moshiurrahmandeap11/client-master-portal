@@ -109,7 +109,7 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
   const loadDraftStudioState = async (draftId: string) => {
     try {
       setLoading(true);
-      const res = await fetch(`/api/admin/content-studio/${draftId}`, { headers: getAdminHeaders() });
+      const res = await fetch(`/api/admin/content-studio/state?draftId=${encodeURIComponent(draftId)}`, { headers: getAdminHeaders() });
       const data = await res.json();
       if (data.success && data.state) {
         setStudioState(data.state);

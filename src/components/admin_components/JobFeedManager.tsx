@@ -120,7 +120,7 @@ export default function JobFeedManager() {
 
   const handleRevalidate = async () => {
     try {
-      const res = await fetch('/api/admin/job-feeds/revalidate', {
+      const res = await fetch('/api/admin/job-feeds/rebuild', {
         method: 'POST',
         headers: ADMIN_REQ_HEADERS
       });

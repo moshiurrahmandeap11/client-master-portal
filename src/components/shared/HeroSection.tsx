@@ -92,21 +92,21 @@ export default function HeroSection({ initialData }: { initialData?: HeroCmsData
   }, [isVideoModalOpen]);
 
   const hasCmsHero = Boolean(cmsData);
-  const titleLine1 = hasCmsHero ? (cmsData?.title ?? '') : 'চাকরির খবর';
+  const titleLine1 = hasCmsHero ? (cmsData?.title ?? '') : t('titleLine1');
   const titleLine2Prefix = hasCmsHero
     ? (cmsData?.content?.titleLine2Prefix ?? '')
-    : 'জানুন';
+    : t('titleLine2Prefix');
   const titleHighlight = hasCmsHero
     ? (cmsData?.content?.titleHighlight ?? '')
-    : 'সবার আগে';
+    : t('titleHighlight');
 
   const heroSubtitle = hasCmsHero
     ? (cmsData?.subtitle ?? '')
-    : 'সরকারি ও বেসরকারি চাকরির সর্বশেষ বিজ্ঞপ্তি, আবেদন প্রক্রিয়া ও ক্যারিয়ার গাইড।';
+    : t('subtitle');
 
-  const cta1Text = cmsData?.content?.ctaText || 'চাকরির বিজ্ঞপ্তি দেখুন';
+  const cta1Text = cmsData?.content?.ctaText || t('ctaPrimary');
   const cta1Url = cmsData?.content?.ctaUrl || '#circulars-section';
-  const cta2Text = cmsData?.content?.secondaryCtaText || 'ভিডিও দেখুন';
+  const cta2Text = cmsData?.content?.secondaryCtaText || t('ctaSecondary');
   const embedVideoUrl = toYouTubeEmbedUrl(
     cmsData?.content?.videoUrl || cmsData?.content?.secondaryCtaUrl
   );

@@ -138,10 +138,18 @@ export default function Footer({ initialSettings }: { initialSettings?: any } = 
           </div>
 
           {/* Dynamic Footer Link Columns (Col 2, 3, 4) */}
-          {footerCols.map((col, idx) => (
+          {footerCols.map((col, idx) => {
+            const colTitleKeyMap: Record<string, string> = {
+              'col-jobs': 'colJobs',
+              'col-education': 'colEducation',
+              'col-guides': 'colGuides',
+              'col-policies': 'colPolicies',
+            };
+            const translatedTitle = colTitleKeyMap[col.id] ? tFooter(colTitleKeyMap[col.id]) : col.title;
+            return (
             <div key={col.id || idx}>
               <h4 className="text-white font-bold text-base mb-3.5 border-b border-slate-800 pb-2">
-                {col.title}
+                {translatedTitle}
               </h4>
               <ul className="space-y-2 text-[14px] text-slate-400">
                 {(col.links || []).map((link, lIdx) => (
@@ -154,7 +162,8 @@ export default function Footer({ initialSettings }: { initialSettings?: any } = 
                 ))}
               </ul>
             </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* National Citizen Helplines Strip */}

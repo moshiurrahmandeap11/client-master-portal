@@ -100,6 +100,8 @@ export default async function RootLayout({
     serverApi.getPlatformSettings(),
     serverApi.getCmsPageBySlug('home'),
     serverApi.getPublicJobs(50),
+    getLocale(),
+    getMessages(),
   ]);
   const initialHomeHero = (homePage as any)?.sections?.find((s: any) => s.type === 'hero' && s.isVisible !== false) || null;
   const initialHomeSections = (homePage as any)?.sections || [];
@@ -131,7 +133,7 @@ export default async function RootLayout({
   };
 
   return (
-    <html lang="bn" className="overflow-x-clip max-w-full" suppressHydrationWarning>
+    <html lang={locale} translate="no" className="overflow-x-clip max-w-full notranslate" suppressHydrationWarning>
       <head>
         <script
           type="application/ld+json"

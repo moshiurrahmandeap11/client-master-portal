@@ -165,7 +165,7 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
 
     try {
       setIsCreatingPost(true);
-      const res = await fetch('/api/admin/content-studio', {
+      const res = await fetch('/api/admin/content-studio/generate', {
         method: 'POST',
         headers: getAdminHeaders(),
         body: JSON.stringify({

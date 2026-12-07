@@ -22,8 +22,9 @@ import { storage } from '@/lib/store';
 import { JobCircular } from '@/types';
 
 export default function SavedJobsPage() {
-  const [jobs, setJobs] = useState<JobCircular[]>(storage.getJobs());
-  const [savedIds, setSavedIds] = useState<string[]>(storage.getSavedJobIds());
+  const [isMounted, setIsMounted] = useState<boolean>(false);
+  const [jobs, setJobs] = useState<JobCircular[]>([]);
+  const [savedIds, setSavedIds] = useState<string[]>([]);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [activeUrgencyFilter, setActiveUrgencyFilter] = useState<'all' | 'closing_today' | 'closing_soon' | 'active' | 'expired'>('all');
   const [activeReminderJobIds, setActiveReminderJobIds] = useState<Set<string>>(new Set());

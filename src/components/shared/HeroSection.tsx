@@ -113,10 +113,17 @@ export default function HeroSection({ initialData }: { initialData?: HeroCmsData
 
   const bgImageUrl = cmsData?.content?.imageUrl || '/images/hero-bg.jpg';
 
+  const localizedDefaultFeatures: HeroFeatureItem[] = [
+    { title: t('reliableInfo'), desc: t('reliableInfoDesc') },
+    { title: t('fastUpdates'), desc: t('fastUpdatesDesc') },
+    { title: t('expertGuide'), desc: t('expertGuideDesc') },
+    { title: t('forEveryone'), desc: t('forEveryoneDesc') },
+  ];
+
   const bottomFeatures =
     Array.isArray(cmsData?.content?.items) && cmsData.content.items.length > 0
       ? cmsData.content.items.slice(0, 4)
-      : DEFAULT_BOTTOM_FEATURES;
+      : localizedDefaultFeatures;
 
   const featureIcons = [ShieldCheck, Zap, Headphones, Users];
 

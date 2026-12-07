@@ -266,7 +266,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
           );
         }
       } else {
-        setCouponError(data.error || 'কুপনটি প্রযোজ্য নয়।');
+        setCouponError(data.message || data.error || 'কুপনটি প্রযোজ্য নয়।');
         if (couponToApply) setAppliedCouponCode(null);
       }
     } catch {

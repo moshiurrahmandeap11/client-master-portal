@@ -774,6 +774,7 @@ export const storage = {
     }
 
     // 3.5 District Quota Check
+    let districtMeets = true;
     const rawDistricts = (job as any).eligibleDistricts ?? (job as any).eligibility?.districts ?? '';
     const districtsStr = Array.isArray(rawDistricts) ? rawDistricts.join(' ') : String(rawDistricts);
     const isAllDist = !districtsStr.trim() || /(সকল|সব|all)/i.test(districtsStr);

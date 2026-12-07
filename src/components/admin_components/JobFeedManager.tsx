@@ -221,7 +221,7 @@ export default function JobFeedManager() {
       const data = await res.json();
       if (data.success) {
         setActionMessage({ type: 'success', text: 'ফিড কনফিগারেশন সফলভাবে সংরক্ষিত হয়েছে!' });
-        setConfig(data.config);
+        setConfig(data.config || data.feed || config);
       }
     } catch {
       alert('কনফিগারেশন সংরক্ষণে ত্রুটি');

@@ -23,6 +23,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import axiosInstance from '@/lib/axios';
 import { usePlatformSettings } from '@/hooks/usePlatformQueries';
 import { usePlatformContext } from '@/components/shared/layout/ConditionalLayout';
+import { useLocale, useTranslations } from 'next-intl';
+import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
 
 interface DropdownItem {
   label: string;
@@ -129,6 +131,8 @@ const DEFAULT_NAV_ITEMS: NavMenuItem[] = [
 ];
 
 export default function Navbar({ initialSettings }: { initialSettings?: any } = {}) {
+  const t = useTranslations('nav');
+  const locale = useLocale();
   const pathname = usePathname();
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);

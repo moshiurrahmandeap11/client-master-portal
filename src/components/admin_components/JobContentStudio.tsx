@@ -131,7 +131,7 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
     try {
       setSaving(true);
       setSaveStatusText('সংরক্ষণ করা হচ্ছে...');
-      const res = await fetch(`/api/admin/content-studio/${selectedDraftId}`, {
+      const res = await fetch('/api/admin/content-studio/generate', {
         method: 'POST',
         headers: getAdminHeaders(),
         body: JSON.stringify({

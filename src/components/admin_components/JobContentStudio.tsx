@@ -90,7 +90,7 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
   const fetchQueue = async () => {
     try {
       setLoading(true);
-      const res = await fetch('/api/admin/content-studio', { headers: getAdminHeaders() });
+      const res = await fetch('/api/admin/content-studio/queue', { headers: getAdminHeaders() });
       const data = await res.json();
       if (data.success && Array.isArray(data.queue)) {
         setQueue(data.queue);

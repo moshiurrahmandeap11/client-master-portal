@@ -271,7 +271,7 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
       const data = await res.json();
       if (data.success) {
         alert('অভিনন্দন! সার্কুলারটি সফলভাবে অনুমোদিত এবং পাবলিক সাইটে প্রকাশিত হয়েছে।');
-        setStudioState(data.state);
+        setStudioState(data.state || data.draft || studioState);
         fetchQueue();
       } else {
         alert(data.error || 'অনুমোদন ব্যর্থ হয়েছে');

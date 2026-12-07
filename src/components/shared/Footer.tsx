@@ -1,6 +1,7 @@
 'use client';
 import React from 'react';
 import { usePlatformSettings, getPlatformContacts } from '@/hooks/usePlatformQueries';
+import { useTranslations } from 'next-intl';
 
 import Link from 'next/link';
 import { Briefcase, Phone, MessageSquare, Send, ShieldCheck, CheckCircle2 } from 'lucide-react';
@@ -91,6 +92,7 @@ export const DEFAULT_FOOTER_COLUMNS: FooterColumnItem[] = [
 ];
 
 export default function Footer({ initialSettings }: { initialSettings?: any } = {}) {
+  const tFooter = useTranslations('footer');
   const { data: settings } = usePlatformSettings(initialSettings);
   const contacts = getPlatformContacts(settings);
   const phone = contacts.supportPhone;

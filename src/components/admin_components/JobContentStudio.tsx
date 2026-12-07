@@ -1135,7 +1135,7 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
                               const res = await fetch('/api/admin/content-studio/generate', {
                                 method: 'POST',
                                 headers: getAdminHeaders(),
-                                body: JSON.stringify({ revisionId: rev.id })
+                                body: JSON.stringify({ id: selectedDraftId, draftId: selectedDraftId, revisionId: rev.id })
                               });
                               const data = await res.json();
                               if (data.success && data.state) {

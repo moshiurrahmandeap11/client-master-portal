@@ -367,7 +367,7 @@ export const storage = {
     // Authorization Check: prevent cross-user profile access unless admin
     if (targetUserId && targetUserId !== currentAuth.userId && targetUserId !== currentAuth.phone && currentAuth.role !== 'admin') {
       console.warn('Unauthorized cross-user profile access attempt blocked');
-      // Return safe fallback for active session
+      return structuredClone(emptyCandidateProfile);
     }
 
     const key = getScopedKey('cs_user_data', targetUserId);

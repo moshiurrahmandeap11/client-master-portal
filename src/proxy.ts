@@ -192,8 +192,8 @@ export async function proxy(request: NextRequest) {
     const cookieHeader = request.headers.get('cookie') || '';
     if (cookieHeader.includes('cs_admin_backup_token')) {
       try {
-        const restoreRes = await fetchBackend(request, '/api/admin/stop-impersonation', {
-          method: 'POST',
+        const restoreRes = await fetchBackend(request, '/api/admin/impersonate', {
+          method: 'DELETE',
           headers: { Cookie: cookieHeader },
           cache: 'no-store',
         });

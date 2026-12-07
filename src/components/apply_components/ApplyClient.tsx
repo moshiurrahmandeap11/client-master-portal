@@ -489,6 +489,13 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
         return;
       }
 
+      const matchedPositionIndex = Array.isArray(job.positions)
+        ? job.positions.findIndex(
+            (p: JobPosition) => p.title === selectedPosition.title && (p.grade || '') === (selectedPosition.grade || ''),
+          )
+        : 0;
+      const positionIndex = matchedPositionIndex >= 0 ? matchedPositionIndex : 0;
+
       const res = await fetchWithAuth('/api/applications', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

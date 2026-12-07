@@ -726,7 +726,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                             className="flex items-center gap-2 px-4 py-2 hover:bg-slate-50 text-slate-700 font-medium transition-colors"
                           >
                             <ShieldCheck className="w-4 h-4 text-slate-500" />
-                            <span>টিম ড্যাশবোর্ড</span>
+                            <span>{t('teamDashboard')}</span>
                           </Link>
                         )}
 
@@ -738,7 +738,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                           className="w-full text-left flex items-center gap-2 px-4 py-2 text-rose-600 hover:bg-rose-50 font-medium transition-colors cursor-pointer"
                         >
                           <LogOut className="w-4 h-4" />
-                          <span>লগআউট করুন</span>
+                          <span>{t('logout')}</span>
                         </button>
                       </div>
                     )}

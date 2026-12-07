@@ -287,19 +287,30 @@ export default function AdmitCardsPage() {
 
                 {/* Right Action Buttons */}
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
-                  <a
-                    data-testid="btn-applicant-copy"
-                    href={pdfUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors border border-slate-200"
-                    title="আবেদনকারীর কপি ও ফি রশিদ ডাউনলোড করুন"
-                  >
-                    <Printer className="w-4 h-4 text-slate-600" />
-                    <span>অ্যাপ্লিক্যান্ট কপি</span>
-                  </a>
+                  {pdfUrl ? (
+                    <a
+                      data-testid="btn-applicant-copy"
+                      href={pdfUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors border border-slate-200"
+                      title="আবেদনকারীর কপি ও ফি রশিদ ডাউনলোড করুন"
+                    >
+                      <Printer className="w-4 h-4 text-slate-600" />
+                      <span>অ্যাপ্লিক্যান্ট কপি</span>
+                    </a>
+                  ) : (
+                    <span
+                      data-testid="btn-applicant-copy-pending"
+                      className="px-4 py-2.5 bg-slate-50 border border-slate-200 text-slate-400 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-not-allowed text-center"
+                      title="আবেদনকারীর কপি এখনো প্রস্তুত হয়নি"
+                    >
+                      <Printer className="w-4 h-4" />
+                      <span>কপি অপেক্ষমান</span>
+                    </span>
+                  )}
 
-                  {isCompleted ? (
+                  {isCompleted && admitCardUrl ? (
                     <a
                       data-testid="btn-download-admit"
                       href={admitCardUrl}

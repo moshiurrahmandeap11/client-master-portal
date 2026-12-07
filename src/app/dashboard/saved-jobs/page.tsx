@@ -178,7 +178,7 @@ export default function SavedJobsPage() {
         <div>
           <h1 className="text-2xl font-black text-slate-900 flex items-center gap-2">
             <Bookmark className="w-6 h-6 text-slate-800" />
-            <span>সংরক্ষিত সার্কুলার ({savedJobs.length} টি)</span>
+            <span>সংরক্ষিত সার্কুলার ({isMounted ? savedJobs.length : 0} টি)</span>
             {isSyncing && (
               <RefreshCw className="w-4 h-4 text-slate-400 animate-spin ml-2" />
             )}

@@ -243,10 +243,10 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
       if (data.success) {
         setStudioState(prev => prev ? {
           ...prev,
-          seoAnalysis: data.seoAnalysis,
-          factValidation: data.factValidation,
-          bengaliQuality: data.bengaliQuality,
-          uniqueness: data.uniqueness
+          seoAnalysis: data.seoAnalysis ?? prev.seoAnalysis,
+          factValidation: data.factValidation ?? prev.factValidation,
+          bengaliQuality: data.bengaliQuality ?? prev.bengaliQuality,
+          uniqueness: data.uniqueness ?? prev.uniqueness
         } : null);
         setActiveTab('facts');
       }

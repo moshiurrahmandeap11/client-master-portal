@@ -596,7 +596,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                     className="px-3 py-1.5 2xl:py-2 rounded-[7px] border border-slate-300 text-slate-800 bg-white hover:bg-slate-50 text-xs 2xl:text-sm font-semibold transition-all flex items-center gap-1.5 shadow-xs"
                   >
                     <LogIn className="w-3.5 h-3.5 text-slate-700" />
-                    <span>{platformSettings?.general?.guestButtons?.loginText || 'লগইন'}</span>
+                    <span>{platformSettings?.general?.guestButtons?.loginText || t('login')}</span>
                   </Link>
                 )}
 
@@ -606,7 +606,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                     className="px-3.5 py-1.5 2xl:py-2 rounded-[7px] bg-emerald-700 hover:bg-emerald-800 text-white text-xs 2xl:text-sm font-semibold shadow-xs transition-all flex items-center gap-1.5"
                   >
                     <UserCheck className="w-3.5 h-3.5 text-white" />
-                    <span>{platformSettings?.general?.guestButtons?.registerText || 'ফ্রি রেজিস্ট্রেশন'}</span>
+                    <span>{platformSettings?.general?.guestButtons?.registerText || t('register')}</span>
                   </Link>
                 )}
               </div>

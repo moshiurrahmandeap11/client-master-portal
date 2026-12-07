@@ -92,10 +92,11 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
       setLoading(true);
       const res = await fetch('/api/admin/content-studio/queue', { headers: getAdminHeaders() });
       const data = await res.json();
-      if (data.success && Array.isArray(data.queue)) {
-        setQueue(data.queue);
-        if (!selectedDraftId && data.queue.length > 0) {
-          setSelectedDraftId(data.queue[0].draftId);
+      const items = Array.isArray(data.queue) ? data.queue : Array.isArray(data.drafts) ? data.drafts : [];
+      if (data.success && items.length >= 0) {
+        setQueue(items);
+        if (!selectedDraftId && items.length > 0) {
+          setSelectedDraftId(items[0].draftId || items[0].id);
         }
       }
     } catch (err) {

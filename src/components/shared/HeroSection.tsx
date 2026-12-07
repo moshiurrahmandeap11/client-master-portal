@@ -10,6 +10,7 @@ import {
   Users,
 } from 'lucide-react';
 import { usePlatformContext } from '@/components/shared/layout/ConditionalLayout';
+import { useTranslations } from 'next-intl';
 
 export interface HeroFeatureItem {
   title: string;
@@ -69,6 +70,7 @@ const DEFAULT_BOTTOM_FEATURES: HeroFeatureItem[] = [
 ];
 
 export default function HeroSection({ initialData }: { initialData?: HeroCmsData | null } = {}) {
+  const t = useTranslations('hero');
   const { homeHero } = usePlatformContext();
   const effectiveInitial = initialData || homeHero || null;
   const [cmsData, setCmsData] = useState<HeroCmsData | null>(effectiveInitial);

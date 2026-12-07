@@ -274,7 +274,7 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
         setStudioState(data.state || data.draft || studioState);
         fetchQueue();
       } else {
-        alert(data.error || 'অনুমোদন ব্যর্থ হয়েছে');
+        alert(data.error || data.message || 'অনুমোদন ব্যর্থ হয়েছে');
       }
     } catch (err) {
       alert('সার্ভার ত্রুটি');

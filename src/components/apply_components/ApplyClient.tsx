@@ -503,6 +503,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
           jobId: job.id,
           jobTitle: job.title,
           organization: job.organization,
+          positionIndex,
           postName: `${selectedPosition.title}${selectedPosition.grade ? ` (${selectedPosition.grade})` : ''}`,
           candidateName: candidateName || userProfile?.name || '',
           candidatePhone: senderPhone || userProfile?.phone || '',

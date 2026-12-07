@@ -148,7 +148,7 @@ export default function WalletPage() {
       });
 
       const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.error || 'রিচার্জ আবেদন ব্যর্থ হয়েছে');
+      if (!res.ok || !data.success) throw new Error(data.message || data.error || 'রিচার্জ আবেদন ব্যর্থ হয়েছে');
       if (data.transaction) {
         setTransactions(previous => [data.transaction, ...previous]);
         try { storage.addTransaction(data.transaction); } catch {}

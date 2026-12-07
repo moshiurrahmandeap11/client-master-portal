@@ -143,8 +143,9 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
         })
       });
       const data = await res.json();
-      if (data.success && data.state) {
-        setStudioState(data.state);
+      const nextState = data.state || data.draft;
+      if (data.success && nextState) {
+        setStudioState(nextState);
         setSaveStatusText('সকল পরিবর্তন সংরক্ষিত');
       }
     } catch (err) {

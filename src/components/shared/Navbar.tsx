@@ -321,7 +321,32 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
   const resolvedCustomMenu = customMenuCandidates.find(
     (arr) => Array.isArray(arr) && arr.length > 0
   );
-  const navItems: NavMenuItem[] = resolvedCustomMenu || DEFAULT_NAV_ITEMS;
+  const navLabelKeyMap: Record<string, string> = {
+    home: 'home',
+    'all-jobs': 'allJobs',
+    govt: 'govtJobs',
+    private: 'privateJobs',
+    categories: 'categories',
+    exam: 'examResults',
+    career: 'careerGuide',
+  };
+  const navHrefKeyMap: Record<string, string> = {
+    '/': 'home',
+    '/jobs': 'allJobs',
+    '/government-jobs': 'govtJobs',
+    '/private-jobs': 'privateJobs',
+    '/job-categories': 'categories',
+    '/exam-notices': 'examResults',
+    '/career-guides': 'careerGuide',
+  };
+  const baseNavItems: NavMenuItem[] = resolvedCustomMenu || DEFAULT_NAV_ITEMS;
+  const navItems: NavMenuItem[] = baseNavItems.map((item) => {
+    const key = navLabelKeyMap[item.id] || navHrefKeyMap[item.href];
+    return {
+      ...item,
+      label: key ? t(key) : item.label,
+    };
+  });
 
   // Dynamic visible count calculation based on calibrated typographical metrics and real DOM
   useEffect(() => {

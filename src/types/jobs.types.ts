@@ -18,6 +18,16 @@ export interface JobPosition {
 
   govtFee?: number;
   experience?: string;
+  heightMale?: string;
+  heightFemale?: string;
+  chest?: string;
+  skillRequirements?: string;
+  drivingLicense?: 'NONE' | 'LIGHT' | 'HEAVY' | 'MOTORCYCLE' | 'LIGHT_HEAVY';
+  minAge?: number;
+  maxAge?: number;
+  departmentalMaxAge?: number;
+  ageRelaxationNote?: string;
+  districts?: string;
 }
 
 
@@ -160,6 +170,12 @@ export interface JobCircular {
 
   pdfUrl?: string;
 
+
+  applicationStartTime?: string;
+  deadlineTime?: string;
+  feePaymentDeadline?: string;
+  referenceNumber?: string;
+  quotaRules?: string;
 
   status?: string;
 

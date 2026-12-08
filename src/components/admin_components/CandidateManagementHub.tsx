@@ -102,10 +102,21 @@ export default function CandidateManagementHub({
     candidates.length > 0 ? candidates[0].id : ''
   );
 
-  // Selected candidate object
-  const currentCandidate = useMemo(() => {
+  // Cache of full fetched candidate details & documents
+  const [loadedCandidateDetails, setLoadedCandidateDetails] = useState<Record<string, any>>({});
+  const [loadedCandidateDocs, setLoadedCandidateDocs] = useState<Record<string, CandidateDocument[]>>({});
+  const [verifyingDocId, setVerifyingDocId] = useState<string | null>(null);
+
+  // Selected candidate object merged with full detail record when loaded
+  const baseCandidate = useMemo(() => {
     return candidates.find(c => c.id === selectedCandidateId) || candidates[0] || null;
   }, [candidates, selectedCandidateId]);
+
+  const currentCandidate = useMemo(() => {
+    if (!baseCandidate) return null;
+    const detailed = loadedCandidateDetails[baseCandidate.id];
+    return detailed ? { ...baseCandidate, ...detailed } : baseCandidate;
+  }, [baseCandidate, loadedCandidateDetails]);
 
   // Teletalk quick copier modal
   const [quickCopierCandidate, setQuickCopierCandidate] = useState<any | null>(null);
@@ -387,34 +398,97 @@ export default function CandidateManagementHub({
   };
 
   // Candidate applications for the 360 inspector
-  const candidateApps = useMemo(() => {
+  const candidateApps: any[] = useMemo(() => {
     if (!currentCandidate) return [];
-    return applications.filter(a => a.candidateId === currentCandidate.id || a.candidatePhone === currentCandidate.phone);
+    const detailedApps = Array.isArray((currentCandidate as any).applications)
+      ? (currentCandidate as any).applications
+      : [];
+    const filteredGlobal = applications.filter(
+      (a) => a.candidateId === currentCandidate.id || (currentCandidate.phone && a.candidatePhone === currentCandidate.phone)
+    );
+    return detailedApps.length > filteredGlobal.length ? detailedApps : filteredGlobal;
   }, [applications, currentCandidate]);
 
-  // Cache of fetched documents per candidate
-  const [loadedCandidateDocs, setLoadedCandidateDocs] = useState<Record<string, CandidateDocument[]>>({});
+  const fetchCandidateDetail = async (candId: string, force = false) => {
+    if (!candId) return;
+    if (!force && loadedCandidateDetails[candId]) return;
+    try {
+      const res = await fetch(`/api/admin/candidates/${candId}`, {
+        headers: getAdminHeaders()
+      });
+      if (!res.ok) return;
+      const d = await res.json();
+      const cand = d?.candidate || d?.data;
+      if (cand) {
+        setLoadedCandidateDetails(prev => ({ ...prev, [candId]: cand }));
+        const docs = Array.isArray(cand.documents) ? cand.documents : Array.isArray(d?.documents) ? d.documents : [];
+        setLoadedCandidateDocs(prev => ({ ...prev, [candId]: docs }));
+      } else if (Array.isArray(d?.documents)) {
+        setLoadedCandidateDocs(prev => ({ ...prev, [candId]: d.documents }));
+      }
+    } catch {
+      // Ignore transient network errors
+    }
+  };
 
   useEffect(() => {
-    if (currentCandidate?.id && !loadedCandidateDocs[currentCandidate.id]) {
-      fetch(`/api/admin/candidates/${currentCandidate.id}`, {
-        headers: getAdminHeaders()
-      })
-      .then(r => r.ok ? r.json() : null)
-      .then(d => {
-        if (d?.documents) {
-          setLoadedCandidateDocs(prev => ({ ...prev, [currentCandidate.id]: d.documents }));
-        }
-      })
-      .catch(() => {});
+    if (baseCandidate?.id) {
+      fetchCandidateDetail(baseCandidate.id);
     }
-  }, [currentCandidate?.id]);
+  }, [baseCandidate?.id]);
 
   // Candidate documents for the 360 inspector
   const candidateDocs: CandidateDocument[] = useMemo(() => {
     if (!currentCandidate) return [];
     return loadedCandidateDocs[currentCandidate.id] || currentCandidate.documents || [];
   }, [currentCandidate, loadedCandidateDocs]);
+
+  const handleVerifyCandidateDocument = async (
+    docId: string,
+    targetStatus: 'verified' | 'rejected'
+  ) => {
+    if (!currentCandidate || !docId) return;
+    setVerifyingDocId(docId);
+    try {
+      const remarks =
+        targetStatus === 'verified'
+          ? 'অ্যাডমিন কর্তৃক যাচাই ও অনুমোদন সম্পন্ন হয়েছে।'
+          : 'ডকুমেন্ট/ছবিটি অস্পষ্ট বা নীতিমালার সাথে সামঞ্জস্যপূর্ণ নয়। অনুগ্রহ করে পুনরায় আপলোড করুন।';
+      const res = await fetch('/api/admin/certificates/verify', {
+        method: 'POST',
+        headers: getAdminHeaders(),
+        body: JSON.stringify({
+          id: docId,
+          recordId: docId,
+          itemType: 'document',
+          status: targetStatus,
+          remarks
+        })
+      });
+      if (res.ok) {
+        setLoadedCandidateDocs(prev => ({
+          ...prev,
+          [currentCandidate.id]: (prev[currentCandidate.id] || candidateDocs).map((doc: any) =>
+            doc.id === docId
+              ? {
+                  ...doc,
+                  isVerified: targetStatus === 'verified',
+                  verificationStatus: targetStatus,
+                  verificationRemarks: remarks
+                }
+              : doc
+          )
+        }));
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        alert(errData?.message || errData?.error || 'ডকুমেন্ট ভেরিফিকেশন আপডেট করা যায়নি।');
+      }
+    } catch (err: any) {
+      alert(err?.message || 'নেটওয়ার্ক ত্রুটি');
+    } finally {
+      setVerifyingDocId(null);
+    }
+  };
 
   // Handle 1-Click Candidate Impersonation
   const handleImpersonateCandidate = async (candidateId: string) => {
@@ -564,7 +638,7 @@ export default function CandidateManagementHub({
                   className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-2xs transition-all cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
-                  <span>+ নতুন প্রার্থী তৈরি করুন</span>
+                  <span>নতুন প্রার্থী তৈরি করুন</span>
                 </button>
               </div>
             </div>
@@ -882,9 +956,20 @@ export default function CandidateManagementHub({
           {/* Top Profile Summary Card */}
           <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-2xl bg-emerald-700 text-white font-black flex items-center justify-center text-xl shadow-md shrink-0">
-                {currentCandidate.name?.slice(0, 2) || 'CS'}
-              </div>
+              {currentCandidate.photoUrl ? (
+                <img
+                  src={currentCandidate.photoUrl}
+                  alt={currentCandidate.name || 'Candidate'}
+                  className="w-16 h-16 rounded-2xl object-cover border border-slate-200 shadow-md shrink-0"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                  }}
+                />
+              ) : (
+                <div className="w-16 h-16 rounded-2xl bg-emerald-700 text-white font-black flex items-center justify-center text-xl shadow-md shrink-0">
+                  {currentCandidate.name?.slice(0, 2) || 'CS'}
+                </div>
+              )}
               <div>
                 <div className="flex items-center gap-2">
                   <h2 className="text-lg font-black text-slate-900">{currentCandidate.name}</h2>
@@ -941,7 +1026,7 @@ export default function CandidateManagementHub({
                 </div>
                 <div className="p-2.5 bg-slate-50 rounded-xl">
                   <span className="text-slate-400 text-[10px] block">জন্মতারিখ ও লিঙ্গ</span>
-                  <span className="font-bold text-slate-900">{currentCandidate.dob || currentCandidate.biodata?.dob || '—'} • {currentCandidate.gender === 'female' ? 'নারী' : currentCandidate.gender === 'male' ? 'পুরুষ' : 'অন্যান্য'}</span>
+                  <span className="font-bold text-slate-900">{currentCandidate.dob || (currentCandidate as any).dateOfBirth || currentCandidate.biodata?.dob || '—'} • {currentCandidate.gender === 'female' ? 'নারী' : currentCandidate.gender === 'male' ? 'পুরুষ' : 'অন্যান্য'}</span>
                 </div>
                 <div className="p-2.5 bg-slate-50 rounded-xl">
                   <span className="text-slate-400 text-[10px] block">জাতীয় পরিচয়পত্র (NID)</span>
@@ -954,37 +1039,45 @@ export default function CandidateManagementHub({
                 <div className="p-3 bg-slate-50 rounded-xl space-y-1">
                   <span className="font-bold text-emerald-800 text-[11px] block">বর্তমান ঠিকানা (Present Address):</span>
                   <p className="text-slate-700 leading-relaxed font-mono text-[11px]">
-                    {currentCandidate.address || currentCandidate.presentAddressDetails?.villageRoad || '—'}
+                    {currentCandidate.address || (currentCandidate as any).presentAddress || currentCandidate.presentAddressDetails?.villageRoad || '—'}
                   </p>
                 </div>
 
                 <div className="p-3 bg-slate-50 rounded-xl space-y-1">
                   <span className="font-bold text-slate-800 text-[11px] block">স্থায়ী ঠিকানা (Permanent Address):</span>
                   <p className="text-slate-700 leading-relaxed font-mono text-[11px]">
-                    {currentCandidate.permanentAddress || currentCandidate.permanentAddressDetails?.villageRoad || currentCandidate.address || '—'}
+                    {currentCandidate.permanentAddress || currentCandidate.permanentAddressDetails?.villageRoad || currentCandidate.address || (currentCandidate as any).presentAddress || '—'}
                   </p>
                 </div>
               </div>
             </div>
 
             {/* Section 2: Education Records Timeline */}
+            {(() => {
+              const eduList =
+                (Array.isArray(currentCandidate.education) && currentCandidate.education.length > 0
+                  ? currentCandidate.education
+                  : Array.isArray((currentCandidate as any).educations)
+                  ? (currentCandidate as any).educations
+                  : []);
+              return (
             <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 space-y-4">
               <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                 <div className="flex items-center gap-2">
                   <GraduationCap className="w-4 h-4 text-emerald-700" />
                   <h3 className="font-black text-xs uppercase tracking-wider text-slate-700">শিক্ষাগত যোগ্যতা ও ফলাফল</h3>
                 </div>
-                <span className="text-[11px] font-bold text-slate-400">{currentCandidate.education?.length || 0}টি ডিগ্রি</span>
+                <span className="text-[11px] font-bold text-slate-400">{eduList.length}টি ডিগ্রি</span>
               </div>
 
               <div className="space-y-2.5">
-                {currentCandidate.education && currentCandidate.education.map((edu: any, idx: number) => (
+                {eduList.map((edu: any, idx: number) => (
                   <div key={idx} className="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-start justify-between gap-3 text-xs">
                     <div>
-                      <span className="font-black text-slate-900 text-xs block">{edu.degree}</span>
-                      <span className="text-slate-500 text-[11px] block">{edu.boardOrUni} • পাসের সন: {edu.year}</span>
-                      {(edu.roll || edu.reg) && (
-                        <span className="font-mono text-[10px] text-slate-400">রোল: {edu.roll || 'N/A'} | রেজি: {edu.reg || 'N/A'}</span>
+                      <span className="font-black text-slate-900 text-xs block">{edu.degree || edu.examLevel}</span>
+                      <span className="text-slate-500 text-[11px] block">{edu.boardOrUni || edu.boardOrUniversity} • পাসের সন: {edu.year || edu.passingYear}</span>
+                      {(edu.roll || edu.rollNumber || edu.reg || edu.regNumber) && (
+                        <span className="font-mono text-[10px] text-slate-400">রোল: {edu.roll || edu.rollNumber || 'N/A'} | রেজি: {edu.reg || edu.regNumber || 'N/A'}</span>
                       )}
                     </div>
                     <div className="text-right">
@@ -994,8 +1087,15 @@ export default function CandidateManagementHub({
                     </div>
                   </div>
                 ))}
+                {eduList.length === 0 && (
+                  <div className="py-8 text-center text-xs text-slate-400">
+                    কোনো শিক্ষাগত যোগ্যতা যোগ করা হয়নি।
+                  </div>
+                )}
               </div>
             </div>
+              );
+            })()}
           </div>
 
           {/* Section 3: Document Vault Inspector */}
@@ -1065,27 +1165,97 @@ export default function CandidateManagementHub({
             </div>
 
             {candidateDocs.length > 0 && (
-              <div className="pt-2 border-t border-slate-100">
-                <span className="text-[11px] font-bold text-slate-600 block mb-2">সংরক্ষিত ডকুমেন্টস তালিকা:</span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {candidateDocs.map((doc, idx) => (
-                    <div key={idx} className="p-2.5 rounded-xl border border-slate-200 bg-white flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-2 truncate">
-                        <FileText className="w-4 h-4 text-emerald-600 shrink-0" />
-                        <span className="font-bold text-slate-800 truncate">{doc.title || doc.fileName}</span>
+              <div className="pt-3 border-t border-slate-100">
+                <span className="text-[11px] font-bold text-slate-600 block mb-2.5">সংরক্ষিত ডকুমেন্টস ও ভেরিফিকেশন তালিকা:</span>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {candidateDocs.map((doc: any, idx: number) => {
+                    const docUrl = doc.dataUrl || doc.fileUrl;
+                    const docSlot = doc.slotType || doc.type || '';
+                    const isImageDoc =
+                      docSlot === 'photo' ||
+                      docSlot === 'signature' ||
+                      docSlot === 'PHOTO_300x300' ||
+                      docSlot === 'SIGNATURE_300x80' ||
+                      /\.(png|jpe?g|webp|gif)(\?|$)/i.test(String(docUrl || ''));
+                    const vStatus = String(doc.verificationStatus || (doc.isVerified ? 'verified' : 'pending')).toLowerCase();
+                    const isVerified = vStatus === 'verified' || vStatus === 'approved' || doc.isVerified;
+                    const isRejected = vStatus === 'rejected';
+                    const isBusy = verifyingDocId === doc.id;
+
+                    return (
+                      <div key={doc.id || idx} className="p-3 rounded-xl border border-slate-200 bg-white flex items-center justify-between gap-3 text-xs">
+                        <div className="flex items-center gap-3 min-w-0">
+                          {isImageDoc && docUrl ? (
+                            <img
+                              src={docUrl}
+                              alt={doc.title || 'Document'}
+                              className="w-11 h-11 rounded-lg object-cover border border-slate-200 shrink-0 bg-slate-50"
+                            />
+                          ) : (
+                            <div className="w-11 h-11 rounded-lg bg-emerald-50 border border-emerald-100 flex items-center justify-center shrink-0">
+                              <FileText className="w-5 h-5 text-emerald-600" />
+                            </div>
+                          )}
+                          <div className="min-w-0 space-y-0.5">
+                            <div className="font-bold text-slate-800 truncate">{doc.title || doc.fileName}</div>
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                  isVerified
+                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                    : isRejected
+                                    ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                                    : 'bg-amber-50 text-amber-700 border border-amber-200'
+                                }`}
+                              >
+                                {isVerified ? 'ভেরিফাইড (অনুমোদিত)' : isRejected ? 'বাতিলকৃত' : 'অপেক্ষমাণ'}
+                              </span>
+                              {doc.fileSize && (
+                                <span className="text-[10px] text-slate-400 font-mono">
+                                  {typeof doc.fileSize === 'number' ? `${Math.max(1, Math.round(doc.fileSize / 1024))} KB` : doc.fileSize}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {docUrl && (
+                            <a
+                              href={docUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[10px] font-bold"
+                            >
+                              দেখুন
+                            </a>
+                          )}
+                          {doc.id && !isVerified && (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => handleVerifyCandidateDocument(doc.id, 'verified')}
+                              className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                            >
+                              <Check className="w-3 h-3" />
+                              <span>অনুমোদন</span>
+                            </button>
+                          )}
+                          {doc.id && !isRejected && (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => handleVerifyCandidateDocument(doc.id, 'rejected')}
+                              className="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 disabled:opacity-50 text-rose-700 border border-rose-200 rounded-lg text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                            >
+                              <X className="w-3 h-3" />
+                              <span>বাতিল</span>
+                            </button>
+                          )}
+                        </div>
                       </div>
-                      {doc.dataUrl || doc.fileUrl ? (
-                        <a
-                          href={doc.dataUrl || doc.fileUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="px-2 py-1 bg-slate-100 hover:bg-emerald-50 text-emerald-700 rounded-lg text-[10px] font-bold shrink-0"
-                        >
-                          দেখুন
-                        </a>
-                      ) : null}
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}

@@ -252,7 +252,7 @@ export default function WebsiteCmsSeoManagement({
   const [siteTitle, setSiteTitle] = useState('চাকরি সেবা | সরকারি ও ব্যাংক চাকরির সার্কুলার ও অনলাইন আবেদন');
   const [siteDescription, setSiteDescription] = useState('বাংলাদেশ সরকারি, ব্যাংক ও স্বায়ত্তশাসিত প্রতিষ্ঠানের সকল চাকরির সার্কুলার, নির্ভুল টেলিটক অনলাইন আবেদন এবং পরীক্ষার প্রবেশপত্র ট্র্যাকিং সেবা।');
   const [keywords, setKeywords] = useState('চাকরির খবর, সরকারি চাকরি সার্কুলার ২০২৬, বিসিএস, ব্যাংক জব, টেলিটক আবেদন, chakri sheba bd');
-  const [ogImageUrl, setOgImageUrl] = useState('https://job-portal.moshiur.pro/og-image.jpg');
+  const [ogImageUrl, setOgImageUrl] = useState('https://job-portal.moshiur.pro/og-image.png');
   const [gscVerification, setGscVerification] = useState('google-site-verification=cs_live_bd_2026_verify_meta');
   const [ga4Id, setGa4Id] = useState('G-CSBD2026LIVE');
   const [enableJsonLd, setEnableJsonLd] = useState(true);
@@ -402,7 +402,7 @@ export default function WebsiteCmsSeoManagement({
         general: {
           siteName,
           siteDescription: siteTagline || siteDescription,
-          logoUrl: siteLogo || '/icons/icon-192x192.png',
+          logoUrl: siteLogo || '/og-image.png',
           faviconUrl,
           supportPhone,
           supportEmail,
@@ -598,7 +598,7 @@ export default function WebsiteCmsSeoManagement({
                   className="px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>+ নতুন পেইজ তৈরি</span>
+                  <span>নতুন পেইজ তৈরি</span>
                 </button>
 
                 <button
@@ -972,7 +972,7 @@ export default function WebsiteCmsSeoManagement({
                       className="text-[11px] font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-3 py-1 rounded-lg border border-emerald-300 flex items-center gap-1 cursor-pointer"
                     >
                       <Plus className="w-3 h-3" />
-                      <span>+ মেনু আইটেম যোগ</span>
+                      <span>মেনু আইটেম যোগ</span>
                     </button>
                   </div>
                 </div>
@@ -1102,7 +1102,7 @@ export default function WebsiteCmsSeoManagement({
                               className="text-[10px] font-bold text-emerald-800 bg-white hover:bg-emerald-50 px-2 py-0.5 rounded border border-emerald-300 flex items-center gap-1 cursor-pointer"
                             >
                               <Plus className="w-3 h-3" />
-                              <span>+ সাবমেনু লিংক যোগ</span>
+                              <span>সাবমেনু লিংক যোগ</span>
                             </button>
                           </div>
 
@@ -1237,7 +1237,7 @@ export default function WebsiteCmsSeoManagement({
                       className="text-[11px] font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 px-2.5 py-1 rounded-lg flex items-center gap-1 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      <span>+ নতুন কলাম যোগ</span>
+                      <span>নতুন কলাম যোগ</span>
                     </button>
                     <button
                       type="button"
@@ -1319,7 +1319,7 @@ export default function WebsiteCmsSeoManagement({
                             className="text-[10px] font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg border border-emerald-300 flex items-center gap-1 cursor-pointer"
                           >
                             <Plus className="w-3 h-3" />
-                            <span>+ লিংক যোগ</span>
+                            <span>লিংক যোগ</span>
                           </button>
                         </div>
                       </div>
@@ -1821,7 +1821,7 @@ export default function WebsiteCmsSeoManagement({
                           "@type": "Organization",
                           "name": "বাংলাদেশ ব্যাংক / রাষ্ট্রায়ত্ত সংস্থা",
                           "sameAs": "https://job-portal.moshiur.pro",
-                          "logo": siteLogo || "https://job-portal.moshiur.pro/icons/icon-192x192.png"
+                          "logo": siteLogo || "https://job-portal.moshiur.pro/og-image.png"
                         },
                         "jobLocation": {
                           "@type": "Place",
@@ -1857,7 +1857,7 @@ export default function WebsiteCmsSeoManagement({
     "@type": "Organization",
     "name": "বাংলাদেশ ব্যাংক",
     "sameAs": "https://job-portal.moshiur.pro",
-    "logo": "${siteLogo || 'https://job-portal.moshiur.pro/logo.png'}"
+    "logo": "${siteLogo || 'https://job-portal.moshiur.pro/og-image.png'}"
   },
   "jobLocation": {
     "@type": "Place",

@@ -3038,7 +3038,7 @@ export default function WebsiteBuilder({ initialPageId, onNavigateToPages }: Web
                     className="px-3 py-1.5 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-300 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>+ মেনু আইটেম যোগ</span>
+                    <span>মেনু আইটেম যোগ</span>
                   </button>
                 </div>
 
@@ -3438,7 +3438,7 @@ export default function WebsiteBuilder({ initialPageId, onNavigateToPages }: Web
                     className="px-3 py-1.5 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-300 rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>+ নতুন কলাম যোগ</span>
+                    <span>নতুন কলাম যোগ</span>
                   </button>
                 </div>
 
@@ -3545,7 +3545,7 @@ export default function WebsiteBuilder({ initialPageId, onNavigateToPages }: Web
                                 className="text-[10px] font-bold text-emerald-800 bg-white hover:bg-emerald-50 px-2 py-0.5 rounded border border-emerald-300 flex items-center gap-1 cursor-pointer"
                               >
                                 <Plus className="w-3 h-3" />
-                                <span>+ লিংক যোগ</span>
+                                <span>লিংক যোগ</span>
                               </button>
                             </div>
 

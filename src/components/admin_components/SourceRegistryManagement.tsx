@@ -300,12 +300,13 @@ export default function SourceRegistryManagement() {
   };
 
   const handleToggleEnabled = async (src: JobSource) => {
-    const newStatus = !(src.enabled ?? true);
+    const currentEnabled = src.enabled ?? (src as any).isEnabled ?? true;
+    const newStatus = !currentEnabled;
     try {
       const res = await fetch(`/api/admin/sources/${src.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', ...getAdminHeaders() },
-        body: JSON.stringify({ enabled: newStatus })
+        body: JSON.stringify({ enabled: newStatus, isEnabled: newStatus })
       });
       if (res.ok) {
         setSuccessMessage(`সোর্স "${src.name}" ${newStatus ? 'সক্রিয়' : 'স্থগিত'} করা হয়েছে।`);
@@ -557,9 +558,9 @@ export default function SourceRegistryManagement() {
                     {filteredSources.map((src) => {
                       const classificationInfo = CLASSIFICATION_LABELS[src.classification || 'official'] || CLASSIFICATION_LABELS.official;
                       const methodInfo = METHOD_LABELS[src.collectionMethod || 'html_scrape'] || METHOD_LABELS.html_scrape;
-                      const currentHealth = src.healthStatus || (src.enabled ? 'healthy' : 'paused');
+                      const isEnabled = src.enabled ?? (src as any).isEnabled ?? true;
+                      const currentHealth = !isEnabled ? 'paused' : (src.healthStatus || 'healthy');
                       const healthInfo = HEALTH_CONFIG[currentHealth] || HEALTH_CONFIG.healthy;
-                      const isEnabled = src.enabled ?? true;
                       const isScraping = scrapingSourceId === src.id;
                       const isTesting = testingSourceId === src.id;
 

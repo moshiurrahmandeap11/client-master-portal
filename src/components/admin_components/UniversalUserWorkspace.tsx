@@ -1655,36 +1655,47 @@ export default function UniversalUserWorkspace({
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
-                        {transactions.map((tx, tIdx) => (
+                        {transactions.map((tx, tIdx) => {
+                          const txType = String(tx.type || '').toLowerCase();
+                          const txDesc = String(tx.description || tx.purpose || '');
+                          const isCredit =
+                            txType === 'recharge' ||
+                            txType === 'deposit' ||
+                            txType === 'refund' ||
+                            txType === 'cashback' ||
+                            (txType === 'adjustment' && (txDesc.includes('(+') || !txDesc.includes('(-')));
+                          const txDate = tx.date || tx.createdAt;
+                          return (
                           <tr key={tx.id || tIdx} className="hover:bg-slate-50/60">
                             <td className="py-2.5 px-3 font-mono font-bold text-slate-800">
                               {tx.trxId || tx.id}
                             </td>
                             <td className="py-2.5 px-3 text-slate-600">
-                              {tx.date ? new Date(tx.date).toLocaleDateString('bn-BD') : 'তারিখ নেই'}
+                              {txDate ? new Date(txDate).toLocaleDateString('bn-BD') : 'তারিখ নেই'}
                             </td>
                             <td className="py-2.5 px-3">
                               <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                tx.type === 'recharge' || tx.type === 'deposit'
+                                isCredit
                                   ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                   : 'bg-rose-50 text-rose-700 border border-rose-200'
                               }`}>
-                                {tx.type === 'recharge' || tx.type === 'deposit' ? 'জমা (+)' : 'কর্তন (-)'}
+                                {isCredit ? 'জমা (+)' : 'কর্তন (-)'}
                               </span>
                             </td>
                             <td className="py-2.5 px-3 text-slate-700 max-w-xs truncate">
-                              {tx.description || tx.purpose || 'সাধারণ লেনদেন'}
+                              {txDesc || 'সাধারণ লেনদেন'}
                             </td>
                             <td className="py-2.5 px-3 text-slate-600">
                               {tx.method || 'Wallet'}
                             </td>
                             <td className={`py-2.5 px-3 text-right font-black ${
-                              tx.type === 'recharge' || tx.type === 'deposit' ? 'text-emerald-600' : 'text-slate-800'
+                              isCredit ? 'text-emerald-600' : 'text-slate-800'
                             }`}>
-                              {tx.type === 'recharge' || tx.type === 'deposit' ? '+' : '-'}৳{tx.amount}
+                              {isCredit ? '+' : '-'}৳{tx.amount}
                             </td>
                           </tr>
-                        ))}
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>

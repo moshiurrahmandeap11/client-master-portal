@@ -257,8 +257,16 @@ export default async function SingleJobPage(props: Props) {
     "hiringOrganization": {
       "@type": "Organization",
       "name": job.organization,
-      "sameAs": job.officialLink || undefined,
-      "logo": job.logo?.startsWith('http') ? job.logo : undefined
+      "sameAs": job.officialLink || ((job as any).organizationSlug ? `${siteUrl}/organizations/${(job as any).organizationSlug}` : canonicalUrl),
+      "logo": (() => {
+        const rawLogo = job.logo || job.circularImage || '';
+        if (typeof rawLogo === 'string' && rawLogo.trim()) {
+          const clean = rawLogo.trim();
+          if (/^https?:\/\//i.test(clean)) return clean;
+          if (clean.startsWith('/')) return `${siteUrl}${clean}`;
+        }
+        return `${siteUrl}/og-image.png`;
+      })()
     },
     "jobLocation": {
       "@type": "Place",

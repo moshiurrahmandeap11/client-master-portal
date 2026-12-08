@@ -6,10 +6,9 @@ import Link from 'next/link';
 import { 
   CheckCircle2, 
   AlertTriangle, 
-  ShieldCheck, 
-  FileCheck2, 
   ArrowRight
 } from 'lucide-react';
+import { CustomSelect } from '@/components/ui/Select';
 import { storage } from '@/lib/store';
 import { fetchWithAuth } from '@/lib/axios';
 import { CandidateProfile, JobCircular, CandidateDocument } from '@/types';
@@ -199,17 +198,9 @@ export default function ApplicationCheckPage() {
     <div className="space-y-6 w-full" data-testid="application-check-page">
       {/* Header */}
       <div>
-        <div className="inline-flex items-center gap-2 px-3 py-1 bg-slate-100 text-slate-800 rounded-full text-xs font-bold border border-slate-200 mb-2">
-          <ShieldCheck className="w-3.5 h-3.5 text-slate-700" />
-          <span>আবেদনপূর্ব ভুল শনাক্তকরণ ইঞ্জিন</span>
-        </div>
-        <h1 className="text-2xl font-black text-slate-900 flex items-center gap-2">
-          <FileCheck2 className="w-6 h-6 text-slate-800" />
-          <span>আবেদন প্রস্তুতি ও প্রি-ফ্লাইট ভ্যালিডেশন</span>
+        <h1 className="text-2xl font-black text-slate-900">
+          আবেদন প্রস্তুতি ও প্রি-ফ্লাইট ভ্যালিডেশন
         </h1>
-        <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          টেলিটক বা সরকারি পোর্টালে ফর্ম সাবমিট করার আগে ভুল শনাক্ত করুন, যাতে ফি পরিশোধের পর আবেদন বাতিল না হয়।
-        </p>
       </div>
 
       {/* Target Job Selector */}
@@ -217,18 +208,16 @@ export default function ApplicationCheckPage() {
         <label className="text-xs font-bold text-slate-700 block">
           যে চাকরির জন্য প্রস্তুতি ও ভ্যালিডেশন যাচাই করতে চান:
         </label>
-        <select
-          data-testid="job-selector"
+        <CustomSelect
           value={selectedJobId}
-          onChange={(e) => setSelectedJobId(e.target.value)}
-          className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-slate-400/20"
-        >
-          {jobs.map((job) => (
-            <option key={job.id} value={job.id}>
-              {job.title} — {job.organization}
-            </option>
-          ))}
-        </select>
+          onChange={(val) => setSelectedJobId(val)}
+          placeholder="সার্কুলার নির্বাচন করুন"
+          buttonClassName="bg-slate-50 border-slate-200 rounded-xl text-xs sm:text-sm font-bold text-slate-800 py-3"
+          options={jobs.map((job) => ({
+            value: job.id,
+            label: `${job.title} — ${job.organization}`,
+          }))}
+        />
       </div>
 
       {/* Readiness Score Card */}
@@ -238,19 +227,11 @@ export default function ApplicationCheckPage() {
           isReady ? 'bg-slate-100 border-slate-200' : 'bg-amber-50/80 border-amber-200'
         }`}
       >
-        <div className="space-y-1">
-          <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
-            সামগ্রিক আবেদন রেডিনেস স্কোর
-          </div>
-          <div className="text-2xl font-black text-slate-900 flex items-center gap-2">
-            <span data-testid="readiness-count" suppressHydrationWarning>
-              {isMounted ? passedCount : checks.length} / {checks.length} টি শর্ত পূরণ হয়েছে
-            </span>
-            {isReady && <span className="text-xs px-2 py-0.5 rounded-full bg-slate-900 text-white font-bold">১০০% প্রস্তুত</span>}
-          </div>
-          <p className="text-xs text-slate-600">
-            {isReady ? 'আপনার প্রোফাইল এই সার্কুলারে ১-ক্লিকে নির্ভুল আবেদনের জন্য সম্পূর্ণ প্রস্তুত।' : 'কিছু তথ্য বা ডকুমেন্টে সতর্কতা রয়েছে। সংশোধনের পরামর্শ অনুসরণ করুন।'}
-          </p>
+        <div className="text-2xl font-black text-slate-900 flex items-center gap-2">
+          <span data-testid="readiness-count" suppressHydrationWarning>
+            {isMounted ? passedCount : checks.length} / {checks.length} টি শর্ত পূরণ হয়েছে
+          </span>
+          {isReady && <span className="text-xs px-2 py-0.5 rounded-full bg-slate-900 text-white font-bold">১০০% প্রস্তুত</span>}
         </div>
 
         {isReady && selectedJob && (
@@ -273,18 +254,13 @@ export default function ApplicationCheckPage() {
             data-testid={`check-item-${item.id}`}
             className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3"
           >
-            <div className="flex items-start gap-3">
-              <div className="mt-0.5">
-                {item.passed ? (
-                  <CheckCircle2 className="w-5 h-5 text-slate-700 flex-shrink-0" />
-                ) : (
-                  <AlertTriangle className="w-5 h-5 text-amber-500 flex-shrink-0" />
-                )}
-              </div>
-              <div className="space-y-0.5">
-                <div className="font-bold text-xs sm:text-sm text-slate-800">{item.title}</div>
-                <div className="text-xs text-slate-500">{item.message}</div>
-              </div>
+            <div className="flex items-center gap-3">
+              {item.passed ? (
+                <CheckCircle2 className="w-5 h-5 text-slate-700 flex-shrink-0" />
+              ) : (
+                <AlertTriangle className="w-5 h-5 text-amber-500 flex-shrink-0" />
+              )}
+              <div className="font-bold text-xs sm:text-sm text-slate-800">{item.title}</div>
             </div>
 
             {item.actionUrl && !item.passed && (

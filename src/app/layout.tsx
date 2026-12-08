@@ -59,19 +59,25 @@ export async function generateMetadata(): Promise<Metadata> {
     serverApi.getPlatformSettings(),
     serverApi.getCmsPageBySlug('home'),
   ]);
+  const legacyShortHomeTitle = 'চাকরি সেবা • চাকরির খবর ও আবেদন পোর্টাল';
+  const rawHomeTitle =
+    homePage?.metaTitle && homePage.metaTitle.trim() !== legacyShortHomeTitle
+      ? homePage.metaTitle
+      : undefined;
   const title = sanitizeText(
-    homePage?.metaTitle || homePage?.title || settings?.seo?.defaultTitle || settings?.seoDefaults?.defaultTitle,
+    settings?.seo?.defaultTitle || settings?.seoDefaults?.defaultTitle || rawHomeTitle,
     'চাকরি সেবা • Chakri Sheba | বিডি চাকরির খবর ও আবেদন সার্ভিস',
   );
   const description = sanitizeText(
-    homePage?.metaDescription || settings?.seo?.defaultDescription || settings?.seoDefaults?.defaultDescription,
+    settings?.seo?.defaultDescription || settings?.seoDefaults?.defaultDescription || homePage?.metaDescription,
     'বাংলাদেশের সকল সরকারি ও বেসরকারি চাকরির নিয়মিত আপডেট এবং ঘরে বসেই নির্ভুল আবেদনের বিশ্বস্ত প্ল্যাটফর্ম।',
   );
   const rawOgImage = (homePage as any)?.ogImage || (homePage as any)?.content?.ogImage || settings?.seo?.defaultOgImage || '';
-  const ogImage =
+  const cleanedOg =
     typeof rawOgImage === 'string' && rawOgImage.trim() && !/chakrisheba\.com/i.test(rawOgImage)
       ? rawOgImage.trim()
       : `${SITE_URL}/og-image.png`;
+  const ogImage = cleanedOg.startsWith('/') ? `${SITE_URL}${cleanedOg}` : cleanedOg;
   const googleVerification =
     settings?.seo?.googleSiteVerification ||
     process.env.NEXT_PUBLIC_GSC_VERIFICATION ||
@@ -124,12 +130,36 @@ export default async function RootLayout({
     },
   };
 
-  const orgSchema = {
+  const rawOrgLogo =
+    settings?.general?.logoUrl && !/icon-192x192\.png|chakrisheba\.com/i.test(settings.general.logoUrl)
+      ? settings.general.logoUrl.trim()
+      : settings?.seo?.defaultOgImage && !/chakrisheba\.com/i.test(settings.seo.defaultOgImage)
+      ? settings.seo.defaultOgImage.trim()
+      : `${SITE_URL}/og-image.png`;
+  const orgLogo = rawOrgLogo.startsWith('/') ? `${SITE_URL}${rawOrgLogo}` : rawOrgLogo;
+  const orgSocialUrls = [
+    settings?.general?.facebookUrl,
+    settings?.general?.telegramUrl,
+    settings?.general?.youtubeUrl,
+  ].filter((u): u is string => typeof u === 'string' && /^https?:\/\//i.test(u.trim()));
+
+  const orgSchema: Record<string, any> = {
     '@context': 'https://schema.org',
     '@type': 'Organization',
     name: siteName,
     url: SITE_URL,
-    logo: `${SITE_URL}/og-image.png`,
+    logo: orgLogo,
+    ...(orgSocialUrls.length > 0 ? { sameAs: orgSocialUrls } : {}),
+    ...(settings?.general?.supportPhone || settings?.general?.contactEmail
+      ? {
+          contactPoint: {
+            '@type': 'ContactPoint',
+            contactType: 'customer support',
+            ...(settings?.general?.supportPhone ? { telephone: settings.general.supportPhone } : {}),
+            ...(settings?.general?.contactEmail ? { email: settings.general.contactEmail } : {}),
+          },
+        }
+      : {}),
   };
 
   return (

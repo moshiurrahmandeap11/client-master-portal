@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { usePlatformSettings, useHomePageCms } from '@/hooks/usePlatformQueries';
 import Navbar from '@/components/shared/Navbar';
 import Footer from '@/components/shared/Footer';
+import MobileBottomNav from '@/components/shared/MobileBottomNav';
 import { CandidateDataProvider } from '@/components/shared/CandidateDataProvider';
 
 export interface PlatformContextType {
@@ -83,9 +84,10 @@ export default function ConditionalLayout({
       <PlatformContext.Provider value={{ settings, homeHero, homeSections, initialJobs: initialJobs || [], siteContainerClass }}>
         <CandidateDataProvider>
           <Navbar initialSettings={settings} />
-          <main className="flex-grow h-[calc(100vh-4rem)] sm:h-[calc(100vh-5rem)] overflow-hidden flex flex-col">
+          <main className="flex-grow h-[calc(100vh-4rem)] sm:h-[calc(100vh-5rem)] overflow-hidden flex flex-col pb-16 md:pb-0">
             {children}
           </main>
+          <MobileBottomNav />
         </CandidateDataProvider>
       </PlatformContext.Provider>
     );
@@ -94,7 +96,7 @@ export default function ConditionalLayout({
   return (
     <PlatformContext.Provider value={{ settings, homeHero, homeSections, initialJobs: initialJobs || [], siteContainerClass }}>
       <CandidateDataProvider>
-        <div className="min-h-screen flex flex-col">
+        <div className="min-h-screen flex flex-col pb-16 md:pb-0">
           <Navbar initialSettings={settings} />
           <div className={`${siteContainerClass} flex-grow flex flex-col`}>
             <main className="flex-grow">
@@ -102,6 +104,7 @@ export default function ConditionalLayout({
             </main>
           </div>
           <Footer initialSettings={settings} />
+          <MobileBottomNav />
         </div>
       </CandidateDataProvider>
     </PlatformContext.Provider>

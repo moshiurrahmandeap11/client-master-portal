@@ -129,7 +129,9 @@ export default function UniversalJobWorkspace({
   const [selectionProcess, setSelectionProcess] = useState('');
   const [faqItems, setFaqItems] = useState<Array<{ question: string; answer: string }>>([]);
   
-  // SEO Meta
+  // SEO Meta & URL
+  const [slug, setSlug] = useState('');
+  const [logo, setLogo] = useState('');
   const [seoTitle, setSeoTitle] = useState('');
   const [seoDescription, setSeoDescription] = useState('');
   const [seoKeywords, setSeoKeywords] = useState('');
@@ -188,6 +190,8 @@ export default function UniversalJobWorkspace({
           { question: `${job.organization}-এ আবেদনের শেষ তারিখ কখন?`, answer: `অনলাইনে আবেদনের শেষ তারিখ ${job.deadline || 'বিজ্ঞপ্তি অনুযায়ী'}।` },
           { question: 'আবেদন ফি কত এবং কীভাবে পরিশোধ করতে হবে?', answer: 'নির্ধারিত পরীক্ষার ফি টেলিটক প্রিপেইড সিম থেকে এসএমএস পাঠিয়ে ৭২ ঘণ্টার মধ্যে পরিশোধ করতে হবে।' }
         ]);
+        setSlug(job.slug || '');
+        setLogo(job.logo || '');
         setSeoTitle(job.seoTitle || '');
         setSeoDescription(job.seoDescription || '');
         setSeoKeywords(Array.isArray(job.seoKeywords) ? job.seoKeywords.join(', ') : (job.seoKeywords || ''));
@@ -248,6 +252,8 @@ export default function UniversalJobWorkspace({
             answer: 'নির্ধারিত পরীক্ষার ফি টেলিটক প্রিপেইড সিম থেকে দুটি এসএমএস পাঠিয়ে ৭২ ঘণ্টার মধ্যে পরিশোধ করতে হবে।'
           }
         ]);
+        setSlug('');
+        setLogo('');
         setSeoTitle('');
         setSeoDescription('');
         setSeoKeywords('');
@@ -342,6 +348,8 @@ export default function UniversalJobWorkspace({
         answer: f.a || f.answer || ''
       })));
     }
+    if (ext.slug) setSlug(String(ext.slug));
+    if (ext.logo) setLogo(String(ext.logo));
     if (ext.seoTitle) setSeoTitle(ext.seoTitle);
     if (ext.seoDescription) setSeoDescription(ext.seoDescription);
     if (Array.isArray(ext.seoKeywords)) {
@@ -542,7 +550,18 @@ export default function UniversalJobWorkspace({
       const validFaqs = faqItems.filter(f => f.question.trim().length > 0 && f.answer.trim().length > 0);
       const parsedKeywords = seoKeywords.split(',').map(k => k.trim()).filter(Boolean);
 
+      const cleanedSlug = slug
+        .trim()
+        .replace(/^\/?(jobs\/)?/i, '')
+        .replace(/\s+/g, '-')
+        .replace(/[^a-zA-Z0-9\u0980-\u09FF_-]/g, '-')
+        .replace(/-+/g, '-')
+        .replace(/^-|-$/g, '')
+        .toLowerCase();
+
       const payload: Partial<JobCircular> = {
+        ...(cleanedSlug ? { slug: cleanedSlug } : {}),
+        ...(logo.trim() ? { logo: logo.trim() } : {}),
         title: title.trim(),
         organization: organization.trim(),
         category: category as any,
@@ -1037,7 +1056,7 @@ export default function UniversalJobWorkspace({
                       className="px-3 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-lg text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      <span>+ পদ যোগ করুন</span>
+                      <span>পদ যোগ করুন</span>
                     </button>
                   </div>
 
@@ -1302,7 +1321,7 @@ export default function UniversalJobWorkspace({
                       className="px-3 py-1 bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 rounded-lg text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      <span>+ শর্ত যোগ করুন</span>
+                      <span>শর্ত যোগ করুন</span>
                     </button>
                   </div>
 
@@ -1345,7 +1364,7 @@ export default function UniversalJobWorkspace({
                       className="px-3 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-lg text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      <span>+ সনদ যোগ করুন</span>
+                      <span>সনদ যোগ করুন</span>
                     </button>
                   </div>
 
@@ -1479,7 +1498,7 @@ export default function UniversalJobWorkspace({
                     className="px-3 py-1 bg-pink-50 hover:bg-pink-100 text-pink-800 border border-pink-200 rounded-lg text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    <span>+ প্রশ্ন যোগ করুন</span>
+                    <span>প্রশ্ন যোগ করুন</span>
                   </button>
                 </div>
 
@@ -1519,6 +1538,54 @@ export default function UniversalJobWorkspace({
             {/* TAB 7: SEO META */}
             {activeTab === 'seo' && (
               <div className="space-y-4 animate-fadeIn">
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-bold text-slate-700">চাকরির URL স্লাগ (Permalink / Slug)</label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const raw = `${organization} ${title}`
+                          .toLowerCase()
+                          .replace(/[^a-z0-9\s-]/g, ' ')
+                          .trim()
+                          .replace(/\s+/g, '-')
+                          .replace(/-+/g, '-')
+                          .slice(0, 65);
+                        setSlug(raw || `job-${Date.now().toString(36)}`);
+                      }}
+                      className="text-[11px] font-bold text-emerald-700 hover:text-emerald-800 hover:underline cursor-pointer"
+                    >
+                      + অটো জেনারেট করুন
+                    </button>
+                  </div>
+                  <div className="flex items-center rounded-xl border border-slate-300 overflow-hidden bg-white focus-within:ring-2 focus-within:ring-emerald-500">
+                    <span className="px-3 py-2.5 bg-slate-100 text-[11px] font-mono text-slate-500 border-r border-slate-200 select-none">
+                      /jobs/
+                    </span>
+                    <input
+                      type="text"
+                      value={slug}
+                      onChange={(e) => setSlug(e.target.value)}
+                      placeholder="bresc-job-circular-2026"
+                      className="w-full px-3 py-2.5 text-xs font-mono text-slate-900 focus:outline-none"
+                    />
+                  </div>
+                  <p className="text-[10px] text-slate-500 font-mono truncate">
+                    লাইভ URL: https://job-portal.moshiur.pro/jobs/{slug.trim().replace(/^\/?(jobs\/)?/i, '') || job?.slug || 'auto-generated-id'}
+                  </p>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-slate-700">প্রতিষ্ঠানের লোগো URL (Organization Logo - ঐচ্ছিক)</label>
+                  <input
+                    type="text"
+                    value={logo}
+                    onChange={(e) => setLogo(e.target.value)}
+                    placeholder="https://job-portal.moshiur.pro/og-image.png অথবা প্রতিষ্ঠানের লোগো লিংক"
+                    className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-300 font-mono text-[11px]"
+                  />
+                </div>
+
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-700">গুগল এসইও শিরোনাম (SEO Title)</label>
                   <input
@@ -1759,7 +1826,7 @@ export default function UniversalJobWorkspace({
                   </span>
                   <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-0.5 font-sans">
                     <span className="text-[10px] text-slate-500 block truncate">
-                      https://job-portal.moshiur.pro/jobs/{(title || 'circular').toLowerCase().replace(/[^a-z0-9]/g, '')}
+                      https://job-portal.moshiur.pro/jobs/{slug.trim().replace(/^\/?(jobs\/)?/i, '') || job?.slug || ((title || 'circular').toLowerCase().replace(/[^a-z0-9]/g, '') || 'circular')}
                     </span>
                     <span className="text-sm font-semibold text-blue-700 hover:underline block truncate cursor-pointer">
                       {seoTitle || `${title || 'নিয়োগ বিজ্ঞপ্তি ২০২৬'} - ${organization || 'চাকরি সেবা'}`}

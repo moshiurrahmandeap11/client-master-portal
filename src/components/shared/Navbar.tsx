@@ -15,7 +15,8 @@ import {
   LogOut,
   ChevronDown,
   FileText,
-  Bell
+  Bell,
+  Bookmark
 } from 'lucide-react';
 import { storage, AuthState } from '@/lib/store';
 import { useAuthSession } from '@/hooks/useAuthSession';
@@ -145,6 +146,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
   const [avatarError, setAvatarError] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [unreadNotificationsCount, setUnreadNotificationsCount] = useState(0);
+  const [savedJobsCount, setSavedJobsCount] = useState(0);
   const [platformSettings, setPlatformSettings] = useState<any>(initialSettings || null);
   const { siteContainerClass } = usePlatformContext();
   const { data: livePlatformSettings } = usePlatformSettings(initialSettings);
@@ -190,6 +192,29 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
     }
   }, [navbarNotificationsData]);
 
+  const { data: navbarSavedJobsData } = useQuery({
+    queryKey: ['candidate', 'saved-jobs'],
+    queryFn: async () => {
+      try {
+        const res = await axiosInstance.get('/api/candidate/saved-jobs');
+        return Array.isArray(res.data?.savedJobs) ? res.data.savedJobs : [];
+      } catch {
+        return [];
+      }
+    },
+    enabled: canPollNotifications,
+    staleTime: 3 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    retry: 1,
+  });
+
+  useEffect(() => {
+    if (Array.isArray(navbarSavedJobsData)) {
+      setSavedJobsCount(navbarSavedJobsData.length);
+    }
+  }, [navbarSavedJobsData]);
+
   useEffect(() => {
     if (initialSettings) {
       setPlatformSettings(initialSettings);
@@ -230,6 +255,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
         setAvatarError(false);
         const localUnread = storage.getNotifications().filter((n: any) => !n.read).length;
         setUnreadNotificationsCount(localUnread);
+        setSavedJobsCount(storage.getSavedJobIds().length);
       } catch (e) {
         console.error('[Navbar] storage error:', e);
       }
@@ -244,6 +270,10 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
       syncUserData();
       queryClient.invalidateQueries({ queryKey: ['candidate', 'notifications'] });
     };
+    const handleSavedChange = () => {
+      syncUserData();
+      queryClient.invalidateQueries({ queryKey: ['candidate', 'saved-jobs'] });
+    };
 
     // Platform settings are provided via SSR initialSettings + centralized usePlatformSettings hook
 
@@ -252,6 +282,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
     window.addEventListener('cs_documents_changed', handleDocsChange);
     window.addEventListener('cs_docs_changed', handleDocsChange);
     window.addEventListener('cs_notifications_changed', handleNotifsChange);
+    window.addEventListener('cs_saved_changed', handleSavedChange);
 
     return () => {
       window.removeEventListener('cs_auth_changed', handleAuthChange);
@@ -259,6 +290,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
       window.removeEventListener('cs_documents_changed', handleDocsChange);
       window.removeEventListener('cs_docs_changed', handleDocsChange);
       window.removeEventListener('cs_notifications_changed', handleNotifsChange);
+      window.removeEventListener('cs_saved_changed', handleSavedChange);
     };
   }, [initialSettings]);
 
@@ -611,8 +643,24 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                 )}
               </div>
             ) : (
-              /* LOGGED IN USER: Notification Bell + Profile Dropdown */
+              /* LOGGED IN USER: Favorite Jobs + Notification Bell + Profile Dropdown */
               <div className="flex items-center gap-2">
+                {/* Favorite / Saved Jobs Widget */}
+                {auth.role === 'candidate' && (
+                  <Link
+                    href="/dashboard/saved-jobs"
+                    className="relative p-2 rounded-[7px] border border-slate-200 hover:bg-slate-50 text-slate-700 transition-all"
+                    title="সংরক্ষিত / প্রিয় চাকরি"
+                  >
+                    <Bookmark className="w-4 h-4 text-slate-600" />
+                    {savedJobsCount > 0 && (
+                      <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 bg-emerald-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center ring-2 ring-white">
+                        {savedJobsCount > 9 ? '9+' : savedJobsCount}
+                      </span>
+                    )}
+                  </Link>
+                )}
+
                 {/* Notification Bell Widget */}
                 {auth.role === 'candidate' && platformSettings?.general?.userWidgets?.showNotificationBell !== false && (
                   <Link

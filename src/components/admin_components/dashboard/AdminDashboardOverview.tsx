@@ -91,10 +91,10 @@ export default function AdminDashboardOverview({
     webApp: { name: 'ওয়েব অ্যাপ্লিকেশন', status: 'live', label: 'লাইভ', dotClass: 'bg-emerald-500', textClass: 'text-emerald-700' }
   });
 
-  // Real live data counts
+  // Real live data counts (prefer exact DB-wide stats from /api/admin/stats)
   const totalJobsCount = stats?.totalJobs ?? jobs.length ?? 0;
   const totalCandidatesCount = stats?.totalCandidates ?? candidates.length ?? 0;
-  const pendingReviewCount = stats?.pendingDrafts ?? stats?.pendingVerification ?? (
+  const pendingReviewCount = stats?.draftJobs ?? stats?.pendingDrafts ?? stats?.pendingVerification ?? (
     jobs.filter(j => j.status === 'draft' || j.status === 'DRAFT' || j.status === 'review' || j.status === 'pending_review').length
   );
   const activeScrapersCount = stats?.activeSpiders ?? 1;
@@ -102,16 +102,24 @@ export default function AdminDashboardOverview({
     ? stats.totalViews
     : jobs.reduce((sum, j) => sum + (j.viewsCount || j.viewCount || 0), 0);
 
-  // Real status breakdown
-  const publishedCount = jobs.filter(j => j.status === 'published' || j.status === 'PUBLISHED' || (!j.status && j.title)).length;
-  const draftCount = jobs.filter(j => j.status === 'draft' || j.status === 'DRAFT').length;
-  const reviewCount = stats?.pendingDrafts ?? jobs.filter(j => j.status === 'review' || j.status === 'pending_review').length;
-  const expiredCount = jobs.filter(j => {
-    if (j.status === 'expired' || j.status === 'ARCHIVED') return true;
-    if (!j.deadline) return false;
-    const d = new Date(j.deadline);
-    return !isNaN(d.getTime()) && d < new Date();
-  }).length;
+  // Real status breakdown (synced across full DB when stats provides them)
+  const publishedCount =
+    stats?.publishedJobs ??
+    jobs.filter(j => j.status === 'published' || j.status === 'PUBLISHED' || j.status === 'OPEN').length;
+  const draftCount =
+    stats?.draftJobs ??
+    jobs.filter(j => j.status === 'draft' || j.status === 'DRAFT').length;
+  const reviewCount =
+    stats?.pendingVerification ??
+    jobs.filter(j => j.status === 'review' || j.status === 'pending_review').length;
+  const expiredCount =
+    stats?.expiredJobs ??
+    jobs.filter(j => {
+      if (j.status === 'expired' || j.status === 'ARCHIVED') return true;
+      if (!j.deadline) return false;
+      const d = new Date(j.deadline);
+      return !isNaN(d.getTime()) && d < new Date();
+    }).length;
 
   const totalCalculated = publishedCount + draftCount + reviewCount + expiredCount || (totalJobsCount > 0 ? totalJobsCount : 1);
   const publishedPct = totalJobsCount > 0 ? ((publishedCount / totalCalculated) * 100).toFixed(0) : '০';

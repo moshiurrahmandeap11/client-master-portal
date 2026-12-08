@@ -75,14 +75,13 @@ export const ADMIN_NAV_ITEMS: NavMainItem[] = [
       { id: 'documents', label: 'অ্যাপ্লিক্যান্ট ডকুমেন্টস ভল্ট' }
     ]
   },
-  // ০৩. সার্কুলার ও নিয়োগ হাব (৭টি সাব-ট্যাব)
+  // ০৩. সার্কুলার ও নিয়োগ হাব (৬টি সাব-ট্যাব)
   {
     id: 'circulars',
     label: 'সার্কুলার ও নিয়োগ হাব',
     icon: Briefcase,
     subItems: [
       { id: 'circulars', label: 'সব সার্কুলার তালিকা' },
-      { id: 'create-circular', label: 'নতুন চাকরি যোগ ও এডিট' },
       { id: 'publishing-center', label: 'পাবলিশিং ও শিডিউলার সেন্টার' },
       { id: 'category-search-manager', label: 'ক্যাটাগরি ও সার্চ ট্যাগ' },
       { id: 'job-feed-manager', label: 'জব ফিড ও RSS সিন্ডিকেশন' },

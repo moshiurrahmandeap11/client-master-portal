@@ -154,11 +154,11 @@ function AdminContent() {
     const rawTab = searchParams.get('tab');
     const tabParam = rawTab ? normalizeAdminTab(rawTab) : null;
     if (tabParam && tabParam !== activeTab) {
-      setActiveTab(tabParam);
       if (tabParam === 'create-circular') {
-        setEditingJob(null);
-        setIsCreatingNewJob(true);
+        router.push('/admin/jobs/new');
+        return;
       }
+      setActiveTab(tabParam);
     }
   }, [searchParams]);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
@@ -646,15 +646,8 @@ function AdminContent() {
       setBuilderSelectedPageId(pageId);
     }
     if (tabId === 'create-circular') {
-      setActiveTab('circulars');
-      setEditingJob(null);
-      setIsCreatingNewJob(true);
       setIsMobileMenuOpen(false);
-      try {
-        const url = new URL(window.location.href);
-        url.searchParams.set('tab', 'circulars');
-        window.history.pushState({}, '', url.toString());
-      } catch (e) {}
+      router.push('/admin/jobs/new');
       return;
     }
     setActiveTab(tabId);
@@ -1727,7 +1720,6 @@ function AdminContent() {
           keywords: ['সার্কুলার', 'চাকরি', 'খসড়া', 'draft', 'alljobs', 'জব', 'ক্যাটাগরি', 'পাবলিশিং'],
           subTabs: [
             { id: 'circulars', label: 'সব সার্কুলার তালিকা' },
-            { id: 'create-circular', label: 'নতুন চাকরি যোগ ও এডিট' },
             { id: 'publishing-center', label: 'পাবলিশিং সেন্টার' },
             { id: 'category-search-manager', label: 'ক্যাটাগরি ও সার্চ ট্যাগ' },
             { id: 'job-feed-manager', label: 'জব ফিড ও RSS' },
@@ -2111,17 +2103,6 @@ function AdminContent() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={handleSyncAlljobs}
-                disabled={isSyncingAlljobs}
-                className="px-3.5 py-2 rounded-xl bg-teal-50 border border-teal-200 hover:bg-teal-100 text-xs font-bold text-teal-800 transition-colors shadow-2xs inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50"
-                title="টেলিটক অলজবস থেকে সরাসরি নতুন সার্কুলার সংগ্রহ করুন"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 shrink-0 text-teal-700 ${isSyncingAlljobs ? 'animate-spin' : ''}`} />
-                <span>{isSyncingAlljobs ? 'সিঙ্ক চলছে...' : 'অলজবস লাইভ সিঙ্ক'}</span>
-              </button>
-
               <button
                 type="button"
                 onClick={handleDownloadBackup}
@@ -4954,16 +4935,6 @@ function AdminContent() {
                   <div className="flex flex-wrap items-center gap-2.5">
                     <button
                       type="button"
-                      onClick={handleSyncAlljobs}
-                      disabled={isSyncingAlljobs}
-                      className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5 whitespace-nowrap shadow-xs disabled:opacity-50 cursor-pointer"
-                      title="Alljobs Teletalk থেকে সরাসরি সকল সরকারি সার্কুলার ও মূল PDF লিংক সিঙ্ক করুন"
-                    >
-                      <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${isSyncingAlljobs ? 'animate-spin' : ''}`} />
-                      <span>{isSyncingAlljobs ? 'অলজবস সিঙ্ক হচ্ছে...' : 'টেলিটক অলজবস লাইভ সিঙ্ক'}</span>
-                    </button>
-                    <button
-                      type="button"
                       onClick={handleOpenCreateJob}
                       className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5 whitespace-nowrap shadow-sm shadow-emerald-900/10 cursor-pointer"
                     >
@@ -5501,33 +5472,6 @@ function AdminContent() {
               </div>
 
               
-            </div>
-          )}
-
-          {/* TAB 6: JOBS -> CREATE CIRCULAR */}
-          {activeTab === 'create-circular' && (
-            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-8 sm:p-12 max-w-3xl text-center space-y-6 mx-auto my-8 animate-in fade-in">
-              <div className="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center mx-auto shadow-inner">
-                <PlusCircle className="w-8 h-8" />
-              </div>
-              <div className="space-y-2">
-                <h2 className="text-xl sm:text-2xl font-black text-slate-900">ইউনিভার্সাল সার্কুলার ওয়ার্কস্পেস</h2>
-                <p className="text-xs sm:text-sm text-slate-600 max-w-md mx-auto leading-relaxed font-medium">
-                  নতুন নিয়োগ বিজ্ঞপ্তি তৈরি, মিডিয়া ফাইল (ব্যানার, লোগো, অফিসিয়াল সার্কুলার PDF) আপলোড, কোটা, বেতন কাঠামো ও রিয়েল-টাইম প্রিভিউ এর জন্য আমাদের সমন্বিত ওয়ার্কস্পেস ব্যবহার করুন।
-                </p>
-              </div>
-              <div className="pt-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    router.push('/admin/jobs/new');
-                  }}
-                  className="px-6 py-3 bg-emerald-700 hover:bg-emerald-800 text-white rounded-2xl font-black text-sm transition-all shadow-md inline-flex items-center gap-2 hover:shadow-emerald-700/20 hover:-translate-y-0.5 active:translate-y-0"
-                >
-                  <Sparkles className="w-5 h-5 text-emerald-300" />
-                  <span>ইউনিভার্সাল ওয়ার্কস্পেস ওপেন করুন</span>
-                </button>
-              </div>
             </div>
           )}
 

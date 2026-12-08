@@ -41,6 +41,7 @@ export interface JobCircular {
 
 
   organization: string;
+  organizationSlug?: string;
 
 
   logo: string;

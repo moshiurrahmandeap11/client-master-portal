@@ -96,6 +96,11 @@ export default function JobEditorWorkspace({ job, isNew = false }: JobEditorWork
   // Core Identity & Meta
   const [title, setTitle] = useState('');
   const [organization, setOrganization] = useState('');
+  const [organizationSlug, setOrganizationSlug] = useState('');
+  const [organizationsList, setOrganizationsList] = useState<
+    Array<{ id: string; name: string; nameBn?: string | null; slug: string; activeJobsCount?: number }>
+  >([]);
+  const [isCustomOrg, setIsCustomOrg] = useState(false);
   const [category, setCategory] = useState('govt');
   const [referenceNumber, setReferenceNumber] = useState('');
   const [grade, setGrade] = useState('');
@@ -170,11 +175,28 @@ export default function JobEditorWorkspace({ job, isNew = false }: JobEditorWork
   const [formError, setFormError] = useState<string | null>(null);
   const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
 
+  // Load existing organizations for quick selection & consistent grouping
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/jobs/organizations')
+      .then((r) => r.json())
+      .then((d) => {
+        if (!cancelled && Array.isArray(d?.organizations)) {
+          setOrganizationsList(d.organizations);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // Hydrate when editing an existing job
   useEffect(() => {
     if (job && !isNew) {
       setTitle(job.title || '');
       setOrganization(job.organization || '');
+      setOrganizationSlug(job.organizationSlug || '');
       setCategory(job.category || 'govt');
       setReferenceNumber(job.referenceNumber || job.refNo || '');
       setGrade(job.grade || '');
@@ -487,6 +509,7 @@ export default function JobEditorWorkspace({ job, isNew = false }: JobEditorWork
       const payload: Record<string, any> = {
         title: title.trim(),
         organization: organization.trim(),
+        organizationSlug: organizationSlug.trim() || undefined,
         category,
         referenceNumber: referenceNumber.trim() || undefined,
         grade: grade.trim() || validPositions[0]?.grade || 'জাতীয় বেতন স্কেল',
@@ -587,7 +610,7 @@ export default function JobEditorWorkspace({ job, isNew = false }: JobEditorWork
     <div className="min-h-screen bg-slate-50 text-slate-900">
       {/* Top Sticky Action Bar */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="w-full lg:w-10/12 mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <Link
               href="/admin?tab=circulars"
@@ -654,7 +677,7 @@ export default function JobEditorWorkspace({ job, isNew = false }: JobEditorWork
 
         {/* Navigation Tabs */}
         <div className="border-t border-slate-100 bg-slate-50/70">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2 overflow-x-auto scrollbar-none">
+          <div className="w-full lg:w-10/12 mx-auto px-4 sm:px-6 py-2 overflow-x-auto scrollbar-none">
             <FluidTabBar
               tabs={[
                 { id: 'basic', label: 'মৌলিক ও পদবি', icon: Building2, badge: positions.length ? `${toBn(positions.length)} পদ` : null },
@@ -675,7 +698,7 @@ export default function JobEditorWorkspace({ job, isNew = false }: JobEditorWork
       </header>
 
       {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+      <main className="w-full lg:w-10/12 mx-auto px-4 sm:px-6 py-6">
         {formError && (
           <div className="mb-5 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700 flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
@@ -720,15 +743,76 @@ export default function JobEditorWorkspace({ job, isNew = false }: JobEditorWork
                       />
                     </div>
 
-                    <div className="space-y-1">
-                      <label className="text-xs font-bold text-slate-700">প্রতিষ্ঠানের নাম *</label>
-                      <input
-                        type="text"
-                        value={organization}
-                        onChange={(e) => setOrganization(e.target.value)}
-                        placeholder="যেমন: জাতীয় নিরাপত্তা গোয়েন্দা (NSI)"
-                        className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 font-semibold"
-                      />
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="text-xs font-bold text-slate-700">প্রতিষ্ঠানের নাম *</label>
+                        {organizationsList.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsCustomOrg((prev) => !prev);
+                              if (!isCustomOrg) {
+                                setOrganizationSlug('');
+                              }
+                            }}
+                            className="text-[11px] font-bold text-emerald-700 hover:underline cursor-pointer"
+                          >
+                            {isCustomOrg ? 'তালিকা থেকে নির্বাচন করুন' : '+ নতুন প্রতিষ্ঠান লিখুন'}
+                          </button>
+                        )}
+                      </div>
+
+                      {!isCustomOrg && organizationsList.length > 0 ? (
+                        <CustomSelect
+                          value={
+                            organizationSlug ||
+                            organizationsList.find(
+                              (o) =>
+                                o.name.toLowerCase() === organization.trim().toLowerCase() ||
+                                (o.nameBn && o.nameBn.trim() === organization.trim())
+                            )?.slug ||
+                            (organization ? '__CUSTOM__' : '')
+                          }
+                          onChange={(val: string) => {
+                            if (val === '__NEW__') {
+                              setIsCustomOrg(true);
+                              setOrganization('');
+                              setOrganizationSlug('');
+                              return;
+                            }
+                            const matched = organizationsList.find((o) => o.slug === val);
+                            if (matched) {
+                              setOrganization(matched.nameBn || matched.name);
+                              setOrganizationSlug(matched.slug);
+                            }
+                          }}
+                          options={[
+                            ...organizationsList.map((o) => ({
+                              value: o.slug,
+                              label: o.nameBn && o.nameBn !== o.name ? `${o.nameBn} (${o.name})` : o.nameBn || o.name,
+                            })),
+                            { value: '__NEW__', label: '+ নতুন প্রতিষ্ঠান যুক্ত করুন...' },
+                          ]}
+                          placeholder="প্রতিষ্ঠান নির্বাচন করুন বা নতুন লিখুন"
+                        />
+                      ) : (
+                        <input
+                          type="text"
+                          value={organization}
+                          onChange={(e) => {
+                            setOrganization(e.target.value);
+                            setOrganizationSlug('');
+                          }}
+                          placeholder="যেমন: জাতীয় নিরাপত্তা গোয়েন্দা (NSI) বা moshiur.org"
+                          className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 font-semibold"
+                        />
+                      )}
+                      {organization && !isCustomOrg && organizationsList.length > 0 && (
+                        <p className="text-[10px] text-slate-500">
+                          নির্বাচিত: <span className="font-bold text-slate-700">{organization}</span>
+                          {organizationSlug ? ` (${organizationSlug})` : ''}
+                        </p>
+                      )}
                     </div>
 
                     <div className="space-y-1">

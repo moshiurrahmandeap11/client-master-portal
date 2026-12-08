@@ -16,6 +16,7 @@ import {
   PublishingAnalyticsSummary
 } from '@/types/publishing.types';
 import { ADMIN_REQ_HEADERS } from '@/lib/axios';
+import { CustomSelect } from '@/components/ui/Select';
 import FluidTabBar from './layout/FluidTabBar';
 
 export default function JobPublishingCenter() {
@@ -58,43 +59,38 @@ export default function JobPublishingCenter() {
     loadData();
   }, []);
 
+  const authFetch = (url: string, init: RequestInit = {}) =>
+    fetch(url, {
+      ...init,
+      credentials: 'include',
+      headers: { ...ADMIN_REQ_HEADERS, ...(init.headers || {}) },
+    });
+
   async function loadData() {
     setIsLoading(true);
     try {
-      // 1. Fetch published jobs
-      const resJobs = await fetch('/api/admin/jobs?type=published', {
-        headers: ADMIN_REQ_HEADERS
-      });
+      const [resJobs, resQueue, resAnalytics, resRedir] = await Promise.all([
+        authFetch('/api/admin/jobs?type=published'),
+        authFetch('/api/admin/publishing/queue'),
+        authFetch('/api/admin/publishing/analytics'),
+        authFetch('/api/admin/publishing/redirects'),
+      ]);
+
       if (resJobs.ok) {
         const data = await resJobs.json();
-        setJobs(data.jobs || []);
+        setJobs(data.jobs || data.data || []);
       }
-
-      // 2. Fetch publishing queue
-      const resQueue = await fetch('/api/admin/publishing/queue', {
-        headers: ADMIN_REQ_HEADERS
-      });
       if (resQueue.ok) {
         const data = await resQueue.json();
-        setQueue(data.queue || []);
+        setQueue(data.queue || data.data || []);
       }
-
-      // 3. Fetch analytics
-      const resAnalytics = await fetch('/api/admin/publishing/analytics', {
-        headers: ADMIN_REQ_HEADERS
-      });
       if (resAnalytics.ok) {
         const data = await resAnalytics.json();
-        setAnalytics(data.analytics);
+        setAnalytics(data.analytics || data.data || null);
       }
-
-      // 4. Fetch redirects
-      const resRedir = await fetch('/api/admin/publishing/redirects', {
-        headers: ADMIN_REQ_HEADERS
-      });
       if (resRedir.ok) {
         const data = await resRedir.json();
-        setRedirects(data.redirects || []);
+        setRedirects(data.redirects || data.data || []);
       }
     } catch (err) {
       console.error('Failed to load publishing data:', err);
@@ -107,10 +103,9 @@ export default function JobPublishingCenter() {
   async function handleLiveAlljobsSync() {
     setIsSyncingAlljobs(true);
     try {
-      const res = await fetch('/api/admin/collector/sync', {
+      const res = await authFetch('/api/admin/collector/sync', {
         method: 'POST',
-        headers: ADMIN_REQ_HEADERS,
-        body: JSON.stringify({ limit: 15 })
+        body: JSON.stringify({ limit: 15 }),
       });
       const data = await res.json();
       if (res.ok && data.success) {
@@ -137,9 +132,8 @@ export default function JobPublishingCenter() {
     if (!jobToUnpublish) return;
     setIsLoading(true);
     try {
-      const res = await fetch('/api/admin/publishing/unpublish', {
+      const res = await authFetch('/api/admin/publishing/unpublish', {
         method: 'POST',
-        headers: ADMIN_REQ_HEADERS,
         body: JSON.stringify({
           jobId: jobToUnpublish.id,
           reason: unpublishReason || 'প্রশাসনিক প্রয়োজনে অপ্রকাশ',
@@ -168,9 +162,8 @@ export default function JobPublishingCenter() {
     if (!confirm(`আপনি কি নিশ্চিত যে "${job.title}" আর্কাইভ করতে চান? এটি পাবলিক তালিকা থেকে অপসারিত হবে।`)) return;
     setIsLoading(true);
     try {
-      const res = await fetch('/api/admin/publishing/archive', {
+      const res = await authFetch('/api/admin/publishing/archive', {
         method: 'POST',
-        headers: ADMIN_REQ_HEADERS,
         body: JSON.stringify({ jobId: job.id, adminId: 'ADMIN' })
       });
       if (res.ok) {
@@ -188,9 +181,8 @@ export default function JobPublishingCenter() {
   async function handleRestore(job: JobCircular) {
     setIsLoading(true);
     try {
-      const res = await fetch('/api/admin/publishing/restore', {
+      const res = await authFetch('/api/admin/publishing/restore', {
         method: 'POST',
-        headers: ADMIN_REQ_HEADERS,
         body: JSON.stringify({ jobId: job.id, adminId: 'ADMIN' })
       });
       if (res.ok) {
@@ -209,9 +201,8 @@ export default function JobPublishingCenter() {
     if (!confirm('আপনি কি এই শিডিউল প্রকাশনাটি বাতিল করতে চান?')) return;
     setIsLoading(true);
     try {
-      const res = await fetch('/api/admin/publishing/cancel-schedule', {
+      const res = await authFetch('/api/admin/publishing/cancel-schedule', {
         method: 'POST',
-        headers: ADMIN_REQ_HEADERS,
         body: JSON.stringify({ queueId, adminId: 'ADMIN' })
       });
       if (res.ok) {
@@ -229,9 +220,8 @@ export default function JobPublishingCenter() {
   async function handleRetry(queueId: string) {
     setIsLoading(true);
     try {
-      const res = await fetch('/api/admin/publishing/retry', {
+      const res = await authFetch('/api/admin/publishing/retry', {
         method: 'POST',
-        headers: ADMIN_REQ_HEADERS,
         body: JSON.stringify({ queueId, adminId: 'ADMIN' })
       });
       const data = await res.json();
@@ -254,9 +244,8 @@ export default function JobPublishingCenter() {
     if (!newRedirectSource || !newRedirectTarget) return;
     setIsLoading(true);
     try {
-      const res = await fetch('/api/admin/publishing/redirects', {
+      const res = await authFetch('/api/admin/publishing/redirects', {
         method: 'POST',
-        headers: ADMIN_REQ_HEADERS,
         body: JSON.stringify({
           sourcePath: newRedirectSource,
           targetPath: newRedirectTarget,
@@ -285,9 +274,7 @@ export default function JobPublishingCenter() {
   async function handleViewHistory(job: JobCircular) {
     setIsLoading(true);
     try {
-      const res = await fetch(`/api/admin/publishing/history/${job.id}`, {
-        headers: ADMIN_REQ_HEADERS
-      });
+      const res = await authFetch(`/api/admin/publishing/history/${job.id}`);
       if (res.ok) {
         const data = await res.json();
         setSelectedJob(job);
@@ -312,7 +299,7 @@ export default function JobPublishingCenter() {
       (job.slug && job.slug.toLowerCase().includes(searchTerm.toLowerCase()));
 
     const matchesCategory = categoryFilter === 'all' || job.category === categoryFilter;
-    const pubStatus = (job as any).publicationStatus || 'PUBLISHED';
+    const pubStatus = (job as any).publicationStatus || job.status || 'PUBLISHED';
     const matchesStatus = statusFilter === 'all' || pubStatus === statusFilter;
 
     return matchesSearch && matchesCategory && matchesStatus;
@@ -320,75 +307,53 @@ export default function JobPublishingCenter() {
 
   return (
     <div className="space-y-6">
-      {/* Header Banner */}
-      <div className="bg-slate-900 text-white rounded-2xl p-6 shadow-xl border border-indigo-900/50">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      {/* Clean Header Card */}
+      <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/90 shadow-2xs space-y-5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 mb-1.5">
-              <span className="bg-emerald-500/20 text-emerald-300 text-xs font-bold px-2.5 py-0.5 rounded-full border border-emerald-500/30 flex items-center gap-1">
-                <CheckCircle2 className="w-3 h-3" /> Step 05 Engine
-              </span>
-              <span className="bg-indigo-500/20 text-indigo-200 text-xs font-semibold px-2.5 py-0.5 rounded-full border border-indigo-500/30">
-                Bangladesh Standard Time (BST)
-              </span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
               জব পাবলিশিং ও ওয়েবসাইট ম্যানেজমেন্ট সেন্টার
             </h1>
-            <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
-              যাচাইকৃত কন্টেন্ট লাইভ ওয়েবসাইটে প্রকাশনা, স্বয়ংক্রিয় শিডিউলিং, ইউআরএল ও ৩০১ রিডাইরেক্ট নিয়ন্ত্রণ, এসইও ইনডেক্সিং এবং রিভিশন ট্র্যাকিং।
-            </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
-              onClick={handleLiveAlljobsSync}
-              disabled={isSyncingAlljobs || isLoading}
-              className="flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-all shadow-md active:scale-95 disabled:opacity-50"
-              title="টেলিটক অলজবস থেকে সরাসরি নতুন সার্কুলার সংগ্রহ করুন"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isSyncingAlljobs ? 'animate-spin' : ''}`} />
-              <span className="inline-flex items-center gap-1.5">
-                {!isSyncingAlljobs && <ZapIcon className="w-3.5 h-3.5" />}
-                <span>{isSyncingAlljobs ? 'সিঙ্ক চলছে...' : 'টেলিটক লাইভ সিঙ্ক'}</span>
-              </span>
-            </button>
-            <button
+              type="button"
               onClick={loadData}
               disabled={isLoading}
-              className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-all shadow-md active:scale-95 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-bold px-4 py-2.5 rounded-xl transition-all whitespace-nowrap cursor-pointer disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-              রিফ্রেশ ডাটা
+              <span>রিফ্রেশ ডাটা</span>
             </button>
           </div>
         </div>
 
         {/* Real-time KPI Counters */}
         {analytics && (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mt-6 pt-5 border-t border-slate-800/80">
-            <div className="bg-slate-800/60 p-3 rounded-xl border border-slate-700/60">
-              <span className="text-[11px] text-slate-400 block">মোট প্রকাশিত</span>
-              <span className="text-xl font-black text-emerald-400">{analytics.totalPublished}</span>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-4 border-t border-slate-100">
+            <div className="bg-emerald-50/60 p-3 rounded-xl border border-emerald-200/70">
+              <span className="text-[11px] font-semibold text-emerald-800 block">মোট প্রকাশিত</span>
+              <span className="text-xl font-black text-emerald-700">{analytics.totalPublished}</span>
             </div>
-            <div className="bg-slate-800/60 p-3 rounded-xl border border-slate-700/60">
-              <span className="text-[11px] text-slate-400 block">শিডিউলকৃত</span>
-              <span className="text-xl font-black text-blue-400">{analytics.totalScheduled}</span>
+            <div className="bg-blue-50/60 p-3 rounded-xl border border-blue-200/70">
+              <span className="text-[11px] font-semibold text-blue-800 block">শিডিউলকৃত</span>
+              <span className="text-xl font-black text-blue-700">{analytics.totalScheduled}</span>
             </div>
-            <div className="bg-slate-800/60 p-3 rounded-xl border border-slate-700/60">
-              <span className="text-[11px] text-slate-400 block">কিউতে পেন্ডিং</span>
-              <span className="text-xl font-black text-amber-400">{analytics.totalPendingQueue}</span>
+            <div className="bg-amber-50/60 p-3 rounded-xl border border-amber-200/70">
+              <span className="text-[11px] font-semibold text-amber-800 block">কিউতে পেন্ডিং</span>
+              <span className="text-xl font-black text-amber-700">{analytics.totalPendingQueue}</span>
             </div>
-            <div className="bg-slate-800/60 p-3 rounded-xl border border-slate-700/60">
-              <span className="text-[11px] text-slate-400 block">মেয়াদোত্তীর্ণ (Expired)</span>
-              <span className="text-xl font-black text-rose-400">{analytics.totalExpired}</span>
+            <div className="bg-rose-50/60 p-3 rounded-xl border border-rose-200/70">
+              <span className="text-[11px] font-semibold text-rose-800 block">মেয়াদোত্তীর্ণ</span>
+              <span className="text-xl font-black text-rose-700">{analytics.totalExpired}</span>
             </div>
-            <div className="bg-slate-800/60 p-3 rounded-xl border border-slate-700/60">
-              <span className="text-[11px] text-slate-400 block">আর্কাইভকৃত</span>
-              <span className="text-xl font-black text-slate-300">{analytics.totalArchived}</span>
+            <div className="bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <span className="text-[11px] font-semibold text-slate-600 block">আর্কাইভকৃত</span>
+              <span className="text-xl font-black text-slate-800">{analytics.totalArchived}</span>
             </div>
-            <div className="bg-slate-800/60 p-3 rounded-xl border border-slate-700/60">
-              <span className="text-[11px] text-slate-400 block">সাফল্যের হার</span>
-              <span className="text-xl font-black text-teal-300">{analytics.successRatePercentage}%</span>
+            <div className="bg-teal-50/60 p-3 rounded-xl border border-teal-200/70">
+              <span className="text-[11px] font-semibold text-teal-800 block">সাফল্যের হার</span>
+              <span className="text-xl font-black text-teal-700">{analytics.successRatePercentage}%</span>
             </div>
           </div>
         )}
@@ -432,34 +397,40 @@ export default function JobPublishingCenter() {
                 placeholder="চাকরির পদবি, প্রতিষ্ঠান বা স্লাগ খুঁজুন..."
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
-                className="w-full text-xs font-medium border-0 focus:ring-0 text-slate-800 placeholder-slate-400"
+                className="w-full text-xs font-medium border-0 focus:outline-none focus:ring-0 text-slate-800 placeholder-slate-400 bg-transparent"
               />
             </div>
-            <div className="flex items-center gap-2">
-              <select
-                value={categoryFilter}
-                onChange={e => setCategoryFilter(e.target.value)}
-                className="text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-slate-700"
-              >
-                <option value="all">সকল ক্যাটাগরি</option>
-                <option value="govt">সরকারি চাকরি</option>
-                <option value="company">কোম্পানি ও স্বায়ত্তশাসিত</option>
-                <option value="bank">ব্যাংক জব</option>
-                <option value="teacher">শিক্ষক নিয়োগ</option>
-                <option value="ngo">এনজিও</option>
-                <option value="defense">প্রতিরক্ষা</option>
-              </select>
-              <select
-                value={statusFilter}
-                onChange={e => setStatusFilter(e.target.value)}
-                className="text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-slate-700"
-              >
-                <option value="all">সকল স্ট্যাটাস</option>
-                <option value="PUBLISHED">সক্রিয় প্রকাশিত (PUBLISHED)</option>
-                <option value="EXPIRED">মেয়াদোত্তীর্ণ (EXPIRED)</option>
-                <option value="ARCHIVED">আর্কাইভকৃত (ARCHIVED)</option>
-                <option value="UNPUBLISHED">অপ্রকাশিত (UNPUBLISHED)</option>
-              </select>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="w-44">
+                <CustomSelect
+                  value={categoryFilter}
+                  onChange={(val: string) => setCategoryFilter(val)}
+                  options={[
+                    { value: 'all', label: 'সকল ক্যাটাগরি' },
+                    { value: 'govt', label: 'সরকারি চাকরি' },
+                    { value: 'company', label: 'কোম্পানি ও স্বায়ত্তশাসিত' },
+                    { value: 'bank', label: 'ব্যাংক জব' },
+                    { value: 'teacher', label: 'শিক্ষক নিয়োগ' },
+                    { value: 'ngo', label: 'এনজিও' },
+                    { value: 'defense', label: 'প্রতিরক্ষা ও সেনাবাহিনী' },
+                  ]}
+                  placeholder="সকল ক্যাটাগরি"
+                />
+              </div>
+              <div className="w-52">
+                <CustomSelect
+                  value={statusFilter}
+                  onChange={(val: string) => setStatusFilter(val)}
+                  options={[
+                    { value: 'all', label: 'সকল স্ট্যাটাস' },
+                    { value: 'PUBLISHED', label: 'সক্রিয় প্রকাশিত (PUBLISHED)' },
+                    { value: 'EXPIRED', label: 'মেয়াদোত্তীর্ণ (EXPIRED)' },
+                    { value: 'ARCHIVED', label: 'আর্কাইভকৃত (ARCHIVED)' },
+                    { value: 'UNPUBLISHED', label: 'অপ্রকাশিত (UNPUBLISHED)' },
+                  ]}
+                  placeholder="সকল স্ট্যাটাস"
+                />
+              </div>
             </div>
           </div>
 
@@ -486,7 +457,7 @@ export default function JobPublishingCenter() {
                     </tr>
                   ) : (
                     filteredJobs.map(job => {
-                      const pubStatus = (job as any).publicationStatus || 'PUBLISHED';
+                      const pubStatus = (job as any).publicationStatus || job.status || 'PUBLISHED';
                       const isPub = pubStatus === 'PUBLISHED' || pubStatus === 'PUBLISHED_WITH_WARNINGS';
                       return (
                         <tr key={job.id} className="hover:bg-slate-50/70 transition-colors">

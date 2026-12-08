@@ -36,7 +36,7 @@ import { useCandidateData } from '@/components/shared/CandidateDataProvider';
 import { toast, showAlert, showConfirm, showSuccess, showError } from '@/lib/sweetalert';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
-import { Select, CustomSelect } from '@/components/ui/Select';
+import { CustomSelect } from '@/components/ui/Select';
 import { CandidateProfile, EducationRecord, ExperienceRecord } from '@/types';
 import { emptyCandidateProfile as mockUserProfile } from '@/data/candidateDefaults';
 import { BD_DIVISIONS_EN, BD_DIVISIONS_MAP, getAllDistrictsList, getDivisionForDistrict, getDistrictsForDivision, getUpazilasForDistrict, normalizeToEnglishDistrict, normalizeToEnglishDivision } from '@/constants';
@@ -1204,64 +1204,70 @@ export default function ProfilePage() {
                   required
                 />
               ) : (
-                <Select
+                <CustomSelect
                   value={profile.district ?? ''}
-                  onChange={(e) => {
-                    if (e.target.value === '__custom__') {
+                  onChange={(val) => {
+                    if (val === '__custom__') {
                       setHomeDistrictCustomMode(true);
                       setProfile({ ...profile, district: '' });
                     } else {
-                      setProfile({ ...profile, district: e.target.value });
+                      setProfile({ ...profile, district: val });
                     }
                   }}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-xs focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none cursor-pointer"
-                >
-                  {getAllDistrictsList().map(d => (
-                    <option key={d.en} value={d.bn}>{d.bn} ({d.en}) — {d.division}</option>
-                  ))}
-                  <option value="__custom__">অন্যান্য (কাস্টম জেলা লিখুন)...</option>
-                </Select>
+                  placeholder="জেলা নির্বাচন করুন"
+                  buttonClassName="bg-slate-50 border-slate-200 rounded-xl font-bold text-xs text-slate-900 py-2.5"
+                  options={[
+                    ...getAllDistrictsList().map((d) => ({
+                      value: d.bn,
+                      label: `${d.bn} (${d.en}) — ${d.division}`,
+                    })),
+                    { value: '__custom__', label: 'অন্যান্য (কাস্টম জেলা লিখুন)...' },
+                  ]}
+                />
               )}
             </div>
 
             <div className="space-y-1.5">
               <label className="font-bold text-slate-700">লিঙ্গ (Gender)</label>
-              <Select
+              <CustomSelect
                 value={profile.gender || 'male'}
-                onChange={(e) => setProfile({ ...profile, gender: e.target.value as any })}
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none"
-              >
-                <option value="male">পুরুষ (Male)</option>
-                <option value="female">নারী (Female)</option>
-              </Select>
+                onChange={(val) => setProfile({ ...profile, gender: val as any })}
+                buttonClassName="bg-slate-50 border-slate-200 rounded-xl font-medium text-xs text-slate-900 py-2.5"
+                options={[
+                  { value: 'male', label: 'পুরুষ (Male)' },
+                  { value: 'female', label: 'নারী (Female)' },
+                ]}
+              />
             </div>
 
             <div className="space-y-1.5">
               <label className="font-bold text-slate-700">বৈবাহিক অবস্থা (Marital Status)</label>
-              <Select
+              <CustomSelect
                 value={profile.maritalStatus || 'single'}
-                onChange={(e) => setProfile({ ...profile, maritalStatus: e.target.value as any })}
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none"
-              >
-                <option value="single">অবিবাহিত (Single)</option>
-                <option value="married">বিবাহিত (Married)</option>
-                <option value="other">অন্যান্য (Other)</option>
-              </Select>
+                onChange={(val) => setProfile({ ...profile, maritalStatus: val as any })}
+                buttonClassName="bg-slate-50 border-slate-200 rounded-xl font-medium text-xs text-slate-900 py-2.5"
+                options={[
+                  { value: 'single', label: 'অবিবাহিত (Single)' },
+                  { value: 'married', label: 'বিবাহিত (Married)' },
+                  { value: 'other', label: 'অন্যান্য (Other)' },
+                ]}
+              />
             </div>
 
             <div className="space-y-1.5">
               <label className="font-bold text-slate-700">ধর্ম (Religion)</label>
-              <Select
+              <CustomSelect
                 value={(profile as any).religion || 'ইসলাম'}
-                onChange={(e) => setProfile({ ...profile, religion: e.target.value } as any)}
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none"
-              >
-                <option value="ইসলাম">ইসলাম (Islam)</option>
-                <option value="হিন্দু">হিন্দু (Hinduism)</option>
-                <option value="বৌদ্ধ">বৌদ্ধ (Buddhism)</option>
-                <option value="খ্রিস্টান">খ্রিস্টান (Christianity)</option>
-                <option value="অন্যান্য">অন্যান্য (Other)</option>
-              </Select>
+                onChange={(val) => setProfile({ ...profile, religion: val } as any)}
+                buttonClassName="bg-slate-50 border-slate-200 rounded-xl font-medium text-xs text-slate-900 py-2.5"
+                options={[
+                  { value: 'ইসলাম', label: 'ইসলাম (Islam)' },
+                  { value: 'হিন্দু', label: 'হিন্দু (Hinduism)' },
+                  { value: 'বৌদ্ধ', label: 'বৌদ্ধ (Buddhism)' },
+                  { value: 'খ্রিস্টান', label: 'খ্রিস্টান (Christianity)' },
+                  { value: 'অন্যান্য', label: 'অন্যান্য (Other)' },
+                ]}
+              />
             </div>
 
             <div className="space-y-1.5">
@@ -1329,24 +1335,24 @@ export default function ProfilePage() {
                         className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-mono uppercase text-xs text-slate-900 font-bold focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none"
                       />
                     ) : (
-                      <Select
+                      <CustomSelect
                         value={presentDivision}
-                        onChange={(e) => {
-                          if (e.target.value === '__custom__') {
+                        onChange={(val) => {
+                          if (val === '__custom__') {
                             setPresentCustomDivisionMode(true);
                           } else {
-                            handlePresentDivisionChange(e.target.value);
+                            handlePresentDivisionChange(val);
                           }
                         }}
-                        className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-medium focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none text-xs text-slate-900 cursor-pointer font-bold"
-                      >
-                        {BD_DIVISIONS_EN.map((div) => (
-                          <option key={div} value={div}>
-                            {div} ({BD_DIVISIONS_MAP[div]?.bn || div})
-                          </option>
-                        ))}
-                        <option value="__custom__">OTHER (TYPE CUSTOM DIVISION)...</option>
-                      </Select>
+                        buttonClassName="bg-white border-slate-200 rounded-xl text-xs text-slate-900 font-bold py-2.5"
+                        options={[
+                          ...BD_DIVISIONS_EN.map((div) => ({
+                            value: div,
+                            label: `${div} (${BD_DIVISIONS_MAP[div]?.bn || div})`,
+                          })),
+                          { value: '__custom__', label: 'OTHER (TYPE CUSTOM DIVISION)...' },
+                        ]}
+                      />
                     )}
                   </div>
 
@@ -1370,24 +1376,24 @@ export default function ProfilePage() {
                         className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-mono uppercase text-xs text-slate-900 font-bold focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none"
                       />
                     ) : (
-                      <Select
+                      <CustomSelect
                         value={presentDistrict}
-                        onChange={(e) => {
-                          if (e.target.value === '__custom__') {
+                        onChange={(val) => {
+                          if (val === '__custom__') {
                             setPresentCustomDistrictMode(true);
                           } else {
-                            handlePresentDistrictChange(e.target.value);
+                            handlePresentDistrictChange(val);
                           }
                         }}
-                        className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-medium focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none text-xs text-slate-900 cursor-pointer font-bold"
-                      >
-                        {getDistrictsForDivision(presentDivision).map((d) => (
-                          <option key={d.en} value={d.en}>
-                            {d.en} ({d.bn})
-                          </option>
-                        ))}
-                        <option value="__custom__">OTHER (TYPE CUSTOM DISTRICT)...</option>
-                      </Select>
+                        buttonClassName="bg-white border-slate-200 rounded-xl text-xs text-slate-900 font-bold py-2.5"
+                        options={[
+                          ...getDistrictsForDivision(presentDivision).map((d) => ({
+                            value: d.en,
+                            label: `${d.en} (${d.bn})`,
+                          })),
+                          { value: '__custom__', label: 'OTHER (TYPE CUSTOM DISTRICT)...' },
+                        ]}
+                      />
                     )}
                   </div>
 
@@ -1414,22 +1420,24 @@ export default function ProfilePage() {
                         required
                       />
                     ) : (
-                      <Select
+                      <CustomSelect
                         value={presentThana}
-                        onChange={(e) => {
-                          if (e.target.value === '__custom__') {
+                        onChange={(val) => {
+                          if (val === '__custom__') {
                             setPresentCustomThanaMode(true);
                           } else {
-                            setPresentThana(e.target.value);
+                            setPresentThana(val);
                           }
                         }}
-                        className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-medium focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none text-xs text-slate-900 cursor-pointer font-bold"
-                      >
-                        {getUpazilasForDistrict(presentDistrict).map((u) => (
-                          <option key={u} value={u}>{u}</option>
-                        ))}
-                        <option value="__custom__">OTHER (TYPE CUSTOM)...</option>
-                      </Select>
+                        buttonClassName="bg-white border-slate-200 rounded-xl text-xs text-slate-900 font-bold py-2.5"
+                        options={[
+                          ...getUpazilasForDistrict(presentDistrict).map((u) => ({
+                            value: u,
+                            label: u,
+                          })),
+                          { value: '__custom__', label: 'OTHER (TYPE CUSTOM)...' },
+                        ]}
+                      />
                     )}
                   </div>
 
@@ -1534,24 +1542,24 @@ export default function ProfilePage() {
                           className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-mono uppercase text-xs text-slate-900 font-bold focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none"
                         />
                       ) : (
-                        <Select
+                        <CustomSelect
                           value={permanentDivision}
-                          onChange={(e) => {
-                            if (e.target.value === '__custom__') {
+                          onChange={(val) => {
+                            if (val === '__custom__') {
                               setPermanentCustomDivisionMode(true);
                             } else {
-                              handlePermanentDivisionChange(e.target.value);
+                              handlePermanentDivisionChange(val);
                             }
                           }}
-                          className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-medium focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none text-xs text-slate-900 cursor-pointer font-bold"
-                        >
-                          {BD_DIVISIONS_EN.map((div) => (
-                            <option key={div} value={div}>
-                              {div} ({BD_DIVISIONS_MAP[div]?.bn || div})
-                            </option>
-                          ))}
-                          <option value="__custom__">OTHER (TYPE CUSTOM DIVISION)...</option>
-                        </Select>
+                          buttonClassName="bg-white border-slate-200 rounded-xl text-xs text-slate-900 font-bold py-2.5"
+                          options={[
+                            ...BD_DIVISIONS_EN.map((div) => ({
+                              value: div,
+                              label: `${div} (${BD_DIVISIONS_MAP[div]?.bn || div})`,
+                            })),
+                            { value: '__custom__', label: 'OTHER (TYPE CUSTOM DIVISION)...' },
+                          ]}
+                        />
                       )}
                     </div>
 
@@ -1575,24 +1583,24 @@ export default function ProfilePage() {
                           className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-mono uppercase text-xs text-slate-900 font-bold focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none"
                         />
                       ) : (
-                        <Select
+                        <CustomSelect
                           value={permanentDistrict}
-                          onChange={(e) => {
-                            if (e.target.value === '__custom__') {
+                          onChange={(val) => {
+                            if (val === '__custom__') {
                               setPermanentCustomDistrictMode(true);
                             } else {
-                              handlePermanentDistrictChange(e.target.value);
+                              handlePermanentDistrictChange(val);
                             }
                           }}
-                          className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-medium focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none text-xs text-slate-900 cursor-pointer font-bold"
-                        >
-                          {getDistrictsForDivision(permanentDivision).map((d) => (
-                            <option key={d.en} value={d.en}>
-                              {d.en} ({d.bn})
-                            </option>
-                          ))}
-                          <option value="__custom__">OTHER (TYPE CUSTOM DISTRICT)...</option>
-                        </Select>
+                          buttonClassName="bg-white border-slate-200 rounded-xl text-xs text-slate-900 font-bold py-2.5"
+                          options={[
+                            ...getDistrictsForDivision(permanentDivision).map((d) => ({
+                              value: d.en,
+                              label: `${d.en} (${d.bn})`,
+                            })),
+                            { value: '__custom__', label: 'OTHER (TYPE CUSTOM DISTRICT)...' },
+                          ]}
+                        />
                       )}
                     </div>
 
@@ -1618,22 +1626,24 @@ export default function ProfilePage() {
                           className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-medium focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none text-xs text-slate-900 uppercase font-mono"
                         />
                       ) : (
-                        <Select
+                        <CustomSelect
                           value={permanentThana}
-                          onChange={(e) => {
-                            if (e.target.value === '__custom__') {
+                          onChange={(val) => {
+                            if (val === '__custom__') {
                               setPermanentCustomThanaMode(true);
                             } else {
-                              setPermanentThana(e.target.value);
+                              setPermanentThana(val);
                             }
                           }}
-                          className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-medium focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none text-xs text-slate-900 cursor-pointer font-bold"
-                        >
-                          {getUpazilasForDistrict(permanentDistrict).map((u) => (
-                            <option key={u} value={u}>{u}</option>
-                          ))}
-                          <option value="__custom__">OTHER (TYPE CUSTOM)...</option>
-                        </Select>
+                          buttonClassName="bg-white border-slate-200 rounded-xl text-xs text-slate-900 font-bold py-2.5"
+                          options={[
+                            ...getUpazilasForDistrict(permanentDistrict).map((u) => ({
+                              value: u,
+                              label: u,
+                            })),
+                            { value: '__custom__', label: 'OTHER (TYPE CUSTOM)...' },
+                          ]}
+                        />
                       )}
                     </div>
 
@@ -2138,16 +2148,17 @@ export default function ProfilePage() {
 
               <div className="space-y-1">
                 <label className="font-semibold text-slate-700">দক্ষতা স্তর (Proficiency)</label>
-                <Select
+                <CustomSelect
                   value={newSkillProficiency}
-                  onChange={(e) => setNewSkillProficiency(e.target.value as any)}
-                  className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-bold text-slate-700 outline-none"
-                >
-                  <option value="BEGINNER">প্রাথমিক (Beginner)</option>
-                  <option value="INTERMEDIATE">মাঝারি (Intermediate)</option>
-                  <option value="ADVANCED">উন্নত (Advanced)</option>
-                  <option value="EXPERT">বিশেষজ্ঞ (Expert)</option>
-                </Select>
+                  onChange={(val) => setNewSkillProficiency(val as any)}
+                  buttonClassName="bg-white border-slate-200 rounded-xl text-xs font-bold text-slate-700 py-2.5"
+                  options={[
+                    { value: 'BEGINNER', label: 'প্রাথমিক (Beginner)' },
+                    { value: 'INTERMEDIATE', label: 'মাঝারি (Intermediate)' },
+                    { value: 'ADVANCED', label: 'উন্নত (Advanced)' },
+                    { value: 'EXPERT', label: 'বিশেষজ্ঞ (Expert)' },
+                  ]}
+                />
               </div>
             </div>
 

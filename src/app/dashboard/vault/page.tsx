@@ -67,7 +67,26 @@ export default function DocumentVaultPage() {
   const resizerSectionRef = useRef<HTMLDivElement | null>(null);
 
   const getAuthHeaders = (): Record<string, string> => {
-    return {};
+    const headers: Record<string, string> = {};
+    if (typeof window !== 'undefined') {
+      const token = localStorage.getItem('cs_access_token') || localStorage.getItem('accessToken');
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+    }
+    return headers;
+  };
+
+  const parseJsonSafe = async (res: Response): Promise<any> => {
+    const rawText = await res.text();
+    try {
+      return rawText ? JSON.parse(rawText) : {};
+    } catch {
+      const isHtml = /^\s*</.test(rawText);
+      throw new Error(
+        isHtml
+          ? `সার্ভার থেকে সঠিক রেসপন্স পাওয়া যায়নি (HTTP ${res.status})। সার্ভার চালু আছে কিনা যাচাই করে পেজ রিফ্রেশ দিন।`
+          : `অবৈধ সার্ভার রেসপন্স (HTTP ${res.status})।`
+      );
+    }
   };
 
   useEffect(() => {
@@ -109,7 +128,7 @@ export default function DocumentVaultPage() {
         headers: getAuthHeaders(),
         body: formData
       });
-      const data = await res.json();
+      const data = await parseJsonSafe(res);
 
       if (data.success && data.fileUrl) {
         await candidateData.refresh();
@@ -140,7 +159,7 @@ export default function DocumentVaultPage() {
         method: 'DELETE',
         headers: getAuthHeaders()
       });
-      const data = await response.json();
+      const data = await parseJsonSafe(response);
       if (!response.ok) throw new Error(data.error || 'ডকুমেন্ট মুছে ফেলা যায়নি');
       await candidateData.refresh();
       setDocUploadToast('ডকুমেন্ট সফলভাবে মুছে ফেলা হয়েছে।');
@@ -168,7 +187,7 @@ export default function DocumentVaultPage() {
         headers: getAuthHeaders(),
         body: formData
       });
-      const data = await res.json();
+      const data = await parseJsonSafe(res);
 
       if (data.success && data.fileUrl) {
         await candidateData.refresh();
@@ -351,7 +370,7 @@ export default function DocumentVaultPage() {
         headers: getAuthHeaders(),
         body: formData
       });
-      const data = await response.json();
+      const data = await parseJsonSafe(response);
       if (!response.ok || !data.success) throw new Error(data.error || 'ডকুমেন্ট সংরক্ষণ ব্যর্থ হয়েছে');
       await candidateData.refresh();
       setDocUploadToast((activeResizerTab === 'photo' ? 'ছবি' : 'স্বাক্ষর') + ' সার্ভার ভল্টে সংরক্ষিত হয়েছে; অ্যাডমিন যাচাইয়ের অপেক্ষায় রয়েছে।');

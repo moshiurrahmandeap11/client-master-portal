@@ -1,0 +1,109 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+
+interface SeamlessPdfAsImagesProps {
+  src: string;
+  alt?: string;
+}
+
+export default function SeamlessPdfAsImages({ src, alt = 'নিয়োগ বিজ্ঞপ্তি' }: SeamlessPdfAsImagesProps) {
+  const [pageImages, setPageImages] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (!src) return;
+    let cancelled = false;
+
+    const renderPdfToImages = async () => {
+      setLoading(true);
+      setFailed(false);
+      try {
+        const pdfjsLib = await import('pdfjs-dist');
+        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+
+        // Fetch via neutral binary stream endpoint so browser download managers (IDM) never hijack inline PDF rendering
+        const encoded = btoa(unescape(encodeURIComponent(src)));
+        const streamRes = await fetch(`/api/jobs/media-stream?b=${encodeURIComponent(encoded)}`, {
+          credentials: 'include',
+        });
+        if (!streamRes.ok) {
+          throw new Error('Failed to load document binary');
+        }
+        const pdfBytes = await streamRes.arrayBuffer();
+
+        const loadingTask = pdfjsLib.getDocument({
+          data: pdfBytes,
+        });
+        const pdf = await loadingTask.promise;
+        const rendered: string[] = [];
+
+        for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+          if (cancelled) return;
+          const page = await pdf.getPage(pageNum);
+          // Render at crisp high resolution so Bengali small text is razor sharp
+          const viewport = page.getViewport({ scale: 2.2 });
+          const canvas = document.createElement('canvas');
+          const context = canvas.getContext('2d');
+          if (!context) continue;
+
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+
+          await page.render({
+            canvasContext: context,
+            viewport,
+            canvas,
+          } as any).promise;
+
+          rendered.push(canvas.toDataURL('image/webp', 0.92));
+        }
+
+        if (!cancelled) {
+          setPageImages(rendered);
+        }
+      } catch (err) {
+        console.error('SeamlessPdfAsImages render error:', err);
+        if (!cancelled) {
+          setFailed(true);
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    };
+
+    renderPdfToImages();
+    return () => {
+      cancelled = true;
+    };
+  }, [src]);
+
+  if (loading) {
+    return (
+      <div className="my-3 w-full rounded-xl border border-slate-200 bg-slate-50 animate-pulse min-h-[360px] flex items-center justify-center">
+        <span className="text-xs font-medium text-slate-400">বিজ্ঞপ্তি লোড হচ্ছে...</span>
+      </div>
+    );
+  }
+
+  if (failed || pageImages.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="my-4 space-y-3">
+      {pageImages.map((imgSrc, idx) => (
+        <img
+          key={idx}
+          src={imgSrc}
+          alt={pageImages.length > 1 ? `${alt} - পৃষ্ঠা ${idx + 1}` : alt}
+          className="w-full h-auto rounded-xl border border-slate-200 bg-white shadow-2xs block"
+          loading="lazy"
+        />
+      ))}
+    </div>
+  );
+}

@@ -481,7 +481,7 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
                 title="নতুন চাকরির পোস্ট বা সার্কুলার লিখুন"
               >
                 <Plus className="w-3 h-3" />
-                <span>+ নতুন পোস্ট</span>
+                <span>নতুন পোস্ট</span>
               </button>
             </div>
             <div className="relative">

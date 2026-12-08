@@ -373,13 +373,11 @@ function AdminContent() {
   };
 
   const handleOpenCreateJob = () => {
-    setEditingJob(null);
-    setIsCreatingNewJob(true);
+    router.push('/admin/jobs/new');
   };
 
   const handleOpenEditJob = (job: JobCircular) => {
-    setEditingJob({ ...job });
-    setIsCreatingNewJob(false);
+    router.push(`/admin/jobs/${job.id}/edit`);
   };
   const [contentStudioDraftId, setContentStudioDraftId] = useState<string>('');
   const [isUpdatingJob, setIsUpdatingJob] = useState(false);
@@ -501,7 +499,7 @@ function AdminContent() {
       const data = await res.json();
       if (data.success) {
         alert('টেলিটক অলজবস লাইভ সিঙ্ক সফল!\n' + (data.stats?.newJobsAdded || 0) + 'টি নতুন সার্কুলার যুক্ত হয়েছে, ' + (data.stats?.updatedJobs || 0) + 'টি আপডেট হয়েছে।');
-        const jobsRes = await fetch('/api/admin/jobs', {
+        const jobsRes = await fetch('/api/admin/jobs?limit=500', {
           headers: getAdminHeaders()
         });
         if (jobsRes.ok) {
@@ -758,7 +756,7 @@ function AdminContent() {
             })));
           }
         }),
-        fetch('/api/admin/jobs', { headers: adminHeaders, credentials: 'include' }).then(async r => {
+        fetch('/api/admin/jobs?limit=500', { headers: adminHeaders, credentials: 'include' }).then(async r => {
           if (r.ok) {
             const data = await r.json();
             setJobs(data.jobs || data.data || []);
@@ -2098,49 +2096,49 @@ function AdminContent() {
       <div className="space-y-6">
         {/* Breadcrumb & Section Title Bar (Shown on non-dashboard tabs) */}
         {activeTab !== 'dashboard' && (
-          <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
-            <div>
-              <div className="flex items-center gap-1.5 text-xs text-slate-500 mb-1">
-                <span>অ্যাডমিন</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-                <span>{currentNav.groupName}</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-                <span className="text-emerald-800 font-bold">{currentNav.itemName}</span>
+          <div className="mb-6 flex flex-col xl:flex-row xl:items-center justify-between gap-3 pb-4 border-b border-slate-200">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 mb-1">
+                <span className="whitespace-nowrap">অ্যাডমিন</span>
+                <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+                <span className="whitespace-nowrap">{currentNav.groupName}</span>
+                <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+                <span className="text-emerald-800 font-bold whitespace-nowrap">{currentNav.itemName}</span>
               </div>
               <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
                 {currentNav.itemName}
               </h1>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={handleSyncAlljobs}
                 disabled={isSyncingAlljobs}
-                className="px-3.5 py-2 rounded-xl bg-teal-50 border border-teal-200 hover:bg-teal-100 text-xs font-bold text-teal-800 transition-colors shadow-2xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="px-3.5 py-2 rounded-xl bg-teal-50 border border-teal-200 hover:bg-teal-100 text-xs font-bold text-teal-800 transition-colors shadow-2xs inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50"
                 title="টেলিটক অলজবস থেকে সরাসরি নতুন সার্কুলার সংগ্রহ করুন"
               >
-                <RefreshCw className={`w-3.5 h-3.5 text-teal-700 ${isSyncingAlljobs ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`w-3.5 h-3.5 shrink-0 text-teal-700 ${isSyncingAlljobs ? 'animate-spin' : ''}`} />
                 <span>{isSyncingAlljobs ? 'সিঙ্ক চলছে...' : 'অলজবস লাইভ সিঙ্ক'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleDownloadBackup}
-                className="px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-xs font-bold text-slate-700 transition-colors shadow-2xs flex items-center gap-1.5"
+                className="px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-xs font-bold text-slate-700 transition-colors shadow-2xs inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
               >
-                <Download className="w-3.5 h-3.5 text-slate-500" />
+                <Download className="w-3.5 h-3.5 shrink-0 text-slate-500" />
                 <span>ডাটা ব্যাকআপ এক্সপোর্ট</span>
               </button>
 
-                    <button
+              <button
                 type="button"
                 onClick={handleOpenCreateJob}
-                className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
+                className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5 whitespace-nowrap shadow-xs cursor-pointer"
                 title="নতুন নিয়োগ বিজ্ঞপ্তি তৈরি করুন"
               >
-                <PlusCircle className="w-4 h-4" />
-                <span>+ নতুন সার্কুলার যোগ করুন</span>
+                <PlusCircle className="w-4 h-4 shrink-0" />
+                <span>নতুন সার্কুলার যোগ করুন</span>
               </button>
             </div>
           </div>
@@ -2165,9 +2163,7 @@ function AdminContent() {
               applications={applications}
               onNavigate={handleTabChange}
               onEditJob={(job) => {
-                setEditingJob(job as any);
-                setIsCreatingNewJob(false);
-                setActiveTab('circulars');
+                router.push(`/admin/jobs/${job.id}/edit`);
               }}
               onViewJob={(jobId) => {
                 setActiveTab('circulars');
@@ -4901,14 +4897,14 @@ function AdminContent() {
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
                 <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
                   <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">মোট সার্কুলার</div>
-                  <div className="text-xl font-black text-slate-900">{jobs.length} টি</div>
+                  <div className="text-xl font-black text-slate-900">{stats?.totalJobs ?? jobs.length} টি</div>
                   <div className="text-[10px] text-slate-400">ডাটাবেসে সংরক্ষিত</div>
                 </div>
 
                 <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
                   <div className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider">সক্রিয় ও চলমান</div>
                   <div className="text-xl font-black text-emerald-700">
-                    {jobs.filter(j => ((j as any).status || (j.daysRemaining > 0 ? 'OPEN' : 'EXPIRED')) === 'OPEN').length} টি
+                    {stats?.activeJobs ?? jobs.filter(j => ['OPEN', 'PUBLISHED', 'ACTIVE'].includes(String((j as any).status || '').toUpperCase()) && (j.daysRemaining ?? 1) > 0).length} টি
                   </div>
                   <div className="text-[10px] text-emerald-600 font-semibold">আবেদন গ্রহণ চলছে</div>
                 </div>
@@ -4916,7 +4912,10 @@ function AdminContent() {
                 <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
                   <div className="text-[11px] font-bold text-rose-600 uppercase tracking-wider">মেয়াদোত্তীর্ণ</div>
                   <div className="text-xl font-black text-rose-600">
-                    {jobs.filter(j => ((j as any).status || (j.daysRemaining > 0 ? 'OPEN' : 'EXPIRED')) === 'EXPIRED').length} টি
+                    {stats?.expiredJobs ?? jobs.filter(j => {
+                      const st = String((j as any).status || '').toUpperCase();
+                      return st === 'EXPIRED' || st === 'ARCHIVED' || (st === 'PUBLISHED' && (j.daysRemaining ?? 1) <= 0);
+                    }).length} টি
                   </div>
                   <div className="text-[10px] text-rose-500 font-medium">আর্কাইভ ভিউ</div>
                 </div>
@@ -4924,7 +4923,7 @@ function AdminContent() {
                 <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
                   <div className="text-[11px] font-bold text-blue-700 uppercase tracking-wider">সরকারি চাকরি</div>
                   <div className="text-xl font-black text-blue-700">
-                    {jobs.filter(j => j.category === 'govt').length} টি
+                    {stats?.govtJobs ?? jobs.filter(j => j.category === 'govt').length} টি
                   </div>
                   <div className="text-[10px] text-blue-600 font-medium">মন্ত্রণালয় ও অধিদপ্তর</div>
                 </div>
@@ -4932,9 +4931,9 @@ function AdminContent() {
                 <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
                   <div className="text-[11px] font-bold text-purple-700 uppercase tracking-wider">ব্যাংক ও অন্যান্য</div>
                   <div className="text-xl font-black text-purple-700">
-                    {jobs.filter(j => j.category === 'bank').length} টি
+                    {stats?.bankOtherJobs ?? jobs.filter(j => j.category !== 'govt').length} টি
                   </div>
-                  <div className="text-[10px] text-purple-600 font-medium">ব্যাংকার্স সিলেকশন</div>
+                  <div className="text-[10px] text-purple-600 font-medium">ব্যাংকার্স ও অন্যান্য</div>
                 </div>
               </div>
 
@@ -4953,23 +4952,22 @@ function AdminContent() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2.5">
-                    
                     <button
                       type="button"
                       onClick={handleSyncAlljobs}
                       disabled={isSyncingAlljobs}
-                      className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs disabled:opacity-50 cursor-pointer"
+                      className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5 whitespace-nowrap shadow-xs disabled:opacity-50 cursor-pointer"
                       title="Alljobs Teletalk থেকে সরাসরি সকল সরকারি সার্কুলার ও মূল PDF লিংক সিঙ্ক করুন"
                     >
-                      <RefreshCw className={`w-3.5 h-3.5 ${isSyncingAlljobs ? 'animate-spin' : ''}`} />
+                      <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${isSyncingAlljobs ? 'animate-spin' : ''}`} />
                       <span>{isSyncingAlljobs ? 'অলজবস সিঙ্ক হচ্ছে...' : 'টেলিটক অলজবস লাইভ সিঙ্ক'}</span>
                     </button>
                     <button
                       type="button"
                       onClick={handleOpenCreateJob}
-                      className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm shadow-emerald-900/10"
+                      className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5 whitespace-nowrap shadow-sm shadow-emerald-900/10 cursor-pointer"
                     >
-                      <PlusCircle className="w-4 h-4" />
+                      <PlusCircle className="w-4 h-4 shrink-0" />
                       <span>নতুন সার্কুলার পোস্ট করুন</span>
                     </button>
                   </div>
@@ -5111,8 +5109,156 @@ function AdminContent() {
                   </div>
                 )}
 
-                {/* The Enhanced Circulars Table */}
-                <div className="overflow-x-auto rounded-2xl border border-slate-200/90">
+                {/* Mobile & Tablet Responsive Cards (< lg) */}
+                <div className="lg:hidden space-y-3">
+                  {filteredJobs.length === 0 ? (
+                    <div className="py-12 text-center text-slate-500 rounded-2xl border border-slate-200">
+                      <div className="max-w-xs mx-auto space-y-2">
+                        <AlertCircle className="w-8 h-8 text-slate-400 mx-auto" />
+                        <div className="font-bold text-sm text-slate-800">কোনো সার্কুলার পাওয়া যায়নি!</div>
+                        <p className="text-xs text-slate-500">
+                          আপনার ফিল্টার বা সার্চ কোয়েরি অনুযায়ী কোনো বিজ্ঞাপন মেলেনি।
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    filteredJobs.map((job) => {
+                      const rawSt = String((job as any).status || (job as any).lifecycleStatus || ((job.daysRemaining || 0) > 0 ? 'OPEN' : 'EXPIRED')).toUpperCase();
+                      const isJobOpen = ['OPEN', 'PUBLISHED', 'ACTIVE'].includes(rawSt) && (job.daysRemaining ?? 1) > 0;
+                      const status = rawSt === 'DRAFT' ? 'DRAFT' : isJobOpen ? 'OPEN' : (rawSt === 'UPCOMING' ? 'UPCOMING' : 'EXPIRED');
+                      const hasPositions = job.positions && job.positions.length > 0;
+                      return (
+                        <div
+                          key={job.id}
+                          className={`p-4 rounded-2xl border space-y-3 transition-colors ${
+                            selectedJobIds.includes(job.id)
+                              ? 'border-emerald-300 bg-emerald-50/50'
+                              : 'border-slate-200 bg-white'
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div className="flex items-start gap-2.5 min-w-0">
+                              <input
+                                type="checkbox"
+                                checked={selectedJobIds.includes(job.id)}
+                                onChange={() => handleToggleSelectJob(job.id)}
+                                className="mt-1 w-4 h-4 rounded text-emerald-600 border-slate-300 focus:ring-emerald-500 cursor-pointer shrink-0"
+                              />
+                              <div className="min-w-0">
+                                <h3 className="font-bold text-slate-900 text-sm leading-snug">{job.title}</h3>
+                                <p className="text-xs text-slate-500 mt-0.5">{job.organization}</p>
+                                <span className="inline-block mt-1 text-[10px] text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded font-mono font-semibold">
+                                  {job.id}
+                                </span>
+                              </div>
+                            </div>
+                            <span className={`shrink-0 whitespace-nowrap px-2.5 py-0.5 rounded-full text-[10px] font-black ${
+                              status === 'OPEN'
+                                ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                                : status === 'DRAFT'
+                                ? 'bg-amber-50 text-amber-800 border border-amber-300'
+                                : status === 'UPCOMING'
+                                ? 'bg-blue-100 text-blue-800 border border-blue-300'
+                                : 'bg-rose-100 text-rose-800 border border-rose-300'
+                            }`}>
+                              {status === 'OPEN' ? `সক্রিয় (${job.daysRemaining || 0} দিন)` : status === 'DRAFT' ? 'খসড়া' : status === 'UPCOMING' ? 'আসন্ন' : 'মেয়াদ শেষ'}
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                            <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
+                              <div className="text-[10px] text-slate-500">ক্যাটাগরি ও গ্রেড</div>
+                              <div className="font-bold text-slate-800 mt-0.5">{job.categoryLabel || job.category}</div>
+                              <div className="text-[10px] text-slate-500">{job.grade || 'নির্ধারিত নয়'}</div>
+                            </div>
+                            <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
+                              <div className="text-[10px] text-slate-500">পদ ও শূন্যপদ</div>
+                              <div className="font-bold text-slate-800 mt-0.5">{job.totalPosts} টি পদ</div>
+                              {hasPositions && (
+                                <div className="text-[10px] font-bold text-emerald-700">+{job.positions!.length}টি উপ-পদ</div>
+                              )}
+                            </div>
+                            <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
+                              <div className="text-[10px] text-slate-500">আবেদন ফি</div>
+                              <div className="font-extrabold text-emerald-800 mt-0.5">৳{job.govtFee + job.serviceFee}</div>
+                              <div className="text-[10px] text-slate-500">৳{job.govtFee} + ৳{job.serviceFee}</div>
+                            </div>
+                            <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
+                              <div className="text-[10px] text-slate-500">বয়স ও শেষ তারিখ</div>
+                              <div className="font-semibold text-slate-800 mt-0.5">{job.minAge || 18} - {job.maxAge || 32} বছর</div>
+                              <div className="text-[10px] text-slate-500">শেষ: {job.deadline}</div>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+                            <Link
+                              href={'/jobs/' + job.id}
+                              target="_blank"
+                              className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>দেখুন</span>
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={() => handleToggleJobStatus(job)}
+                              className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors whitespace-nowrap cursor-pointer ${
+                                status === 'OPEN'
+                                  ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200'
+                                  : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'
+                              }`}
+                            >
+                              {status === 'OPEN' ? 'স্থগিত' : 'চালু'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEditJob(job)}
+                              className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-xl text-xs font-bold border border-emerald-200/80 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                              <span>এডিট</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCorrigendumJob(job);
+                                setCorrigendumDate(job.deadline || "");
+                                setCorrigendumNote("");
+                              }}
+                              className="px-3 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-800 rounded-xl text-xs font-bold border border-purple-200/80 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                            >
+                              <Clock className="w-3.5 h-3.5" />
+                              <span>মেয়াদ বাড়ান</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setContentStudioDraftId(job.id);
+                                setActiveTab('content-studio');
+                              }}
+                              className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 rounded-xl text-xs font-bold border border-indigo-200/80 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                            >
+                              <PenTool className="w-3.5 h-3.5" />
+                              <span>কন্টেন্ট</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteJob(job.id, job.title)}
+                              disabled={isDeletingJobId === job.id}
+                              className="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl border border-rose-200 transition-colors cursor-pointer disabled:opacity-50 ml-auto"
+                              title="ডিলিট করুন"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+
+                {/* The Enhanced Circulars Table (Desktop lg+) */}
+                <div className="hidden lg:block overflow-x-auto rounded-2xl border border-slate-200/90">
                   <table className="w-full text-left text-xs text-slate-700">
                     <thead className="bg-slate-50 text-slate-600 uppercase font-black text-[10px] tracking-wider border-b border-slate-200">
                       <tr>
@@ -5125,13 +5271,13 @@ function AdminContent() {
                             title="সবগুলো নির্বাচন করুন"
                           />
                         </th>
-                        <th className="py-3 px-3.5">সার্কুলার ও প্রতিষ্ঠান</th>
-                        <th className="py-3 px-3">ক্যাটাগরি ও গ্রেড</th>
-                        <th className="py-3 px-3">পদ ও শূন্যপদ</th>
-                        <th className="py-3 px-3">ফি (৳)</th>
-                        <th className="py-3 px-3">শর্তাবলী ও কাট-অফ</th>
-                        <th className="py-3 px-3">স্ট্যাটাস ও ডেডলাইন</th>
-                        <th className="py-3 px-3 text-right">অ্যাকশনসমূহ</th>
+                        <th className="py-3 px-3.5 min-w-[230px] whitespace-nowrap">সার্কুলার ও প্রতিষ্ঠান</th>
+                        <th className="py-3 px-3 whitespace-nowrap">ক্যাটাগরি ও গ্রেড</th>
+                        <th className="py-3 px-3 whitespace-nowrap">পদ ও শূন্যপদ</th>
+                        <th className="py-3 px-3 whitespace-nowrap">ফি (৳)</th>
+                        <th className="py-3 px-3 whitespace-nowrap">শর্তাবলী ও কাট-অফ</th>
+                        <th className="py-3 px-3 whitespace-nowrap">স্ট্যাটাস ও ডেডলাইন</th>
+                        <th className="py-3 px-3 text-right whitespace-nowrap">অ্যাকশনসমূহ</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 font-medium">
@@ -5161,8 +5307,8 @@ function AdminContent() {
                       ) : (
                         filteredJobs.map((job) => {
                           const rawSt = String((job as any).status || (job as any).lifecycleStatus || ((job.daysRemaining || 0) > 0 ? 'OPEN' : 'EXPIRED')).toUpperCase();
-                          const isJobOpen = ['OPEN', 'PUBLISHED', 'ACTIVE'].includes(rawSt);
-                          const status = isJobOpen ? 'OPEN' : (rawSt === 'UPCOMING' ? 'UPCOMING' : 'EXPIRED');
+                          const isJobOpen = ['OPEN', 'PUBLISHED', 'ACTIVE'].includes(rawSt) && (job.daysRemaining ?? 1) > 0;
+                          const status = rawSt === 'DRAFT' ? 'DRAFT' : isJobOpen ? 'OPEN' : (rawSt === 'UPCOMING' ? 'UPCOMING' : 'EXPIRED');
                           const hasPositions = job.positions && job.positions.length > 0;
                           return (
                             <tr key={job.id} className={"transition-colors " + (selectedJobIds.includes(job.id) ? "bg-emerald-50/70" : "hover:bg-slate-50/80")}>
@@ -5176,20 +5322,19 @@ function AdminContent() {
                                 />
                               </td>
                               {/* Title & Organization */}
-                              <td className="py-3.5 px-3.5 max-w-[280px]">
-                                <div className="font-bold text-slate-900 text-xs line-clamp-1">{job.title}</div>
-                                <div className="text-[11px] text-slate-500 flex items-center gap-1.5 mt-0.5">
-                                  <span>{job.organization}</span>
-                                  <span className="text-slate-300">•</span>
-                                  <span className="text-[10px] text-emerald-800 bg-emerald-50 px-1.5 py-0.2 rounded font-mono font-semibold">
-                                    {job.id}
-                                  </span>
+                              <td className="py-3.5 px-3.5 min-w-[230px] max-w-[290px]">
+                                <div className="font-bold text-slate-900 text-xs line-clamp-1" title={job.title}>{job.title}</div>
+                                <div className="text-[11px] text-slate-500 truncate mt-0.5" title={job.organization}>
+                                  {job.organization}
                                 </div>
+                                <span className="inline-block mt-1 text-[10px] text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded font-mono font-semibold whitespace-nowrap">
+                                  {job.id}
+                                </span>
                               </td>
 
                               {/* Category & Grade */}
-                              <td className="py-3.5 px-3">
-                                <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              <td className="py-3.5 px-3 whitespace-nowrap">
+                                <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${
                                   job.category === 'govt' 
                                     ? 'bg-blue-50 text-blue-800 border border-blue-200'
                                     : job.category === 'bank'
@@ -5198,45 +5343,45 @@ function AdminContent() {
                                 }`}>
                                   {job.categoryLabel || job.category}
                                 </span>
-                                <div className="text-[10px] text-slate-500 mt-1 font-semibold">
+                                <div className="text-[10px] text-slate-500 mt-1 font-semibold whitespace-nowrap">
                                   {job.grade || 'গ্রেড নির্ধারিত নেই'}
                                 </div>
                               </td>
 
                               {/* Vacancies & Sub-positions */}
-                              <td className="py-3.5 px-3">
-                                <div className="font-bold text-slate-900 text-xs">
+                              <td className="py-3.5 px-3 whitespace-nowrap">
+                                <div className="font-bold text-slate-900 text-xs whitespace-nowrap">
                                   {job.totalPosts} টি পদ
                                 </div>
                                 {hasPositions && (
-                                  <span className="inline-block mt-0.5 text-[10px] font-bold text-emerald-800 bg-emerald-50 px-1.5 py-0.2 rounded">
+                                  <span className="inline-block mt-0.5 text-[10px] font-bold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded whitespace-nowrap">
                                     +{job.positions!.length}টি উপ-পদ
                                   </span>
                                 )}
                               </td>
 
                               {/* Fees */}
-                              <td className="py-3.5 px-3">
-                                <div className="font-extrabold text-emerald-800">
+                              <td className="py-3.5 px-3 whitespace-nowrap">
+                                <div className="font-extrabold text-emerald-800 whitespace-nowrap">
                                   ৳{job.govtFee + job.serviceFee}
                                 </div>
-                                <div className="text-[10px] text-slate-400">
+                                <div className="text-[10px] text-slate-400 whitespace-nowrap">
                                   সরকারি ৳{job.govtFee} + ফি ৳{job.serviceFee}
                                 </div>
                               </td>
 
                               {/* Eligibility Rules */}
-                              <td className="py-3.5 px-3">
-                                <div className="text-[11px] text-slate-700 font-semibold">
+                              <td className="py-3.5 px-3 whitespace-nowrap">
+                                <div className="text-[11px] text-slate-700 font-semibold whitespace-nowrap">
                                   বয়স: {job.minAge || 18} - {job.maxAge || 32} বছর
                                 </div>
                                 <div className="flex items-center gap-1.5 mt-1">
                                   {job.allowThirdDivision === false ? (
-                                    <span className="text-[9px] font-extrabold text-rose-700 bg-rose-50 px-1.5 py-0.2 rounded border border-rose-200">
+                                    <span className="text-[9px] font-extrabold text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200 whitespace-nowrap">
                                       ৩য় বিভাগ নিষিদ্ধ
                                     </span>
                                   ) : (
-                                    <span className="text-[9px] font-semibold text-slate-600 bg-slate-100 px-1.5 py-0.2 rounded">
+                                    <span className="text-[9px] font-semibold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded whitespace-nowrap">
                                       ৩য় বিভাগ প্রযোজ্য
                                     </span>
                                   )}
@@ -5244,19 +5389,21 @@ function AdminContent() {
                               </td>
 
                               {/* Status & Deadline */}
-                              <td className="py-3.5 px-3">
+                              <td className="py-3.5 px-3 whitespace-nowrap">
                                 <div className="flex items-center gap-1.5">
-                                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-black whitespace-nowrap ${
                                     status === 'OPEN'
                                       ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                                      : status === 'DRAFT'
+                                      ? 'bg-amber-50 text-amber-800 border border-amber-300'
                                       : status === 'UPCOMING'
                                       ? 'bg-blue-100 text-blue-800 border border-blue-300'
                                       : 'bg-rose-100 text-rose-800 border border-rose-300'
                                   }`}>
-                                    {status === 'OPEN' ? `সক্রিয় (${job.daysRemaining || 0} দিন)` : status === 'UPCOMING' ? 'আসন্ন' : 'মেয়াদ শেষ'}
+                                    {status === 'OPEN' ? `সক্রিয় (${job.daysRemaining || 0} দিন)` : status === 'DRAFT' ? 'খসড়া' : status === 'UPCOMING' ? 'আসন্ন' : 'মেয়াদ শেষ'}
                                   </span>
                                 </div>
-                                <div className="text-[10px] text-slate-500 mt-1 truncate max-w-[120px]" title={job.deadline}>
+                                <div className="text-[10px] text-slate-500 mt-1 whitespace-nowrap" title={job.deadline}>
                                   শেষ: {job.deadline}
                                 </div>
                               </td>
@@ -5268,7 +5415,7 @@ function AdminContent() {
                                   <Link
                                     href={'/jobs/' + job.id}
                                     target="_blank"
-                                    className="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition-colors inline-flex items-center gap-1"
+                                    className="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition-colors inline-flex items-center gap-1 whitespace-nowrap"
                                     title="পাবলিক পেজ দেখুন"
                                   >
                                     <Eye className="w-3.5 h-3.5 text-slate-600" />
@@ -5278,7 +5425,7 @@ function AdminContent() {
                                   <button
                                     type="button"
                                     onClick={() => handleToggleJobStatus(job)}
-                                    className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold border transition-colors shadow-2xs cursor-pointer ${
+                                    className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border transition-colors shadow-2xs whitespace-nowrap cursor-pointer ${
                                       status === 'OPEN'
                                         ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200'
                                         : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200'
@@ -5292,10 +5439,10 @@ function AdminContent() {
                                   <button
                                     type="button"
                                     onClick={() => handleOpenEditJob(job)}
-                                    className="px-3.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-xl text-xs sm:text-sm font-bold transition-all border border-emerald-200/80 inline-flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                                    className="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-xl text-xs font-bold transition-all border border-emerald-200/80 inline-flex items-center gap-1 whitespace-nowrap cursor-pointer shadow-2xs"
                                     title="বিজ্ঞপ্তির তথ্য এডিট করুন"
                                   >
-                                    <Edit3 className="w-3 h-3 text-emerald-700" />
+                                    <Edit3 className="w-3 h-3 text-emerald-700 shrink-0" />
                                     <span>এডিট</span>
                                   </button>
 
@@ -5307,10 +5454,10 @@ function AdminContent() {
                                       setCorrigendumDate(job.deadline || "");
                                       setCorrigendumNote("");
                                     }}
-                                    className="px-3.5 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-800 rounded-xl text-xs sm:text-sm font-bold transition-all border border-purple-200/80 inline-flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                                    className="px-2.5 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-800 rounded-xl text-xs font-bold transition-all border border-purple-200/80 inline-flex items-center gap-1 whitespace-nowrap cursor-pointer shadow-2xs"
                                     title="মেয়াদ বৃদ্ধি বা সংশোধনী বিজ্ঞপ্তি (Corrigendum) জারি করুন"
                                   >
-                                    <Clock className="w-3 h-3 text-purple-700" />
+                                    <Clock className="w-3 h-3 text-purple-700 shrink-0" />
                                     <span>মেয়াদ বাড়ান</span>
                                   </button>
 
@@ -5321,10 +5468,10 @@ function AdminContent() {
                                       setContentStudioDraftId(job.id);
                                       setActiveTab('content-studio');
                                     }}
-                                    className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 rounded-xl text-xs sm:text-sm font-bold transition-all border border-indigo-200/80 inline-flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                                    className="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 rounded-xl text-xs font-bold transition-all border border-indigo-200/80 inline-flex items-center gap-1 whitespace-nowrap cursor-pointer shadow-2xs"
                                     title="ভিজ্যুয়াল কন্টেন্ট স্টুডিওতে ওপেন করুন"
                                   >
-                                    <PenTool className="w-3 h-3 text-indigo-700" />
+                                    <PenTool className="w-3 h-3 text-indigo-700 shrink-0" />
                                     <span>কন্টেন্ট</span>
                                   </button>
 
@@ -5373,9 +5520,7 @@ function AdminContent() {
                 <button
                   type="button"
                   onClick={() => {
-                    setActiveTab('circulars');
-                    setEditingJob(null);
-                    setIsCreatingNewJob(true);
+                    router.push('/admin/jobs/new');
                   }}
                   className="px-6 py-3 bg-emerald-700 hover:bg-emerald-800 text-white rounded-2xl font-black text-sm transition-all shadow-md inline-flex items-center gap-2 hover:shadow-emerald-700/20 hover:-translate-y-0.5 active:translate-y-0"
                 >
@@ -6883,34 +7028,6 @@ function AdminContent() {
         </div>
       )}
 
-      {/* Universal Job Workspace (Unified Creator & Editor for All Tabs) */}
-        <UniversalJobWorkspace
-          job={editingJob}
-          isOpen={!!editingJob || isCreatingNewJob}
-          isNew={isCreatingNewJob}
-          onClose={() => {
-            setEditingJob(null);
-            setIsCreatingNewJob(false);
-          }}
-          onSaveSuccess={(savedJob) => {
-            setJobs(prev => {
-              const exists = prev.some(j => j.id === savedJob.id);
-              if (exists) {
-                return prev.map(j => j.id === savedJob.id ? savedJob : j);
-              }
-              return [savedJob, ...prev];
-            });
-            setEditingJob(null);
-            setIsCreatingNewJob(false);
-          }}
-          onDelete={(id, title) => handleDeleteJob(id, title)}
-          onOpenContentStudio={(id) => {
-            setEditingJob(null);
-            setIsCreatingNewJob(false);
-            setContentStudioDraftId(id);
-            setActiveTab('content-studio');
-          }}
-        />
       </div>
     </AdminLayout>
   );

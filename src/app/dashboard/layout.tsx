@@ -243,19 +243,36 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     formData.append('docType', 'photo');
     formData.append('docTitle', 'প্রার্থীর ছবি');
     try {
+      const headers: Record<string, string> = {};
+      if (typeof window !== 'undefined') {
+        const token = localStorage.getItem('cs_access_token') || localStorage.getItem('accessToken');
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+      }
       const res = await fetchWithAuth('/api/candidate/upload-document', {
         method: 'POST',
+        headers,
         body: formData,
       });
-      const data = await res.json().catch(() => ({}));
+      const raw = await res.text();
+      let data: any = {};
+      try {
+        data = raw ? JSON.parse(raw) : {};
+      } catch {
+        data = {};
+      }
       if (res.ok && data?.success && data?.fileUrl) {
-        const updated = { ...profile, photoUrl: data.fileUrl };
+        const updated = { ...profile, photoUrl: data.fileUrl, avatarUrl: data.fileUrl };
         setProfile(updated);
         storage.updateUser(updated);
         window.dispatchEvent(new Event('cs_user_changed'));
+        window.dispatchEvent(new Event('cs_docs_changed'));
+      } else {
+        alert(data?.error || data?.message || 'প্রোফাইল ছবি আপলোড ব্যর্থ হয়েছে।');
       }
-    } catch (err) {
-      console.warn('Quick photo upload warning:', err);
+    } catch (err: any) {
+      alert(err?.message || 'প্রোফাইল ছবি আপলোড করতে সমস্যা হয়েছে।');
+    } finally {
+      e.target.value = '';
     }
   };
 
@@ -333,8 +350,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <div className="flex items-center gap-2.5 text-xs">
           <Link href="/dashboard/profile" className="flex items-center gap-1.5 flex-shrink-0">
             <img 
-              src={(isMounted ? profile.photoUrl : '') || '/images/avatar-placeholder.png'} 
+              src={(isMounted ? (profile.photoUrl || (profile as any).avatarUrl) : '') || '/images/avatar-placeholder.png'} 
               alt={profile.name || 'প্রোফাইল'} 
+              onError={(e) => {
+                if (!e.currentTarget.src.endsWith('/images/avatar-placeholder.png')) {
+                  e.currentTarget.src = '/images/avatar-placeholder.png';
+                }
+              }}
               className="w-7 h-7 rounded-full border border-slate-200/90 object-cover" 
             />
             <span className="font-semibold text-slate-700 text-xs hidden sm:inline-block truncate max-w-[120px]">
@@ -371,8 +393,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <div className="flex items-center gap-3">
               <div className="relative flex-shrink-0 group">
                 <img 
-                  src={(isMounted ? profile.photoUrl : '') || '/images/avatar-placeholder.png'}
+                  src={(isMounted ? (profile.photoUrl || (profile as any).avatarUrl) : '') || '/images/avatar-placeholder.png'}
                   alt={isMounted ? profile.name : "প্রোফাইল ছবি"} 
+                  onError={(e) => {
+                    if (!e.currentTarget.src.endsWith('/images/avatar-placeholder.png')) {
+                      e.currentTarget.src = '/images/avatar-placeholder.png';
+                    }
+                  }}
                   className="w-11 h-11 rounded-lg object-cover border border-slate-200/80 shadow-xs"
                 />
                 <label 

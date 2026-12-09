@@ -28,7 +28,7 @@ import {
 } from 'lucide-react';
 import { CategoryRecord } from '@/types/taxonomy.types';
 import { SearchAnalyticsSummary } from '@/types/search.types';
-import { ADMIN_REQ_HEADERS } from '@/lib/axios';
+import { getAdminHeaders } from '@/lib/axios';
 import { CustomSelect } from '@/components/ui/Select';
 import FluidTabBar from './layout/FluidTabBar';
 import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
@@ -75,7 +75,7 @@ export default function JobCategorySearchManager() {
     setCategoryError(null);
     try {
       const res = await fetch('/api/admin/categories', {
-        headers: ADMIN_REQ_HEADERS
+        headers: getAdminHeaders()
       });
       if (res.ok) {
         const data = await res.json();
@@ -96,7 +96,7 @@ export default function JobCategorySearchManager() {
   const fetchJobs = useCallback(async () => {
     try {
       const res = await fetch('/api/admin/jobs?limit=500', {
-        headers: ADMIN_REQ_HEADERS
+        headers: getAdminHeaders()
       });
       if (res.ok) {
         const data = await res.json();
@@ -114,7 +114,7 @@ export default function JobCategorySearchManager() {
     setIsLoadingAnalytics(true);
     try {
       const res = await fetch('/api/admin/search/analytics', {
-        headers: ADMIN_REQ_HEADERS
+        headers: getAdminHeaders()
       });
       if (res.ok) {
         const data = await res.json();
@@ -151,7 +151,7 @@ export default function JobCategorySearchManager() {
 
       const res = await fetch(url, {
         method,
-        headers: ADMIN_REQ_HEADERS,
+        headers: getAdminHeaders(),
         body: JSON.stringify(editingCategory)
       });
 
@@ -182,7 +182,7 @@ export default function JobCategorySearchManager() {
 
       const res = await fetch(`/api/admin/categories/${deletingCategory.id}?${sp.toString()}`, {
         method: 'DELETE',
-        headers: ADMIN_REQ_HEADERS
+        headers: getAdminHeaders()
       });
 
       const data = await res.json();
@@ -209,7 +209,7 @@ export default function JobCategorySearchManager() {
     try {
       const res = await fetch('/api/admin/categories/bulk-assign', {
         method: 'POST',
-        headers: ADMIN_REQ_HEADERS,
+        headers: getAdminHeaders(),
         body: JSON.stringify({
           jobIds: selectedJobIds,
           categoryId: bulkTargetCategory

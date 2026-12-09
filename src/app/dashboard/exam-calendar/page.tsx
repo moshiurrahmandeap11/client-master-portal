@@ -164,7 +164,7 @@ export default function ExamCalendarPage() {
         postName: ev.stage || (ev.type === 'deadline' ? 'আবেদনের শেষ তারিখ' : 'পরীক্ষার নোটিশ'),
         organization: ev.organization || 'নিয়োগকারী কর্তৃপক্ষ',
         center: ev.venue || undefined,
-        jobId: ev.jobSlug || ev.id,
+        jobId: ev.jobSlug || ev.jobId || '',
         statusText: ev.type === 'viva' ? 'ভাইভা সূচি' : ev.type === 'exam' ? 'অফিসিয়াল পরীক্ষার তারিখ' : 'আবেদনের ডেডলাইন',
         isApplied: Boolean(ev.applicationStatus),
       });
@@ -175,7 +175,7 @@ export default function ExamCalendarPage() {
     const activeJobs = jobs.slice(0, 10);
     activeJobs.forEach(job => {
       const deadlineId = `deadline-${job.id}`;
-      if (existingIds.has(deadlineId) || existingIds.has(`deadline-app-${job.id}`)) return;
+      if (existingIds.has(deadlineId) || existingIds.has(`deadline-app-${job.id}`) || existingIds.has(`deadline-saved-${job.id}`)) return;
       const deadlineDate = parseLocalDate(job.deadline);
       if (!deadlineDate) return;
 
@@ -552,13 +552,15 @@ export default function ExamCalendarPage() {
 
                   {/* Actions */}
                   <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
-                    <Link
-                      href={`/jobs/${ev.jobId}`}
-                      className="px-3.5 py-2 bg-slate-50 hover:bg-slate-100 text-slate-800 rounded-xl text-xs font-bold border border-slate-200 shadow-2xs transition-colors flex items-center gap-1"
-                    >
-                      <span>সার্কুলার</span>
-                      <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
-                    </Link>
+                    {ev.jobId && (
+                      <Link
+                        href={`/jobs/${ev.jobId}`}
+                        className="px-3.5 py-2 bg-slate-50 hover:bg-slate-100 text-slate-800 rounded-xl text-xs font-bold border border-slate-200 shadow-2xs transition-colors flex items-center gap-1"
+                      >
+                        <span>সার্কুলার</span>
+                        <ExternalLink className="w-3.5 h-3.5 text-slate-400" />
+                      </Link>
+                    )}
 
                     {isExam && (
                       <Link

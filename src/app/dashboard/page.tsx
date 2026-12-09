@@ -25,6 +25,7 @@ import {
 import { storage } from '@/lib/store';
 import { fetchWithAuth } from '@/lib/axios';
 import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { useCandidateCalendar } from '@/hooks/usePlatformQueries';
 import { CandidateProfile, JobCircular, ApplicationRequest, NotificationItem, CandidateDocument } from '@/types';
 import { emptyCandidateProfile as mockUserProfile } from '@/data/candidateDefaults';
 
@@ -40,6 +41,7 @@ function formatNoticeDateBn(raw?: string): string {
 }
 
 export default function DashboardOverview() {
+  const { data: liveCalendar } = useCandidateCalendar();
   const [profile, setProfile] = useState<CandidateProfile>(mockUserProfile);
   const [jobs, setJobs] = useState<JobCircular[]>([]);
   const [applications, setApplications] = useState<ApplicationRequest[]>([]);
@@ -134,8 +136,8 @@ export default function DashboardOverview() {
 
   // Compute eligible jobs
   const eligibleJobs = useMemo(() => {
-    return jobs.filter(j => storage.checkEligibility(profile, j).status === 'eligible');
-  }, [jobs, profile]);
+    return jobs.filter(j => storage.checkEligibility(profile, j, documents).status === 'eligible');
+  }, [jobs, profile, documents]);
 
   const savedJobs = useMemo(() => {
     return jobs.filter(j => savedIds.includes(j.id));
@@ -151,26 +153,27 @@ export default function DashboardOverview() {
     return applications.filter(a => a.status === 'completed' || a.status === 'admit_issued' || a.status === 'fee_paid');
   }, [applications]);
 
-  // Upcoming exams based on real exam dates attached to applications
+  // Upcoming exams from live calendar API (/api/exams/calendar)
   const upcomingExams = useMemo(() => {
     const banglaMonths = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
     const now = Date.now();
+    const serverEvents = Array.isArray(liveCalendar?.events) ? liveCalendar.events : [];
 
-    return applications
-      .filter((app: any) => Boolean(app.examDate || app.admitExamDate))
-      .map((app: any) => {
-        const examDate = new Date(app.examDate || app.admitExamDate);
+    return serverEvents
+      .filter((ev: any) => ev.type !== 'deadline')
+      .map((ev: any) => {
+        const examDate = new Date(ev.date);
         return {
-          id: app.id,
-          jobTitle: app.jobTitle,
-          organization: app.organization || app.jobTitle?.split(' ')[0] || 'নিয়োগকারী কর্তৃপক্ষ',
+          id: ev.id,
+          jobTitle: ev.title,
+          organization: ev.organization || 'নিয়োগকারী কর্তৃপক্ষ',
           examDateStr: `${toBanglaNumber(examDate.getDate())} ${banglaMonths[examDate.getMonth()]}`,
           dateObj: examDate
         };
       })
-      .filter(item => !Number.isNaN(item.dateObj.getTime()) && item.dateObj.getTime() >= now - 86400000)
-      .sort((a, b) => a.dateObj.getTime() - b.dateObj.getTime());
-  }, [applications]);
+      .filter((item: any) => !Number.isNaN(item.dateObj.getTime()) && item.dateObj.getTime() >= now - 86400000)
+      .sort((a: any, b: any) => a.dateObj.getTime() - b.dateObj.getTime());
+  }, [liveCalendar]);
 
   // Urgent Deadlines: Circulars ending in 1 to 5 days
   const urgentDeadlines = useMemo(() => {

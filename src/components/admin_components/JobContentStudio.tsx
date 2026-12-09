@@ -50,6 +50,8 @@ import {
 import { createNewBlock, blocksToMarkdown } from '@/lib/content_studio/blocks_converter';
 import { getAdminHeaders } from '@/lib/axios';
 import FluidTabBar from './layout/FluidTabBar';
+import { CustomSelect } from '@/components/ui/Select';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 
 export default function JobContentStudio({ initialDraftId }: { initialDraftId?: string }) {
   // State
@@ -178,12 +180,13 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
       });
 
       const data = await res.json();
-      if (data.success && data.draftId) {
+      const createdId = data.draftId || data.draft?.id || data.state?.draftId;
+      if (data.success && createdId) {
         setShowNewPostModal(false);
         setNewPostTitle('');
         setNewPostOrg('');
         await fetchQueue();
-        setSelectedDraftId(data.draftId);
+        setSelectedDraftId(createdId);
         if (data.state) {
           setStudioState(data.state);
         }
@@ -369,9 +372,6 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
           <div>
             <div className="flex items-center gap-2">
               <span className="font-bold text-sm tracking-tight">কন্টেন্ট ও এসইও স্টুডিও</span>
-              <span className="bg-indigo-900/80 text-indigo-300 text-[10px] font-bold px-2 py-0.5 rounded-full border border-indigo-700/60">
-                Step 04
-              </span>
               {studioState?.isPublished && (
                 <span className="bg-emerald-900/80 text-emerald-300 text-[10px] font-bold px-2 py-0.5 rounded-full border border-emerald-700/60 flex items-center gap-1">
                   <CheckCircle2 className="w-3 h-3" /> লাইভ প্রকাশিত
@@ -425,7 +425,7 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
             title="রিভিশন হিস্ট্রি"
           >
             <History className="w-3.5 h-3.5 text-indigo-400" />
-            <span className="hidden sm:inline">ভার্সন ({studioState?.revisions?.length || 0})</span>
+            <span className="hidden sm:inline">ভার্সন ({toBanglaNumber(studioState?.revisions?.length || 0)})</span>
           </button>
 
           <button
@@ -471,7 +471,7 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
               <span className="flex items-center gap-1.5">
                 <span>পোস্ট তালিকা</span>
                 <span className="text-[10px] bg-indigo-100 text-indigo-700 font-bold px-1.5 py-0.5 rounded-full">
-                  {queue.length}
+                  {toBanglaNumber(queue.length)}
                 </span>
               </span>
               <button
@@ -654,28 +654,32 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
                     )}
 
                     {/* Block Renderers */}
-                    {block.type === 'heading' && (
-                      <div>
-                        {block.settings?.headingLevel === 'h1' ? (
-                          <h1 className="text-2xl sm:text-3xl font-black text-slate-950 tracking-tight leading-snug">
-                            {block.content}
-                          </h1>
-                        ) : block.settings?.headingLevel === 'h3' ? (
-                          <h3 className="text-lg font-bold text-slate-900 mt-4 mb-2">
-                            {block.content}
-                          </h3>
-                        ) : (
-                          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 mt-5 mb-2 pb-1 border-b border-slate-100 flex items-center gap-2">
-                            <span className="w-1.5 h-5 rounded-full bg-emerald-600" />
-                            {block.content}
-                          </h2>
-                        )}
-                      </div>
-                    )}
+                    {block.type === 'heading' && (() => {
+                      const headingText = typeof block.content === 'string' ? block.content : (block.content?.text ?? '');
+                      const level = block.settings?.headingLevel || (typeof block.content === 'object' ? block.content?.level : undefined);
+                      return (
+                        <div>
+                          {level === 'h1' ? (
+                            <h1 className="text-2xl sm:text-3xl font-black text-slate-950 tracking-tight leading-snug">
+                              {headingText}
+                            </h1>
+                          ) : level === 'h3' ? (
+                            <h3 className="text-lg font-bold text-slate-900 mt-4 mb-2">
+                              {headingText}
+                            </h3>
+                          ) : (
+                            <h2 className="text-xl sm:text-2xl font-bold text-slate-900 mt-5 mb-2 pb-1 border-b border-slate-100 flex items-center gap-2">
+                              <span className="w-1.5 h-5 rounded-full bg-emerald-600" />
+                              {headingText}
+                            </h2>
+                          )}
+                        </div>
+                      );
+                    })()}
 
                     {block.type === 'paragraph' && (
                       <p className="text-[15px] sm:text-[16px] text-slate-700 leading-relaxed">
-                        {block.content}
+                        {typeof block.content === 'string' ? block.content : (block.content?.text ?? '')}
                       </p>
                     )}
 
@@ -792,19 +796,19 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
                   <div className="flex items-center justify-between mb-2">
                     <span className="font-bold text-xs">এসইও অপটিমাইজেশন স্কোর</span>
                     <span className="text-xl font-black font-mono text-emerald-400">
-                      {studioState?.seoAnalysis?.score || 50}/100
+                      {toBanglaNumber((studioState?.seoAnalysis as any)?.overallScore ?? studioState?.seoAnalysis?.score ?? 50)}/১০০
                     </span>
                   </div>
                   <div className="w-full bg-slate-700 h-2 rounded-full overflow-hidden mb-3">
                     <div
                       className="h-full bg-emerald-600 transition-all duration-500"
-                      style={{ width: `${studioState?.seoAnalysis?.score || 50}%` }}
+                      style={{ width: `${(studioState?.seoAnalysis as any)?.overallScore ?? studioState?.seoAnalysis?.score ?? 50}%` }}
                     />
                   </div>
                   <div className="grid grid-cols-3 gap-2 text-[10px] text-slate-300 font-mono">
-                    <div>শব্দ: {studioState?.seoAnalysis?.wordCount || 0}</div>
-                    <div>কিওয়ার্ড: {studioState?.seoAnalysis?.primaryKeywordCount || 0} বার</div>
-                    <div>পড়ার সময়: {studioState?.seoAnalysis?.readingTimeMinutes || 1} মি.</div>
+                    <div>শব্দ: {toBanglaNumber(studioState?.seoAnalysis?.wordCount || 0)}</div>
+                    <div>কিওয়ার্ড: {toBanglaNumber(studioState?.seoAnalysis?.primaryKeywordCount || 0)} বার</div>
+                    <div>পড়ার সময়: {toBanglaNumber(studioState?.seoAnalysis?.readingTimeMinutes || 1)} মি.</div>
                   </div>
                 </div>
 
@@ -813,7 +817,7 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
                   <div className="flex items-center justify-between mb-1">
                     <label className="font-bold text-slate-700">এসইও মেটা টাইটেল (Title Tag)</label>
                     <span className="text-[10px] font-mono text-slate-400">
-                      {(studioState?.seo?.seoTitle || '').length}/65 অক্ষর
+                      {toBanglaNumber((studioState?.seo?.seoTitle || '').length)}/৬৫ অক্ষর
                     </span>
                   </div>
                   <input
@@ -832,7 +836,7 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
                   <div className="flex items-center justify-between mb-1">
                     <label className="font-bold text-slate-700">মেটা ডেসক্রিপশন (Snippet)</label>
                     <span className="text-[10px] font-mono text-slate-400">
-                      {(studioState?.seo?.seoDescription || '').length}/160 অক্ষর
+                      {toBanglaNumber((studioState?.seo?.seoDescription || '').length)}/১৬০ অক্ষর
                     </span>
                   </div>
                   <textarea
@@ -1209,17 +1213,17 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">ক্যাটাগরি</label>
-                  <select
+                  <CustomSelect
                     value={newPostCategory}
-                    onChange={(e) => setNewPostCategory(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 focus:ring-2 focus:ring-indigo-500"
-                  >
-                    <option value="govt">সরকারি চাকরি</option>
-                    <option value="bank">ব্যাংক ও আর্থিক</option>
-                    <option value="private">বেসরকারি / কোম্পানি</option>
-                    <option value="ngo">এনজিও (NGO)</option>
-                    <option value="education">শিক্ষক নিয়োগ</option>
-                  </select>
+                    onChange={(val: string) => setNewPostCategory(val)}
+                    options={[
+                      { value: 'govt', label: 'সরকারি চাকরি' },
+                      { value: 'bank', label: 'ব্যাংক ও আর্থিক' },
+                      { value: 'private', label: 'বেসরকারি / কোম্পানি' },
+                      { value: 'ngo', label: 'এনজিও (NGO)' },
+                      { value: 'education', label: 'শিক্ষক নিয়োগ' }
+                    ]}
+                  />
                 </div>
 
                 <div>

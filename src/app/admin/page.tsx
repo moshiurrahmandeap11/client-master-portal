@@ -265,7 +265,7 @@ function AdminContent() {
     
     const endpoints = [
       { name: 'সার্ভার এনালিটিক্স ও মেমোরি এপিআই', url: '/api/admin/stats' },
-      { name: 'চাকরি আবেদন ডাটাবেজ ও কিউ', url: '/api/applications' },
+      { name: 'চাকরি আবেদন ডাটাবেজ ও কিউ', url: '/api/admin/applications' },
       { name: 'চাকরিপ্রার্থী ডিরেক্টরি ও ভল্ট', url: '/api/admin/candidates' },
       { name: 'অফিসিয়াল সার্কুলার ম্যানেজমেন্ট', url: '/api/admin/jobs' },
       { name: 'টেলিটক ও সরকারি জব স্ক্র্যাপার সোর্স', url: '/api/admin/sources' },
@@ -2198,11 +2198,11 @@ function AdminContent() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                 <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-500 font-medium">লোকাল ডাটাবেস</span>
+                    <span className="text-slate-500 font-medium">প্রাইমারি ডাটাবেস</span>
                     <span className="w-2 h-2 rounded-full bg-emerald-500" />
                   </div>
-                  <div className="text-lg font-black text-emerald-700">স্থানীয় স্টোর সক্রিয়</div>
-                  <p className="text-[11px] text-slate-600">UTF-8 এনকোডিং যাচাইকৃত, শূন্য ত্রুটি।</p>
+                  <div className="text-lg font-black text-emerald-700">PostgreSQL (Prisma) সক্রিয়</div>
+                  <p className="text-[11px] text-slate-600">ক্লাউড ও ভিপিএস ডাটাবেস সংযোগ যাচাইকৃত।</p>
                 </div>
 
                 <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
@@ -2210,7 +2210,7 @@ function AdminContent() {
                     <span className="text-slate-500 font-medium">রানটাইম এনভায়রনমেন্ট</span>
                     <span className="w-2 h-2 rounded-full bg-emerald-500" />
                   </div>
-                  <div className="text-lg font-black text-slate-900">Next.js 14.2.35</div>
+                  <div className="text-lg font-black text-slate-900">Next.js 16 (App Router)</div>
                   <p className="text-[11px] text-slate-600">App Router, সার্ভার সিঙ্ক ও রিয়েল-টাইম এপিআই।</p>
                 </div>
 
@@ -2235,7 +2235,7 @@ function AdminContent() {
                       </span>
                     </div>
                     <span className="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 text-[11px] font-bold rounded-full">
-                      {diagnosticResult.passed}/{diagnosticResult.total} সফল
+                      {toBanglaNumber(diagnosticResult.passed)}/{toBanglaNumber(diagnosticResult.total)} সফল
                     </span>
                   </div>
 
@@ -2243,19 +2243,19 @@ function AdminContent() {
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
                     <div className="bg-white p-3 rounded-xl border border-slate-200/80 shadow-2xs">
                       <div className="text-xs text-slate-500 font-bold">গড় রেসপন্স টাইম</div>
-                      <div className="text-lg font-black text-emerald-700 mt-0.5">{diagnosticResult.avgLatency} ms</div>
+                      <div className="text-lg font-black text-emerald-700 mt-0.5">{toBanglaNumber(diagnosticResult.avgLatency)} ms</div>
                     </div>
                     <div className="bg-white p-3 rounded-xl border border-slate-200/80 shadow-2xs">
                       <div className="text-xs text-slate-500 font-bold">সক্রিয় প্রার্থী রেকর্ড</div>
-                      <div className="text-lg font-black text-blue-700 mt-0.5">{diagnosticResult.dbCounts.candidates} জন</div>
+                      <div className="text-lg font-black text-blue-700 mt-0.5">{toBanglaNumber(diagnosticResult.dbCounts.candidates)} জন</div>
                     </div>
                     <div className="bg-white p-3 rounded-xl border border-slate-200/80 shadow-2xs">
                       <div className="text-xs text-slate-500 font-bold">সক্রিয় চাকরির আবেদন</div>
-                      <div className="text-lg font-black text-purple-700 mt-0.5">{diagnosticResult.dbCounts.applications} টি</div>
+                      <div className="text-lg font-black text-purple-700 mt-0.5">{toBanglaNumber(diagnosticResult.dbCounts.applications)} টি</div>
                     </div>
                     <div className="bg-white p-3 rounded-xl border border-slate-200/80 shadow-2xs">
                       <div className="text-xs text-slate-500 font-bold">লাইভ সার্কুলার ও সোর্স</div>
-                      <div className="text-lg font-black text-amber-700 mt-0.5">{diagnosticResult.dbCounts.jobs + diagnosticResult.dbCounts.sources} টি</div>
+                      <div className="text-lg font-black text-amber-700 mt-0.5">{toBanglaNumber(diagnosticResult.dbCounts.jobs + diagnosticResult.dbCounts.sources)} টি</div>
                     </div>
                   </div>
 
@@ -5743,7 +5743,7 @@ function AdminContent() {
             <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <h2 className="font-black text-sm text-slate-900">অ্যাডমিন অ্যাক্টিভিটি ও অডিট লগ</h2>
-                <span className="text-xs font-bold text-slate-500">মোট রেকর্ড: {auditLogs.length}</span>
+                <span className="text-xs font-bold text-slate-500">মোট রেকর্ড: {toBanglaNumber(auditLogs.length)}</span>
               </div>
 
               <div className="overflow-x-auto">
@@ -5759,7 +5759,13 @@ function AdminContent() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-medium">
-                    {auditLogs.map((log) => {
+                    {auditLogs.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="py-10 text-center text-xs text-slate-400">
+                          কোনো অডিট লগ পাওয়া যায়নি।
+                        </td>
+                      </tr>
+                    ) : auditLogs.map((log) => {
                       const rawTs = log.createdAt || log.timestamp;
                       const parsedTs = rawTs ? new Date(rawTs) : null;
                       const formattedTs =

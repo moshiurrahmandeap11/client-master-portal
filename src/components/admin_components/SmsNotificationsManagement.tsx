@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { getAdminHeaders } from '@/lib/axios';
-import FluidTabBar from './layout/FluidTabBar';
+import { CustomSelect } from '@/components/ui/Select';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 import { 
   MessageSquare, 
   Bell, 
@@ -82,6 +83,64 @@ export default function SmsNotificationsManagement({
   const [smsLogs, setSmsLogs] = useState<SmsLog[]>(INITIAL_LOGS);
   const [logSearch, setLogSearch] = useState('');
   const [logStatusFilter, setLogStatusFilter] = useState<'all' | 'delivered' | 'pending' | 'failed'>('all');
+
+  useEffect(() => {
+    fetch('/api/admin/settings', { headers: getAdminHeaders() })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        const gw = data?.settings?.operational?.defaultSmsGateway;
+        if (gw === 'Teletalk SMS' || gw === 'Greenweb BD' || gw === 'SSL Wireless') {
+          setSelectedGateway(gw);
+        }
+        const savedTpls = data?.settings?.operational?.smsTemplates;
+        if (Array.isArray(savedTpls) && savedTpls.length > 0) {
+          setTemplates(savedTpls);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleSelectGateway = async (gw: 'Greenweb BD' | 'Teletalk SMS' | 'SSL Wireless') => {
+    setSelectedGateway(gw);
+    try {
+      await fetch('/api/admin/settings', {
+        method: 'PATCH',
+        headers: getAdminHeaders(),
+        body: JSON.stringify({ operational: { defaultSmsGateway: gw } }),
+      });
+    } catch {
+      // keep optimistic UI selection
+    }
+  };
+
+  const handleSaveTemplates = async () => {
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'PATCH',
+        headers: getAdminHeaders(),
+        body: JSON.stringify({ operational: { smsTemplates: templates } }),
+      });
+      if (res.ok) {
+        setTemplateSavedFeedback('টেমপ্লেট সফলভাবে ডেটাবেসে সংরক্ষিত হয়েছে!');
+      } else {
+        setTemplateSavedFeedback('টেমপ্লেট সেভ করতে সমস্যা হয়েছে।');
+      }
+    } catch {
+      setTemplateSavedFeedback('নেটওয়ার্ক ত্রুটি, আবার চেষ্টা করুন।');
+    }
+    setTimeout(() => setTemplateSavedFeedback(null), 3500);
+  };
+
+  const renderLivePreview = (body: string) =>
+    body
+      .replace(/\{NAME\}/g, 'মো: তানভীর হোসেন')
+      .replace(/\{JOB_TITLE\}/g, 'বাংলাদেশ ব্যাংক অফিসার')
+      .replace(/\{TRACKING\}/g, 'CS-2026-ICT-8849')
+      .replace(/\{OTP\}/g, '948120')
+      .replace(/\{AMOUNT\}/g, '১৬০')
+      .replace(/\{TRXID\}/g, 'BLK8942A9')
+      .replace(/\{ROLL\}/g, '809214')
+      .replace(/\{EXAM_DATE\}/g, '১৫ মে ২০২৬');
 
   useEffect(() => {
     fetch('/api/admin/notifications/deliveries', { headers: getAdminHeaders() })
@@ -230,7 +289,7 @@ export default function SmsNotificationsManagement({
         body: JSON.stringify({
           title: broadcastTitle.trim(),
           message: broadcastBody.trim(),
-          targetAudience: broadcastTarget === 'all_candidates' ? 'all_candidates' : undefined
+          targetAudience: broadcastTarget
         })
       });
       const data = await res.json();
@@ -258,36 +317,6 @@ export default function SmsNotificationsManagement({
 
   return (
     <div className="space-y-6">
-      {/* Top Module Header */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200">
-              <MessageSquare className="w-5 h-5" />
-            </span>
-            <h1 className="text-lg font-black text-slate-900">যোগাযোগ ও বার্তা ব্যবস্থাপনা হাব</h1>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-              গেটওয়ে লাইভ
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 mt-1">
-            টেলিটক অফিসিয়াল গেটওয়ে ও বাল্ক এসএমএস এপিআই কনসোল, পুশ নোটিফিকেশন ডিসপ্যাচার ও লাইভ টেমপ্লেট
-          </p>
-        </div>
-
-        {/* Sub-tab Pill Switcher */}
-        <FluidTabBar
-          tabs={[
-            { id: 'sms-status', label: 'এসএমএস গেটওয়ে', icon: Radio },
-            { id: 'notifications', label: 'ব্রডকাস্ট নোটিফিকেশন', icon: Bell },
-            { id: 'templates-delivery', label: 'টেমপ্লেট ও হিস্ট্রি', icon: Mail }
-          ]}
-          activeTab={currentSubTab}
-          onChange={(id) => handleSubTabSwitch(id as any)}
-          variant="slate"
-        />
-      </div>
-
       {/* SUBTAB 1: SMS GATEWAY STATUS & LIVE DISPATCHER */}
       {currentSubTab === 'sms-status' && (
         <div className="space-y-6">
@@ -299,7 +328,7 @@ export default function SmsNotificationsManagement({
               </div>
               <div>
                 <p className="text-[11px] font-bold text-slate-500 uppercase">মোট ডেলিভারি লগ</p>
-                <h3 className="text-xl font-black text-slate-900">{smsLogs.length}টি</h3>
+                <h3 className="text-xl font-black text-slate-900">{toBanglaNumber(smsLogs.length)}টি</h3>
                 <p className="text-[11px] font-semibold text-emerald-700">ইন-অ্যাপ ও গেটওয়ে</p>
               </div>
             </div>
@@ -311,7 +340,7 @@ export default function SmsNotificationsManagement({
               <div>
                 <p className="text-[11px] font-bold text-slate-500 uppercase">সফল ডেলিভারি</p>
                 <h3 className="text-xl font-black text-slate-900">
-                  {smsLogs.filter((d) => d.status === 'delivered').length}টি
+                  {toBanglaNumber(smsLogs.filter((d) => d.status === 'delivered').length)}টি
                 </h3>
                 <p className="text-[11px] font-semibold text-blue-700">লাইভ রেকর্ড</p>
               </div>
@@ -325,7 +354,7 @@ export default function SmsNotificationsManagement({
                 <p className="text-[11px] font-bold text-slate-500 uppercase">সাকসেস রেট</p>
                 <h3 className="text-xl font-black text-emerald-700">
                   {smsLogs.length > 0
-                    ? `${Math.round((smsLogs.filter((d) => d.status === 'delivered').length / smsLogs.length) * 100)}%`
+                    ? `${toBanglaNumber(Math.round((smsLogs.filter((d) => d.status === 'delivered').length / smsLogs.length) * 100))}%`
                     : '১০০%'}
                 </h3>
                 <p className="text-[11px] font-semibold text-slate-500">রিয়েল-টাইম স্ট্যাটাস</p>
@@ -372,7 +401,7 @@ export default function SmsNotificationsManagement({
               </div>
               <button
                 type="button"
-                onClick={() => setSelectedGateway('Teletalk SMS')}
+                onClick={() => handleSelectGateway('Teletalk SMS')}
                 className={`w-full py-1.5 rounded-xl text-xs font-bold transition-all ${
                   selectedGateway === 'Teletalk SMS'
                     ? 'bg-emerald-700 text-white shadow-2xs'
@@ -407,7 +436,7 @@ export default function SmsNotificationsManagement({
               </div>
               <button
                 type="button"
-                onClick={() => setSelectedGateway('Greenweb BD')}
+                onClick={() => handleSelectGateway('Greenweb BD')}
                 className={`w-full py-1.5 rounded-xl text-xs font-bold transition-all ${
                   selectedGateway === 'Greenweb BD'
                     ? 'bg-emerald-700 text-white shadow-2xs'
@@ -442,7 +471,7 @@ export default function SmsNotificationsManagement({
               </div>
               <button
                 type="button"
-                onClick={() => setSelectedGateway('SSL Wireless')}
+                onClick={() => handleSelectGateway('SSL Wireless')}
                 className={`w-full py-1.5 rounded-xl text-xs font-bold transition-all ${
                   selectedGateway === 'SSL Wireless'
                     ? 'bg-emerald-700 text-white shadow-2xs'
@@ -502,17 +531,17 @@ export default function SmsNotificationsManagement({
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   টেমপ্লেট সিলেক্ট করুন (ঐচ্ছিক)
                 </label>
-                <select
+                <CustomSelect
                   value={selectedTemplate}
-                  onChange={(e) => handleTemplateSelect(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                >
-                  <option value="custom">কাস্টম মেসেজ (নিজে লিখুন)</option>
-                  <option value="otp">ওটিপি ভেরিফিকেশন কোড</option>
-                  <option value="completed">আবেদন সফল সাবমিশন নোটিশ</option>
-                  <option value="admit">প্রবেশপত্র রিলিজ নোটিশ</option>
-                  <option value="payment">পেমেন্ট ভেরিফিকেশন নিশ্চিতকরণ</option>
-                </select>
+                  onChange={(val: string) => handleTemplateSelect(val)}
+                  options={[
+                    { value: 'custom', label: 'কাস্টম মেসেজ (নিজে লিখুন)' },
+                    { value: 'otp', label: 'ওটিপি ভেরিফিকেশন কোড' },
+                    { value: 'completed', label: 'আবেদন সফল সাবমিশন নোটিশ' },
+                    { value: 'admit', label: 'প্রবেশপত্র রিলিজ নোটিশ' },
+                    { value: 'payment', label: 'পেমেন্ট ভেরিফিকেশন নিশ্চিতকরণ' }
+                  ]}
+                />
               </div>
             </div>
 
@@ -522,7 +551,7 @@ export default function SmsNotificationsManagement({
                   এসএমএস বার্তা
                 </label>
                 <span className="text-[11px] font-mono text-slate-500">
-                  {messageBody.length} অক্ষর | {Math.ceil(messageBody.length / 160) || 1} এসএমএস (বাংলা ইউনিকোড)
+                  {toBanglaNumber(messageBody.length)} অক্ষর | {toBanglaNumber(Math.ceil(messageBody.length / 160) || 1)} এসএমএস (বাংলা ইউনিকোড)
                 </span>
               </div>
               <textarea
@@ -584,16 +613,18 @@ export default function SmsNotificationsManagement({
                   />
                 </div>
 
-                <select
-                  value={logStatusFilter}
-                  onChange={(e) => setLogStatusFilter(e.target.value as any)}
-                  className="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700"
-                >
-                  <option value="all">সকল স্ট্যাটাস</option>
-                  <option value="delivered">ডেলিভার্ড</option>
-                  <option value="pending">পেন্ডিং</option>
-                  <option value="failed">ব্যর্থ</option>
-                </select>
+                <div className="w-36">
+                  <CustomSelect
+                    value={logStatusFilter}
+                    onChange={(val: string) => setLogStatusFilter(val as any)}
+                    options={[
+                      { value: 'all', label: 'সকল স্ট্যাটাস' },
+                      { value: 'delivered', label: 'ডেলিভার্ড' },
+                      { value: 'pending', label: 'পেন্ডিং' },
+                      { value: 'failed', label: 'ব্যর্থ' }
+                    ]}
+                  />
+                </div>
               </div>
             </div>
 
@@ -682,15 +713,15 @@ export default function SmsNotificationsManagement({
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   টার্গেট অডিয়েন্স / প্রাপক গ্রুপ
                 </label>
-                <select
+                <CustomSelect
                   value={broadcastTarget}
-                  onChange={(e) => setBroadcastTarget(e.target.value as any)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                >
-                  <option value="all_candidates">সকল নিবন্ধিত চাকরিপ্রার্থী (সবার ড্যাশবোর্ডে পুশ হবে)</option>
-                  <option value="pending_payment">যাদের পেমেন্ট বা আবেদন পেন্ডিং রয়েছে</option>
-                  <option value="bcs_aspirants">বিসিএস ও সরকারি ক্যাটাগরিতে আগ্রহী প্রার্থীরা</option>
-                </select>
+                  onChange={(val: string) => setBroadcastTarget(val as any)}
+                  options={[
+                    { value: 'all_candidates', label: 'সকল নিবন্ধিত চাকরিপ্রার্থী (সবার ড্যাশবোর্ডে পুশ হবে)' },
+                    { value: 'pending_payment', label: 'যাদের পেমেন্ট বা আবেদন পেন্ডিং রয়েছে' },
+                    { value: 'bcs_aspirants', label: 'বিসিএস ও সরকারি ক্যাটাগরিতে আগ্রহী প্রার্থীরা' }
+                  ]}
+                />
               </div>
 
               <div>
@@ -790,7 +821,7 @@ export default function SmsNotificationsManagement({
             <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-4 space-y-2">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <h3 className="font-black text-xs uppercase tracking-wider text-slate-500">সিস্টেম নোটিফিকেশন টেমপ্লেট</h3>
-                <span className="text-[11px] font-bold text-slate-400">{templates.length}টি টেমপ্লেট</span>
+                <span className="text-[11px] font-bold text-slate-400">{toBanglaNumber(templates.length)}টি টেমপ্লেট</span>
               </div>
 
               <div className="space-y-1.5">
@@ -873,7 +904,7 @@ export default function SmsNotificationsManagement({
                 <div className="flex items-center justify-between mb-1">
                   <label className="block text-xs font-bold text-slate-700">টেমপ্লেট বার্তা</label>
                   <span className="text-[11px] font-mono text-slate-400">
-                    {activeTemplate.body.length} অক্ষর
+                    {toBanglaNumber(activeTemplate.body.length)} অক্ষর
                   </span>
                 </div>
                 <textarea
@@ -890,11 +921,8 @@ export default function SmsNotificationsManagement({
               <div className="pt-2 flex justify-end">
                 <button
                   type="button"
-                  onClick={() => {
-                    setTemplateSavedFeedback('টেমপ্লেট সফলভাবে হালনাগাদ করা হয়েছে!');
-                    setTimeout(() => setTemplateSavedFeedback(null), 3000);
-                  }}
-                  className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold shadow-sm transition-all"
+                  onClick={handleSaveTemplates}
+                  className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold shadow-sm transition-all cursor-pointer"
                 >
                   টেমপ্লেট পরিবর্তন সেভ করুন
                 </button>
@@ -922,9 +950,9 @@ export default function SmsNotificationsManagement({
 
                 {/* SMS Bubble */}
                 <div className="bg-slate-800 text-slate-200 text-xs p-3 rounded-2xl rounded-tl-none border border-slate-700 shadow-sm leading-relaxed">
-                  {activeTemplate.samplePreview}
+                  {renderLivePreview(activeTemplate.body)}
                 </div>
-                <div className="text-[9px] text-slate-500 mt-1 pl-1">১০:৩০ পূর্বাহ্ন • Teletalk SMS</div>
+                <div className="text-[9px] text-slate-500 mt-1 pl-1">১০:৩০ পূর্বাহ্ন • {selectedGateway}</div>
               </div>
 
               <div className="pt-4 text-center">

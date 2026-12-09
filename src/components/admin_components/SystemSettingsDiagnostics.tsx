@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import { getAdminHeaders } from '@/lib/axios';
-import FluidTabBar from './layout/FluidTabBar';
+import { CustomSelect } from '@/components/ui/Select';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 import { 
   Settings, 
   HardDrive, 
@@ -188,7 +189,7 @@ export default function SystemSettingsDiagnostics({
     setIsRunningDiagnostics(true);
     const endpoints = [
       { name: 'সার্ভার এনালিটিক্স ও মেমোরি এপিআই', url: '/api/admin/stats' },
-      { name: 'চাকরি আবেদন ডাটাবেজ ও কিউ', url: '/api/applications' },
+      { name: 'চাকরি আবেদন ডাটাবেজ ও কিউ', url: '/api/admin/applications' },
       { name: 'চাকরিপ্রার্থী ডিরেক্টরি ও ভল্ট', url: '/api/admin/candidates' },
       { name: 'অফিসিয়াল সার্কুলার ম্যানেজমেন্ট', url: '/api/admin/jobs' },
       { name: 'টেলিটক ও সরকারি জব স্ক্র্যাপার সোর্স', url: '/api/admin/sources' },
@@ -201,7 +202,7 @@ export default function SystemSettingsDiagnostics({
     for (const ep of endpoints) {
       const t0 = performance.now();
       try {
-        const res = await fetch(ep.url);
+        const res = await fetch(ep.url, { headers: getAdminHeaders() });
         const t1 = performance.now();
         const latency = Math.round(t1 - t0);
         totalLatency += latency;
@@ -343,38 +344,26 @@ export default function SystemSettingsDiagnostics({
     }
   };
 
+  const handleDeleteStaff = async (id: string, name: string) => {
+    if (!window.confirm(`আপনি কি নিশ্চিত যে "${name}" স্টাফ অ্যাকাউন্টটি মুছে ফেলতে চান?`)) return;
+    try {
+      const res = await fetch(`/api/admin/staff/${id}`, {
+        method: 'DELETE',
+        headers: getAdminHeaders(),
+      });
+      if (res.ok) {
+        setStaffList((prev) => prev.filter((s) => s.id !== id));
+      } else {
+        const d = await res.json().catch(() => ({}));
+        alert(d?.message || 'স্টাফ অ্যাকাউন্ট মুছে ফেলা যায়নি');
+      }
+    } catch {
+      alert('সার্ভার এরর');
+    }
+  };
+
   return (
     <div className="space-y-6">
-      {/* Top Module Header */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200">
-              <Settings className="w-5 h-5" />
-            </span>
-            <h1 className="text-lg font-black text-slate-900">সিস্টেম কনফিগারেশন ও ম্যানেজমেন্ট</h1>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-              ভার্সন ২.৬ এন্টারপ্রাইজ
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 mt-1">
-            সার্ভিস ফি, পেমেন্ট অ্যাকাউন্ট, ফুল ডাটাবেস ব্যাকআপ এবং স্টাফ পারমিশন নিয়ন্ত্রণ কেন্দ্র
-          </p>
-        </div>
-
-        {/* Sub-tab Pill Switcher */}
-        <FluidTabBar
-          tabs={[
-            { id: 'settings', label: 'সিস্টেম সেটিংস', icon: Sliders },
-            { id: 'backup-diagnostics', label: 'ব্যাকআপ ও ডায়াগনস্টিকস', icon: HardDrive },
-            { id: 'staff-roles', label: 'স্টাফ ও রোল পারমিশন', icon: ShieldAlert }
-          ]}
-          activeTab={currentSubTab}
-          onChange={(id) => handleSubTabSwitch(id as any)}
-          variant="slate"
-        />
-      </div>
-
       {/* SUBTAB 1: SYSTEM SETTINGS & PAYMENT CONFIGURATION */}
       {currentSubTab === 'settings' && (
         <div className="space-y-6">
@@ -594,15 +583,17 @@ export default function SystemSettingsDiagnostics({
                   <h4 className="font-black text-xs text-slate-900">স্বয়ংক্রিয় স্ক্র্যাপার ক্রন</h4>
                   <p className="text-[11px] text-slate-500">সার্কুলার চেকের ব্যবধান</p>
                 </div>
-                <select
-                  value={autoScraperCron}
-                  onChange={(e) => setAutoScraperCron(e.target.value as any)}
-                  className="px-2.5 py-1 bg-slate-100 border border-slate-300 rounded-lg text-xs font-bold text-slate-800"
-                >
-                  <option value="6h">প্রতি ৬ ঘণ্টা</option>
-                  <option value="12h">প্রতি ১২ ঘণ্টা</option>
-                  <option value="24h">প্রতি ২৪ ঘণ্টা</option>
-                </select>
+                <div className="w-40">
+                  <CustomSelect
+                    value={autoScraperCron}
+                    onChange={(val: string) => setAutoScraperCron(val as any)}
+                    options={[
+                      { value: '6h', label: 'প্রতি ৬ ঘণ্টা' },
+                      { value: '12h', label: 'প্রতি ১২ ঘণ্টা' },
+                      { value: '24h', label: 'প্রতি ২৪ ঘণ্টা' }
+                    ]}
+                  />
+                </div>
               </div>
             </div>
 
@@ -610,9 +601,11 @@ export default function SystemSettingsDiagnostics({
               <button
                 type="button"
                 onClick={handleSaveSettings}
-                className="px-6 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold shadow-sm transition-all"
+                disabled={isSavingSettings}
+                className="px-6 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold shadow-sm transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
               >
-                সব পরিবর্তন সংরক্ষণ করুন
+                {isSavingSettings && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
+                <span>{isSavingSettings ? 'সংরক্ষণ হচ্ছে...' : 'সব পরিবর্তন সংরক্ষণ করুন'}</span>
               </button>
             </div>
           </div>
@@ -630,7 +623,7 @@ export default function SystemSettingsDiagnostics({
               </div>
               <div>
                 <p className="text-[11px] font-bold text-slate-500 uppercase">মোট চাকরিপ্রার্থী ভল্ট</p>
-                <h3 className="text-xl font-black text-slate-900">{candidates.length} জন</h3>
+                <h3 className="text-xl font-black text-slate-900">{toBanglaNumber(candidates.length)} জন</h3>
                 <p className="text-[11px] text-slate-500">লাইভ ডাটাবেস রেকর্ড</p>
               </div>
             </div>
@@ -641,7 +634,7 @@ export default function SystemSettingsDiagnostics({
               </div>
               <div>
                 <p className="text-[11px] font-bold text-slate-500 uppercase">মোট আবেদন রেকর্ড</p>
-                <h3 className="text-xl font-black text-slate-900">{applications.length} টি</h3>
+                <h3 className="text-xl font-black text-slate-900">{toBanglaNumber(applications.length)} টি</h3>
                 <p className="text-[11px] text-blue-700">প্রসেসিং ও হিস্ট্রি</p>
               </div>
             </div>
@@ -652,7 +645,7 @@ export default function SystemSettingsDiagnostics({
               </div>
               <div>
                 <p className="text-[11px] font-bold text-slate-500 uppercase">সক্রিয় সার্কুলার</p>
-                <h3 className="text-xl font-black text-slate-900">{jobs.length} টি</h3>
+                <h3 className="text-xl font-black text-slate-900">{toBanglaNumber(jobs.length)} টি</h3>
                 <p className="text-[11px] text-slate-500">পাবলিক পোর্টালে দৃশ্যমান</p>
               </div>
             </div>
@@ -663,20 +656,20 @@ export default function SystemSettingsDiagnostics({
               </div>
               <div>
                 <p className="text-[11px] font-bold text-slate-500 uppercase">স্ক্র্যাপার ও ড্রাফটস</p>
-                <h3 className="text-xl font-black text-slate-900">{sources.length} সোর্স</h3>
-                <p className="text-[11px] text-amber-700">{drafts.length}টি পেন্ডিং ড্রাফট</p>
+                <h3 className="text-xl font-black text-slate-900">{toBanglaNumber(sources.length)} সোর্স</h3>
+                <p className="text-[11px] text-amber-700">{toBanglaNumber(drafts.length)}টি পেন্ডিং ড্রাফট</p>
               </div>
             </div>
           </div>
 
           {/* Backup Action Card */}
-          <div className="bg-slate-900 text-white rounded-2xl p-6 shadow-md flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-6 flex flex-col md:flex-row items-center justify-between gap-6">
             <div className="space-y-1 text-center md:text-left">
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                 ১-ক্লিক ক্লাউড ও লোকাল ডাটা এক্সপোর্ট
               </span>
-              <h3 className="text-lg font-black text-white">সম্পূর্ণ ডাটাবেস ব্যাকআপ সংরক্ষণ করুন</h3>
-              <p className="text-xs text-slate-300 max-w-xl">
+              <h3 className="text-lg font-black text-slate-900">সম্পূর্ণ ডাটাবেস ব্যাকআপ সংরক্ষণ করুন</h3>
+              <p className="text-xs text-slate-500 max-w-xl">
                 সকল চাকরি সার্কুলার, আবেদন ডাটা, প্রার্থী প্রোফাইল, স্ক্র্যাপার সোর্স ও সিস্টেম কনফিগারেশন এর সম্পূর্ণ JSON স্ন্যাপশট এক ক্লিকে ডাউনলোড করুন।
               </p>
             </div>
@@ -685,7 +678,7 @@ export default function SystemSettingsDiagnostics({
               <button
                 type="button"
                 onClick={onDownloadBackup}
-                className="px-5 py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-xl text-xs font-black shadow-lg transition-all flex items-center gap-2"
+                className="px-5 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold shadow-xs transition-all flex items-center gap-2 cursor-pointer"
               >
                 <Download className="w-4 h-4" />
                 <span>ডাটাবেস ব্যাকআপ ডাউনলোড</span>
@@ -731,7 +724,7 @@ export default function SystemSettingsDiagnostics({
               <div className="space-y-4 animate-fadeIn">
                 <div className="flex items-center justify-between bg-emerald-50/60 p-3 rounded-xl border border-emerald-200 text-xs">
                   <span className="font-bold text-emerald-900">
-                    ফলাফল: {diagnosticResult.passed}/{diagnosticResult.total} টি এন্ডপয়েন্ট উত্তীর্ণ (গড় লেটেন্সি: {diagnosticResult.avgLatency}ms)
+                    ফলাফল: {toBanglaNumber(diagnosticResult.passed)}/{toBanglaNumber(diagnosticResult.total)} টি এন্ডপয়েন্ট উত্তীর্ণ (গড় লেটেন্সি: {toBanglaNumber(diagnosticResult.avgLatency)} ms)
                   </span>
                   <span className="text-[11px] text-slate-500">সময়: {diagnosticResult.timestamp}</span>
                 </div>
@@ -752,11 +745,17 @@ export default function SystemSettingsDiagnostics({
                         <tr key={i} className="hover:bg-slate-50/80">
                           <td className="py-2.5 px-3 font-bold text-slate-900">{c.name}</td>
                           <td className="py-2.5 px-3 font-mono text-emerald-800">{c.url}</td>
-                          <td className="py-2.5 px-3 font-mono font-bold">{c.latency} ms</td>
+                          <td className="py-2.5 px-3 font-mono font-bold">{toBanglaNumber(c.latency)} ms</td>
                           <td className="py-2.5 px-3">
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 flex items-center gap-1 w-fit">
-                              <Check className="w-3 h-3" /> সক্রিয়
-                            </span>
+                            {c.status === 'ok' ? (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 flex items-center gap-1 w-fit">
+                                <Check className="w-3 h-3" /> সক্রিয়
+                              </span>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 flex items-center gap-1 w-fit">
+                                <X className="w-3 h-3" /> ত্রুটি
+                              </span>
+                            )}
                           </td>
                           <td className="py-2.5 px-3 text-slate-500">{c.note}</td>
                         </tr>
@@ -803,16 +802,25 @@ export default function SystemSettingsDiagnostics({
                     <th className="py-2.5 px-3">নিযুক্ত রোল</th>
                     <th className="py-2.5 px-3">পারমিশন স্কোপ</th>
                     <th className="py-2.5 px-3">স্ট্যাটাস</th>
-                    <th className="py-2.5 px-3 text-right">শেষ সক্রিয়তা</th>
+                    <th className="py-2.5 px-3">শেষ সক্রিয়তা</th>
+                    <th className="py-2.5 px-3 text-right">অ্যাকশন</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium">
-                  {staffList.map((stf) => (
+                  {staffList.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="py-8 text-center text-xs text-slate-400">
+                        কোনো স্টাফ অ্যাকাউন্ট পাওয়া যায়নি।
+                      </td>
+                    </tr>
+                  ) : staffList.map((stf) => (
                     <tr key={stf.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-2.5 px-3 font-mono font-bold text-slate-900">{stf.id}</td>
+                      <td className="py-2.5 px-3 font-mono font-bold text-slate-900 text-[11px]">{stf.id}</td>
                       <td className="py-2.5 px-3">
                         <div className="font-bold text-slate-900">{stf.name}</div>
-                        <div className="font-mono text-[11px] text-slate-500">{stf.email} • {stf.phone}</div>
+                        <div className="font-mono text-[11px] text-slate-500">
+                          {stf.email}{stf.phone && stf.phone !== 'নির্ধারিত নয়' ? ` • ${stf.phone}` : ''}
+                        </div>
                       </td>
                       <td className="py-2.5 px-3">
                         <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
@@ -838,8 +846,18 @@ export default function SystemSettingsDiagnostics({
                           <Check className="w-3 h-3" /> সক্রিয়
                         </span>
                       </td>
-                      <td className="py-2.5 px-3 text-right text-[11px] text-slate-500 font-medium">
+                      <td className="py-2.5 px-3 text-[11px] text-slate-500 font-medium">
                         {stf.lastActive}
+                      </td>
+                      <td className="py-2.5 px-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteStaff(stf.id, stf.name)}
+                          className="p-1.5 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-700 transition-colors cursor-pointer"
+                          title="স্টাফ মুছে ফেলুন"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </td>
                     </tr>
                   ))}
@@ -901,16 +919,16 @@ export default function SystemSettingsDiagnostics({
 
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">নিযুক্ত পদ / রোল</label>
-                    <select
+                    <CustomSelect
                       value={newStaffRole}
-                      onChange={(e) => setNewStaffRole(e.target.value as any)}
-                      className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-800"
-                    >
-                      <option value="টেলিটক অপারেটর">টেলিটক অপারেটর</option>
-                      <option value="ফাইন্যান্স অফিসার">ফাইন্যান্স অফিসার</option>
-                      <option value="অপারেশনস মডারেটর">অপারেশনস মডারেটর</option>
-                      <option value="সুপার অ্যাডমিন">সুপার অ্যাডমিন</option>
-                    </select>
+                      onChange={(val: string) => setNewStaffRole(val as any)}
+                      options={[
+                        { value: 'টেলিটক অপারেটর', label: 'টেলিটক অপারেটর' },
+                        { value: 'ফাইন্যান্স অফিসার', label: 'ফাইন্যান্স অফিসার' },
+                        { value: 'অপারেশনস মডারেটর', label: 'অপারেশনস মডারেটর' },
+                        { value: 'সুপার অ্যাডমিন', label: 'সুপার অ্যাডমিন' }
+                      ]}
+                    />
                   </div>
 
                   <div className="pt-2 flex justify-end gap-2">

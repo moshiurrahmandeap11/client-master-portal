@@ -42,7 +42,7 @@ import {
   Image as ImageIcon
 } from 'lucide-react';
 import { getAdminHeaders } from '@/lib/axios';
-import FluidTabBar from './layout/FluidTabBar';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 
 interface WebsiteCmsSeoManagementProps {
   activeTab?: string;
@@ -353,10 +353,14 @@ export default function WebsiteCmsSeoManagement({
           if (s.general) {
             if (s.general.siteName) setSiteName(s.general.siteName);
             if (s.general.siteDescription) {
-              setSiteDescription(s.general.siteDescription);
               setSiteTagline(s.general.siteDescription);
+              if (!(s.seo?.defaultDescription || s.seoDefaults?.defaultDescription)) {
+                setSiteDescription(s.general.siteDescription);
+              }
             }
-            if (s.general.logoUrl) setSiteLogo(s.general.logoUrl);
+            if (s.general.logoUrl) {
+              setSiteLogo(s.general.logoUrl === '/icons/icon-192x192.png' ? '/og-image.png' : s.general.logoUrl);
+            }
             if (s.general.faviconUrl) setFaviconUrl(s.general.faviconUrl);
             if (s.general.supportPhone) setSupportPhone(s.general.supportPhone);
             if (s.general.supportEmail) setSupportEmail(s.general.supportEmail);
@@ -380,12 +384,16 @@ export default function WebsiteCmsSeoManagement({
               setFooterColumns(s.general.footerColumns);
             }
           }
-          if (s.seo) {
-            if (s.seo.defaultTitle) setSiteTitle(s.seo.defaultTitle);
-            if (s.seo.defaultDescription) setSiteDescription(s.seo.defaultDescription);
-            if (Array.isArray(s.seo.defaultKeywords)) setKeywords(s.seo.defaultKeywords.join(', '));
-            if (s.seo.defaultOgImage) setOgImageUrl(s.seo.defaultOgImage);
-            if (s.seo.googleSiteVerification) setGscVerification(s.seo.googleSiteVerification);
+          const seoSrc = s.seo || s.seoDefaults;
+          if (seoSrc) {
+            if (seoSrc.defaultTitle) setSiteTitle(seoSrc.defaultTitle);
+            if (seoSrc.defaultDescription) setSiteDescription(seoSrc.defaultDescription);
+            if (Array.isArray(seoSrc.defaultKeywords)) {
+              const cleanKeywords = seoSrc.defaultKeywords.map((k: any) => String(k).trim()).filter(Boolean);
+              if (cleanKeywords.length > 0) setKeywords(cleanKeywords.join(', '));
+            }
+            if (seoSrc.defaultOgImage) setOgImageUrl(seoSrc.defaultOgImage);
+            if (seoSrc.googleSiteVerification) setGscVerification(seoSrc.googleSiteVerification);
           }
         }
       })
@@ -439,7 +447,11 @@ export default function WebsiteCmsSeoManagement({
 
       const data = await res.json();
       if (res.ok && data.success) {
-        setSeoSavedToast('হেডার লোগো, মেনু ও ফুটার সেটিংস সফলভাবে সংরক্ষিত হয়েছে! লাইভ সাইটে তাৎক্ষণিক কার্যকর।');
+        setSeoSavedToast(
+          currentSubTab === 'seo-meta'
+            ? 'এসইও সেটিংস ও স্কিমা সফলভাবে সংরক্ষিত হয়েছে!'
+            : 'হেডার লোগো, মেনু ও ফুটার সেটিংস সফলভাবে সংরক্ষিত হয়েছে! লাইভ সাইটে তাৎক্ষণিক কার্যকর।'
+        );
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new Event('cs_settings_changed'));
         }
@@ -535,37 +547,6 @@ export default function WebsiteCmsSeoManagement({
 
   return (
     <div className="space-y-6">
-      {/* Top Module Header */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200">
-              <Globe className="w-5 h-5" />
-            </span>
-            <h1 className="text-lg font-black text-slate-900">ওয়েবসাইট সিএমএস ও কাস্টমাইজার</h1>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-              ওয়ার্ডপ্রেস-গ্রেড রিয়েল-টাইম
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 mt-1">
-            পেইজ ম্যানেজমেন্ট, হেডার লোগো, ন্যাভিগেশন মেনু ও ড্রপডাউন বিল্ডার এবং গ্লোবাল এসইও
-          </p>
-        </div>
-
-        {/* Sub-tab Pill Switcher */}
-        <FluidTabBar
-          tabs={[
-            { id: 'pages-sections', label: 'সব পেইজ (All Pages)', icon: Layers },
-            { id: 'header-footer', label: 'হেডার ও মেনু কাস্টমাইজার', icon: Layout },
-            { id: 'seo-meta', label: 'এসইও মেটাডাটা', icon: Search },
-            { id: 'revisions', label: 'রিভিশন হিস্ট্রি', icon: History }
-          ]}
-          activeTab={currentSubTab}
-          onChange={(id) => handleSubTabSwitch(id as any)}
-          variant="slate"
-        />
-      </div>
-
       {seoSavedToast && (
         <div className="p-3.5 bg-emerald-50 border border-emerald-300 rounded-2xl text-xs font-bold text-emerald-800 flex items-center gap-2 animate-fadeIn shadow-sm">
           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
@@ -579,7 +560,7 @@ export default function WebsiteCmsSeoManagement({
           <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
               <div>
-                <h3 className="font-black text-sm text-slate-900">ওয়েবসাইট পেইজ ডিরেক্টরি ({pages.length}টি পেইজ)</h3>
+                <h3 className="font-black text-sm text-slate-900">ওয়েবসাইট পেইজ ডিরেক্টরি ({toBanglaNumber(pages.length)}টি পেইজ)</h3>
                 <p className="text-xs text-slate-500">সকল সক্রিয় পেজ এডিট করুন অথবা নতুন পেজ তৈরি করুন</p>
               </div>
 
@@ -591,6 +572,25 @@ export default function WebsiteCmsSeoManagement({
                   placeholder="পেইজ খুঁজুন..."
                   className="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 w-44"
                 />
+
+                <button
+                  type="button"
+                  onClick={loadPages}
+                  disabled={isLoadingPages}
+                  className="p-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 transition-colors cursor-pointer"
+                  title="রিফ্রেশ করুন"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${isLoadingPages ? 'animate-spin text-emerald-600' : ''}`} />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleSubTabSwitch('revisions')}
+                  className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+                >
+                  <History className="w-3.5 h-3.5" />
+                  <span>রিভিশন</span>
+                </button>
 
                 <button
                   type="button"
@@ -626,16 +626,24 @@ export default function WebsiteCmsSeoManagement({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium">
-                  {filteredPages.map((p) => (
+                  {filteredPages.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-10 text-center text-xs text-slate-400">
+                        কোনো পেইজ পাওয়া যায়নি।
+                      </td>
+                    </tr>
+                  ) : filteredPages.map((p) => {
+                    const publicHref = p.id === 'home' || p.path === 'home' ? '/' : (p.path.startsWith('/') ? p.path : `/${p.path}`);
+                    return (
                     <tr key={p.id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="py-2.5 px-3">
                         <div className="font-bold text-slate-900">{p.title}</div>
                         <div className="text-[10px] text-slate-400">আপডেট: {p.lastModified}</div>
                       </td>
-                      <td className="py-2.5 px-3 font-mono font-bold text-emerald-800">{p.path}</td>
+                      <td className="py-2.5 px-3 font-mono font-bold text-emerald-800">{publicHref}</td>
                       <td className="py-2.5 px-3">
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
-                          {p.sectionsCount}টি সেকশন
+                          {toBanglaNumber(p.sectionsCount)}টি সেকশন
                         </span>
                       </td>
                       <td className="py-2.5 px-3">
@@ -652,7 +660,7 @@ export default function WebsiteCmsSeoManagement({
                       <td className="py-2.5 px-3 text-right">
                         <div className="flex items-center justify-end gap-1.5">
                           <Link
-                            href={p.path}
+                            href={publicHref}
                             target="_blank"
                             className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
                             title="পাবলিক পেজ দেখুন"
@@ -680,7 +688,8 @@ export default function WebsiteCmsSeoManagement({
                         </div>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                   {filteredPages.length === 0 && (
                     <tr>
                       <td colSpan={6} className="py-8 text-center text-slate-400 font-bold">
@@ -853,7 +862,16 @@ export default function WebsiteCmsSeoManagement({
                     <label className="block text-xs font-bold text-slate-700 mb-1">লোগো প্রিভিউ</label>
                     <div className="h-10 px-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-center">
                       {siteLogo ? (
-                        <img src={siteLogo} alt="Logo" className="h-8 max-w-[140px] object-contain" onError={() => {}} />
+                        <img
+                          src={siteLogo}
+                          alt="Logo"
+                          className="h-8 max-w-[140px] object-contain"
+                          onError={(e) => {
+                            if (!e.currentTarget.src.endsWith('/og-image.png')) {
+                              e.currentTarget.src = '/og-image.png';
+                            }
+                          }}
+                        />
                       ) : (
                         <div className="flex items-center gap-2">
                           <div className="w-7 h-7 rounded-lg bg-emerald-700 text-white flex items-center justify-center font-bold text-xs">
@@ -1560,7 +1578,16 @@ export default function WebsiteCmsSeoManagement({
                       {/* Logo & Brand Identity */}
                       <div className="flex items-center gap-2">
                         {siteLogo ? (
-                          <img src={siteLogo} alt={siteName} className="h-8 max-w-[100px] object-contain" onError={() => {}} />
+                          <img
+                            src={siteLogo}
+                            alt={siteName}
+                            className="h-8 max-w-[100px] object-contain"
+                            onError={(e) => {
+                              if (!e.currentTarget.src.endsWith('/og-image.png')) {
+                                e.currentTarget.src = '/og-image.png';
+                              }
+                            }}
+                          />
                         ) : (
                           <div className="w-8 h-8 rounded-lg bg-emerald-700 text-white flex items-center justify-center font-bold text-xs shadow-xs">
                             <Briefcase className="w-4 h-4" />

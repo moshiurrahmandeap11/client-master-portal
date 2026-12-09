@@ -25,6 +25,7 @@ import {
 import { JobReportItem } from '@/types';
 import { getAdminHeaders } from '@/lib/axios';
 import FluidTabBar from './layout/FluidTabBar';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 
 export default function JobReportsManagement() {
   const [reports, setReports] = useState<JobReportItem[]>([]);
@@ -129,30 +130,6 @@ export default function JobReportsManagement() {
 
   return (
     <div className="space-y-6 text-slate-800 animate-fadeIn">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-rose-50 text-rose-700 border border-rose-200 rounded-full text-xs font-bold mb-1">
-            <ShieldAlert className="w-3.5 h-3.5 text-rose-600" />
-            <span>প্রার্থী অভিযোগ ও ফ্যাক্ট-চেকিং সেল</span>
-          </div>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900">
-            ভুয়া সার্কুলার ও অভিযোগ পর্যবেক্ষণ
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            চাকরিপ্রার্থীদের দাখিলকৃত অভিযোগ, ডেডলাইন অসঙ্গতি ও ভুয়া নিয়োগ সতর্কবার্তা যাচাই ও সমাধান করুন।
-          </p>
-        </div>
-
-        <button
-          onClick={fetchReports}
-          className="p-2.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-2xs self-start sm:self-auto cursor-pointer"
-        >
-          <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
-          <span>রিফ্রেশ ডাটা</span>
-        </button>
-      </div>
-
       {actionMsg && (
         <div className="p-3.5 bg-emerald-50 border border-emerald-300 text-emerald-900 rounded-2xl text-xs font-bold flex items-center gap-2 animate-bounce">
           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
@@ -180,7 +157,7 @@ export default function JobReportsManagement() {
             } ${kpi.bg}`}
           >
             <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">{kpi.label}</span>
-            <span className={`text-2xl font-black ${kpi.color}`}>{kpi.count}</span>
+            <span className={`text-2xl font-black ${kpi.color}`}>{toBanglaNumber(kpi.count)}</span>
           </button>
         ))}
       </div>
@@ -198,7 +175,7 @@ export default function JobReportsManagement() {
           />
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto text-xs font-bold">
+        <div className="flex items-center gap-2 overflow-x-auto text-xs font-bold">
           <FluidTabBar
             tabs={[
               { id: 'all', label: 'সকল' },
@@ -212,6 +189,16 @@ export default function JobReportsManagement() {
             size="sm"
             variant="slate"
           />
+
+          <button
+            type="button"
+            onClick={fetchReports}
+            disabled={isLoading}
+            className="p-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl transition-colors shadow-2xs shrink-0 cursor-pointer"
+            title="রিফ্রেশ ডাটা"
+          >
+            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+          </button>
         </div>
       </div>
 

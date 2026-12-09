@@ -22,10 +22,9 @@ import {
   FolderOpen
 } from 'lucide-react';
 import { MediaItem } from '@/types';
-
-const ADMIN_REQ_HEADERS: HeadersInit = {
-  'Content-Type': 'application/json',
-  };
+import { getAdminHeaders } from '@/lib/axios';
+import { CustomSelect } from '@/components/ui/Select';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 
 export default function MediaLibraryManager() {
   const [mediaItems, setMediaItems] = useState<MediaItem[]>([]);
@@ -57,7 +56,7 @@ export default function MediaLibraryManager() {
   const fetchMedia = async () => {
     try {
       setLoading(true);
-      const res = await fetch('/api/admin/media', { headers: ADMIN_REQ_HEADERS });
+      const res = await fetch('/api/admin/media', { headers: getAdminHeaders() });
       if (res.ok) {
         const data = await res.json();
         setMediaItems(data.media || []);
@@ -92,7 +91,7 @@ export default function MediaLibraryManager() {
     try {
       const res = await fetch('/api/admin/media', {
         method: 'POST',
-        headers: ADMIN_REQ_HEADERS,
+        headers: getAdminHeaders(),
         body: JSON.stringify({
           originalName: uploadOriginalName.trim(),
           filename: uploadOriginalName.trim().replace(/\s+/g, '_'),
@@ -131,7 +130,7 @@ export default function MediaLibraryManager() {
     try {
       const res = await fetch('/api/admin/media', {
         method: 'PATCH',
-        headers: ADMIN_REQ_HEADERS,
+        headers: getAdminHeaders(),
         body: JSON.stringify({
           id: editingItem.id,
           altText: editAltText.trim(),
@@ -164,7 +163,7 @@ export default function MediaLibraryManager() {
     try {
       const res = await fetch(`/api/admin/media?id=${item.id}`, {
         method: 'DELETE',
-        headers: ADMIN_REQ_HEADERS
+        headers: getAdminHeaders()
       });
 
       const data = await res.json();
@@ -200,44 +199,6 @@ export default function MediaLibraryManager() {
 
   return (
     <div className="space-y-6">
-      {/* Top Header Card */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-purple-50 text-purple-800 border border-purple-200">
-              <FolderOpen className="w-5 h-5" />
-            </span>
-            <div>
-              <h1 className="text-lg font-black text-slate-900">মিডিয়া লাইব্রেরি ও ফাইল ম্যানেজার</h1>
-              <p className="text-xs text-slate-500 mt-0.5">
-                সার্কুলার ব্যানার, প্রতিষ্ঠানের লোগো, অফিসিয়াল মনোগ্রাম ও ডকুমেন্টের কেন্দ্রীয় স্টোরেজ
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={fetchMedia}
-            disabled={loading}
-            className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
-            title="রিফ্রেশ করুন"
-          >
-            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-purple-600' : ''}`} />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setIsUploadModalOpen(true)}
-            className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5"
-          >
-            <Upload className="w-3.5 h-3.5" />
-            <span>নতুন মিডিয়া আপলোড</span>
-          </button>
-        </div>
-      </div>
-
       {/* Action Toast Feedback */}
       {feedbackMsg && (
         <div className={`p-3.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${
@@ -263,14 +224,14 @@ export default function MediaLibraryManager() {
           />
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <div className="flex items-center p-1 bg-slate-100 rounded-xl border border-slate-200 text-xs font-bold">
             <button
               type="button"
               onClick={() => setTypeFilter('all')}
               className={`px-3 py-1 rounded-lg transition-all ${typeFilter === 'all' ? 'bg-white text-purple-900 shadow-2xs' : 'text-slate-600'}`}
             >
-              সকল ({mediaItems.length})
+              সকল ({toBanglaNumber(mediaItems.length)})
             </button>
             <button
               type="button"
@@ -287,6 +248,25 @@ export default function MediaLibraryManager() {
               ডকুমেন্ট / PDF
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={fetchMedia}
+            disabled={loading}
+            className="p-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 transition-colors cursor-pointer"
+            title="রিফ্রেশ করুন"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-purple-600' : ''}`} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsUploadModalOpen(true)}
+            className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
+          >
+            <Upload className="w-3.5 h-3.5" />
+            <span>নতুন মিডিয়া আপলোড</span>
+          </button>
         </div>
       </div>
 
@@ -374,7 +354,10 @@ export default function MediaLibraryManager() {
                 </div>
 
                 <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400 font-mono">
-                  <span>{(item.size / 1024).toFixed(0)} KB</span>
+                  <span>{(() => {
+                    const bytes = Number(item.size ?? (item as any).fileSize ?? 0);
+                    return bytes > 0 ? `${toBanglaNumber(Math.max(1, Math.round(bytes / 1024)))} KB` : '০ KB';
+                  })()}</span>
                   <button
                     type="button"
                     onClick={() => copyToClipboard(item.url, item.id)}
@@ -432,7 +415,7 @@ export default function MediaLibraryManager() {
               <div>
                 <label className="font-bold text-slate-700 block mb-1">সরাসরি মিডিয়া / ইমেজ URL *</label>
                 <input
-                  type="url"
+                  type="text"
                   placeholder="https://images.unsplash.com/... বা /uploads/..."
                   value={uploadUrl}
                   onChange={(e) => setUploadUrl(e.target.value)}
@@ -444,17 +427,17 @@ export default function MediaLibraryManager() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">ফাইল টাইপ (MIME)</label>
-                  <select
+                  <CustomSelect
                     value={uploadMime}
-                    onChange={(e) => setUploadMime(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-900 font-semibold focus:outline-none focus:ring-1 focus:ring-purple-600"
-                  >
-                    <option value="image/png">PNG ইমেজ</option>
-                    <option value="image/jpeg">JPEG / JPG ইমেজ</option>
-                    <option value="image/webp">WEBP আধুনিক ইমেজ</option>
-                    <option value="image/svg+xml">SVG ভেক্টর</option>
-                    <option value="application/pdf">PDF ডকুমেন্ট</option>
-                  </select>
+                    onChange={(val: string) => setUploadMime(val)}
+                    options={[
+                      { value: 'image/png', label: 'PNG ইমেজ' },
+                      { value: 'image/jpeg', label: 'JPEG / JPG ইমেজ' },
+                      { value: 'image/webp', label: 'WEBP আধুনিক ইমেজ' },
+                      { value: 'image/svg+xml', label: 'SVG ভেক্টর' },
+                      { value: 'application/pdf', label: 'PDF ডকুমেন্ট' }
+                    ]}
+                  />
                 </div>
 
                 <div>

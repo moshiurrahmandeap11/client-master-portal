@@ -54,6 +54,10 @@ export default function WalletPage() {
   };
 
   const handleCopyNumber = () => {
+    if (!officialNumber) {
+      setErrorMessage('কপি করার মতো কোনো নম্বর নির্ধারিত হয়নি।');
+      return;
+    }
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
       navigator.clipboard.writeText(officialNumber);
       setCopied(true);
@@ -83,15 +87,12 @@ export default function WalletPage() {
               status: typeof t.status === 'string' ? t.status.toLowerCase() : 'completed',
               type: typeof t.type === 'string' ? t.type.toLowerCase() : 'recharge',
             }));
-            const map = new Map<string, WalletTransaction>();
-            localTxs.forEach((t: WalletTransaction) => map.set(t.id, t));
-            normalizedRemote.forEach((t: WalletTransaction) => map.set(t.id, t));
-            const merged = Array.from(map.values()).sort((a: any, b: any) => {
+            const sortedRemote = [...normalizedRemote].sort((a: any, b: any) => {
               const timeA = new Date(a.date || a.createdAt || 0).getTime() || 0;
               const timeB = new Date(b.date || b.createdAt || 0).getTime() || 0;
               return timeB - timeA;
             });
-            setTransactions(merged);
+            setTransactions(sortedRemote);
           }
           if (typeof data.walletBalance === 'number') {
             setProfile(prev => ({ ...prev, walletBalance: data.walletBalance }));

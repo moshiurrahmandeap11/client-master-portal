@@ -193,7 +193,7 @@ export default function AdmitCardsPage() {
             const st = String(item.status || '').toLowerCase();
             const isCompleted = st === 'completed' || st === 'admit_issued' || st === 'fee_paid' || st === 'submitted';
             const displayTitle = item.jobTitle || (item as any).job?.title || (item as any).job?.titleBn || 'সরকারি চাকরির আবেদন';
-            const userId = item.teleTalkUserId || item.teleTalkTrackingId || item.id;
+            const userId = (item as any).teletalkUserId || item.teleTalkUserId || item.teleTalkTrackingId || item.id;
             const password = item.teleTalkPassword || 'SMS-এ প্রেরিত';
             const pdfUrl = item.applicantCopyPdfUrl
               ? (item.applicantCopyPdfUrl.startsWith('http') || item.applicantCopyPdfUrl.startsWith('/api/')

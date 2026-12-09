@@ -534,9 +534,9 @@ export default function WebsiteCmsSeoManagement({
   };
 
   const handleRollback = (rev: RevisionItem) => {
-    if (confirm(`আপনি কি নিশ্চিত যে সংস্করণ ${rev.version} এ রোলব্যাক করতে চান?`)) {
-      setRollbackSuccess(`সফলভাবে সংস্করণ ${rev.version} এ ফিরিয়ে নেওয়া হয়েছে!`);
-      setTimeout(() => setRollbackSuccess(null), 4000);
+    if (!rev.canRollback) {
+      alert('অডিট স্ন্যাপশট শুধুমাত্র পর্যবেক্ষণের জন্য — পূর্বের সংস্করণ রিস্টোর করতে ওয়েবসাইট বিল্ডার > হিস্টোরি ব্যবহার করুন।');
+      return;
     }
   };
 

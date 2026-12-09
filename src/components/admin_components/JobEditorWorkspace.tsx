@@ -32,7 +32,7 @@ import {
 } from 'lucide-react';
 import { JobCircular, JobPosition } from '@/types';
 import { inferPositionGradeAndSalary } from '@/lib/pay-scale';
-import { ADMIN_REQ_HEADERS, axiosInstance } from '@/lib/axios';
+import { getAdminHeaders, axiosInstance } from '@/lib/axios';
 import FluidTabBar from './layout/FluidTabBar';
 import RichTextEditor from '@/components/common/RichTextEditor';
 import { CustomSelect } from '@/components/ui/Select';
@@ -374,8 +374,10 @@ export default function JobEditorWorkspace({ job, isNew = false }: JobEditorWork
       if (aiInputMode === 'file' && uploadedPdfFile) {
         const formData = new FormData();
         formData.append('file', uploadedPdfFile);
+        const authHeaders = getAdminHeaders();
         const res = await fetch('/api/admin/spider/upload-pdf-parse', {
           method: 'POST',
+          headers: authHeaders.Authorization ? { Authorization: authHeaders.Authorization } : undefined,
           credentials: 'include',
           body: formData,
         });
@@ -386,7 +388,7 @@ export default function JobEditorWorkspace({ job, isNew = false }: JobEditorWork
       } else {
         const res = await fetch('/api/admin/gemini/parse-circular', {
           method: 'POST',
-          headers: ADMIN_REQ_HEADERS,
+          headers: getAdminHeaders(),
           body: JSON.stringify({
             sourceUrl: aiInputMode === 'url' ? aiInputUrl.trim() : undefined,
             rawText: aiInputMode === 'text' ? aiInputText.trim() : undefined,
@@ -576,7 +578,7 @@ export default function JobEditorWorkspace({ job, isNew = false }: JobEditorWork
 
       const res = await fetch(url, {
         method,
-        headers: ADMIN_REQ_HEADERS,
+        headers: getAdminHeaders(),
         credentials: 'include',
         body: JSON.stringify(payload),
       });
@@ -1211,17 +1213,14 @@ export default function JobEditorWorkspace({ job, isNew = false }: JobEditorWork
                               </div>
                               <div className="space-y-1">
                                 <label className="text-[11px] font-bold text-slate-600">ড্রাইভিং লাইসেন্স</label>
-                                <select
+                                <CustomSelect
                                   value={pos.drivingLicense || 'NONE'}
-                                  onChange={(e) => handleUpdatePosition(idx, 'drivingLicense', e.target.value)}
-                                  className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white"
-                                >
-                                  {DRIVING_LICENSE_OPTIONS.map((opt) => (
-                                    <option key={opt.value} value={opt.value}>
-                                      {opt.label}
-                                    </option>
-                                  ))}
-                                </select>
+                                  onChange={(val) => handleUpdatePosition(idx, 'drivingLicense', val)}
+                                  options={DRIVING_LICENSE_OPTIONS.map((opt) => ({
+                                    value: opt.value,
+                                    label: opt.label
+                                  }))}
+                                />
                               </div>
                               <div className="space-y-1">
                                 <label className="text-[11px] font-bold text-slate-600">পদের সর্বনিম্ন বয়স</label>

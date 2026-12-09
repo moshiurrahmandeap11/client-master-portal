@@ -34,6 +34,7 @@ import { storage } from '@/lib/store';
 import { fetchWithAuth } from '@/lib/axios';
 import { useCandidateData } from '@/components/shared/CandidateDataProvider';
 import { toast, showAlert, showConfirm, showSuccess, showError } from '@/lib/sweetalert';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { CustomSelect } from '@/components/ui/Select';
@@ -259,7 +260,7 @@ export default function ProfilePage() {
       const expCount = (data.parsed.experiences || []).length;
       const skillCount = (data.parsed.skills || []).length;
 
-      const successMsg = `সিভি সফলভাবে বিশ্লেষণ হয়েছে! ${eduCount}টি ডিগ্রি, ${expCount}টি অভিজ্ঞতা ও ${skillCount}টি স্কিল আপনার প্রোফাইলে যুক্ত হয়েছে।`;
+      const successMsg = `সিভি সফলভাবে বিশ্লেষণ হয়েছে! ${toBanglaNumber(eduCount)}টি ডিগ্রি, ${toBanglaNumber(expCount)}টি অভিজ্ঞতা ও ${toBanglaNumber(skillCount)}টি স্কিল আপনার প্রোফাইলে যুক্ত হয়েছে।`;
       setResumeImportSuccess(successMsg);
       toast.fire({ icon: 'success', title: successMsg });
       setResumeFile(null);
@@ -291,7 +292,7 @@ export default function ProfilePage() {
       years--;
       months += 12;
     }
-    return `${years} বছর ${months} মাস`;
+    return `${toBanglaNumber(years)} বছর ${toBanglaNumber(months)} মাস`;
   };
 
   const convertBnAddressToEn = (str: string): string => {
@@ -529,6 +530,12 @@ export default function ProfilePage() {
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    const normalizedNid = toEnDigits(String(profile.nid || '')).replace(/\D/g, '');
+    if (![10, 13, 17].includes(normalizedNid.length)) {
+      showError('অনুগ্রহ করে সঠিক ১০, ১৩ অথবা ১৭ ডিজিটের জাতীয় পরিচয়পত্র (NID) নম্বর দিন।', 'অবৈধ NID নম্বর');
+      return;
+    }
     
     // Combine structured fields into standard text address strings for backward compatibility
     const combinedPresent = `${presentVillageRoad}${presentThana ? ', ' + presentThana : ''}${presentDistrict ? ', ' + presentDistrict : ''}${presentPostCode ? '-' + presentPostCode : ''}`;
@@ -631,9 +638,12 @@ export default function ProfilePage() {
         setSavedSuccess(true);
         toast.fire({ icon: 'success', title: 'নতুন স্কিল যুক্ত করা হয়েছে' });
         setTimeout(() => setSavedSuccess(false), 3000);
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        showError(errData.message || errData.error || 'স্কিল যুক্ত করতে সমস্যা হয়েছে');
       }
-    } catch (err) {
-      console.error('Failed to add skill:', err);
+    } catch (err: any) {
+      showError(err?.message || 'স্কিল যুক্ত করতে ব্যর্থ হয়েছে');
     } finally {
       setIsSavingSkill(false);
     }
@@ -652,8 +662,8 @@ export default function ProfilePage() {
       storage.updateUser(updated);
       window.dispatchEvent(new Event('cs_user_changed'));
       toast.fire({ icon: 'success', title: 'স্কিল সফলভাবে মোছা হয়েছে' });
-    } catch (err) {
-      console.error('Failed to delete skill:', err);
+    } catch (err: any) {
+      showError(err?.message || 'স্কিল মুছে ফেলতে ব্যর্থ হয়েছে');
     }
   };
 
@@ -697,9 +707,12 @@ export default function ProfilePage() {
         setSavedSuccess(true);
         toast.fire({ icon: 'success', title: 'কর্মঅভিজ্ঞতা যুক্ত করা হয়েছে' });
         setTimeout(() => setSavedSuccess(false), 3000);
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        showError(errData.message || errData.error || 'কর্মঅভিজ্ঞতা যুক্ত করতে সমস্যা হয়েছে');
       }
-    } catch (err) {
-      console.error('Failed to add experience:', err);
+    } catch (err: any) {
+      showError(err?.message || 'কর্মঅভিজ্ঞতা যুক্ত করতে ব্যর্থ হয়েছে');
     } finally {
       setIsSavingExp(false);
     }
@@ -718,8 +731,8 @@ export default function ProfilePage() {
       storage.updateUser(updated);
       window.dispatchEvent(new Event('cs_user_changed'));
       toast.fire({ icon: 'success', title: 'অভিজ্ঞতা সফলভাবে মোছা হয়েছে' });
-    } catch (err) {
-      console.error('Failed to delete experience:', err);
+    } catch (err: any) {
+      showError(err?.message || 'অভিজ্ঞতা মুছে ফেলতে ব্যর্থ হয়েছে');
     }
   };
 
@@ -815,9 +828,9 @@ export default function ProfilePage() {
 
   const PROFILE_TABS = [
     { id: 'personal', label: 'ব্যক্তিগত তথ্য' },
-    { id: 'education', label: `শিক্ষাগত যোগ্যতা (${(profile.education || []).length})` },
-    { id: 'skills', label: `দক্ষতা ও স্কিলস (${(profile.skills || []).length})` },
-    { id: 'experience', label: `অভিজ্ঞতা (${(profile.experiences || []).length})` },
+    { id: 'education', label: `শিক্ষাগত যোগ্যতা (${toBanglaNumber((profile.education || []).length)})` },
+    { id: 'skills', label: `দক্ষতা ও স্কিলস (${toBanglaNumber((profile.skills || []).length)})` },
+    { id: 'experience', label: `অভিজ্ঞতা (${toBanglaNumber((profile.experiences || []).length)})` },
     { id: 'preferences', label: 'ক্যারিয়ার পছন্দ' },
     { id: 'quota', label: 'কোটা সুবিধা' },
   ] as const;
@@ -1046,7 +1059,7 @@ export default function ProfilePage() {
               <Input
                 type="text"
                 value={profile.name ?? ''}
-                onChange={(e) => setProfile({ ...profile, name: e.target.value })}
+                onChange={(e) => setProfile({ ...profile, name: e.target.value.toUpperCase() })}
                 className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none"
                 required
               />
@@ -1111,7 +1124,7 @@ export default function ProfilePage() {
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label className="font-bold text-slate-700">জন্ম তারিখ (YYYY-MM-DD)</label>
+                <label className="font-bold text-slate-700">জন্ম তারিখ</label>
                 {profile.dob && (
                   <span className="text-[10px] font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200/80">
                     বয়স: {calculateAge(profile.dob)}
@@ -1133,7 +1146,7 @@ export default function ProfilePage() {
                 type="text"
                 value={profile.nid ?? ''}
                 onChange={(e) => setProfile({ ...profile, nid: e.target.value })}
-                placeholder="10, 13 বা 17 ডিজিটের NID নম্বর"
+                placeholder="১০, ১৩ বা ১৭ ডিজিটের NID নম্বর"
                 className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none font-mono"
                 required
               />

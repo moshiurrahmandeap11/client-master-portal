@@ -202,11 +202,12 @@ export default function FinancialTransactionsLedger({
   };
 
   const filteredTxns = transactions.filter(t => {
+    const q = searchTerm.toLowerCase();
     const matchesSearch = 
-      t.trxId.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      t.candidateName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      t.candidatePhone.includes(searchTerm) ||
-      t.jobTitle.toLowerCase().includes(searchTerm.toLowerCase());
+      String(t.trxId || '').toLowerCase().includes(q) ||
+      String(t.candidateName || '').toLowerCase().includes(q) ||
+      String(t.candidatePhone || '').includes(searchTerm) ||
+      String(t.jobTitle || '').toLowerCase().includes(q);
     const matchesGateway = gatewayFilter === 'all' || t.gateway === gatewayFilter;
     const matchesStatus = statusFilter === 'all' || t.status === statusFilter;
     return matchesSearch && matchesGateway && matchesStatus;

@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 
 import { getAdminHeaders } from '@/lib/axios';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 
 interface QueueItem {
   candidateId: string;
@@ -53,7 +54,10 @@ export default function CertificateVerificationQueue() {
   const fetchQueue = async () => {
     try {
       setLoading(true);
-      const res = await fetch(`/api/admin/certificates/queue?status=${statusFilter}`, { headers: getAdminHeaders() });
+      const res = await fetch(`/api/admin/certificates/queue?status=${statusFilter}`, {
+        headers: getAdminHeaders(),
+        credentials: 'include',
+      });
       if (res.ok) {
         const data = await res.json();
         if (data.queue) setQueue(data.queue);
@@ -93,6 +97,7 @@ export default function CertificateVerificationQueue() {
       const res = await fetch('/api/admin/certificates/verify', {
         method: 'POST',
         headers: { ...getAdminHeaders(), 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({
           candidateId: activeModalItem.candidateId,
           recordId: activeModalItem.recordId,
@@ -109,7 +114,7 @@ export default function CertificateVerificationQueue() {
         fetchQueue();
       } else {
         const errData = await res.json();
-        alert(errData.error || 'ভেরিফিকেশন সম্পন্ন করা যায়নি।');
+        alert(errData.message || errData.error || 'ভেরিফিকেশন সম্পন্ন করা যায়নি।');
       }
     } catch (err) {
       console.error('Failed to apply verification decision:', err);
@@ -139,14 +144,9 @@ export default function CertificateVerificationQueue() {
               <Award className="w-6 h-6" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl font-bold text-slate-900">
-                  সনদপত্র ভেরিফিকেশন ও কোয়ালিফিকেশন রিভিউ কিউ
-                </h1>
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-                  Step 12 Verification Hub
-                </span>
-              </div>
+              <h1 className="text-xl font-bold text-slate-900">
+                সনদপত্র ভেরিফিকেশন ও কোয়ালিফিকেশন রিভিউ কিউ
+              </h1>
               <p className="text-xs text-slate-500 mt-0.5">
                 চাকরিপ্রার্থীদের আপলোডকৃত অ্যাকাডেমিক সার্টিফিকেট, রোল, রেজিস্ট্রেশন ও স্কেল সত্যতা যাচাই
               </p>
@@ -175,21 +175,22 @@ export default function CertificateVerificationQueue() {
         </div>
 
         {/* Filter Tabs */}
-        <div className="flex items-center gap-2 mt-5">
+        <div className="flex flex-wrap items-center gap-2 mt-5">
           {[
             { id: 'all', label: 'সকল সনদপত্র' },
-            { id: 'PENDING_REVIEW', label: 'অপেক্ষমান (Pending)' },
-            { id: 'VERIFIED', label: 'ভেরিফাইড (Verified)' },
-            { id: 'REJECTED', label: 'বাতিলকৃত (Rejected)' },
+            { id: 'PENDING_REVIEW', label: 'অপেক্ষমাণ' },
+            { id: 'VERIFIED', label: 'ভেরিফাইড' },
+            { id: 'REJECTED', label: 'বাতিলকৃত' },
             { id: 'NEEDS_CORRECTION', label: 'সংশোধন প্রয়োজন' }
           ].map(f => (
             <button
               key={f.id}
+              type="button"
               onClick={() => setStatusFilter(f.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                 statusFilter === f.id
-                  ? 'bg-amber-600 text-white shadow-sm'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  ? 'bg-emerald-700 text-white shadow-sm'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
               {f.label}
@@ -208,11 +209,16 @@ export default function CertificateVerificationQueue() {
       {/* Queue Items Table */}
       <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
         <h2 className="text-sm font-bold text-slate-900 mb-4 flex items-center gap-2">
-          <GraduationCap className="w-4 h-4 text-amber-600" />
-          ভেরিফিকেশন তালিকা ({filteredQueue.length}টি রেকর্ড)
+          <GraduationCap className="w-4 h-4 text-emerald-700" />
+          ভেরিফিকেশন তালিকা ({toBanglaNumber(filteredQueue.length)}টি রেকর্ড)
         </h2>
 
-        {filteredQueue.length === 0 ? (
+        {loading && filteredQueue.length === 0 ? (
+          <div className="text-center py-12 text-slate-400 text-xs">
+            <RefreshCw className="w-6 h-6 text-emerald-600 animate-spin mx-auto mb-2" />
+            ভেরিফিকেশন তালিকা লোড হচ্ছে...
+          </div>
+        ) : filteredQueue.length === 0 ? (
           <div className="text-center py-12 text-slate-400 text-xs">
             <Award className="w-10 h-10 text-slate-300 mx-auto mb-2" />
             বর্তমানে পর্যালোচনার জন্য কোনো সনদপত্র অপেক্ষমান নেই।
@@ -270,7 +276,7 @@ export default function CertificateVerificationQueue() {
                       )}
                     </td>
                     <td className="py-3.5 pr-3">
-                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                      <span className={`px-2.5 py-0.5 rounded-lg text-[10px] font-bold border ${
                         item.status === 'VERIFIED'
                           ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                           : item.status === 'REJECTED'
@@ -279,7 +285,13 @@ export default function CertificateVerificationQueue() {
                           ? 'bg-purple-50 text-purple-700 border-purple-200'
                           : 'bg-amber-50 text-amber-700 border-amber-200'
                       }`}>
-                        {item.status}
+                        {item.status === 'VERIFIED'
+                          ? 'ভেরিফাইড'
+                          : item.status === 'REJECTED'
+                          ? 'বাতিলকৃত'
+                          : item.status === 'NEEDS_CORRECTION'
+                          ? 'সংশোধন প্রয়োজন'
+                          : 'অপেক্ষমাণ'}
                       </span>
                     </td>
                     <td className="py-3.5 text-right space-x-1.5 whitespace-nowrap">

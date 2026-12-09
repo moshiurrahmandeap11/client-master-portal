@@ -98,6 +98,7 @@ import AdminLayout from '@/components/admin_components/layout/AdminLayout';
 import AdminDashboardOverview, { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 import SubHubNavBar from '@/components/admin_components/layout/SubHubNavBar';
 import CertificateVerificationQueue from '@/components/admin_components/CertificateVerificationQueue';
+import { CustomSelect } from '@/components/ui/Select';
 import { getAdminHeaders, ADMIN_REQ_HEADERS } from '@/lib/axios';
 
 
@@ -1242,9 +1243,7 @@ function AdminContent() {
 
   // Direct PDF Upload Handler
   // Step 2.5: Direct Drag & Drop / Quick File Upload for Applicant Copy
-  const handleQuickUploadApplicantCopy = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const uploadQuickApplicantCopyFile = async (file: File) => {
     if (!quickUploadAppId) {
       alert('অনুগ্রহ করে ড্রপডাউন থেকে আবেদনকারী নির্বাচন করুন।');
       return;
@@ -1253,6 +1252,7 @@ function AdminContent() {
     setIsQuickUploadingDoc(true);
     const formData = new FormData();
     formData.append('file', file);
+    formData.append('applicationId', quickUploadAppId);
     formData.append('appId', quickUploadAppId);
 
     try {
@@ -1266,25 +1266,33 @@ function AdminContent() {
         if (quickUploadTrackingId.trim()) {
           await fetch(`/api/applications/${quickUploadAppId}`, {
             method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
+            headers: ADMIN_REQ_HEADERS,
+            credentials: 'include',
             body: JSON.stringify({
               applicationId: quickUploadAppId,
               teleTalkTrackingId: quickUploadTrackingId.trim()
             })
           });
         }
-        alert(`ফাইল সফলভাবে আপলোড ও সংযুক্ত হয়েছে: ${data.fileName}`);
+        alert(`ফাইল সফলভাবে আপলোড ও সংযুক্ত হয়েছে: ${data.fileName || data.filename || file.name}`);
         setQuickUploadAppId('');
         setQuickUploadTrackingId('');
         fetchAllAdminData();
       } else {
-        alert(data.error || 'আপলোড ব্যর্থ হয়েছে');
+        alert(data.message || data.error || 'আপলোড ব্যর্থ হয়েছে');
       }
     } catch {
       alert('সার্ভার যোগাযোগ ত্রুটি');
     } finally {
       setIsQuickUploadingDoc(false);
     }
+  };
+
+  const handleQuickUploadApplicantCopy = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    await uploadQuickApplicantCopyFile(file);
   };
 
   // Step 2.5: Unlink / Delete Applicant Copy
@@ -1598,7 +1606,7 @@ function AdminContent() {
       list = list.filter(a => normalizeAppStatus(a.status) === 'processing');
       if (processingChannelFilter !== 'all') {
         list = list.filter(a => {
-          const job = jobs.find(j => j.id === a.jobId || (a.jobTitle && (j.title.includes(a.jobTitle) || a.jobTitle.includes(j.title))));
+          const job = jobs.find(j => j.id === a.jobId || (a.jobTitle && j.title && (j.title.includes(a.jobTitle) || a.jobTitle.includes(j.title))));
           const ch = detectSubmissionChannel(a, job);
           if (processingChannelFilter === 'custom_portal') {
             return ch === 'custom_portal' || ch === 'postal_offline';
@@ -1608,30 +1616,34 @@ function AdminContent() {
       }
       if (processingSortOrder === 'deadline_urgent') {
         list = [...list].sort((a, b) => {
-          const jobA = jobs.find(j => j.id === a.jobId || (a.jobTitle && (j.title.includes(a.jobTitle) || a.jobTitle.includes(j.title))));
-          const jobB = jobs.find(j => j.id === b.jobId || (b.jobTitle && (j.title.includes(b.jobTitle) || b.jobTitle.includes(j.title))));
+          const jobA = jobs.find(j => j.id === a.jobId || (a.jobTitle && j.title && (j.title.includes(a.jobTitle) || a.jobTitle.includes(j.title))));
+          const jobB = jobs.find(j => j.id === b.jobId || (b.jobTitle && j.title && (j.title.includes(b.jobTitle) || b.jobTitle.includes(j.title))));
           const daysA = jobA?.daysRemaining ?? (jobA?.deadline?.includes('নভেম্বর') ? 15 : 99);
           const daysB = jobB?.daysRemaining ?? (jobB?.deadline?.includes('নভেম্বর') ? 15 : 99);
           return daysA - daysB;
         });
       } else if (processingSortOrder === 'newest') {
         list = [...list].sort((a, b) => {
-          const timeA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-          const timeB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+          const rawA = (a as any).submittedAt || a.createdAt || a.date;
+          const rawB = (b as any).submittedAt || b.createdAt || b.date;
+          const timeA = rawA ? new Date(rawA).getTime() : 0;
+          const timeB = rawB ? new Date(rawB).getTime() : 0;
           if (timeA && timeB && timeA !== timeB) return timeB - timeA;
           return b.id.localeCompare(a.id);
         });
       } else if (processingSortOrder === 'oldest') {
         list = [...list].sort((a, b) => {
-          const timeA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-          const timeB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+          const rawA = (a as any).submittedAt || a.createdAt || a.date;
+          const rawB = (b as any).submittedAt || b.createdAt || b.date;
+          const timeA = rawA ? new Date(rawA).getTime() : 0;
+          const timeB = rawB ? new Date(rawB).getTime() : 0;
           if (timeA && timeB && timeA !== timeB) return timeA - timeB;
           return a.id.localeCompare(b.id);
         });
       } else if (processingSortOrder === 'channel') {
         list = [...list].sort((a, b) => {
-          const jobA = jobs.find(j => j.id === a.jobId || (a.jobTitle && (j.title.includes(a.jobTitle) || a.jobTitle.includes(j.title))));
-          const jobB = jobs.find(j => j.id === b.jobId || (b.jobTitle && (j.title.includes(b.jobTitle) || b.jobTitle.includes(j.title))));
+          const jobA = jobs.find(j => j.id === a.jobId || (a.jobTitle && j.title && (j.title.includes(a.jobTitle) || a.jobTitle.includes(j.title))));
+          const jobB = jobs.find(j => j.id === b.jobId || (b.jobTitle && j.title && (j.title.includes(b.jobTitle) || b.jobTitle.includes(j.title))));
           const chA = detectSubmissionChannel(a, jobA);
           const chB = detectSubmissionChannel(b, jobB);
           return chA.localeCompare(chB);
@@ -2449,140 +2461,158 @@ function AdminContent() {
                 </div>
               )}
 
-              {/* STEP 2.3: PROCESSING QUEUE TOOLBAR, CHANNEL FILTER PILLS & DEADLINE SORT */}
-              {activeTab === 'processing-queue' && (
+              {/* STEP 2.3: PROCESSING QUEUE TOOLBAR, CHANNEL FILTER BUTTONS & DEADLINE SORT */}
+              {activeTab === 'processing-queue' && (() => {
+                const processingApps = applications.filter(a => normalizeAppStatus(a.status) === 'processing');
+                const getJobForApp = (a: ApplicationRequest) =>
+                  jobs.find(j => j.id === a.jobId || (a.jobTitle && j.title && (j.title.includes(a.jobTitle) || a.jobTitle.includes(j.title))));
+                const urgentCount = processingApps.filter(a => {
+                  const job = getJobForApp(a);
+                  return (job?.daysRemaining ?? 99) <= 1;
+                }).length;
+
+                return (
                 <div className="space-y-3 pt-1 pb-1">
-                  <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 bg-blue-50/70 rounded-2xl border border-blue-200 shadow-2xs">
-                    
-                    {/* Channel Selector Pills */}
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-xs font-bold text-blue-900 mr-1 flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5 text-blue-700" />
+                  <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-slate-50/80 rounded-xl border border-slate-200/90">
+
+                    {/* Channel Selector Buttons */}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-bold text-slate-600 mr-1 flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5 text-slate-500" />
                         <span>চ্যানেল কিউ:</span>
                       </span>
 
                       <button
                         type="button"
                         onClick={() => setProcessingChannelFilter('all')}
-                        className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                           processingChannelFilter === 'all'
-                            ? 'bg-blue-700 text-white shadow-2xs'
+                            ? 'bg-emerald-700 text-white shadow-2xs'
                             : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
                         }`}
                       >
-                        সব প্রসেসিং ({applications.filter(a => a.status === 'processing').length})
+                        <span>সব প্রসেসিং</span>
+                        <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                          processingChannelFilter === 'all' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
+                        }`}>
+                          {toBanglaNumber(processingApps.length)}
+                        </span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => setProcessingChannelFilter('teletalk')}
-                        className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                           processingChannelFilter === 'teletalk'
-                            ? 'bg-blue-700 text-white shadow-2xs'
-                            : 'bg-white text-blue-900 hover:bg-blue-50 border border-blue-200'
+                            ? 'bg-emerald-700 text-white shadow-2xs'
+                            : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
                         }`}
                       >
-                        <span className="inline-flex items-center gap-1"><FaLandmarkFlag className="w-3 h-3" /> টেলিটক</span>
-                        <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                          processingChannelFilter === 'teletalk' ? 'bg-white/25 text-white' : 'bg-blue-100 text-blue-800'
+                        <FaLandmarkFlag className="w-3 h-3" />
+                        <span>টেলিটক</span>
+                        <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                          processingChannelFilter === 'teletalk' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
                         }`}>
-                          {applications.filter(a => normalizeAppStatus(a.status) === 'processing' && detectSubmissionChannel(a, jobs.find(j => j.id === a.jobId)) === 'teletalk').length}
+                          {toBanglaNumber(processingApps.filter(a => detectSubmissionChannel(a, getJobForApp(a)) === 'teletalk').length)}
                         </span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => setProcessingChannelFilter('bank_erecruitment')}
-                        className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                           processingChannelFilter === 'bank_erecruitment'
-                            ? 'bg-blue-700 text-white shadow-2xs'
-                            : 'bg-white text-blue-900 hover:bg-blue-50 border border-blue-200'
+                            ? 'bg-emerald-700 text-white shadow-2xs'
+                            : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
                         }`}
                       >
-                        <span className="inline-flex items-center gap-1"><FaBuildingColumns className="w-3 h-3" /> বাংলাদেশ ব্যাংক</span>
-                        <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                          processingChannelFilter === 'bank_erecruitment' ? 'bg-white/25 text-white' : 'bg-blue-100 text-blue-800'
+                        <FaBuildingColumns className="w-3 h-3" />
+                        <span>বাংলাদেশ ব্যাংক</span>
+                        <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                          processingChannelFilter === 'bank_erecruitment' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
                         }`}>
-                          {applications.filter(a => normalizeAppStatus(a.status) === 'processing' && detectSubmissionChannel(a, jobs.find(j => j.id === a.jobId)) === 'bank_erecruitment').length}
+                          {toBanglaNumber(processingApps.filter(a => detectSubmissionChannel(a, getJobForApp(a)) === 'bank_erecruitment').length)}
                         </span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => setProcessingChannelFilter('corporate_portal')}
-                        className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                           processingChannelFilter === 'corporate_portal'
-                            ? 'bg-blue-700 text-white shadow-2xs'
-                            : 'bg-white text-blue-900 hover:bg-blue-50 border border-blue-200'
+                            ? 'bg-emerald-700 text-white shadow-2xs'
+                            : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
                         }`}
                       >
-                        <span className="inline-flex items-center gap-1"><Building2 className="w-3 h-3" /> কর্পোরেট / Bdjobs</span>
-                        <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                          processingChannelFilter === 'corporate_portal' ? 'bg-white/25 text-white' : 'bg-blue-100 text-blue-800'
+                        <Building2 className="w-3 h-3" />
+                        <span>কর্পোরেট / Bdjobs</span>
+                        <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                          processingChannelFilter === 'corporate_portal' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
                         }`}>
-                          {applications.filter(a => normalizeAppStatus(a.status) === 'processing' && detectSubmissionChannel(a, jobs.find(j => j.id === a.jobId)) === 'corporate_portal').length}
+                          {toBanglaNumber(processingApps.filter(a => detectSubmissionChannel(a, getJobForApp(a)) === 'corporate_portal').length)}
                         </span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => setProcessingChannelFilter('hr_email')}
-                        className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                           processingChannelFilter === 'hr_email'
-                            ? 'bg-blue-700 text-white shadow-2xs'
-                            : 'bg-white text-blue-900 hover:bg-blue-50 border border-blue-200'
+                            ? 'bg-emerald-700 text-white shadow-2xs'
+                            : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
                         }`}
                       >
-                        <span className="inline-flex items-center gap-1"><Mail className="w-3 h-3" /> HR ইমেইল</span>
-                        <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                          processingChannelFilter === 'hr_email' ? 'bg-white/25 text-white' : 'bg-blue-100 text-blue-800'
+                        <Mail className="w-3 h-3" />
+                        <span>HR ইমেইল</span>
+                        <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                          processingChannelFilter === 'hr_email' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
                         }`}>
-                          {applications.filter(a => normalizeAppStatus(a.status) === 'processing' && detectSubmissionChannel(a, jobs.find(j => j.id === a.jobId)) === 'hr_email').length}
+                          {toBanglaNumber(processingApps.filter(a => detectSubmissionChannel(a, getJobForApp(a)) === 'hr_email').length)}
                         </span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => setProcessingChannelFilter('custom_portal')}
-                        className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                           processingChannelFilter === 'custom_portal'
-                            ? 'bg-blue-700 text-white shadow-2xs'
-                            : 'bg-white text-blue-900 hover:bg-blue-50 border border-blue-200'
+                            ? 'bg-emerald-700 text-white shadow-2xs'
+                            : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
                         }`}
                       >
-                        <span className="inline-flex items-center gap-1"><GraduationCap className="w-3 h-3" /> পোর্টাল / অন্যান্য</span>
-                        <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                          processingChannelFilter === 'custom_portal' ? 'bg-white/25 text-white' : 'bg-blue-100 text-blue-800'
+                        <GraduationCap className="w-3 h-3" />
+                        <span>পোর্টাল / অন্যান্য</span>
+                        <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                          processingChannelFilter === 'custom_portal' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
                         }`}>
-                          {applications.filter(a => normalizeAppStatus(a.status) === 'processing' && ['custom_portal', 'postal_offline'].includes(detectSubmissionChannel(a, jobs.find(j => j.id === a.jobId)))).length}
+                          {toBanglaNumber(processingApps.filter(a => ['custom_portal', 'postal_offline'].includes(detectSubmissionChannel(a, getJobForApp(a)))).length)}
                         </span>
                       </button>
                     </div>
 
                     {/* Deadline Sorter & Urgent Count */}
                     <div className="flex flex-wrap items-center gap-2">
-                      <div className="flex items-center gap-1.5 text-xs bg-white px-2.5 py-1 rounded-xl border border-blue-200 shadow-2xs">
+                      <div className="flex items-center gap-1.5 text-xs">
                         <span className="text-slate-600 font-bold whitespace-nowrap">সর্টিং:</span>
-                        <select
-                          value={processingSortOrder}
-                          onChange={(e) => setProcessingSortOrder(e.target.value as any)}
-                          className="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer"
-                        >
-                          <option value="deadline_urgent">জরুরি ডেডলাইন আগে</option>
-                          <option value="newest">সর্বশেষ আবেদন আগে</option>
-                          <option value="oldest">পুরোনো আবেদন আগে</option>
-                          <option value="channel">চ্যানেল অনুসারে গ্রুপ</option>
-                        </select>
+                        <div className="w-44">
+                          <CustomSelect
+                            value={processingSortOrder}
+                            onChange={(val: string) => setProcessingSortOrder(val as any)}
+                            options={[
+                              { value: 'deadline_urgent', label: 'জরুরি ডেডলাইন আগে' },
+                              { value: 'newest', label: 'সর্বশেষ আবেদন আগে' },
+                              { value: 'oldest', label: 'পুরোনো আবেদন আগে' },
+                              { value: 'channel', label: 'চ্যানেল অনুসারে গ্রুপ' },
+                            ]}
+                            placeholder="সর্টিং নির্বাচন"
+                          />
+                        </div>
                       </div>
 
-                      <div className="text-xs text-rose-700 bg-rose-50 px-3 py-1.5 rounded-xl border border-rose-200 font-bold whitespace-nowrap flex items-center gap-1.5 shrink-0">
+                      <div className="text-xs text-rose-700 bg-rose-50 px-3 py-1.5 rounded-lg border border-rose-200 font-bold whitespace-nowrap flex items-center gap-1.5 shrink-0">
                         <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-rose-600 animate-pulse" /> আজ শেষ:</span>
                         <span className="font-mono text-sm font-black">
-                          {applications.filter(a => {
-                            if (a.status !== 'processing') return false;
-                            const job = jobs.find(j => j.id === a.jobId || (a.jobTitle && (j.title.includes(a.jobTitle) || a.jobTitle.includes(j.title))));
-                            return (job?.daysRemaining ?? 99) <= 1;
-                          }).length}
+                          {toBanglaNumber(urgentCount)}
                         </span>
                         <span>টি</span>
                       </div>
@@ -2590,16 +2620,26 @@ function AdminContent() {
 
                   </div>
                 </div>
-              )}
+                );
+              })()}
 
               {/* STEP 2.4: COMPLETED & REJECTED QUEUE TOOLBAR & AUDIT METRICS */}
-              {(activeTab === 'completed-rejected' || activeTab === 'application-history') && (
+              {(activeTab === 'completed-rejected' || activeTab === 'application-history') && (() => {
+                const completedApps = applications.filter(a => normalizeAppStatus(a.status) === 'completed');
+                const rejectedApps = applications.filter(a => normalizeAppStatus(a.status) === 'rejected');
+                const pdfMissingCount = completedApps.filter(a => !a.applicantCopyPdfUrl && !a.pdfUrl).length;
+                const pdfReadyCount = completedApps.filter(a => !!(a.applicantCopyPdfUrl || a.pdfUrl)).length;
+                const totalRevenue = completedApps.reduce((acc, curr) => acc + (curr.totalAmount || 0), 0);
+                const totalClosed = completedApps.length + rejectedApps.length;
+                const successRate = totalClosed > 0 ? Math.round((completedApps.length / totalClosed) * 100) : 0;
+
+                return (
                 <div className="space-y-3 pt-1 pb-1">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 bg-slate-50/90 rounded-2xl border border-slate-200 shadow-2xs">
-                    
-                    {/* Sub-Filter Quick Pills */}
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-xs font-bold text-slate-700 mr-1 flex items-center gap-1">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-slate-50/80 rounded-xl border border-slate-200/90">
+
+                    {/* Sub-Filter Quick Buttons */}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-bold text-slate-600 mr-1 flex items-center gap-1">
                         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
                         <span>অডিট ফিল্টার:</span>
                       </span>
@@ -2607,106 +2647,109 @@ function AdminContent() {
                       <button
                         type="button"
                         onClick={() => setCompletedSubFilter('all')}
-                        className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                           completedSubFilter === 'all'
-                            ? 'bg-slate-900 text-white shadow-2xs'
+                            ? 'bg-emerald-700 text-white shadow-2xs'
                             : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
                         }`}
                       >
-                        সব সম্পন্ন ও বাতিল ({applications.filter(a => a.status === 'completed' || a.status === 'rejected').length})
+                        <span>সব সম্পন্ন ও বাতিল</span>
+                        <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                          completedSubFilter === 'all' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
+                        }`}>
+                          {toBanglaNumber(totalClosed)}
+                        </span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => setCompletedSubFilter('completed')}
-                        className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                           completedSubFilter === 'completed'
                             ? 'bg-emerald-700 text-white shadow-2xs'
-                            : 'bg-white text-emerald-800 hover:bg-emerald-50 border border-emerald-200'
+                            : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
                         }`}
                       >
-                        <span className="inline-flex items-center gap-1"><Check className="w-3 h-3" /> সফল সম্পন্ন</span>
-                        <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                          completedSubFilter === 'completed' ? 'bg-white/25 text-white' : 'bg-emerald-100 text-emerald-800'
+                        <Check className="w-3.5 h-3.5" />
+                        <span>সফল সম্পন্ন</span>
+                        <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                          completedSubFilter === 'completed' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
                         }`}>
-                          {applications.filter(a => a.status === 'completed').length}
+                          {toBanglaNumber(completedApps.length)}
                         </span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => setCompletedSubFilter('pdf_missing')}
-                        className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                           completedSubFilter === 'pdf_missing'
-                            ? 'bg-amber-600 text-white shadow-2xs'
-                            : 'bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-300'
+                            ? 'bg-emerald-700 text-white shadow-2xs'
+                            : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
                         }`}
                         title="যেসব সম্পন্ন আবেদনের অ্যাপ্লিক্যান্ট কপি PDF এখনো আপলোড হয়নি"
                       >
-                        <span className="inline-flex items-center gap-1"><AlertTriangle className="w-3 h-3" /> কপি আপলোড বাকি</span>
-                        <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                          completedSubFilter === 'pdf_missing' ? 'bg-white/25 text-white' : 'bg-amber-200 text-amber-900 font-mono'
+                        <AlertTriangle className="w-3.5 h-3.5" />
+                        <span>কপি আপলোড বাকি</span>
+                        <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                          completedSubFilter === 'pdf_missing' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
                         }`}>
-                          {applications.filter(a => normalizeAppStatus(a.status) === 'completed' && !a.applicantCopyPdfUrl && !a.pdfUrl).length}
+                          {toBanglaNumber(pdfMissingCount)}
                         </span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => setCompletedSubFilter('pdf_ready')}
-                        className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                           completedSubFilter === 'pdf_ready'
-                            ? 'bg-blue-700 text-white shadow-2xs'
-                            : 'bg-white text-blue-800 hover:bg-blue-50 border border-blue-200'
+                            ? 'bg-emerald-700 text-white shadow-2xs'
+                            : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
                         }`}
                         title="যেসব আবেদনের অ্যাপ্লিক্যান্ট কপি আপলোড সম্পন্ন"
                       >
-                        <span className="inline-flex items-center gap-1"><FileText className="w-3 h-3" /> কপি ডেলিভার্ড</span>
-                        <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                          completedSubFilter === 'pdf_ready' ? 'bg-white/25 text-white' : 'bg-blue-100 text-blue-800'
+                        <FileText className="w-3.5 h-3.5" />
+                        <span>কপি ডেলিভার্ড</span>
+                        <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                          completedSubFilter === 'pdf_ready' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
                         }`}>
-                          {applications.filter(a => normalizeAppStatus(a.status) === 'completed' && !!(a.applicantCopyPdfUrl || a.pdfUrl)).length}
+                          {toBanglaNumber(pdfReadyCount)}
                         </span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => setCompletedSubFilter('rejected')}
-                        className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                           completedSubFilter === 'rejected'
-                            ? 'bg-rose-700 text-white shadow-2xs'
-                            : 'bg-white text-rose-700 hover:bg-rose-50 border border-rose-200'
+                            ? 'bg-emerald-700 text-white shadow-2xs'
+                            : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
                         }`}
                       >
-                        <span className="inline-flex items-center gap-1"><X className="w-3 h-3" /> বাতিলকৃত আবেদন</span>
-                        <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                          completedSubFilter === 'rejected' ? 'bg-white/25 text-white' : 'bg-rose-100 text-rose-800'
+                        <X className="w-3.5 h-3.5" />
+                        <span>বাতিলকৃত আবেদন</span>
+                        <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                          completedSubFilter === 'rejected' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
                         }`}>
-                          {applications.filter(a => normalizeAppStatus(a.status) === 'rejected').length}
+                          {toBanglaNumber(rejectedApps.length)}
                         </span>
                       </button>
                     </div>
 
                     {/* Summary Metrics */}
-                    <div className="flex items-center gap-3 shrink-0 text-xs">
-                      <div className="bg-white px-3 py-1 rounded-xl border border-slate-200 text-slate-600">
-                        সম্পন্ন রাজস্ব: <strong className="text-emerald-800 font-mono text-sm">৳{applications.filter(a => normalizeAppStatus(a.status) === 'completed').reduce((acc, curr) => acc + (curr.totalAmount || 0), 0)}</strong>
+                    <div className="flex items-center gap-2.5 shrink-0 text-xs">
+                      <div className="bg-white px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600">
+                        সম্পন্ন রাজস্ব: <strong className="text-emerald-800 font-mono text-sm">৳{toBanglaNumber(totalRevenue)}</strong>
                       </div>
-                      <div className="bg-white px-3 py-1 rounded-xl border border-slate-200 text-slate-600">
-                        সফলতার হার: <strong className="text-blue-800 font-mono text-sm">
-                          {(() => {
-                            const comp = applications.filter(a => normalizeAppStatus(a.status) === 'completed').length;
-                            const rej = applications.filter(a => normalizeAppStatus(a.status) === 'rejected').length;
-                            const total = comp + rej;
-                            return total > 0 ? `${Math.round((comp / total) * 100)}%` : '০%';
-                          })()}
-                        </strong>
+                      <div className="bg-white px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600">
+                        সফলতার হার: <strong className="text-slate-900 font-mono text-sm">{toBanglaNumber(successRate)}%</strong>
                       </div>
                     </div>
 
                   </div>
                 </div>
-              )}
+                );
+              })()}
 
               {/* Status Filter Quick Buttons (Only in all-applications tab) */}
               {activeTab === 'all-applications' && (
@@ -4308,18 +4351,21 @@ function AdminContent() {
                 <CertificateVerificationQueue />
               ) : (() => {
             const allAppsWithPdf = applications.filter(a => a.applicantCopyPdfUrl || a.pdfUrl);
-            const completedMissingPdf = applications.filter(a => a.status === 'completed' && !a.applicantCopyPdfUrl && !a.pdfUrl);
+            const completedMissingPdf = applications.filter(a => normalizeAppStatus(a.status) === 'completed' && !a.applicantCopyPdfUrl && !a.pdfUrl);
+            const getDocJob = (a: ApplicationRequest) =>
+              jobs.find(j => j.id === a.jobId || (a.jobTitle && j.title && (j.title.includes(a.jobTitle) || a.jobTitle.includes(j.title))));
+            const isAdmitApp = (a: ApplicationRequest) =>
+              Boolean((a as any).admitCardUrl) || (a.jobTitle || '').includes('বিসিএস') || (a.jobTitle || '').includes('প্রবেশপত্র');
 
             // Filter logic
             let displayList = applications;
             if (docCategoryFilter === 'missing') {
               displayList = completedMissingPdf;
             } else if (docCategoryFilter === 'admit_card') {
-              displayList = allAppsWithPdf.filter(a => (a.jobTitle || '').includes('বিসিএস') || (a.jobTitle || '').includes('প্রবেশপত্র'));
+              displayList = allAppsWithPdf.filter(isAdmitApp);
             } else {
               displayList = allAppsWithPdf.filter(a => {
-                const job = jobs.find(j => j.id === a.jobId || (a.jobTitle && (j.title.includes(a.jobTitle) || a.jobTitle.includes(j.title))));
-                const ch = detectSubmissionChannel(a, job);
+                const ch = detectSubmissionChannel(a, getDocJob(a));
                 if (docCategoryFilter === 'teletalk') return ch === 'teletalk';
                 if (docCategoryFilter === 'bank') return ch === 'bank_erecruitment';
                 if (docCategoryFilter === 'other') return ch !== 'teletalk' && ch !== 'bank_erecruitment';
@@ -4339,18 +4385,25 @@ function AdminContent() {
               );
             }
 
-            const teletalkCount = allAppsWithPdf.filter(a => {
-              const job = jobs.find(j => j.id === a.jobId || (a.jobTitle && (j.title.includes(a.jobTitle) || a.jobTitle.includes(j.title))));
-              return detectSubmissionChannel(a, job) === 'teletalk';
-            }).length;
-
-            const bankCount = allAppsWithPdf.filter(a => {
-              const job = jobs.find(j => j.id === a.jobId || (a.jobTitle && (j.title.includes(a.jobTitle) || a.jobTitle.includes(j.title))));
-              return detectSubmissionChannel(a, job) === 'bank_erecruitment';
-            }).length;
-
-            const admitCount = allAppsWithPdf.filter(a => (a.jobTitle || '').includes('বিসিএস')).length;
+            const teletalkCount = allAppsWithPdf.filter(a => detectSubmissionChannel(a, getDocJob(a)) === 'teletalk').length;
+            const bankCount = allAppsWithPdf.filter(a => detectSubmissionChannel(a, getDocJob(a)) === 'bank_erecruitment').length;
+            const admitCount = allAppsWithPdf.filter(isAdmitApp).length;
             const otherCount = allAppsWithPdf.length - (teletalkCount + bankCount);
+
+            const quickUploadOptions = [
+              ...(completedMissingPdf.length > 0
+                ? completedMissingPdf.map(a => ({
+                    value: a.id,
+                    label: `[বাকি] ${a.candidateName || 'প্রার্থী'} — ${(a.jobTitle || '').slice(0, 25)} (${a.id})`,
+                  }))
+                : []),
+              ...applications
+                .filter(a => !completedMissingPdf.some(m => m.id === a.id))
+                .map(a => ({
+                  value: a.id,
+                  label: `${a.candidateName || 'প্রার্থী'} — ${(a.jobTitle || '').slice(0, 25)} (${a.id})`,
+                })),
+            ];
 
             const handleSelectAllDocs = () => {
               if (selectedDocAppIds.length === displayList.length) {
@@ -4409,13 +4462,23 @@ function AdminContent() {
                 </div>
 
                 {/* FEATURE 1: DIRECT DRAG & DROP / QUICK PDF UPLOAD DROPZONE BANNER */}
-                <div className="p-4 bg-emerald-50/60 border border-emerald-200 rounded-2xl space-y-3">
+                <div
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const file = e.dataTransfer.files?.[0];
+                    if (file && !isQuickUploadingDoc) {
+                      void uploadQuickApplicantCopyFile(file);
+                    }
+                  }}
+                  className="p-4 bg-emerald-50/60 border border-emerald-200 rounded-2xl space-y-3"
+                >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <span className="p-1.5 bg-emerald-200 text-emerald-900 rounded-lg inline-flex items-center justify-center"><Upload className="w-3.5 h-3.5" /></span>
                       <h4 className="font-black text-xs sm:text-sm text-emerald-950">কুইক ড্রপজোন: অফিশিয়াল অ্যাপ্লিক্যান্ট কপি আপলোড ও অটো-লিঙ্ক</h4>
                     </div>
-                    <span className="text-[10px] text-emerald-800 font-bold bg-white px-2 py-0.5 rounded-full border border-emerald-200">
+                    <span className="text-[10px] text-emerald-800 font-bold bg-white px-2 py-0.5 rounded-lg border border-emerald-200">
                       PDF, JPG, PNG (Max 10MB)
                     </span>
                   </div>
@@ -4424,29 +4487,12 @@ function AdminContent() {
                     {/* App Selector Dropdown */}
                     <div className="sm:col-span-5 space-y-1">
                       <label className="text-[10px] font-bold text-emerald-900 block">আবেদনকারী নির্বাচন করুন:</label>
-                      <select
+                      <CustomSelect
                         value={quickUploadAppId}
-                        onChange={(e) => setQuickUploadAppId(e.target.value)}
-                        className="w-full px-3 py-2 bg-white border border-emerald-300 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600/30 cursor-pointer"
-                      >
-                        <option value="">-- আবেদনকারী নির্বাচন করুন --</option>
-                        {completedMissingPdf.length > 0 && (
-                          <optgroup label="কপি আপলোড বাকি থাকা আবেদন (অগ্রাধিকার):">
-                            {completedMissingPdf.map(a => (
-                              <option key={a.id} value={a.id}>
-                                {a.candidateName} — {a.jobTitle.slice(0, 25)} ({a.id})
-                              </option>
-                            ))}
-                          </optgroup>
-                        )}
-                        <optgroup label="অন্যান্য সকল আবেদন:">
-                          {applications.map(a => (
-                            <option key={a.id} value={a.id}>
-                              {a.candidateName} — {a.jobTitle.slice(0, 25)} ({a.id})
-                            </option>
-                          ))}
-                        </optgroup>
-                      </select>
+                        onChange={(val: string) => setQuickUploadAppId(val)}
+                        options={quickUploadOptions}
+                        placeholder="-- আবেদনকারী নির্বাচন করুন --"
+                      />
                     </div>
 
                     {/* Tracking ID Input */}
@@ -4480,104 +4526,113 @@ function AdminContent() {
                 </div>
 
                 {/* Sub-Filter Toolbar & Metrics */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 bg-slate-50/90 rounded-2xl border border-slate-200 shadow-2xs">
-                  
-                  {/* Category Filter Pills */}
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-xs font-bold text-slate-700 mr-1 flex items-center gap-1">
-                      <Filter className="w-3.5 h-3.5 text-slate-600" />
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-slate-50/80 rounded-xl border border-slate-200/90">
+
+                  {/* Category Filter Buttons */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-bold text-slate-600 mr-1 flex items-center gap-1">
+                      <Filter className="w-3.5 h-3.5 text-slate-500" />
                       <span>ফিল্টার:</span>
                     </span>
 
                     <button
                       type="button"
                       onClick={() => setDocCategoryFilter('all')}
-                      className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                         docCategoryFilter === 'all'
-                          ? 'bg-slate-900 text-white shadow-2xs'
+                          ? 'bg-emerald-700 text-white shadow-2xs'
                           : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
                       }`}
                     >
-                      সব আর্কাইভ ({allAppsWithPdf.length})
+                      <span>সব আর্কাইভ</span>
+                      <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                        docCategoryFilter === 'all' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
+                      }`}>
+                        {toBanglaNumber(allAppsWithPdf.length)}
+                      </span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setDocCategoryFilter('teletalk')}
-                      className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                         docCategoryFilter === 'teletalk'
-                          ? 'bg-blue-700 text-white shadow-2xs'
-                          : 'bg-white text-blue-900 hover:bg-blue-50 border border-blue-200'
+                          ? 'bg-emerald-700 text-white shadow-2xs'
+                          : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
                       }`}
                     >
-                      <span className="inline-flex items-center gap-1"><FaLandmarkFlag className="w-3 h-3" /> টেলিটক স্লিপ</span>
-                      <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                        docCategoryFilter === 'teletalk' ? 'bg-white/25 text-white' : 'bg-blue-100 text-blue-800'
+                      <FaLandmarkFlag className="w-3 h-3" />
+                      <span>টেলিটক স্লিপ</span>
+                      <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                        docCategoryFilter === 'teletalk' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
                       }`}>
-                        {teletalkCount}
+                        {toBanglaNumber(teletalkCount)}
                       </span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setDocCategoryFilter('bank')}
-                      className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                         docCategoryFilter === 'bank'
                           ? 'bg-emerald-700 text-white shadow-2xs'
-                          : 'bg-white text-emerald-900 hover:bg-emerald-50 border border-emerald-200'
+                          : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
                       }`}
                     >
-                      <span className="inline-flex items-center gap-1"><FaBuildingColumns className="w-3 h-3" /> ব্যাংক কনফার্মেশন</span>
-                      <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                        docCategoryFilter === 'bank' ? 'bg-white/25 text-white' : 'bg-emerald-100 text-emerald-800'
+                      <FaBuildingColumns className="w-3 h-3" />
+                      <span>ব্যাংক কনফার্মেশন</span>
+                      <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                        docCategoryFilter === 'bank' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
                       }`}>
-                        {bankCount}
+                        {toBanglaNumber(bankCount)}
                       </span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setDocCategoryFilter('admit_card')}
-                      className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                         docCategoryFilter === 'admit_card'
-                          ? 'bg-indigo-700 text-white shadow-2xs'
-                          : 'bg-white text-indigo-900 hover:bg-indigo-50 border border-indigo-200'
+                          ? 'bg-emerald-700 text-white shadow-2xs'
+                          : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
                       }`}
                     >
-                      <span className="inline-flex items-center gap-1"><IdCard className="w-3 h-3" /> এডমিট কার্ড</span>
-                      <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                        docCategoryFilter === 'admit_card' ? 'bg-white/25 text-white' : 'bg-indigo-100 text-indigo-800'
+                      <IdCard className="w-3 h-3" />
+                      <span>এডমিট কার্ড</span>
+                      <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                        docCategoryFilter === 'admit_card' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
                       }`}>
-                        {admitCount}
+                        {toBanglaNumber(admitCount)}
                       </span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setDocCategoryFilter('missing')}
-                      className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                         docCategoryFilter === 'missing'
-                          ? 'bg-rose-700 text-white shadow-2xs'
-                          : 'bg-rose-50 text-rose-800 hover:bg-rose-100 border border-rose-300'
+                          ? 'bg-emerald-700 text-white shadow-2xs'
+                          : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
                       }`}
                       title="যেসব সম্পন্ন আবেদনে এখনো অ্যাপ্লিক্যান্ট কপি আপলোড করা হয়নি"
                     >
-                      <span className="inline-flex items-center gap-1"><AlertTriangle className="w-3 h-3" /> কপি আপলোড বাকি</span>
-                      <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                        docCategoryFilter === 'missing' ? 'bg-white/25 text-white' : 'bg-rose-200 text-rose-900 font-mono'
+                      <AlertTriangle className="w-3 h-3" />
+                      <span>কপি আপলোড বাকি</span>
+                      <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                        docCategoryFilter === 'missing' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
                       }`}>
-                        {completedMissingPdf.length}
+                        {toBanglaNumber(completedMissingPdf.length)}
                       </span>
                     </button>
                   </div>
 
                   {/* Metrics Badge */}
                   <div className="flex items-center gap-2 text-xs font-bold text-slate-600 shrink-0">
-                    <span className="bg-white px-2.5 py-1 rounded-xl border border-slate-200">
-                      রেডি কপি: <strong className="text-emerald-700 font-mono">{allAppsWithPdf.length}</strong>
+                    <span className="bg-white px-2.5 py-1.5 rounded-lg border border-slate-200">
+                      রেডি কপি: <strong className="text-emerald-700 font-mono">{toBanglaNumber(allAppsWithPdf.length)}</strong>
                     </span>
-                    <span className="bg-white px-2.5 py-1 rounded-xl border border-slate-200">
-                      পেন্ডিং: <strong className="text-rose-700 font-mono">{completedMissingPdf.length}</strong>
+                    <span className="bg-white px-2.5 py-1.5 rounded-lg border border-slate-200">
+                      পেন্ডিং: <strong className="text-rose-700 font-mono">{toBanglaNumber(completedMissingPdf.length)}</strong>
                     </span>
                   </div>
 

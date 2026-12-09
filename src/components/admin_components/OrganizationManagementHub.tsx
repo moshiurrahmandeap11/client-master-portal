@@ -29,7 +29,21 @@ import {
 import { CompanyProfile, JobCircular } from '@/types';
 
 
-import { getAdminHeaders } from '@/lib/axios';
+import { fetchAdmin } from '@/lib/axios';
+import { CustomSelect } from '@/components/ui/Select';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+
+const ORG_TYPE_LABELS: Record<string, string> = {
+  government: 'সরকারি',
+  bank: 'ব্যাংক',
+  autonomous: 'স্বায়ত্তশাসিত',
+  private: 'প্রাইভেট',
+  ngo: 'এনজিও',
+};
+
+function getOrgTypeLabel(type?: string): string {
+  return (type && ORG_TYPE_LABELS[type]) || 'অন্যান্য';
+}
 
 interface OrganizationManagementHubProps {
   onRefreshData?: () => void;
@@ -50,7 +64,7 @@ export default function OrganizationManagementHub({ onRefreshData, activeTab }: 
 
   useEffect(() => {
     if (activeTab === 'employer-verification') {
-      setVerificationFilter('unverified');
+      setVerificationFilter('all');
     } else if (activeTab === 'company-jobs') {
       setCompanyJobsFilter('with_jobs');
     }
@@ -86,8 +100,8 @@ export default function OrganizationManagementHub({ onRefreshData, activeTab }: 
     try {
       setLoading(true);
       const [resComp, resJobs] = await Promise.all([
-        fetch('/api/admin/companies', { headers: getAdminHeaders() }),
-        fetch('/api/admin/jobs', { headers: getAdminHeaders() })
+        fetchAdmin('/api/admin/companies'),
+        fetchAdmin('/api/admin/jobs?limit=500')
       ]);
 
       if (resComp.ok) {
@@ -154,8 +168,8 @@ export default function OrganizationManagementHub({ onRefreshData, activeTab }: 
     if (editingOrg || !formName.trim()) return null;
     const norm = formName.toLowerCase().replace(/[^a-z0-9]/g, '');
     const found = companies.find(c => {
-      const cNorm = c.name.toLowerCase().replace(/[^a-z0-9]/g, '');
-      const matchName = cNorm === norm;
+      const cNorm = String(c.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const matchName = Boolean(norm) && cNorm === norm;
       const matchWeb = formWebsite && c.website && c.website.toLowerCase().trim() === formWebsite.toLowerCase().trim();
       return matchName || matchWeb;
     });
@@ -195,9 +209,8 @@ export default function OrganizationManagementHub({ onRefreshData, activeTab }: 
 
       if (editingOrg) {
         // PUT /api/admin/companies/:id
-        const res = await fetch(`/api/admin/companies/${editingOrg.id}`, {
+        const res = await fetchAdmin(`/api/admin/companies/${editingOrg.id}`, {
           method: 'PUT',
-          headers: getAdminHeaders(),
           body: JSON.stringify(payload)
         });
         const data = await res.json();
@@ -205,9 +218,8 @@ export default function OrganizationManagementHub({ onRefreshData, activeTab }: 
         setFeedback({ type: 'success', text: 'প্রতিষ্ঠান তথ্য সফলভাবে হালনাগাদ করা হয়েছে!' });
       } else {
         // POST /api/admin/companies
-        const res = await fetch('/api/admin/companies', {
+        const res = await fetchAdmin('/api/admin/companies', {
           method: 'POST',
-          headers: getAdminHeaders(),
           body: JSON.stringify(payload)
         });
         const data = await res.json();
@@ -232,9 +244,8 @@ export default function OrganizationManagementHub({ onRefreshData, activeTab }: 
     }
 
     try {
-      const res = await fetch(`/api/admin/companies/${comp.id}`, {
-        method: 'DELETE',
-        headers: getAdminHeaders()
+      const res = await fetchAdmin(`/api/admin/companies/${comp.id}`, {
+        method: 'DELETE'
       });
       const data = await res.json();
       if (!res.ok) {
@@ -252,9 +263,8 @@ export default function OrganizationManagementHub({ onRefreshData, activeTab }: 
 
   const handleToggleVerify = async (comp: CompanyProfile) => {
     try {
-      const res = await fetch(`/api/admin/companies/${comp.id}`, {
+      const res = await fetchAdmin(`/api/admin/companies/${comp.id}`, {
         method: 'PUT',
-        headers: getAdminHeaders(),
         body: JSON.stringify({ verified: !comp.verified })
       });
       if (res.ok) {
@@ -352,7 +362,7 @@ export default function OrganizationManagementHub({ onRefreshData, activeTab }: 
           </div>
           <div className="my-2">
             <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              {companies.length}টি
+              {toBanglaNumber(companies.length)}টি
             </span>
           </div>
           <span className="text-[11px] text-slate-400 font-medium">ডাটাবেজে নিবন্ধিত</span>
@@ -368,7 +378,7 @@ export default function OrganizationManagementHub({ onRefreshData, activeTab }: 
           </div>
           <div className="my-2">
             <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              {companies.filter(c => c.organizationType === 'government').length}টি
+              {toBanglaNumber(companies.filter(c => c.organizationType === 'government').length)}টি
             </span>
           </div>
           <span className="text-[11px] text-slate-400 font-medium">বিসিএস ও সরকারি চাকরি</span>
@@ -384,7 +394,7 @@ export default function OrganizationManagementHub({ onRefreshData, activeTab }: 
           </div>
           <div className="my-2">
             <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              {companies.filter(c => c.organizationType === 'autonomous' || c.organizationType === 'bank').length}টি
+              {toBanglaNumber(companies.filter(c => c.organizationType === 'autonomous' || c.organizationType === 'bank').length)}টি
             </span>
           </div>
           <span className="text-[11px] text-slate-400 font-medium">ব্যাংক ও করপোরেশন</span>
@@ -400,7 +410,7 @@ export default function OrganizationManagementHub({ onRefreshData, activeTab }: 
           </div>
           <div className="my-2">
             <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              {allJobs.length}টি
+              {toBanglaNumber(allJobs.length)}টি
             </span>
           </div>
           <span className="text-[11px] text-slate-400 font-medium">চলমান নিয়োগ বিজ্ঞপ্তি</span>
@@ -438,28 +448,32 @@ export default function OrganizationManagementHub({ onRefreshData, activeTab }: 
             </div>
 
             <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
-              <select
-                value={verificationFilter}
-                onChange={(e) => setVerificationFilter(e.target.value as any)}
-                className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none"
-              >
-                <option value="all">সকল প্রতিষ্ঠান ({companies.length})</option>
-                <option value="unverified">শুধুমাত্র অপেক্ষমাণ / অযাচাইকৃত ({companies.filter(c => !c.verified).length})</option>
-                <option value="verified">শুধুমাত্র যাচাইকৃত ({companies.filter(c => c.verified).length})</option>
-              </select>
+              <div className="w-72">
+                <CustomSelect
+                  value={verificationFilter}
+                  onChange={(val: string) => setVerificationFilter(val as any)}
+                  options={[
+                    { value: 'all', label: `সকল প্রতিষ্ঠান (${toBanglaNumber(companies.length)})` },
+                    { value: 'unverified', label: `অপেক্ষমাণ / অযাচাইকৃত (${toBanglaNumber(companies.filter(c => !c.verified).length)})` },
+                    { value: 'verified', label: `যাচাইকৃত (${toBanglaNumber(companies.filter(c => c.verified).length)})` }
+                  ]}
+                />
+              </div>
 
-              <select
-                value={typeFilter}
-                onChange={(e) => setTypeFilter(e.target.value)}
-                className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none"
-              >
-                <option value="all">সকল ধরন</option>
-                <option value="government">সরকারি মন্ত্রণালয়/বিভাগ</option>
-                <option value="bank">ব্যাংক ও আর্থিক প্রতিষ্ঠান</option>
-                <option value="autonomous">স্বায়ত্তশাসিত সংস্থা</option>
-                <option value="private">বেসরকারি করপোরেট</option>
-                <option value="ngo">এনজিও / উন্নয়ন সংস্থা</option>
-              </select>
+              <div className="w-48">
+                <CustomSelect
+                  value={typeFilter}
+                  onChange={(val: string) => setTypeFilter(val)}
+                  options={[
+                    { value: 'all', label: 'সকল ধরন' },
+                    { value: 'government', label: 'সরকারি মন্ত্রণালয়/বিভাগ' },
+                    { value: 'bank', label: 'ব্যাংক ও আর্থিক প্রতিষ্ঠান' },
+                    { value: 'autonomous', label: 'স্বায়ত্তশাসিত সংস্থা' },
+                    { value: 'private', label: 'বেসরকারি করপোরেট' },
+                    { value: 'ngo', label: 'এনজিও / উন্নয়ন সংস্থা' }
+                  ]}
+                />
+              </div>
 
               <button
                 type="button"
@@ -519,10 +533,7 @@ export default function OrganizationManagementHub({ onRefreshData, activeTab }: 
 
                         <td className="py-3 px-3">
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-800">
-                            {comp.organizationType === 'government' ? 'সরকারি' :
-                             comp.organizationType === 'bank' ? 'ব্যাংক' :
-                             comp.organizationType === 'autonomous' ? 'স্বায়ত্তশাসিত' :
-                             comp.organizationType === 'private' ? 'প্রাইভেট' : 'অন্যান্য'}
+                            {getOrgTypeLabel(comp.organizationType)}
                           </span>
                         </td>
 
@@ -561,7 +572,7 @@ export default function OrganizationManagementHub({ onRefreshData, activeTab }: 
                             className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors inline-flex items-center gap-1"
                           >
                             <Briefcase className="w-3 h-3" />
-                            <span>{comp.activeJobsCount || 0}টি</span>
+                            <span>{toBanglaNumber(comp.activeJobsCount || 0)}টি</span>
                           </button>
                         </td>
 
@@ -629,14 +640,16 @@ export default function OrganizationManagementHub({ onRefreshData, activeTab }: 
             </div>
 
             <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
-              <select
-                value={companyJobsFilter}
-                onChange={(e) => setCompanyJobsFilter(e.target.value as any)}
-                className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none"
-              >
-                <option value="with_jobs">শুধুমাত্র সক্রিয় সার্কুলারযুক্ত প্রতিষ্ঠান</option>
-                <option value="all">সকল প্রতিষ্ঠান</option>
-              </select>
+              <div className="w-72">
+                <CustomSelect
+                  value={companyJobsFilter}
+                  onChange={(val: string) => setCompanyJobsFilter(val as any)}
+                  options={[
+                    { value: 'with_jobs', label: 'শুধুমাত্র সক্রিয় সার্কুলারযুক্ত প্রতিষ্ঠান' },
+                    { value: 'all', label: 'সকল প্রতিষ্ঠান' }
+                  ]}
+                />
+              </div>
 
               <button
                 type="button"
@@ -672,13 +685,11 @@ export default function OrganizationManagementHub({ onRefreshData, activeTab }: 
                         <div className="font-bold text-slate-900 text-sm flex items-center gap-2">
                           <span>{item.company.nameBn || item.company.name}</span>
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
-                            {item.company.organizationType === 'government' ? 'সরকারি' :
-                             item.company.organizationType === 'bank' ? 'ব্যাংক' :
-                             item.company.organizationType === 'autonomous' ? 'স্বায়ত্তশাসিত' : 'অন্যান্য'}
+                            {getOrgTypeLabel(item.company.organizationType)}
                           </span>
                         </div>
                         <div className="text-xs text-slate-400 mt-0.5">
-                          অবস্থান: {item.company.district || 'ঢাকা'} • সক্রিয় সার্কুলার: {item.jobs.length}টি
+                          অবস্থান: {item.company.district || 'ঢাকা'} • সক্রিয় সার্কুলার: {toBanglaNumber(item.jobs.length)}টি
                         </div>
                       </div>
                     </div>
@@ -706,19 +717,19 @@ export default function OrganizationManagementHub({ onRefreshData, activeTab }: 
                           <div>
                             <div className="font-bold text-slate-900 line-clamp-1">{job.title}</div>
                             <div className="text-[11px] text-slate-500 mt-1 flex items-center gap-3">
-                              <span>মোট পদ: <strong className="font-mono text-slate-800">{job.totalPosts || 0}টি</strong></span>
+                              <span>মোট পদ: <strong className="font-mono text-slate-800">{toBanglaNumber(job.totalPosts || 0)}টি</strong></span>
                               <span>•</span>
-                              <span>আবেদনের শেষ তারিখ: <strong className="font-mono text-slate-800">{job.deadline || 'চলমান'}</strong></span>
+                              <span>আবেদনের শেষ তারিখ: <strong className="font-mono text-slate-800">{toBanglaNumber(job.deadline || 'চলমান')}</strong></span>
                             </div>
                           </div>
 
                           <div className="flex items-center justify-between pt-2 border-t border-slate-200/60 mt-1">
                             <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                              job.status === 'PUBLISHED' 
+                              job.status === 'PUBLISHED' || job.status === 'OPEN'
                                 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' 
                                 : 'bg-slate-200 text-slate-700'
                             }`}>
-                              {job.status === 'PUBLISHED' ? 'লাইভ প্রকাশিত' : 'খসড়া'}
+                              {job.status === 'PUBLISHED' || job.status === 'OPEN' ? 'লাইভ প্রকাশিত' : 'খসড়া'}
                             </span>
 
                             <Link
@@ -760,28 +771,32 @@ export default function OrganizationManagementHub({ onRefreshData, activeTab }: 
             </div>
 
             <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
-              <select
-                value={typeFilter}
-                onChange={(e) => setTypeFilter(e.target.value)}
-                className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none"
-              >
-                <option value="all">সকল ধরন</option>
-                <option value="government">সরকারি মন্ত্রণালয়/বিভাগ</option>
-                <option value="bank">ব্যাংক ও আর্থিক প্রতিষ্ঠান</option>
-                <option value="autonomous">স্বায়ত্তশাসিত সংস্থা</option>
-                <option value="private">বেসরকারি করপোরেট</option>
-                <option value="ngo">এনজিও / উন্নয়ন সংস্থা</option>
-              </select>
+              <div className="w-48">
+                <CustomSelect
+                  value={typeFilter}
+                  onChange={(val: string) => setTypeFilter(val)}
+                  options={[
+                    { value: 'all', label: 'সকল ধরন' },
+                    { value: 'government', label: 'সরকারি মন্ত্রণালয়/বিভাগ' },
+                    { value: 'bank', label: 'ব্যাংক ও আর্থিক প্রতিষ্ঠান' },
+                    { value: 'autonomous', label: 'স্বায়ত্তশাসিত সংস্থা' },
+                    { value: 'private', label: 'বেসরকারি করপোরেট' },
+                    { value: 'ngo', label: 'এনজিও / উন্নয়ন সংস্থা' }
+                  ]}
+                />
+              </div>
 
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none"
-              >
-                <option value="all">সকল স্ট্যাটাস</option>
-                <option value="active">সক্রিয়</option>
-                <option value="suspended">স্থগিত</option>
-              </select>
+              <div className="w-36">
+                <CustomSelect
+                  value={statusFilter}
+                  onChange={(val: string) => setStatusFilter(val)}
+                  options={[
+                    { value: 'all', label: 'সকল স্ট্যাটাস' },
+                    { value: 'active', label: 'সক্রিয়' },
+                    { value: 'suspended', label: 'স্থগিত' }
+                  ]}
+                />
+              </div>
 
               <button
                 type="button"
@@ -854,10 +869,7 @@ export default function OrganizationManagementHub({ onRefreshData, activeTab }: 
 
                       <td className="py-3 px-3">
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-800">
-                          {comp.organizationType === 'government' ? 'সরকারি' :
-                           comp.organizationType === 'bank' ? 'ব্যাংক' :
-                           comp.organizationType === 'autonomous' ? 'স্বায়ত্তশাসিত' :
-                           comp.organizationType === 'private' ? 'প্রাইভেট' : 'অন্যান্য'}
+                          {getOrgTypeLabel(comp.organizationType)}
                         </span>
                         <div className="text-[10px] text-slate-400 mt-0.5">{comp.industry}</div>
                       </td>
@@ -946,7 +958,7 @@ export default function OrganizationManagementHub({ onRefreshData, activeTab }: 
                 </div>
                 <div>
                   <h3 className="font-black text-sm text-slate-900">{inspectingOrg.nameBn || inspectingOrg.name}</h3>
-                  <p className="text-xs text-slate-500">মোট সক্রিয় সার্কুলার: {associatedJobsForInspecting.length}টি</p>
+                  <p className="text-xs text-slate-500">মোট সক্রিয় সার্কুলার: {toBanglaNumber(associatedJobsForInspecting.length)}টি</p>
                 </div>
               </div>
               <button
@@ -969,7 +981,7 @@ export default function OrganizationManagementHub({ onRefreshData, activeTab }: 
                     <div>
                       <div className="font-bold text-slate-900">{job.title}</div>
                       <div className="text-[10px] text-slate-500 mt-0.5">
-                        পদ: {job.totalPosts || 0} টি • শেষ তারিখ: {job.deadline}
+                        পদ: {toBanglaNumber(job.totalPosts || 0)} টি • শেষ তারিখ: {toBanglaNumber(job.deadline || 'চলমান')}
                       </div>
                     </div>
                     <Link
@@ -1057,17 +1069,17 @@ export default function OrganizationManagementHub({ onRefreshData, activeTab }: 
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">প্রতিষ্ঠানের ধরন</label>
-                  <select
-                    value={formOrgType}
-                    onChange={(e) => setFormOrgType(e.target.value as any)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 font-semibold text-slate-900 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-                  >
-                    <option value="government">সরকারি মন্ত্রণালয় / বিভাগ</option>
-                    <option value="bank">ব্যাংক ও আর্থিক প্রতিষ্ঠান</option>
-                    <option value="autonomous">স্বায়ত্তশাসিত সংস্থা</option>
-                    <option value="private">বেসরকারি কোম্পানি</option>
-                    <option value="ngo">এনজিও / উন্নয়ন সংস্থা</option>
-                  </select>
+                  <CustomSelect
+                    value={formOrgType || 'government'}
+                    onChange={(val: string) => setFormOrgType(val as any)}
+                    options={[
+                      { value: 'government', label: 'সরকারি মন্ত্রণালয় / বিভাগ' },
+                      { value: 'bank', label: 'ব্যাংক ও আর্থিক প্রতিষ্ঠান' },
+                      { value: 'autonomous', label: 'স্বায়ত্তশাসিত সংস্থা' },
+                      { value: 'private', label: 'বেসরকারি কোম্পানি' },
+                      { value: 'ngo', label: 'এনজিও / উন্নয়ন সংস্থা' }
+                    ]}
+                  />
                 </div>
 
                 <div>

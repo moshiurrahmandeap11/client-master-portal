@@ -19,9 +19,10 @@ import {
   Clock,
   CheckCircle
 } from 'lucide-react';
-import { getAdminHeaders } from '@/lib/axios';
+import { fetchAdmin } from '@/lib/axios';
 import { CircularDraft } from '@/types';
 import FluidTabBar from './layout/FluidTabBar';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 
 interface JobVerificationCenterProps {
   drafts: CircularDraft[];
@@ -76,7 +77,7 @@ export default function JobVerificationCenter({
 
       const status = (d.status || 'pending_review').toLowerCase();
       if (statusFilter === 'all') return true;
-      if (statusFilter === 'pending') return status === 'pending_review' || status === 'draft' || status === 'pending';
+      if (statusFilter === 'pending') return status === 'pending_review' || status === 'draft' || status === 'pending' || status === 'verified';
       if (statusFilter === 'approved') return status === 'approved' || status === 'published';
       if (statusFilter === 'rejected') return status === 'rejected';
 
@@ -91,10 +92,8 @@ export default function JobVerificationCenter({
     setActionErrorMsg(null);
 
     try {
-      const res = await fetch('/api/admin/verification/run', { 
+      const res = await fetchAdmin('/api/admin/verification/run', { 
         method: 'POST', 
-        headers: getAdminHeaders(),
-        credentials: 'include',
         body: JSON.stringify({ draftId, forceRerun: true })
       });
       const data = await res.json().catch(() => ({}));
@@ -122,10 +121,8 @@ export default function JobVerificationCenter({
     setActionErrorMsg(null);
 
     try {
-      const res = await fetch('/api/admin/verification/run', { 
+      const res = await fetchAdmin('/api/admin/verification/run', { 
         method: 'POST', 
-        headers: getAdminHeaders(),
-        credentials: 'include',
         body: JSON.stringify({ runAll: true })
       });
       const data = await res.json().catch(() => ({}));
@@ -147,10 +144,8 @@ export default function JobVerificationCenter({
     setActionSuccessMsg(null);
     setActionErrorMsg(null);
     try {
-      let res = await fetch(`/api/admin/verification/${draftId}/approve`, { 
+      let res = await fetchAdmin(`/api/admin/verification/${draftId}/approve`, { 
         method: 'POST', 
-        headers: getAdminHeaders(),
-        credentials: 'include',
         body: JSON.stringify({ publishDirectly: true })
       });
       
@@ -158,10 +153,8 @@ export default function JobVerificationCenter({
 
       // Fallback to general draft action route if verification sub-route returns error
       if (!res.ok || !data.success) {
-        res = await fetch(`/api/admin/drafts/action`, {
+        res = await fetchAdmin(`/api/admin/drafts/action`, {
           method: 'POST',
-          headers: getAdminHeaders(),
-          credentials: 'include',
           body: JSON.stringify({ action: 'approve', draftId })
         });
         data = await res.json().catch(() => ({}));
@@ -187,10 +180,8 @@ export default function JobVerificationCenter({
     setActionSuccessMsg(null);
     setActionErrorMsg(null);
     try {
-      const res = await fetch(`/api/admin/drafts/action`, {
+      const res = await fetchAdmin(`/api/admin/drafts/action`, {
         method: 'POST',
-        headers: getAdminHeaders(),
-        credentials: 'include',
         body: JSON.stringify({ action: 'reject', draftId })
       });
       const data = await res.json().catch(() => ({}));
@@ -220,7 +211,7 @@ export default function JobVerificationCenter({
             </span>
           </div>
           <div className="my-2">
-            <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">{stats.total}টি</span>
+            <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">{toBanglaNumber(stats.total)}টি</span>
           </div>
           <span className="text-[11px] text-slate-400 font-medium">ইনজেস্টকৃত সার্কুলার</span>
         </div>
@@ -233,7 +224,7 @@ export default function JobVerificationCenter({
             </span>
           </div>
           <div className="my-2">
-            <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">{stats.pending}টি</span>
+            <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">{toBanglaNumber(stats.pending)}টি</span>
           </div>
           <span className="text-[11px] text-slate-400 font-medium">যাচাই ও অনুমোদন প্রয়োজন</span>
         </div>
@@ -246,7 +237,7 @@ export default function JobVerificationCenter({
             </span>
           </div>
           <div className="my-2">
-            <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">{stats.approved}টি</span>
+            <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">{toBanglaNumber(stats.approved)}টি</span>
           </div>
           <span className="text-[11px] text-slate-400 font-medium">ওয়েবসাইটে সরাসরি লাইভ</span>
         </div>
@@ -259,7 +250,7 @@ export default function JobVerificationCenter({
             </span>
           </div>
           <div className="my-2">
-            <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">{stats.rejected}টি</span>
+            <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">{toBanglaNumber(stats.rejected)}টি</span>
           </div>
           <span className="text-[11px] text-slate-400 font-medium">বাতিল হিসেবে সংরক্ষিত</span>
         </div>
@@ -348,6 +339,7 @@ export default function JobVerificationCenter({
             const govtFee = Number(d.govtFee || d.officialFee || raw.officialFee) || 200;
             const isApproved = d.status === 'approved' || d.status === 'published';
             const isRejected = d.status === 'rejected';
+            const isVerified = d.status === 'verified';
 
             return (
               <div
@@ -357,14 +349,16 @@ export default function JobVerificationCenter({
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                   <div className="space-y-1.5 flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                      <span className={`px-2.5 py-0.5 rounded-lg text-[10px] font-bold ${
                         isApproved
                           ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
                           : isRejected
                           ? 'bg-rose-100 text-rose-800 border border-rose-200'
+                          : isVerified
+                          ? 'bg-blue-100 text-blue-800 border border-blue-200'
                           : 'bg-amber-100 text-amber-800 border border-amber-200'
                       }`}>
-                        {isApproved ? 'অনুমোদিত' : isRejected ? 'বাতিল' : 'যাচাই অপেক্ষমাণ'}
+                        {isApproved ? 'অনুমোদিত' : isRejected ? 'বাতিল' : isVerified ? 'অটো-যাচাইকৃত' : 'যাচাই অপেক্ষমাণ'}
                       </span>
                       <h2 className="font-black text-sm text-slate-900 truncate">
                         {title}
@@ -376,11 +370,11 @@ export default function JobVerificationCenter({
                       <span>•</span>
                       <span>উৎস: {source}</span>
                       <span>•</span>
-                      <span>শূন্যপদ: <strong>{vacancies}টি</strong></span>
+                      <span>শূন্যপদ: <strong>{toBanglaNumber(vacancies)}টি</strong></span>
                       <span>•</span>
-                      <span>ডেডলাইন: <strong>{deadline}</strong></span>
+                      <span>ডেডলাইন: <strong>{toBanglaNumber(deadline)}</strong></span>
                       <span>•</span>
-                      <span>সরকারি ফি: <strong>৳{govtFee}</strong></span>
+                      <span>সরকারি ফি: <strong>৳{toBanglaNumber(govtFee)}</strong></span>
                     </div>
                   </div>
 
@@ -468,15 +462,15 @@ export default function JobVerificationCenter({
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                 <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80">
                   <span className="text-[10px] font-bold text-slate-500 block">মোট শূন্যপদ</span>
-                  <span className="text-base font-black text-slate-900 mt-0.5 block">{totalVacancies} টি</span>
+                  <span className="text-base font-black text-slate-900 mt-0.5 block">{toBanglaNumber(totalVacancies)} টি</span>
                 </div>
                 <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80">
                   <span className="text-[10px] font-bold text-slate-500 block">সরকারি আবেদন ফি</span>
-                  <span className="text-base font-black text-slate-900 mt-0.5 block">৳{officialFee}</span>
+                  <span className="text-base font-black text-slate-900 mt-0.5 block">৳{toBanglaNumber(officialFee)}</span>
                 </div>
                 <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80">
                   <span className="text-[10px] font-bold text-slate-500 block">আবেদনের শেষ তারিখ</span>
-                  <span className="text-xs font-black text-slate-900 mt-0.5 block">{deadline}</span>
+                  <span className="text-xs font-black text-slate-900 mt-0.5 block">{toBanglaNumber(deadline)}</span>
                 </div>
                 <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80">
                   <span className="text-[10px] font-bold text-slate-500 block">বর্তমান অবস্থা</span>
@@ -490,7 +484,7 @@ export default function JobVerificationCenter({
               {positions.length > 0 && (
                 <div className="space-y-2">
                   <h4 className="font-bold text-xs text-slate-800">
-                    পদের তালিকা ({positions.length}টি পদবি):
+                    পদের তালিকা ({toBanglaNumber(positions.length)}টি পদবি):
                   </h4>
                   <div className="overflow-x-auto rounded-xl border border-slate-200/80">
                     <table className="w-full text-left text-xs">
@@ -506,7 +500,7 @@ export default function JobVerificationCenter({
                         {positions.map((pos: any, idx: number) => (
                           <tr key={idx} className="hover:bg-slate-50/70">
                             <td className="py-2 px-3 font-bold text-slate-900">{pos.title || 'পদবি'}</td>
-                            <td className="py-2 px-3 font-bold text-emerald-700">{pos.posts || pos.vacancies || 1}টি</td>
+                            <td className="py-2 px-3 font-bold text-emerald-700">{toBanglaNumber(pos.posts || pos.vacancies || 1)}টি</td>
                             <td className="py-2 px-3 text-slate-600">{pos.grade || pos.salary || 'জাতীয় স্কেল'}</td>
                             <td className="py-2 px-3 text-slate-600">{pos.education || pos.minEducation || 'বিজ্ঞপ্তি অনুসারে'}</td>
                           </tr>

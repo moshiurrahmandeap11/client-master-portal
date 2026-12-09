@@ -24,6 +24,7 @@ import { JobCircular } from '@/types';
 import JobLogo from '@/components/shared/JobLogo';
 import { getAdminHeaders } from '@/lib/axios';
 import FluidTabBar from './layout/FluidTabBar';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 
 export interface GeminiBrowserSpiderHubProps {
   jobs?: JobCircular[];
@@ -52,7 +53,7 @@ export default function GeminiBrowserSpiderHub({
   const [extractorMode, setExtractorMode] = useState<'upload' | 'url'>('upload');
   const [extractorPdfFile, setExtractorPdfFile] = useState<File | null>(null);
   const [isDraggingFile, setIsDraggingFile] = useState<boolean>(false);
-  const [extractorPdfUrl, setExtractorPdfUrl] = useState<string>('https://alljobs.teletalk.com.bd/media/public/uploads/governments/jobs/advertisement-1793683909289.pdf');
+  const [extractorPdfUrl, setExtractorPdfUrl] = useState<string>('');
   const [isExtractingCircular, setIsExtractingCircular] = useState<boolean>(false);
   const [extractedCircularResult, setExtractedCircularResult] = useState<any>(null);
   const [isSavingExtractedJob, setIsSavingExtractedJob] = useState<boolean>(false);
@@ -117,18 +118,19 @@ export default function GeminiBrowserSpiderHub({
     });
   }, [jobs, syncedJobsList, searchQuery, statusFilter]);
 
+  const sourceJobs = useMemo(() => (jobs.length > 0 ? jobs : syncedJobsList), [jobs, syncedJobsList]);
+  const totalJobsCount = sourceJobs.length;
+
   const liveJobsCount = useMemo(() => {
-    const source = jobs.length > 0 ? jobs : syncedJobsList;
-    return source.filter(j => {
+    return sourceJobs.filter(j => {
       const s = String((j as any).status || (j as any).publicationStatus || 'PUBLISHED').toUpperCase();
       return s === 'OPEN' || s === 'PUBLISHED' || s === 'ACTIVE';
     }).length;
-  }, [jobs, syncedJobsList]);
+  }, [sourceJobs]);
 
   const draftJobsCount = useMemo(() => {
-    const source = jobs.length > 0 ? jobs : syncedJobsList;
-    return source.length - liveJobsCount;
-  }, [jobs, syncedJobsList, liveJobsCount]);
+    return totalJobsCount - liveJobsCount;
+  }, [totalJobsCount, liveJobsCount]);
 
   const handleToggleAutoPublish = async () => {
     setIsTogglingAutoPublish(true);
@@ -405,7 +407,7 @@ export default function GeminiBrowserSpiderHub({
           </div>
           <div className="my-2">
             <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              {displayJobs.length}টি
+              {toBanglaNumber(totalJobsCount)}টি
             </span>
           </div>
           <span className="text-[11px] text-slate-400 font-medium">ডাটাবেজে সংরক্ষিত</span>
@@ -421,7 +423,7 @@ export default function GeminiBrowserSpiderHub({
           </div>
           <div className="my-2">
             <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              {liveJobsCount}টি
+              {toBanglaNumber(liveJobsCount)}টি
             </span>
           </div>
           <span className="text-[11px] text-slate-400 font-medium">ওয়েবসাইটে সক্রিয়</span>
@@ -437,7 +439,7 @@ export default function GeminiBrowserSpiderHub({
           </div>
           <div className="my-2">
             <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              {draftJobsCount}টি
+              {toBanglaNumber(draftJobsCount)}টি
             </span>
           </div>
           <span className="text-[11px] text-slate-400 font-medium">যাচাই ও অনুমোদন প্রয়োজন</span>
@@ -824,7 +826,7 @@ export default function GeminiBrowserSpiderHub({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-100 gap-3">
           <div>
             <h2 className="font-black text-sm text-slate-900">
-              সংগৃহীত সার্কুলার তালিকা ({displayJobs.length}টি)
+              সংগৃহীত সার্কুলার তালিকা ({toBanglaNumber(displayJobs.length)}টি)
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               সার্কুলার সম্পাদনা, স্ট্যাটাস পরিবর্তন এবং সরাসরি ওয়েবসাইটে প্রকাশ করুন
@@ -868,7 +870,7 @@ export default function GeminiBrowserSpiderHub({
 
           <FluidTabBar
             tabs={[
-              { id: 'ALL', label: 'সব', count: displayJobs.length },
+              { id: 'ALL', label: 'সব', count: totalJobsCount },
               { id: 'OPEN', label: 'লাইভ প্রকাশিত', count: liveJobsCount },
               { id: 'DRAFT', label: 'ড্রাফট', count: draftJobsCount }
             ]}
@@ -1000,22 +1002,22 @@ export default function GeminiBrowserSpiderHub({
 
                       {/* Vacancies */}
                       <td className="py-3 px-3">
-                        <div className="font-bold text-slate-900">{(job as any).totalPositions || job.totalPosts || 1}টি পদ</div>
+                        <div className="font-bold text-slate-900">{toBanglaNumber((job as any).totalPositions || job.totalPosts || 1)}টি পদ</div>
                       </td>
 
                       {/* Deadline */}
                       <td className="py-3 px-3">
-                        <div className="font-semibold text-slate-800">{job.deadline}</div>
+                        <div className="font-semibold text-slate-800">{toBanglaNumber(job.deadline || '')}</div>
                       </td>
 
                       {/* Fee */}
                       <td className="py-3 px-3 font-bold text-slate-900">
-                        ৳{(job as any).officialFee || job.govtFee || 200}
+                        ৳{toBanglaNumber((job as any).officialFee || job.govtFee || 200)}
                       </td>
 
                       {/* Status */}
                       <td className="py-3 px-3">
-                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold inline-flex items-center gap-1 ${
+                        <span className={`px-2.5 py-0.5 rounded-lg text-[10px] font-bold inline-flex items-center gap-1 ${
                           isPublished
                             ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
                             : 'bg-amber-100 text-amber-800 border border-amber-200'
@@ -1061,7 +1063,7 @@ export default function GeminiBrowserSpiderHub({
                           </button>
 
                           <Link
-                            href={`/jobs/${job.id}`}
+                            href={`/jobs/${job.slug || job.id}`}
                             target="_blank"
                             className="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-xs font-bold transition-colors inline-flex items-center"
                             title="ওয়েবসাইটে দেখুন"

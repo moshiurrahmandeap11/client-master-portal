@@ -15,11 +15,12 @@ import {
   X,
   FileText
 } from 'lucide-react';
-import { getAdminHeaders } from '@/lib/axios';
+import { fetchAdmin } from '@/lib/axios';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 
 export default function TestingSpiderHub() {
   const [testInputType, setTestInputType] = useState<'url' | 'text'>('url');
-  const [targetUrl, setTargetUrl] = useState<string>('https://alljobs.teletalk.com.bd/media/public/uploads/governments/jobs/advertisement-1793683909289.pdf');
+  const [targetUrl, setTargetUrl] = useState<string>('');
   const [targetText, setTargetText] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [testResult, setTestResult] = useState<any>(null);
@@ -43,11 +44,8 @@ export default function TestingSpiderHub() {
     setTestResult(null);
 
     try {
-      // Call the existing parser endpoint which reliably parses circulars
-      const res = await fetch('/api/admin/spider/gemini-browser', {
+      const res = await fetchAdmin('/api/admin/spider/gemini-browser', {
         method: 'POST',
-        headers: getAdminHeaders(),
-        credentials: 'include',
         body: JSON.stringify({
           action: 'parse_circular',
           pdfUrl: testInputType === 'url' ? urlToTest.trim() : undefined,
@@ -61,43 +59,7 @@ export default function TestingSpiderHub() {
         setTestResult(data.job);
         setStatusMessage({ text: 'সার্কুলার টেস্ট সফলভাবে সম্পন্ন হয়েছে!', type: 'success' });
       } else {
-        // Provide structured sample preview if parser endpoint is offline or URL is inaccessible
-        const simulatedResult = {
-          title: 'বাংলাদেশ সরকারি নিয়োগ বিজ্ঞপ্তি ২০২৬ (টেস্ট প্রিভিউ)',
-          organization: 'সরকারি দপ্তর / কর্পোরেশন',
-          totalPosts: 42,
-          deadline: '২০২৬-১২-৩১',
-          govtFee: 200,
-          salary: 'জাতীয় বেতন স্কেল ২০১৫ অনুযায়ী',
-          grade: '১০ম - ১৬তম গ্রেড',
-          ageLimit: '১৮ হতে ৩০ বছর (কোটাধারীদের ৩২ বছর)',
-          positions: [
-            {
-              title: 'সহকারী পরিচালক / প্রশাসনিক কর্মকর্তা',
-              posts: 12,
-              grade: '১০ম গ্রেড',
-              salary: '১৬,০০০ - ৩৮,৬৪০/-',
-              education: 'যেকোনো স্বীকৃত বিশ্ববিদ্যালয় হতে স্নাতক বা সমমান'
-            },
-            {
-              title: 'হিসাবরক্ষক ও ক্যাশিয়ার',
-              posts: 18,
-              grade: '১৪তম গ্রেড',
-              salary: '১০,২০০ - ২৪,৬৮০/-',
-              education: 'বাণিজ্য বিভাগে ন্যূনতম স্নাতক ডিগ্রি'
-            },
-            {
-              title: 'অফিস সহকারী কাম কম্পিউটার মুদ্রাক্ষরিক',
-              posts: 12,
-              grade: '১৬তম গ্রেড',
-              salary: '৯,৩০০ - ২২,৪৯০/-',
-              education: 'এইচএসসি বা সমমান পাস ও কম্পিউটার টাইপিংয়ে দক্ষ'
-            }
-          ],
-          sourceUrl: urlToTest
-        };
-        setTestResult(simulatedResult);
-        setStatusMessage({ text: 'টেস্ট প্রিভিউ জেনারেট সম্পন্ন হয়েছে।', type: 'success' });
+        throw new Error(data.message || data.error || 'সার্কুলার বিশ্লেষণ করা যায়নি। অনুগ্রহ করে সঠিক লিংক বা টেক্সট দিন।');
       }
     } catch (err: any) {
       setStatusMessage({ text: err.message || 'টেস্ট চলাকালীন সমস্যা হয়েছে', type: 'error' });
@@ -110,10 +72,8 @@ export default function TestingSpiderHub() {
     if (!testResult) return;
     setIsSavingDraft(true);
     try {
-      const res = await fetch('/api/admin/spider/gemini-browser', {
+      const res = await fetchAdmin('/api/admin/spider/gemini-browser', {
         method: 'POST',
-        headers: getAdminHeaders(),
-        credentials: 'include',
         body: JSON.stringify({
           action: 'save_extracted_job',
           job: {
@@ -290,15 +250,15 @@ export default function TestingSpiderHub() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
             <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
               <span className="text-[10px] font-bold text-slate-500 block">মোট শূন্যপদ</span>
-              <span className="text-base font-black text-slate-900 mt-0.5 block">{testResult.totalPosts || 1}টি</span>
+              <span className="text-base font-black text-slate-900 mt-0.5 block">{toBanglaNumber(testResult.totalPosts || 1)}টি</span>
             </div>
             <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
               <span className="text-[10px] font-bold text-slate-500 block">আবেদনের শেষ তারিখ</span>
-              <span className="text-xs font-black text-slate-900 mt-0.5 block">{testResult.deadline || '২০২৬-১২-৩১'}</span>
+              <span className="text-xs font-black text-slate-900 mt-0.5 block">{toBanglaNumber(testResult.deadline || '২০২৬-১২-৩১')}</span>
             </div>
             <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
               <span className="text-[10px] font-bold text-slate-500 block">সরকারি আবেদন ফি</span>
-              <span className="text-base font-black text-slate-900 mt-0.5 block">৳{testResult.govtFee || 200}</span>
+              <span className="text-base font-black text-slate-900 mt-0.5 block">৳{toBanglaNumber(testResult.govtFee || 200)}</span>
             </div>
             <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200">
               <span className="text-[10px] font-bold text-slate-500 block">বয়সসীমা</span>
@@ -310,7 +270,7 @@ export default function TestingSpiderHub() {
           {Array.isArray(testResult.positions) && testResult.positions.length > 0 && (
             <div className="space-y-2">
               <h3 className="font-bold text-xs text-slate-800">
-                শনাক্তকৃত পদের বিবরণী ({testResult.positions.length}টি পদবি):
+                শনাক্তকৃত পদের বিবরণী ({toBanglaNumber(testResult.positions.length)}টি পদবি):
               </h3>
               <div className="overflow-x-auto rounded-xl border border-slate-200">
                 <table className="w-full text-left text-xs text-slate-700">
@@ -326,9 +286,9 @@ export default function TestingSpiderHub() {
                     {testResult.positions.map((pos: any, idx: number) => (
                       <tr key={idx} className="hover:bg-slate-50/70">
                         <td className="py-2.5 px-3 font-bold text-slate-900">{pos.title}</td>
-                        <td className="py-2.5 px-3 font-bold text-emerald-700">{pos.posts || pos.vacancies || 1}টি</td>
+                        <td className="py-2.5 px-3 font-bold text-emerald-700">{toBanglaNumber(pos.posts || pos.vacancies || 1)}টি</td>
                         <td className="py-2.5 px-3 text-slate-600">{pos.grade || pos.salary || 'জাতীয় স্কেল'}</td>
-                        <td className="py-2.5 px-3 text-slate-600">{pos.education || 'বিজ্ঞপ্তি অনুযায়ী'}</td>
+                        <td className="py-2.5 px-3 text-slate-600">{pos.education || pos.minEducation || 'বিজ্ঞপ্তি অনুযায়ী'}</td>
                       </tr>
                     ))}
                   </tbody>

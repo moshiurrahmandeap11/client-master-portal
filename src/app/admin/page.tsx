@@ -569,18 +569,21 @@ function AdminContent() {
       }
       if (jobStatusFilter !== 'ALL') {
         const rawSt = String((job as any).status || (job as any).lifecycleStatus || ((job.daysRemaining || 0) > 0 ? 'OPEN' : 'EXPIRED')).toUpperCase();
-        const isOpen = ['OPEN', 'PUBLISHED', 'ACTIVE'].includes(rawSt);
-        if (jobStatusFilter === 'OPEN' && !isOpen) return false;
-        if (jobStatusFilter === 'EXPIRED' && isOpen) return false;
+        const isJobOpen = ['OPEN', 'PUBLISHED', 'ACTIVE'].includes(rawSt) && (job.daysRemaining ?? 1) > 0;
+        const derivedStatus = rawSt === 'DRAFT' ? 'DRAFT' : isJobOpen ? 'OPEN' : rawSt === 'UPCOMING' ? 'UPCOMING' : 'EXPIRED';
+        if (derivedStatus !== jobStatusFilter) return false;
       }
       return true;
     }).sort((a, b) => {
       if (jobSortBy === 'vacancies') {
-        return (b.totalPosts || 0) - (a.totalPosts || 0);
+        return (Number(b.totalPosts) || 0) - (Number(a.totalPosts) || 0);
       }
       if (jobSortBy === 'deadline') {
-        return (a.daysRemaining || 0) - (b.daysRemaining || 0);
+        return (Number(a.daysRemaining) || 0) - (Number(b.daysRemaining) || 0);
       }
+      const timeA = (a as any).createdAt ? new Date((a as any).createdAt).getTime() : 0;
+      const timeB = (b as any).createdAt ? new Date((b as any).createdAt).getTime() : 0;
+      if (timeA && timeB && timeA !== timeB) return timeB - timeA;
       return (b.id || '').localeCompare(a.id || '');
     });
   }, [jobs, jobSearchQuery, jobCategoryFilter, jobStatusFilter, jobSortBy]);
@@ -756,7 +759,7 @@ function AdminContent() {
             setJobs(data.jobs || data.data || []);
           }
         }),
-        fetch('/api/admin/candidates', { headers: adminHeaders, credentials: 'include' }).then(async r => {
+        fetch('/api/admin/candidates?limit=500', { headers: adminHeaders, credentials: 'include' }).then(async r => {
           if (r.ok) {
             const data = await r.json();
             setCandidates(data.candidates || data.data || []);
@@ -4958,14 +4961,14 @@ function AdminContent() {
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
                 <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
                   <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">মোট সার্কুলার</div>
-                  <div className="text-xl font-black text-slate-900">{stats?.totalJobs ?? jobs.length} টি</div>
+                  <div className="text-xl font-black text-slate-900">{toBanglaNumber(stats?.totalJobs ?? jobs.length)} টি</div>
                   <div className="text-[10px] text-slate-400">ডাটাবেসে সংরক্ষিত</div>
                 </div>
 
                 <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
                   <div className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider">সক্রিয় ও চলমান</div>
                   <div className="text-xl font-black text-emerald-700">
-                    {stats?.activeJobs ?? jobs.filter(j => ['OPEN', 'PUBLISHED', 'ACTIVE'].includes(String((j as any).status || '').toUpperCase()) && (j.daysRemaining ?? 1) > 0).length} টি
+                    {toBanglaNumber(stats?.activeJobs ?? jobs.filter(j => ['OPEN', 'PUBLISHED', 'ACTIVE'].includes(String((j as any).status || '').toUpperCase()) && (j.daysRemaining ?? 1) > 0).length)} টি
                   </div>
                   <div className="text-[10px] text-emerald-600 font-semibold">আবেদন গ্রহণ চলছে</div>
                 </div>
@@ -4973,10 +4976,10 @@ function AdminContent() {
                 <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
                   <div className="text-[11px] font-bold text-rose-600 uppercase tracking-wider">মেয়াদোত্তীর্ণ</div>
                   <div className="text-xl font-black text-rose-600">
-                    {stats?.expiredJobs ?? jobs.filter(j => {
+                    {toBanglaNumber(stats?.expiredJobs ?? jobs.filter(j => {
                       const st = String((j as any).status || '').toUpperCase();
                       return st === 'EXPIRED' || st === 'ARCHIVED' || (st === 'PUBLISHED' && (j.daysRemaining ?? 1) <= 0);
-                    }).length} টি
+                    }).length)} টি
                   </div>
                   <div className="text-[10px] text-rose-500 font-medium">আর্কাইভ ভিউ</div>
                 </div>
@@ -4984,7 +4987,7 @@ function AdminContent() {
                 <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
                   <div className="text-[11px] font-bold text-blue-700 uppercase tracking-wider">সরকারি চাকরি</div>
                   <div className="text-xl font-black text-blue-700">
-                    {stats?.govtJobs ?? jobs.filter(j => j.category === 'govt').length} টি
+                    {toBanglaNumber(stats?.govtJobs ?? jobs.filter(j => j.category === 'govt').length)} টি
                   </div>
                   <div className="text-[10px] text-blue-600 font-medium">মন্ত্রণালয় ও অধিদপ্তর</div>
                 </div>
@@ -4992,7 +4995,7 @@ function AdminContent() {
                 <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
                   <div className="text-[11px] font-bold text-purple-700 uppercase tracking-wider">ব্যাংক ও অন্যান্য</div>
                   <div className="text-xl font-black text-purple-700">
-                    {stats?.bankOtherJobs ?? jobs.filter(j => j.category !== 'govt').length} টি
+                    {toBanglaNumber(stats?.bankOtherJobs ?? jobs.filter(j => j.category !== 'govt').length)} টি
                   </div>
                   <div className="text-[10px] text-purple-600 font-medium">ব্যাংকার্স ও অন্যান্য</div>
                 </div>
@@ -5008,19 +5011,8 @@ function AdminContent() {
                       <span>সকল সার্কুলার ব্যবস্থাপনা ও লাইভ কন্ট্রোল</span>
                     </h2>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      মোট {jobs.length}টি বিজ্ঞপ্তির মধ্যে ফিল্টারকৃত {filteredJobs.length}টি প্রদর্শিত হচ্ছে।
+                      মোট {toBanglaNumber(jobs.length)}টি বিজ্ঞপ্তির মধ্যে ফিল্টারকৃত {toBanglaNumber(filteredJobs.length)}টি প্রদর্শিত হচ্ছে।
                     </p>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <button
-                      type="button"
-                      onClick={handleOpenCreateJob}
-                      className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5 whitespace-nowrap shadow-sm shadow-emerald-900/10 cursor-pointer"
-                    >
-                      <PlusCircle className="w-4 h-4 shrink-0" />
-                      <span>নতুন সার্কুলার পোস্ট করুন</span>
-                    </button>
                   </div>
                 </div>
 
@@ -5049,47 +5041,51 @@ function AdminContent() {
 
                   {/* Category Dropdown */}
                   <div>
-                    <select
+                    <CustomSelect
                       value={jobCategoryFilter}
-                      onChange={(e) => setJobCategoryFilter(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50/50 focus:bg-white font-semibold text-slate-700"
-                    >
-                      <option value="ALL">সকল ক্যাটাগরি</option>
-                      <option value="govt">সরকারি চাকরি</option>
-                      <option value="bank">ব্যাংক জব</option>
-                      <option value="railway">রেলওয়ে</option>
-                      <option value="defense">প্রতিরক্ষা ও পুলিশ</option>
-                      <option value="teacher">শিক্ষক নিয়োগ</option>
-                      <option value="ngo">এনজিও</option>
-                      <option value="private">বেসরকারি</option>
-                    </select>
+                      onChange={(val: string) => setJobCategoryFilter(val)}
+                      options={[
+                        { value: 'ALL', label: 'সকল ক্যাটাগরি' },
+                        { value: 'govt', label: 'সরকারি চাকরি' },
+                        { value: 'bank', label: 'ব্যাংক জব' },
+                        { value: 'railway', label: 'রেলওয়ে' },
+                        { value: 'defense', label: 'প্রতিরক্ষা ও পুলিশ' },
+                        { value: 'teacher', label: 'শিক্ষক নিয়োগ' },
+                        { value: 'ngo', label: 'এনজিও' },
+                        { value: 'private', label: 'বেসরকারি' },
+                      ]}
+                      placeholder="সকল ক্যাটাগরি"
+                    />
                   </div>
 
                   {/* Status Dropdown */}
                   <div>
-                    <select
+                    <CustomSelect
                       value={jobStatusFilter}
-                      onChange={(e: any) => setJobStatusFilter(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50/50 focus:bg-white font-semibold text-slate-700"
-                    >
-                      <option value="ALL">সকল স্ট্যাটাস</option>
-                      <option value="OPEN">শুধু সক্রিয় (OPEN)</option>
-                      <option value="EXPIRED">মেয়াদ শেষ (EXPIRED)</option>
-                      <option value="UPCOMING">আসন্ন (UPCOMING)</option>
-                    </select>
+                      onChange={(val: string) => setJobStatusFilter(val as any)}
+                      options={[
+                        { value: 'ALL', label: 'সকল স্ট্যাটাস' },
+                        { value: 'OPEN', label: 'শুধু সক্রিয় (OPEN)' },
+                        { value: 'DRAFT', label: 'খসড়া (DRAFT)' },
+                        { value: 'UPCOMING', label: 'আসন্ন (UPCOMING)' },
+                        { value: 'EXPIRED', label: 'মেয়াদ শেষ (EXPIRED)' },
+                      ]}
+                      placeholder="সকল স্ট্যাটাস"
+                    />
                   </div>
 
                   {/* Sort Dropdown */}
                   <div>
-                    <select
+                    <CustomSelect
                       value={jobSortBy}
-                      onChange={(e: any) => setJobSortBy(e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50/50 focus:bg-white font-semibold text-slate-700"
-                    >
-                      <option value="newest">নতুন সার্কুলার আগে</option>
-                      <option value="vacancies">পদসংখ্যা অনুযায়ী (বেশি)</option>
-                      <option value="deadline">ডেডলাইন অনুযায়ী (কাছের)</option>
-                    </select>
+                      onChange={(val: string) => setJobSortBy(val as any)}
+                      options={[
+                        { value: 'newest', label: 'নতুন সার্কুলার আগে' },
+                        { value: 'vacancies', label: 'পদসংখ্যা অনুযায়ী (বেশি)' },
+                        { value: 'deadline', label: 'ডেডলাইন অনুযায়ী (কাছের)' },
+                      ]}
+                      placeholder="সর্টিং নির্বাচন"
+                    />
                   </div>
                 </div>
 
@@ -5212,7 +5208,7 @@ function AdminContent() {
                                 ? 'bg-blue-100 text-blue-800 border border-blue-300'
                                 : 'bg-rose-100 text-rose-800 border border-rose-300'
                             }`}>
-                              {status === 'OPEN' ? `সক্রিয় (${job.daysRemaining || 0} দিন)` : status === 'DRAFT' ? 'খসড়া' : status === 'UPCOMING' ? 'আসন্ন' : 'মেয়াদ শেষ'}
+                              {status === 'OPEN' ? `সক্রিয় (${toBanglaNumber(job.daysRemaining || 0)} দিন)` : status === 'DRAFT' ? 'খসড়া' : status === 'UPCOMING' ? 'আসন্ন' : 'মেয়াদ শেষ'}
                             </span>
                           </div>
 
@@ -5224,20 +5220,20 @@ function AdminContent() {
                             </div>
                             <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
                               <div className="text-[10px] text-slate-500">পদ ও শূন্যপদ</div>
-                              <div className="font-bold text-slate-800 mt-0.5">{job.totalPosts} টি পদ</div>
+                              <div className="font-bold text-slate-800 mt-0.5">{toBanglaNumber(job.totalPosts ?? 1)} টি পদ</div>
                               {hasPositions && (
-                                <div className="text-[10px] font-bold text-emerald-700">+{job.positions!.length}টি উপ-পদ</div>
+                                <div className="text-[10px] font-bold text-emerald-700">+{toBanglaNumber(job.positions!.length)}টি উপ-পদ</div>
                               )}
                             </div>
                             <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
                               <div className="text-[10px] text-slate-500">আবেদন ফি</div>
-                              <div className="font-extrabold text-emerald-800 mt-0.5">৳{job.govtFee + job.serviceFee}</div>
-                              <div className="text-[10px] text-slate-500">৳{job.govtFee} + ৳{job.serviceFee}</div>
+                              <div className="font-extrabold text-emerald-800 mt-0.5">৳{toBanglaNumber(Number(job.govtFee || 0) + Number(job.serviceFee || 0))}</div>
+                              <div className="text-[10px] text-slate-500">৳{toBanglaNumber(job.govtFee || 0)} + ৳{toBanglaNumber(job.serviceFee || 0)}</div>
                             </div>
                             <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
                               <div className="text-[10px] text-slate-500">বয়স ও শেষ তারিখ</div>
-                              <div className="font-semibold text-slate-800 mt-0.5">{job.minAge || 18} - {job.maxAge || 32} বছর</div>
-                              <div className="text-[10px] text-slate-500">শেষ: {job.deadline}</div>
+                              <div className="font-semibold text-slate-800 mt-0.5">{toBanglaNumber(job.minAge || 18)} - {toBanglaNumber(job.maxAge || 32)} বছর</div>
+                              <div className="text-[10px] text-slate-500">শেষ: {toBanglaNumber(job.deadline)}</div>
                             </div>
                           </div>
 
@@ -5402,11 +5398,11 @@ function AdminContent() {
                               {/* Vacancies & Sub-positions */}
                               <td className="py-3.5 px-3 whitespace-nowrap">
                                 <div className="font-bold text-slate-900 text-xs whitespace-nowrap">
-                                  {job.totalPosts} টি পদ
+                                  {toBanglaNumber(job.totalPosts ?? 1)} টি পদ
                                 </div>
                                 {hasPositions && (
                                   <span className="inline-block mt-0.5 text-[10px] font-bold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded whitespace-nowrap">
-                                    +{job.positions!.length}টি উপ-পদ
+                                    +{toBanglaNumber(job.positions!.length)}টি উপ-পদ
                                   </span>
                                 )}
                               </td>
@@ -5414,17 +5410,17 @@ function AdminContent() {
                               {/* Fees */}
                               <td className="py-3.5 px-3 whitespace-nowrap">
                                 <div className="font-extrabold text-emerald-800 whitespace-nowrap">
-                                  ৳{job.govtFee + job.serviceFee}
+                                  ৳{toBanglaNumber(Number(job.govtFee || 0) + Number(job.serviceFee || 0))}
                                 </div>
                                 <div className="text-[10px] text-slate-400 whitespace-nowrap">
-                                  সরকারি ৳{job.govtFee} + ফি ৳{job.serviceFee}
+                                  সরকারি ৳{toBanglaNumber(job.govtFee || 0)} + ফি ৳{toBanglaNumber(job.serviceFee || 0)}
                                 </div>
                               </td>
 
                               {/* Eligibility Rules */}
                               <td className="py-3.5 px-3 whitespace-nowrap">
                                 <div className="text-[11px] text-slate-700 font-semibold whitespace-nowrap">
-                                  বয়স: {job.minAge || 18} - {job.maxAge || 32} বছর
+                                  বয়স: {toBanglaNumber(job.minAge || 18)} - {toBanglaNumber(job.maxAge || 32)} বছর
                                 </div>
                                 <div className="flex items-center gap-1.5 mt-1">
                                   {job.allowThirdDivision === false ? (
@@ -5451,11 +5447,11 @@ function AdminContent() {
                                       ? 'bg-blue-100 text-blue-800 border border-blue-300'
                                       : 'bg-rose-100 text-rose-800 border border-rose-300'
                                   }`}>
-                                    {status === 'OPEN' ? `সক্রিয় (${job.daysRemaining || 0} দিন)` : status === 'DRAFT' ? 'খসড়া' : status === 'UPCOMING' ? 'আসন্ন' : 'মেয়াদ শেষ'}
+                                    {status === 'OPEN' ? `সক্রিয় (${toBanglaNumber(job.daysRemaining || 0)} দিন)` : status === 'DRAFT' ? 'খসড়া' : status === 'UPCOMING' ? 'আসন্ন' : 'মেয়াদ শেষ'}
                                   </span>
                                 </div>
                                 <div className="text-[10px] text-slate-500 mt-1 whitespace-nowrap" title={job.deadline}>
-                                  শেষ: {job.deadline}
+                                  শেষ: {toBanglaNumber(job.deadline)}
                                 </div>
                               </td>
 

@@ -29,7 +29,9 @@ import {
 import { CategoryRecord } from '@/types/taxonomy.types';
 import { SearchAnalyticsSummary } from '@/types/search.types';
 import { ADMIN_REQ_HEADERS } from '@/lib/axios';
+import { CustomSelect } from '@/components/ui/Select';
 import FluidTabBar from './layout/FluidTabBar';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 
 export default function JobCategorySearchManager() {
   const [activeTab, setActiveTab] = useState<'dashboard' | 'categories' | 'job-mapping' | 'analytics' | 'diagnostics'>('dashboard');
@@ -93,11 +95,13 @@ export default function JobCategorySearchManager() {
   // Fetch Jobs for Mapping
   const fetchJobs = useCallback(async () => {
     try {
-      const res = await fetch('/api/jobs?limit=200');
+      const res = await fetch('/api/admin/jobs?limit=500', {
+        headers: ADMIN_REQ_HEADERS
+      });
       if (res.ok) {
         const data = await res.json();
         if (data.success) {
-          setJobs(data.jobs || []);
+          setJobs(data.jobs || data.data || []);
         }
       }
     } catch (err) {
@@ -208,7 +212,7 @@ export default function JobCategorySearchManager() {
         headers: ADMIN_REQ_HEADERS,
         body: JSON.stringify({
           jobIds: selectedJobIds,
-          targetCategoryId: bulkTargetCategory
+          categoryId: bulkTargetCategory
         })
       });
 
@@ -255,28 +259,21 @@ export default function JobCategorySearchManager() {
 
   return (
     <div className="space-y-6">
-      {/* Top Banner */}
-      <div className="bg-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-xs border border-slate-800">
+      {/* Clean Header Card */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <span className="bg-purple-500 text-slate-950 text-xs font-black px-3 py-1 rounded-full uppercase tracking-wider">
-                Step 06: Taxonomy & Search
-              </span>
-              <span className="text-xs text-purple-300 font-bold bg-purple-900/60 px-2.5 py-1 rounded-full border border-purple-700/50">
-                {totalCategories}টি ক্যাটাগরি কনফিগারড
-              </span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-black">
-              চাকরির ক্যাটাগরি, ট্যাক্সোনমি ও স্মার্ট সার্চ কন্ট্রোল সেন্টার
+          <div className="space-y-1">
+            <h1 className="text-xl sm:text-2xl font-black text-slate-900">
+              চাকরির ক্যাটাগরি, ট্যাক্সোনমি ও স্মার্ট সার্চ ম্যানেজার
             </h1>
-            <p className="text-xs sm:text-sm text-purple-200 max-w-2xl leading-relaxed">
-              সেন্ট্রাল ট্যাক্সোনমি কনফিগারেশন, বহু-মাত্রিক জব ক্লাসিফিকেশন, সার্বজনীন বাংলা-ইংরেজি সার্চ ইঞ্জিন ও লাইভ অ্যানালিটিক্স ম্যানেজমেন্ট।
+            <p className="text-xs sm:text-sm text-slate-500">
+              সেন্ট্রাল ট্যাক্সোনমি কনফিগারেশন, জব ক্লাসিফিকেশন, সার্চ অ্যানালিটিক্স ও লাইভ ডায়াগনস্টিকস।
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
+              type="button"
               onClick={() => {
                 setEditingCategory({
                   name_bn: '',
@@ -290,67 +287,74 @@ export default function JobCategorySearchManager() {
                   is_featured: false,
                   is_active: true
                 });
+                setFormError(null);
                 setIsModalOpen(true);
               }}
-              className="bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-xs transition-all flex items-center gap-2 cursor-pointer"
             >
               <PlusCircle className="w-4 h-4" />
               <span>নতুন ক্যাটাগরি যোগ করুন</span>
             </button>
             <button
-              onClick={fetchCategories}
-              className="p-2.5 bg-slate-800/80 hover:bg-slate-700 text-white rounded-xl border border-slate-700 transition-colors cursor-pointer"
+              type="button"
+              onClick={() => {
+                fetchCategories();
+                fetchJobs();
+                fetchAnalytics();
+              }}
+              className="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-xs font-bold px-4 py-2.5 rounded-xl transition-all cursor-pointer"
               title="রিফ্রেশ"
             >
-              <RefreshCw className={`w-4 h-4 ${isLoadingCategories ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-3.5 h-3.5 ${isLoadingCategories || isLoadingAnalytics ? 'animate-spin' : ''}`} />
+              <span>রিফ্রেশ ডাটা</span>
             </button>
           </div>
         </div>
+      </div>
 
-        {/* Tab Navigation */}
-        <div className="pt-6 mt-6 border-t border-purple-800/40">
-          <FluidTabBar
-            tabs={[
-              { id: 'dashboard', label: 'ড্যাশবোর্ড ও পরিসংখ্যান', icon: BarChart3 },
-              { id: 'categories', label: `ক্যাটাগরি ট্রি ও CRUD (${categories.length})`, icon: FolderTree },
-              { id: 'job-mapping', label: `জব ক্লাসিফিকেশন ও ম্যাপিং (${jobs.length})`, icon: Tag },
-              { id: 'analytics', label: 'সার্চ অ্যানালিটিক্স', icon: TrendingUp },
-              { id: 'diagnostics', label: 'সার্চ ইঞ্জিন ডায়াগনস্টিকস', icon: Search }
-            ]}
-            activeTab={activeTab}
-            onChange={(id) => setActiveTab(id as any)}
-            variant="dark"
-          />
-        </div>
+      {/* Tab Navigation */}
+      <div className="border-b border-slate-200 pb-2">
+        <FluidTabBar
+          tabs={[
+            { id: 'dashboard', label: 'ড্যাশবোর্ড ও পরিসংখ্যান', icon: BarChart3 },
+            { id: 'categories', label: `ক্যাটাগরি ট্রি ও CRUD (${toBanglaNumber(categories.length)})`, icon: FolderTree },
+            { id: 'job-mapping', label: `জব ক্লাসিফিকেশন ও ম্যাপিং (${toBanglaNumber(jobs.length)})`, icon: Tag },
+            { id: 'analytics', label: 'সার্চ অ্যানালিটিক্স', icon: TrendingUp },
+            { id: 'diagnostics', label: 'সার্চ ইঞ্জিন ডায়াগনস্টিকস', icon: Search }
+          ]}
+          activeTab={activeTab}
+          onChange={(id) => setActiveTab(id as any)}
+          variant="white"
+        />
       </div>
 
       {/* TAB 1: DASHBOARD */}
       {activeTab === 'dashboard' && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-2">
               <span className="text-xs font-bold text-slate-500">মোট ক্যাটাগরি (Taxonomy)</span>
-              <div className="text-2xl font-black text-slate-900">{totalCategories}টি</div>
-              <span className="text-xs text-purple-700 font-semibold">{rootCategories.length}টি প্রাইমারি, {subcategories.length}টি সাবক্যাটাগরি</span>
+              <div className="text-2xl font-black text-slate-900">{toBanglaNumber(totalCategories)}টি</div>
+              <span className="text-xs text-emerald-700 font-semibold">{toBanglaNumber(rootCategories.length)}টি প্রাইমারি, {toBanglaNumber(subcategories.length)}টি সাবক্যাটাগরি</span>
             </div>
-            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-2">
               <span className="text-xs font-bold text-slate-500">সক্রিয় ক্যাটাগরি</span>
-              <div className="text-2xl font-black text-emerald-600">{activeCategoriesCount}টি</div>
+              <div className="text-2xl font-black text-emerald-600">{toBanglaNumber(activeCategoriesCount)}টি</div>
               <span className="text-xs text-slate-500 font-medium">পাবলিক পোর্টালে দৃশ্যমান</span>
             </div>
-            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-2">
               <span className="text-xs font-bold text-slate-500">বিজ্ঞপ্তিযুক্ত ক্যাটাগরি</span>
-              <div className="text-2xl font-black text-indigo-600">{categories.filter(c => (c.job_count || 0) > 0).length}টি</div>
+              <div className="text-2xl font-black text-blue-600">{toBanglaNumber(categories.filter(c => (c.job_count || 0) > 0).length)}টি</div>
               <span className="text-xs text-slate-500 font-medium">অন্তত ১টি সার্কুলার বিদ্যমান</span>
             </div>
-            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-2">
               <span className="text-xs font-bold text-slate-500">শূন্য ক্যাটাগরি</span>
-              <div className="text-2xl font-black text-amber-600">{emptyCategories.length}টি</div>
+              <div className="text-2xl font-black text-amber-600">{toBanglaNumber(emptyCategories.length)}টি</div>
               <span className="text-xs text-amber-700 font-semibold">বিজ্ঞপ্তি বিহীন ক্যাটাগরি</span>
             </div>
           </div>
 
-          <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
             <h2 className="text-base font-bold text-slate-900">শীর্ষ ক্যাটাগরিসমূহে বিজ্ঞপ্তির বিস্তৃতি</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {rootCategories.slice(0, 9).map((cat) => (
@@ -359,8 +363,8 @@ export default function JobCategorySearchManager() {
                     <div className="font-bold text-xs text-slate-900">{cat.name_bn}</div>
                     <div className="text-[10px] text-slate-500">{cat.name_en}</div>
                   </div>
-                  <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-purple-100 text-purple-800">
-                    {cat.job_count || 0}টি
+                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200/70">
+                    {toBanglaNumber(cat.job_count || 0)}টি
                   </span>
                 </div>
               ))}
@@ -371,13 +375,14 @@ export default function JobCategorySearchManager() {
 
       {/* TAB 2: CATEGORY TREE & CRUD */}
       {activeTab === 'categories' && (
-        <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-3">
             <div>
               <h2 className="text-base font-bold text-slate-900">ক্যাটাগরি ও সাবক্যাটাগরি ম্যানেজমেন্ট</h2>
               <p className="text-xs text-slate-500">ক্যাটাগরি ক্রিয়েট, এডিট, রিঅর্ডার ও নিরাপদ ডিলিট কন্ট্রোল।</p>
             </div>
             <button
+              type="button"
               onClick={() => {
                 setEditingCategory({
                   name_bn: '',
@@ -391,9 +396,10 @@ export default function JobCategorySearchManager() {
                   is_featured: false,
                   is_active: true
                 });
+                setFormError(null);
                 setIsModalOpen(true);
               }}
-              className="bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-colors self-start sm:self-auto cursor-pointer"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-colors self-start sm:self-auto cursor-pointer"
             >
               <PlusCircle className="w-4 h-4" />
               <span>নতুন ক্যাটাগরি</span>
@@ -420,7 +426,7 @@ export default function JobCategorySearchManager() {
                     <tr key={cat.id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="py-3 px-3">
                         <div className="flex items-center gap-2">
-                          {isSub && <span className="text-purple-400 font-bold ml-3">↳</span>}
+                          {isSub && <span className="text-emerald-500 font-bold ml-3">↳</span>}
                           <div>
                             <div className="font-bold text-slate-900">{cat.name_bn}</div>
                             <div className="text-[10px] text-slate-400 font-mono">/{cat.slug}</div>
@@ -429,25 +435,25 @@ export default function JobCategorySearchManager() {
                       </td>
                       <td className="py-3 px-3">
                         {isSub ? (
-                          <span className="text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-md border border-indigo-200/50">
+                          <span className="text-[10px] font-bold bg-blue-50 text-blue-700 px-2 py-0.5 rounded-lg border border-blue-200/50">
                             সাবক্যাটাগরি ({parentCat?.name_bn || 'Root'})
                           </span>
                         ) : (
-                          <span className="text-[10px] font-bold bg-purple-50 text-purple-700 px-2 py-0.5 rounded-md border border-purple-200/50">
+                          <span className="text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-lg border border-emerald-200/50">
                             প্রাইমারি
                           </span>
                         )}
                       </td>
                       <td className="py-3 px-3">
-                        <span className="font-bold text-slate-800">{cat.job_count || 0}টি চাকরি</span>
+                        <span className="font-bold text-slate-800">{toBanglaNumber(cat.job_count || 0)}টি চাকরি</span>
                       </td>
                       <td className="py-3 px-3">
                         {cat.is_active ? (
-                          <span className="text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full">
+                          <span className="text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-lg">
                             সক্রিয়
                           </span>
                         ) : (
-                          <span className="text-[10px] font-bold bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full">
+                          <span className="text-[10px] font-bold bg-slate-100 text-slate-500 px-2 py-0.5 rounded-lg">
                             নিষ্ক্রিয়
                           </span>
                         )}
@@ -463,16 +469,19 @@ export default function JobCategorySearchManager() {
                             <ExternalLink className="w-3.5 h-3.5" />
                           </Link>
                           <button
+                            type="button"
                             onClick={() => {
                               setEditingCategory(cat);
+                              setFormError(null);
                               setIsModalOpen(true);
                             }}
-                            className="p-1.5 text-slate-400 hover:text-purple-700 rounded-lg hover:bg-slate-100 cursor-pointer"
+                            className="p-1.5 text-slate-400 hover:text-emerald-700 rounded-lg hover:bg-slate-100 cursor-pointer"
                             title="এডিট"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
                           <button
+                            type="button"
                             onClick={() => setDeletingCategory(cat)}
                             className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-slate-100 cursor-pointer"
                             title="মুছে ফেলুন"
@@ -491,163 +500,176 @@ export default function JobCategorySearchManager() {
       )}
 
       {/* TAB 3: JOB CLASSIFICATION & MAPPING */}
-      {activeTab === 'job-mapping' && (
-        <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-3">
-            <div>
-              <h2 className="text-base font-bold text-slate-900">বিজ্ঞপ্তি ক্লাসিফিকেশন ও রি-অ্যাসাইনমেন্ট</h2>
-              <p className="text-xs text-slate-500">চাকরিগুলোকে সঠিক ক্যাটাগরিতে অন্তর্ভুক্ত করুন বা বাল্ক ট্রান্সফার করুন।</p>
+      {activeTab === 'job-mapping' && (() => {
+        const filteredJobs = jobs.filter((j) => {
+          if (selectedJobCategory !== 'all' && (j.category || '').toLowerCase() !== selectedJobCategory.toLowerCase()) {
+            return false;
+          }
+          if (jobSearch.trim()) {
+            const q = jobSearch.toLowerCase();
+            return (j.title || '').toLowerCase().includes(q) || (j.organization || '').toLowerCase().includes(q);
+          }
+          return true;
+        });
+        const visibleJobs = filteredJobs.slice(0, 50);
+
+        return (
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-3">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">বিজ্ঞপ্তি ক্লাসিফিকেশন ও রি-অ্যাসাইনমেন্ট</h2>
+                <p className="text-xs text-slate-500">চাকরিগুলোকে সঠিক ক্যাটাগরিতে অন্তর্ভুক্ত করুন বা বাল্ক ট্রান্সফার করুন।</p>
+              </div>
+
+              {selectedJobIds.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2 bg-emerald-50 p-2 rounded-xl border border-emerald-200">
+                  <span className="text-xs font-bold text-emerald-900">{toBanglaNumber(selectedJobIds.length)}টি নির্বাচিত</span>
+                  <div className="w-52">
+                    <CustomSelect
+                      value={bulkTargetCategory}
+                      onChange={(val: string) => setBulkTargetCategory(val)}
+                      options={[
+                        { value: '', label: 'লক্ষ্য ক্যাটাগরি বেছে নিন...' },
+                        ...rootCategories.map((c) => ({
+                          value: c.id,
+                          label: c.name_bn
+                        }))
+                      ]}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleBulkAssign}
+                    disabled={!bulkTargetCategory || isBulkAssigning}
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3 py-2 rounded-lg disabled:opacity-50 cursor-pointer"
+                  >
+                    {isBulkAssigning ? 'স্থানান্তর হচ্ছে...' : 'স্থানান্তর করুন'}
+                  </button>
+                </div>
+              )}
             </div>
 
-            {selectedJobIds.length > 0 && (
-              <div className="flex items-center gap-2 bg-purple-50 p-2 rounded-xl border border-purple-200">
-                <span className="text-xs font-bold text-purple-900">{selectedJobIds.length}টি নির্বাচিত</span>
-                <select
-                  value={bulkTargetCategory}
-                  onChange={(e) => setBulkTargetCategory(e.target.value)}
-                  className="text-xs bg-white border border-purple-300 rounded-lg px-2 py-1"
-                >
-                  <option value="">লক্ষ্য ক্যাটাগরি বেছে নিন...</option>
-                  {rootCategories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name_bn}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  onClick={handleBulkAssign}
-                  disabled={!bulkTargetCategory || isBulkAssigning}
-                  className="bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs px-3 py-1 rounded-lg disabled:opacity-50 cursor-pointer"
-                >
-                  {isBulkAssigning ? 'স্থানান্তর হচ্ছে...' : 'স্থানান্তর করুন'}
-                </button>
+            <div className="flex flex-col sm:flex-row items-center gap-3 justify-between">
+              <input
+                type="text"
+                value={jobSearch}
+                onChange={(e) => setJobSearch(e.target.value)}
+                placeholder="শিরোনাম বা প্রতিষ্ঠান অনুসন্ধান..."
+                className="text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl w-full sm:w-72"
+              />
+              <div className="w-full sm:w-56">
+                <CustomSelect
+                  value={selectedJobCategory}
+                  onChange={(val: string) => setSelectedJobCategory(val)}
+                  options={[
+                    { value: 'all', label: 'সকল ক্যাটাগরি' },
+                    ...rootCategories.map((c) => ({
+                      value: c.slug,
+                      label: c.name_bn
+                    }))
+                  ]}
+                />
               </div>
-            )}
-          </div>
+            </div>
 
-          <div className="flex flex-col sm:flex-row items-center gap-3 justify-between">
-            <input
-              type="text"
-              value={jobSearch}
-              onChange={(e) => setJobSearch(e.target.value)}
-              placeholder="শিরোনাম বা প্রতিষ্ঠান অনুসন্ধান..."
-              className="text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl w-full sm:w-72"
-            />
-            <select
-              value={selectedJobCategory}
-              onChange={(e) => setSelectedJobCategory(e.target.value)}
-              className="text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl w-full sm:w-auto"
-            >
-              <option value="all">সকল ক্যাটাগরি</option>
-              {rootCategories.map((c) => (
-                <option key={c.id} value={c.id.replace('cat-', '')}>
-                  {c.name_bn}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="overflow-x-auto max-h-[500px]">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-600 font-bold sticky top-0 border-b border-slate-200">
-                <tr>
-                  <th className="py-2.5 px-3 w-8">
-                    <input
-                      type="checkbox"
-                      checked={selectedJobIds.length === jobs.length && jobs.length > 0}
-                      onChange={(e) => {
-                        if (e.target.checked) setSelectedJobIds(jobs.map((j) => j.id));
-                        else setSelectedJobIds([]);
-                      }}
-                    />
-                  </th>
-                  <th className="py-2.5 px-3">শিরোনাম ও প্রতিষ্ঠান</th>
-                  <th className="py-2.5 px-3">বর্তমান ক্যাটাগরি</th>
-                  <th className="py-2.5 px-3">শিক্ষাগত যোগ্যতা</th>
-                  <th className="py-2.5 px-3">লোকেশন</th>
-                  <th className="py-2.5 px-3 text-right">ভিউ</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {jobs
-                  .filter((j) => {
-                    if (selectedJobCategory !== 'all' && (j.category || '').toLowerCase() !== selectedJobCategory.toLowerCase()) {
-                      return false;
-                    }
-                    if (jobSearch.trim()) {
-                      const q = jobSearch.toLowerCase();
-                      return (j.title || '').toLowerCase().includes(q) || (j.organization || '').toLowerCase().includes(q);
-                    }
-                    return true;
-                  })
-                  .slice(0, 50)
-                  .map((job) => (
-                    <tr key={job.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-2.5 px-3">
-                        <input
-                          type="checkbox"
-                          checked={selectedJobIds.includes(job.id)}
-                          onChange={(e) => {
-                            if (e.target.checked) setSelectedJobIds([...selectedJobIds, job.id]);
-                            else setSelectedJobIds(selectedJobIds.filter((id) => id !== job.id));
-                          }}
-                        />
-                      </td>
-                      <td className="py-2.5 px-3">
-                        <div className="font-bold text-slate-900 line-clamp-1">{job.title}</div>
-                        <div className="text-[10px] text-slate-500">{job.organization}</div>
-                      </td>
-                      <td className="py-2.5 px-3">
-                        <span className="font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-[10px]">
-                          {job.categoryLabel || job.category}
-                        </span>
-                      </td>
-                      <td className="py-2.5 px-3">
-                        <div className="text-[11px] text-slate-600 line-clamp-1 max-w-xs">{job.minEducation || 'উল্লেখ নেই'}</div>
-                      </td>
-                      <td className="py-2.5 px-3">
-                        <div className="text-[11px] text-slate-600">{job.districts || 'সকল জেলা'}</div>
-                      </td>
-                      <td className="py-2.5 px-3 text-right">
-                        <Link
-                          href={`/jobs/${job.slug || job.id}`}
-                          target="_blank"
-                          className="text-emerald-700 font-bold hover:underline"
-                        >
-                          দেখুন
-                        </Link>
+            <div className="overflow-x-auto max-h-[500px]">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 text-slate-600 font-bold sticky top-0 border-b border-slate-200">
+                  <tr>
+                    <th className="py-2.5 px-3 w-8">
+                      <input
+                        type="checkbox"
+                        checked={visibleJobs.length > 0 && visibleJobs.every((j) => selectedJobIds.includes(j.id))}
+                        onChange={(e) => {
+                          if (e.target.checked) setSelectedJobIds(visibleJobs.map((j) => j.id));
+                          else setSelectedJobIds([]);
+                        }}
+                      />
+                    </th>
+                    <th className="py-2.5 px-3">শিরোনাম ও প্রতিষ্ঠান</th>
+                    <th className="py-2.5 px-3">বর্তমান ক্যাটাগরি</th>
+                    <th className="py-2.5 px-3">শিক্ষাগত যোগ্যতা</th>
+                    <th className="py-2.5 px-3">লোকেশন</th>
+                    <th className="py-2.5 px-3 text-right">ভিউ</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {visibleJobs.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="py-10 text-center text-slate-400 font-medium">
+                        কোনো সার্কুলার পাওয়া যায়নি।
                       </td>
                     </tr>
-                  ))}
-              </tbody>
-            </table>
+                  ) : (
+                    visibleJobs.map((job) => (
+                      <tr key={job.id} className="hover:bg-slate-50/80 transition-colors">
+                        <td className="py-2.5 px-3">
+                          <input
+                            type="checkbox"
+                            checked={selectedJobIds.includes(job.id)}
+                            onChange={(e) => {
+                              if (e.target.checked) setSelectedJobIds([...selectedJobIds, job.id]);
+                              else setSelectedJobIds(selectedJobIds.filter((id) => id !== job.id));
+                            }}
+                          />
+                        </td>
+                        <td className="py-2.5 px-3">
+                          <div className="font-bold text-slate-900 line-clamp-1">{job.title}</div>
+                          <div className="text-[10px] text-slate-500">{job.organization}</div>
+                        </td>
+                        <td className="py-2.5 px-3">
+                          <span className="font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-lg text-[10px]">
+                            {job.categoryLabel || job.category}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-3">
+                          <div className="text-[11px] text-slate-600 line-clamp-1 max-w-xs">{job.minEducation || 'উল্লেখ নেই'}</div>
+                        </td>
+                        <td className="py-2.5 px-3">
+                          <div className="text-[11px] text-slate-600">{job.districts || 'সকল জেলা'}</div>
+                        </td>
+                        <td className="py-2.5 px-3 text-right">
+                          <Link
+                            href={`/jobs/${job.slug || job.id}`}
+                            target="_blank"
+                            className="text-emerald-700 font-bold hover:underline"
+                          >
+                            দেখুন
+                          </Link>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* TAB 4: SEARCH ANALYTICS */}
       {activeTab === 'analytics' && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-2">
               <span className="text-xs font-bold text-slate-500">মোট অনুসন্ধান ইভেন্ট</span>
-              <div className="text-2xl font-black text-slate-900">{analytics?.totalSearches || 0}টি</div>
+              <div className="text-2xl font-black text-slate-900">{toBanglaNumber(analytics?.totalSearches || 0)}টি</div>
               <span className="text-xs text-slate-500 font-medium">ব্যবহারকারীদের লাইভ কোয়েরি লগ</span>
             </div>
-            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-2">
               <span className="text-xs font-bold text-slate-500">জনপ্রিয় সার্চ কোয়েরি</span>
-              <div className="text-2xl font-black text-purple-600">{analytics?.popularQueries?.length || 0}টি</div>
+              <div className="text-2xl font-black text-emerald-600">{toBanglaNumber(analytics?.popularQueries?.length || 0)}টি</div>
               <span className="text-xs text-slate-500 font-medium">সর্বোচ্চ ফ্রিকোয়েন্সির শব্দাবলী</span>
             </div>
-            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-2">
               <span className="text-xs font-bold text-slate-500">ফলাফলবিহীন সার্চ (Zero Result)</span>
-              <div className="text-2xl font-black text-amber-600">{analytics?.zeroResultQueries?.length || 0}টি</div>
+              <div className="text-2xl font-black text-amber-600">{toBanglaNumber(analytics?.zeroResultQueries?.length || 0)}টি</div>
               <span className="text-xs text-amber-700 font-semibold">নতুন কি-ওয়ার্ড অ্যাড করার সুযোগ</span>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-3">
+            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-3">
               <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                 <TrendingUp className="w-4 h-4 text-emerald-600" />
                 <span>জনপ্রিয় সার্চ টার্মসমূহ</span>
@@ -657,8 +679,8 @@ export default function JobCategorySearchManager() {
                   {analytics.popularQueries.map((pq, idx) => (
                     <div key={idx} className="py-2.5 flex items-center justify-between">
                       <span className="font-bold text-slate-800">{pq.query}</span>
-                      <span className="bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded font-bold">
-                        {pq.count} বার
+                      <span className="bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-lg font-bold">
+                        {toBanglaNumber(pq.count)} বার
                       </span>
                     </div>
                   ))}
@@ -668,7 +690,7 @@ export default function JobCategorySearchManager() {
               )}
             </div>
 
-            <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-3">
+            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-3">
               <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 text-amber-600" />
                 <span>শূন্য ফলাফল পাওয়া কোয়েরিসমূহ</span>
@@ -678,8 +700,8 @@ export default function JobCategorySearchManager() {
                   {analytics.zeroResultQueries.map((zq, idx) => (
                     <div key={idx} className="py-2.5 flex items-center justify-between">
                       <span className="font-bold text-slate-800">{zq.query}</span>
-                      <span className="bg-amber-50 text-amber-700 px-2 py-0.5 rounded font-bold">
-                        {zq.count} বার মিসিং
+                      <span className="bg-amber-50 text-amber-700 px-2 py-0.5 rounded-lg font-bold">
+                        {toBanglaNumber(zq.count)} বার মিসিং
                       </span>
                     </div>
                   ))}
@@ -694,7 +716,7 @@ export default function JobCategorySearchManager() {
 
       {/* TAB 5: SEARCH DIAGNOSTICS */}
       {activeTab === 'diagnostics' && (
-        <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
           <h2 className="text-base font-bold text-slate-900">সার্চ ইঞ্জিন লাইভ টেস্ট ও রেলেভ্যান্স সিমুলেটর</h2>
           <p className="text-xs text-slate-500">
             যেকোনো বাংলা বা ইংরেজি কোয়েরি টাইপ করে অ্যালগরিদম কীভাবে ম্যাচিং ও রেলেভ্যান্স স্কোর নির্ধারণ করে তা সরাসরি পরীক্ষা করুন।
@@ -705,13 +727,20 @@ export default function JobCategorySearchManager() {
               type="text"
               value={testQuery}
               onChange={(e) => setTestQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleTestSearch();
+                }
+              }}
               placeholder="টেস্ট সার্চ কোয়েরি..."
               className="text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl w-full"
             />
             <button
+              type="button"
               onClick={handleTestSearch}
               disabled={isTestingSearch}
-              className="bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl whitespace-nowrap cursor-pointer"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl whitespace-nowrap cursor-pointer disabled:opacity-50"
             >
               {isTestingSearch ? 'অনুসন্ধান...' : 'টেস্ট করুন'}
             </button>
@@ -720,18 +749,22 @@ export default function JobCategorySearchManager() {
           {testResults && (
             <div className="mt-4 p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
               <div className="flex items-center justify-between text-xs font-bold text-slate-700">
-                <span>মোট ফলাফল: {testResults.total}টি</span>
-                <span>নর্মালাইজড কোয়েরি: "{testResults.queryNormalized}"</span>
+                <span>মোট ফলাফল: {toBanglaNumber(testResults.total ?? 0)}টি</span>
+                <span>নর্মালাইজড কোয়েরি: "{testResults.queryNormalized || testQuery.trim().toLowerCase()}"</span>
               </div>
 
-              <div className="space-y-2">
-                {testResults.jobs?.map((j: any) => (
-                  <div key={j.id} className="p-3 bg-white rounded-xl border border-slate-200 text-xs">
-                    <div className="font-bold text-slate-900">{j.title}</div>
-                    <div className="text-[10px] text-slate-500">{j.organization} • {j.categoryLabel || j.category}</div>
-                  </div>
-                ))}
-              </div>
+              {testResults.jobs?.length > 0 ? (
+                <div className="space-y-2">
+                  {testResults.jobs.map((j: any) => (
+                    <div key={j.id} className="p-3 bg-white rounded-xl border border-slate-200 text-xs">
+                      <div className="font-bold text-slate-900">{j.title}</div>
+                      <div className="text-[10px] text-slate-500">{j.organization} • {j.categoryLabel || j.category}</div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-xs text-slate-500 py-3 text-center">এই কোয়েরির জন্য কোনো ফলাফল পাওয়া যায়নি।</div>
+              )}
             </div>
           )}
         </div>
@@ -746,6 +779,7 @@ export default function JobCategorySearchManager() {
                 {editingCategory.id ? 'ক্যাটাগরি সম্পাদনা' : 'নতুন ক্যাটাগরি তৈরি'}
               </h2>
               <button
+                type="button"
                 onClick={() => setIsModalOpen(false)}
                 className="text-slate-400 hover:text-slate-700 font-bold cursor-pointer"
               >
@@ -796,20 +830,19 @@ export default function JobCategorySearchManager() {
                 </div>
                 <div className="space-y-1">
                   <label className="font-bold text-slate-700">প্যারেন্ট ক্যাটাগরি</label>
-                  <select
+                  <CustomSelect
                     value={editingCategory.parent_id || ''}
-                    onChange={(e) => setEditingCategory({ ...editingCategory, parent_id: e.target.value || null })}
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
-                  >
-                    <option value="">কোনো প্যারেন্ট নেই (Root Category)</option>
-                    {rootCategories
-                      .filter((c) => c.id !== editingCategory.id)
-                      .map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name_bn} ({c.name_en})
-                        </option>
-                      ))}
-                  </select>
+                    onChange={(val: string) => setEditingCategory({ ...editingCategory, parent_id: val || null })}
+                    options={[
+                      { value: '', label: 'কোনো প্যারেন্ট নেই (Root Category)' },
+                      ...rootCategories
+                        .filter((c) => c.id !== editingCategory.id)
+                        .map((c) => ({
+                          value: c.id,
+                          label: `${c.name_bn} (${c.name_en})`
+                        }))
+                    ]}
+                  />
                 </div>
               </div>
 
@@ -829,7 +862,7 @@ export default function JobCategorySearchManager() {
                   <input
                     type="number"
                     value={editingCategory.display_order ?? 0}
-                    onChange={(e) => setEditingCategory({ ...editingCategory, display_order: parseInt(e.target.value, 10) })}
+                    onChange={(e) => setEditingCategory({ ...editingCategory, display_order: parseInt(e.target.value, 10) || 0 })}
                     className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
                   />
                 </div>
@@ -864,7 +897,7 @@ export default function JobCategorySearchManager() {
                 <button
                   type="submit"
                   disabled={isSavingCategory}
-                  className="bg-purple-600 hover:bg-purple-700 text-white font-bold px-5 py-2 rounded-xl disabled:opacity-50 cursor-pointer"
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-5 py-2 rounded-xl disabled:opacity-50 cursor-pointer"
                 >
                   {isSavingCategory ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
                 </button>
@@ -887,27 +920,26 @@ export default function JobCategorySearchManager() {
                 "{deletingCategory.name_bn}" মুছে ফেলতে চান?
               </h2>
               <p className="text-xs text-slate-500">
-                এই ক্যাটাগরিতে বর্তমানে <strong>{deletingCategory.job_count || 0}টি</strong> চাকরি রয়েছে। মুছে ফেলার পূর্বে চাকরিগুলো অন্য ক্যাটাগরিতে স্থানান্তর আবশ্যক।
+                এই ক্যাটাগরিতে বর্তমানে <strong>{toBanglaNumber(deletingCategory.job_count || 0)}টি</strong> চাকরি রয়েছে। মুছে ফেলার পূর্বে চাকরিগুলো অন্য ক্যাটাগরিতে স্থানান্তর আবশ্যক।
               </p>
             </div>
 
             {(deletingCategory.job_count || 0) > 0 && (
               <div className="space-y-1.5 text-xs">
                 <label className="font-bold text-slate-700">স্থানান্তরের লক্ষ্য ক্যাটাগরি *</label>
-                <select
+                <CustomSelect
                   value={reassignmentTarget}
-                  onChange={(e) => setReassignmentTarget(e.target.value)}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
-                >
-                  <option value="">ক্যাটাগরি নির্বাচন করুন...</option>
-                  {rootCategories
-                    .filter((c) => c.id !== deletingCategory.id)
-                    .map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name_bn}
-                      </option>
-                    ))}
-                </select>
+                  onChange={(val: string) => setReassignmentTarget(val)}
+                  options={[
+                    { value: '', label: 'ক্যাটাগরি নির্বাচন করুন...' },
+                    ...rootCategories
+                      .filter((c) => c.id !== deletingCategory.id)
+                      .map((c) => ({
+                        value: c.id,
+                        label: c.name_bn
+                      }))
+                  ]}
+                />
               </div>
             )}
 

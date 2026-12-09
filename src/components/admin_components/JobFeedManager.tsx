@@ -26,6 +26,7 @@ import {
 import { FeedMetricsSummary, GlobalFeedConfig } from '@/types/feeds.types';
 import { JobCircular } from '@/types';
 import { ADMIN_REQ_HEADERS } from '@/lib/axios';
+import { CustomSelect } from '@/components/ui/Select';
 import FluidTabBar from './layout/FluidTabBar';
 
 const toBn = (n: number | string) => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[+d]);
@@ -62,7 +63,7 @@ export default function JobFeedManager() {
       const [feedRes, featRes, jobsRes, auditRes] = await Promise.all([
         fetch('/api/admin/job-feeds', { headers: ADMIN_REQ_HEADERS }),
         fetch('/api/admin/featured-jobs', { headers: ADMIN_REQ_HEADERS }),
-        fetch('/api/jobs?limit=200'),
+        fetch('/api/admin/jobs?limit=500', { headers: ADMIN_REQ_HEADERS }),
         fetch('/api/admin/audit-logs', { headers: ADMIN_REQ_HEADERS }).catch(() => null)
       ]);
 
@@ -105,15 +106,21 @@ export default function JobFeedManager() {
       let url = `/api/jobs/${previewFeedType}?limit=6`;
       if (previewFeedType === 'daily') {
         url = `/api/jobs/daily/${previewDate}?limit=6`;
+      } else if (previewFeedType === 'today') {
+        url = `/api/jobs/todays-jobs?limit=6`;
+      } else if (previewFeedType === 'closing_soon') {
+        url = `/api/jobs/closing-soon?limit=6`;
       }
       fetch(url)
         .then(res => res.json())
         .then(data => {
           if (data && data.success) {
             setPreviewJobs(data.jobs || []);
+          } else {
+            setPreviewJobs([]);
           }
         })
-        .catch(() => {})
+        .catch(() => setPreviewJobs([]))
         .finally(() => setPreviewLoading(false));
     }
   }, [activeTab, previewFeedType, previewDate]);
@@ -230,32 +237,24 @@ export default function JobFeedManager() {
 
   return (
     <div className="space-y-6">
-      {/* Header Banner */}
-      <div className="bg-slate-900 text-white rounded-2xl p-6 sm:p-8 shadow-lg border border-amber-600/30 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 mb-2">
-            <span className="bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1">
-              <Rss className="w-3.5 h-3.5" />
-              <span>Step 07: Job Feeds & Discovery</span>
-            </span>
-            <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-bold px-2.5 py-0.5 rounded-full">
-              Asia/Dhaka (BST: UTC+6)
-            </span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+      {/* Clean Header Card */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <h1 className="text-xl sm:text-2xl font-black text-slate-900">
             জব ফিড ও ফিচার্ড ম্যানেজমেন্ট সেন্টার
           </h1>
-          <p className="text-slate-300 text-sm mt-1 max-w-2xl">
+          <p className="text-slate-500 text-xs sm:text-sm max-w-2xl">
             সর্বশেষ চাকরি, আজকের খবর, তারিখভিত্তিক আর্কাইভ, বিশেষ ফিচার্ড সার্কুলার এবং জরুরি ডেডলাইন ফিডের কেন্দ্রীয় নিয়ন্ত্রণ কেন্দ্র।
           </p>
         </div>
 
         <div className="flex items-center gap-2.5 flex-shrink-0">
           <button
+            type="button"
             onClick={handleRevalidate}
-            className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm rounded-xl transition-all shadow-md flex items-center gap-2 cursor-pointer hover:scale-105 active:scale-95"
+            className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition-all shadow-xs flex items-center gap-2 cursor-pointer"
           >
-            <RefreshCw className="w-4 h-4" />
+            <RefreshCw className="w-3.5 h-3.5" />
             <span>ফিড ক্যাশ রিভ্যালিডেট</span>
           </button>
         </div>
@@ -315,9 +314,9 @@ export default function JobFeedManager() {
             <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-1">
               <div className="flex items-center justify-between text-slate-500 text-xs font-bold uppercase">
                 <span>চলতি সপ্তাহের চাকরি (৭ দিন)</span>
-                <Calendar className="w-4 h-4 text-purple-600" />
+                <Calendar className="w-4 h-4 text-teal-600" />
               </div>
-              <div className="text-3xl font-black text-purple-700">{toBn(metrics.jobsLast7Days)}টি</div>
+              <div className="text-3xl font-black text-teal-700">{toBn(metrics.jobsLast7Days)}টি</div>
               <div className="text-xs text-slate-500">গত ৩০ দিনে: {toBn(metrics.jobsLast30Days)}টি</div>
             </div>
 
@@ -539,20 +538,20 @@ export default function JobFeedManager() {
                     <div className="grid grid-cols-2 gap-3 text-xs">
                       <div>
                         <label className="text-slate-500 block mb-1">সর্বোচ্চ পদসংখ্যা (Limit)</label>
-                        <select
-                          value={sec.item_limit}
-                          onChange={(e) => {
+                        <CustomSelect
+                          value={String(sec.item_limit)}
+                          onChange={(val: string) => {
                             const updated = { ...config };
-                            updated.sections[key].item_limit = parseInt(e.target.value, 10);
+                            updated.sections[key].item_limit = parseInt(val, 10);
                             setConfig(updated);
                           }}
-                          className="w-full p-2 border border-slate-200 rounded-lg bg-white"
-                        >
-                          <option value={3}>৩টি কার্ড</option>
-                          <option value={6}>৬টি কার্ড</option>
-                          <option value={9}>৯টি কার্ড</option>
-                          <option value={12}>১২টি কার্ড</option>
-                        </select>
+                          options={[
+                            { value: '3', label: '৩টি কার্ড' },
+                            { value: '6', label: '৬টি কার্ড' },
+                            { value: '9', label: '৯টি কার্ড' },
+                            { value: '12', label: '১২টি কার্ড' }
+                          ]}
+                        />
                       </div>
 
                       <div>
@@ -629,19 +628,21 @@ export default function JobFeedManager() {
       {activeTab === 'preview' && (
         <div className="space-y-6">
           <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-bold text-slate-600 uppercase">প্রিভিউ ফিড টাইপ:</span>
-              <select
-                value={previewFeedType}
-                onChange={(e) => setPreviewFeedType(e.target.value)}
-                className="p-2 border border-slate-200 rounded-xl text-sm font-bold text-slate-800"
-              >
-                <option value="latest">সর্বশেষ চাকরি (/latest-jobs)</option>
-                <option value="today">আজকের চাকরি (/todays-jobs)</option>
-                <option value="daily">নির্দিষ্ট তারিখের আর্কাইভ (/daily-jobs/[date])</option>
-                <option value="featured">ফিচার্ড চাকরি (/featured-jobs)</option>
-                <option value="closing_soon">জরুরি ডেডলাইন (/closing-soon)</option>
-              </select>
+              <div className="w-64">
+                <CustomSelect
+                  value={previewFeedType}
+                  onChange={(val: string) => setPreviewFeedType(val)}
+                  options={[
+                    { value: 'latest', label: 'সর্বশেষ চাকরি (/latest-jobs)' },
+                    { value: 'today', label: 'আজকের চাকরি (/todays-jobs)' },
+                    { value: 'daily', label: 'নির্দিষ্ট তারিখের আর্কাইভ (/daily-jobs)' },
+                    { value: 'featured', label: 'ফিচার্ড চাকরি (/featured-jobs)' },
+                    { value: 'closing_soon', label: 'জরুরি ডেডলাইন (/closing-soon)' }
+                  ]}
+                />
+              </div>
 
               {previewFeedType === 'daily' && (
                 <input
@@ -692,24 +693,36 @@ export default function JobFeedManager() {
 
           <div className="divide-y divide-slate-100 text-sm">
             {auditLogs.length > 0 ? (
-              auditLogs.map((log) => (
-                <div key={log.id} className="p-4 flex items-start justify-between gap-4 hover:bg-slate-50/50">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-xs bg-slate-100 text-slate-800 px-2 py-0.5 rounded-md">
-                        {log.action}
-                      </span>
-                      <span className="text-xs text-slate-400">
-                        {new Date(log.timestamp).toLocaleString('bn-BD')}
-                      </span>
+              auditLogs.map((log) => {
+                const rawTs = log.createdAt || log.timestamp;
+                const tsLabel = rawTs ? new Date(rawTs).toLocaleString('bn-BD') : '';
+                const detailText =
+                  log.notes ||
+                  (log.details && typeof log.details === 'object'
+                    ? JSON.stringify(log.details)
+                    : log.details) ||
+                  log.targetType ||
+                  'অ্যাকশন সম্পন্ন';
+                const actor = log.adminEmail || log.actorId || log.adminId || 'ADMIN';
+                return (
+                  <div key={log.id} className="p-4 flex items-start justify-between gap-4 hover:bg-slate-50/50">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-xs bg-slate-100 text-slate-800 px-2 py-0.5 rounded-lg">
+                          {log.action}
+                        </span>
+                        <span className="text-xs text-slate-400">
+                          {tsLabel}
+                        </span>
+                      </div>
+                      <div className="text-slate-800 text-xs">{detailText}</div>
                     </div>
-                    <div className="text-slate-800 text-sm">{log.notes || 'No description'}</div>
+                    <div className="text-xs font-mono text-slate-400 flex-shrink-0">
+                      {actor}
+                    </div>
                   </div>
-                  <div className="text-xs font-mono text-slate-400 flex-shrink-0">
-                    {log.adminId}
-                  </div>
-                </div>
-              ))
+                );
+              })
             ) : (
               <div className="text-center py-8 text-slate-400">
                 কোনো অডিট লগ রেকর্ড পাওয়া যায়নি
@@ -738,33 +751,38 @@ export default function JobFeedManager() {
             <form onSubmit={handleSavePlacement} className="space-y-3.5 text-xs">
               <div>
                 <label className="font-bold text-slate-700 block mb-1">সার্কুলার নির্বাচন করুন</label>
-                <select
-                  disabled={Boolean(editingPlacement)}
-                  value={selectedJobId}
-                  onChange={(e) => setSelectedJobId(e.target.value)}
-                  className="w-full p-2.5 border border-slate-200 rounded-xl bg-white text-xs disabled:opacity-60"
-                  required
-                >
-                  {jobs.map(j => (
-                    <option key={j.id} value={j.id}>
-                      {j.title} ({j.organization})
-                    </option>
-                  ))}
-                </select>
+                {editingPlacement ? (
+                  <div className="w-full p-2.5 border border-slate-200 rounded-xl bg-slate-50 text-xs text-slate-600 font-semibold">
+                    {jobs.find((j) => j.id === selectedJobId)?.title || selectedJobId}
+                  </div>
+                ) : (
+                  <CustomSelect
+                    value={selectedJobId}
+                    onChange={(val: string) => setSelectedJobId(val)}
+                    options={
+                      jobs.length > 0
+                        ? jobs.map((j) => ({
+                            value: j.id,
+                            label: `${j.title} (${j.organization})`
+                          }))
+                        : [{ value: '', label: 'কোনো সার্কুলার পাওয়া যায়নি' }]
+                    }
+                  />
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">প্লেসমেন্ট টার্গেট</label>
-                  <select
+                  <CustomSelect
                     value={selectedPlacementTarget}
-                    onChange={(e) => setSelectedPlacementTarget(e.target.value as any)}
-                    className="w-full p-2 border border-slate-200 rounded-xl bg-white"
-                  >
-                    <option value="homepage">হোমপেজ ফিচার্ড</option>
-                    <option value="featured_page">ফিচার্ড পেজ</option>
-                    <option value="all">সকল স্থান</option>
-                  </select>
+                    onChange={(val: string) => setSelectedPlacementTarget(val as any)}
+                    options={[
+                      { value: 'homepage', label: 'হোমপেজ ফিচার্ড' },
+                      { value: 'featured_page', label: 'ফিচার্ড পেজ' },
+                      { value: 'all', label: 'সকল স্থান' }
+                    ]}
+                  />
                 </div>
 
                 <div>

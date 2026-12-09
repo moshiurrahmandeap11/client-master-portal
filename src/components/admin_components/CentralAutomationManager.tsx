@@ -16,9 +16,8 @@ import {
   Layers
 } from 'lucide-react';
 
-const ADMIN_REQ_HEADERS: HeadersInit = {
-  'Content-Type': 'application/json',
-};
+import { fetchAdmin } from '@/lib/axios';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 
 export default function CentralAutomationManager() {
   const [tasks, setTasks] = useState<any[]>([]);
@@ -32,7 +31,7 @@ export default function CentralAutomationManager() {
   const fetchAutomationData = async () => {
     try {
       setLoading(true);
-      const res = await fetch('/api/admin/automation/tasks', { headers: ADMIN_REQ_HEADERS });
+      const res = await fetchAdmin('/api/admin/automation/tasks');
       if (res.ok) {
         const data = await res.json();
         setTasks(data.tasks || []);
@@ -55,9 +54,8 @@ export default function CentralAutomationManager() {
     setFeedback(null);
 
     try {
-      const res = await fetch('/api/admin/automation/tasks', {
+      const res = await fetchAdmin('/api/admin/automation/tasks', {
         method: 'POST',
-        headers: ADMIN_REQ_HEADERS,
         body: JSON.stringify({ taskId })
       });
       const data = await res.json();
@@ -81,9 +79,8 @@ export default function CentralAutomationManager() {
     setTogglingTaskId(task.id);
 
     try {
-      const res = await fetch('/api/admin/automation/tasks', {
+      const res = await fetchAdmin('/api/admin/automation/tasks', {
         method: 'PATCH',
-        headers: ADMIN_REQ_HEADERS,
         body: JSON.stringify({ taskId: task.id, targetStatus: nextStatus })
       });
       const data = await res.json();
@@ -106,16 +103,19 @@ export default function CentralAutomationManager() {
   };
 
 const safeBnTime = (raw?: string | null) => {
-  if (!raw) return 'আজকে সম্পন্ন';
+  if (!raw) return 'এখনো চালানো হয়নি';
   const d = new Date(raw);
-  return isNaN(d.getTime()) ? 'আজকে সম্পন্ন' : d.toLocaleTimeString('bn-BD');
+  return isNaN(d.getTime()) ? 'এখনো চালানো হয়নি' : d.toLocaleTimeString('bn-BD');
 };
 
-  const formatScheduleText = (cron?: string) => {
+  const formatScheduleText = (task: any) => {
+    if (task?.schedule) return task.schedule;
+    const cron = task?.cronExpression;
     if (!cron) return 'প্রতি ৩০ মিনিট পর';
     if (cron.includes('*/15')) return 'প্রতি ১৫ মিনিট পর';
     if (cron.includes('*/30')) return 'প্রতি ৩০ মিনিট পর';
-    if (cron.includes('0 * * * *')) return 'প্রতি ঘণ্টা পর';
+    if (cron.includes('0 */6')) return 'প্রতি ৬ ঘণ্টা পর';
+    if (cron.includes('0 * * * *')) return 'প্রতি ১ ঘণ্টা পর';
     if (cron.includes('0 8 * * *')) return 'প্রতিদিন সকাল ৮টায়';
     if (cron.includes('0 0 * * *')) return 'প্রতিদিন মধ্যরাতে';
     return cron;
@@ -133,7 +133,7 @@ const safeBnTime = (raw?: string | null) => {
             </span>
           </div>
           <div className="my-2">
-            <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">{tasks.length}টি</span>
+            <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">{toBanglaNumber(tasks.length)}টি</span>
           </div>
           <span className="text-[11px] text-slate-400 font-medium">নির্ধারিত ব্যাকগ্রাউন্ড টাস্ক</span>
         </div>
@@ -147,7 +147,7 @@ const safeBnTime = (raw?: string | null) => {
           </div>
           <div className="my-2">
             <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              {tasks.filter(t => t.status === 'ACTIVE').length}টি
+              {toBanglaNumber(tasks.filter(t => t.status === 'ACTIVE').length)}টি
             </span>
           </div>
           <span className="text-[11px] text-slate-400 font-medium">স্বয়ংক্রিয়ভাবে চলমান</span>
@@ -163,11 +163,11 @@ const safeBnTime = (raw?: string | null) => {
           <div className="my-2">
             <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
               {overview?.successRate !== undefined
-                ? `${overview.successRate}%`
+                ? `${toBanglaNumber(overview.successRate)}%`
                 : overview?.dailySyncRate !== undefined
-                ? `${overview.dailySyncRate}%`
+                ? `${toBanglaNumber(overview.dailySyncRate)}%`
                 : history.length > 0
-                ? `${Math.round((history.filter((h) => h.status === 'SUCCESS').length / history.length) * 100)}%`
+                ? `${toBanglaNumber(Math.round((history.filter((h) => h.status === 'SUCCESS').length / history.length) * 100))}%`
                 : '১০০%'}
             </span>
           </div>
@@ -216,7 +216,7 @@ const safeBnTime = (raw?: string | null) => {
         <div className="p-4 border-b border-slate-100 flex items-center justify-between">
           <div>
             <h2 className="font-bold text-sm text-slate-900">
-              অটোমেটেড শিডিউলার তালিকা ({tasks.length}টি)
+              অটোমেটেড শিডিউলার তালিকা ({toBanglaNumber(tasks.length)}টি)
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">নির্দিষ্ট সময় অন্তর স্বয়ংক্রিয়ভাবে কার্যকর হয়</p>
           </div>
@@ -253,12 +253,12 @@ const safeBnTime = (raw?: string | null) => {
 
                   <td className="py-3.5 px-3">
                     <span className="font-medium text-slate-700">
-                      {formatScheduleText(task.cronExpression)}
+                      {formatScheduleText(task)}
                     </span>
                   </td>
 
                   <td className="py-3.5 px-3 text-center">
-                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold inline-flex items-center gap-1 ${
+                    <span className={`px-2.5 py-0.5 rounded-lg text-[10px] font-bold inline-flex items-center gap-1 ${
                       task.status === 'ACTIVE' 
                         ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' 
                         : 'bg-slate-200 text-slate-700'
@@ -312,7 +312,7 @@ const safeBnTime = (raw?: string | null) => {
           <h2 className="font-bold text-sm text-slate-900">
             অটোমেশন রান হিস্ট্রি লগ
           </h2>
-          <span className="text-xs text-slate-500">সর্বশেষ {history.length}টি রেকর্ড</span>
+          <span className="text-xs text-slate-500">সর্বশেষ {toBanglaNumber(history.length)}টি রেকর্ড</span>
         </div>
 
         <div className="overflow-x-auto">
@@ -346,10 +346,10 @@ const safeBnTime = (raw?: string | null) => {
                         {rec.status === 'SUCCESS' ? 'সফল' : 'ব্যর্থ'}
                       </span>
                     </td>
-                    <td className="py-2.5 px-3 text-slate-500">{rec.durationMs ? `${rec.durationMs}ms` : '১১০ms'}</td>
-                    <td className="py-2.5 px-3 text-slate-600 max-w-sm truncate">{rec.messageBn || rec.error || 'সফলভাবে টাস্ক সম্পন্ন হয়েছে'}</td>
+                    <td className="py-2.5 px-3 text-slate-500">{rec.durationMs ? `${toBanglaNumber(rec.durationMs)}ms` : '—'}</td>
+                    <td className="py-2.5 px-3 text-slate-600 max-w-sm truncate">{rec.messageBn || rec.details || rec.error || 'সফলভাবে টাস্ক সম্পন্ন হয়েছে'}</td>
                     <td className="py-2.5 px-3 text-right text-[11px] text-slate-500">
-                      {new Date(rec.startedAt || Date.now()).toLocaleTimeString('bn-BD')}
+                      {safeBnTime(rec.startedAt || rec.executedAt || rec.createdAt)}
                     </td>
                   </tr>
                 ))

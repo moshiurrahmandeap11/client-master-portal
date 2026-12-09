@@ -18,6 +18,7 @@ import {
 import { ADMIN_REQ_HEADERS } from '@/lib/axios';
 import { CustomSelect } from '@/components/ui/Select';
 import FluidTabBar from './layout/FluidTabBar';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 
 export default function JobPublishingCenter() {
   const [activeTab, setActiveTab] = useState<'published' | 'queue' | 'calendar' | 'redirects' | 'audit' | 'analytics'>('published');
@@ -70,7 +71,7 @@ export default function JobPublishingCenter() {
     setIsLoading(true);
     try {
       const [resJobs, resQueue, resAnalytics, resRedir] = await Promise.all([
-        authFetch('/api/admin/jobs?type=published'),
+        authFetch('/api/admin/jobs?limit=500'),
         authFetch('/api/admin/publishing/queue'),
         authFetch('/api/admin/publishing/analytics'),
         authFetch('/api/admin/publishing/redirects'),
@@ -373,10 +374,10 @@ export default function JobPublishingCenter() {
       <div className="border-b border-slate-200 pb-2">
         <FluidTabBar
           tabs={[
-            { id: 'published', label: `প্রকাশিত সার্কুলার (${filteredJobs.length})`, icon: Globe },
-            { id: 'queue', label: `পাবলিশিং কিউ (${queue.length})`, icon: Layers },
+            { id: 'published', label: `প্রকাশিত সার্কুলার (${toBanglaNumber(filteredJobs.length)})`, icon: Globe },
+            { id: 'queue', label: `পাবলিশিং কিউ (${toBanglaNumber(queue.length)})`, icon: Layers },
             { id: 'calendar', label: 'BST পাবলিকেশন শিডিউল', icon: Calendar },
-            { id: 'redirects', label: `৩০১ রিডাইরেক্ট ম্যানেজার (${redirects.length})`, icon: Link2 },
+            { id: 'redirects', label: `৩০১ রিডাইরেক্ট ম্যানেজার (${toBanglaNumber(redirects.length)})`, icon: Link2 },
             { id: 'analytics', label: 'পাবলিশিং অ্যানালিটিক্স', icon: BarChart3 }
           ]}
           activeTab={activeTab}
@@ -470,15 +471,25 @@ export default function JobPublishingCenter() {
                               {job.categoryLabel || job.category}
                             </span>
                           </td>
-                          <td className="p-3.5 font-semibold text-slate-700">{job.deadline}</td>
+                          <td className="p-3.5 font-semibold text-slate-700">
+                            {job.deadline ? toBanglaNumber(String(job.deadline).split('T')[0]) : 'চলমান'}
+                          </td>
                           <td className="p-3.5">
-                            <span className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${
+                            <span className={`px-2 py-0.5 rounded-lg font-bold text-[10px] ${
                               pubStatus === 'PUBLISHED' ? 'bg-emerald-100 text-emerald-800' :
                               pubStatus === 'EXPIRED' ? 'bg-rose-100 text-rose-800' :
                               pubStatus === 'ARCHIVED' ? 'bg-slate-200 text-slate-700' :
                               'bg-amber-100 text-amber-800'
                             }`}>
-                              {pubStatus}
+                              {pubStatus === 'PUBLISHED'
+                                ? 'প্রকাশিত'
+                                : pubStatus === 'DRAFT'
+                                ? 'অপ্রকাশিত (খসড়া)'
+                                : pubStatus === 'ARCHIVED'
+                                ? 'আর্কাইভকৃত'
+                                : pubStatus === 'EXPIRED'
+                                ? 'মেয়াদোত্তীর্ণ'
+                                : pubStatus}
                             </span>
                           </td>
                           <td className="p-3.5 font-mono text-[11px] text-indigo-600">
@@ -737,26 +748,41 @@ export default function JobPublishingCenter() {
                     <th className="p-3.5">গন্তব্য (Target)</th>
                     <th className="p-3.5">কোড</th>
                     <th className="p-3.5">হিট সংখ্যা</th>
+                    <th className="p-3.5 text-right">মুছুন</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {redirects.length === 0 ? (
                     <tr>
-                      <td colSpan={4} className="p-8 text-center text-slate-400 font-medium">
+                      <td colSpan={5} className="p-8 text-center text-slate-400 font-medium">
                         কোনো রিডাইরেক্ট রুল যুক্ত করা হয়নি।
                       </td>
                     </tr>
                   ) : (
                     redirects.map(r => (
                       <tr key={r.id} className="hover:bg-slate-50/70 transition-colors">
-                        <td className="p-3.5 font-mono text-[11px] text-rose-700">{r.sourcePath}</td>
-                        <td className="p-3.5 font-mono text-[11px] text-emerald-700">{r.targetPath}</td>
+                        <td className="p-3.5 font-mono text-[11px] text-rose-700">{(r as any).fromPath || r.sourcePath}</td>
+                        <td className="p-3.5 font-mono text-[11px] text-emerald-700">{(r as any).toPath || r.targetPath}</td>
                         <td className="p-3.5">
                           <span className="bg-slate-100 text-slate-800 px-2 py-0.5 rounded font-bold">
-                            {r.statusCode}
+                            {toBanglaNumber(r.statusCode)}
                           </span>
                         </td>
-                        <td className="p-3.5 font-bold text-slate-700">{r.hitCount || 0}</td>
+                        <td className="p-3.5 font-bold text-slate-700">{toBanglaNumber(r.hitCount || 0)}</td>
+                        <td className="p-3.5 text-right">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (!confirm('এই রিডাইরেক্ট রুলটি মুছে ফেলতে চান?')) return;
+                              const res = await authFetch(`/api/admin/publishing/redirects/${r.id}`, { method: 'DELETE' });
+                              if (res.ok) loadData();
+                            }}
+                            className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition-colors cursor-pointer"
+                            title="রিডাইরেক্ট মুছুন"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </td>
                       </tr>
                     ))
                   )}
@@ -768,7 +794,7 @@ export default function JobPublishingCenter() {
       )}
 
       {/* TAB 5: ANALYTICS */}
-      {activeTab === 'analytics' && analytics && (
+      {activeTab === 'analytics' && (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs p-6 space-y-6">
           <h3 className="font-black text-base text-slate-900 flex items-center gap-2">
             <BarChart3 className="w-5 h-5 text-indigo-600" />
@@ -778,15 +804,15 @@ export default function JobPublishingCenter() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200">
               <span className="text-xs font-semibold text-slate-500 block mb-1">আজ প্রকাশিত (Today)</span>
-              <span className="text-2xl font-black text-slate-900">{analytics.publishedToday}</span>
+              <span className="text-2xl font-black text-slate-900">{toBanglaNumber(analytics?.publishedToday ?? 0)}</span>
             </div>
             <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200">
               <span className="text-xs font-semibold text-slate-500 block mb-1">এই সপ্তাহে প্রকাশিত (Weekly)</span>
-              <span className="text-2xl font-black text-slate-900">{analytics.publishedThisWeek}</span>
+              <span className="text-2xl font-black text-slate-900">{toBanglaNumber(analytics?.publishedThisWeek ?? 0)}</span>
             </div>
             <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200">
               <span className="text-xs font-semibold text-slate-500 block mb-1">এই মাসে প্রকাশিত (Monthly)</span>
-              <span className="text-2xl font-black text-slate-900">{analytics.publishedThisMonth}</span>
+              <span className="text-2xl font-black text-slate-900">{toBanglaNumber(analytics?.publishedThisMonth ?? 0)}</span>
             </div>
           </div>
         </div>

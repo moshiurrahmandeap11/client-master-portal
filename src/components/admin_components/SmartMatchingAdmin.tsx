@@ -24,6 +24,8 @@ import {
 import { MatchingEngineConfig, MatchingWeightsConfig } from '@/types/matching.types';
 import { CANONICAL_SKILLS } from '@/data/skillsTaxonomy';
 import { getAdminHeaders } from '@/lib/axios';
+import { CustomSelect } from '@/components/ui/Select';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 
 export default function SmartMatchingAdmin() {
   const [config, setConfig] = useState<MatchingEngineConfig | null>(null);
@@ -40,9 +42,7 @@ export default function SmartMatchingAdmin() {
   const [healthData, setHealthData] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
-  const [rebuilding, setRebuilding] = useState<boolean>(false);
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
-  const [rebuildMessage, setRebuildMessage] = useState<string | null>(null);
   const [selectedTaxonomySector, setSelectedTaxonomySector] = useState<string>('all');
 
   // Load config & health
@@ -133,27 +133,17 @@ export default function SmartMatchingAdmin() {
     }
   };
 
-  const handleRebuildIndex = async () => {
-    if (!confirm('আপনি কি নিশ্চিত যে সকল ক্যান্ডিডেটের জন্য স্মার্ট ম্যাচিং ইনডেক্স পুনর্নির্মাণ করতে চান?')) return;
-    try {
-      setRebuilding(true);
-      const res = await fetch('/api/admin/job-matching/rebuild', {
-        method: 'POST',
-        headers: getAdminHeaders(),
-        body: JSON.stringify({ adminId: 'admin_master' })
-      });
-
-      if (res.ok) {
-        const d = await res.json();
-        setRebuildMessage(`ইনডেক্স সফলভাবে পুনর্নির্মিত হয়েছে! সময়: ${new Date().toLocaleTimeString('bn-BD')}`);
-        setTimeout(() => setRebuildMessage(null), 5000);
-        fetchData();
-      }
-    } catch (err) {
-      console.error('Rebuild index failed:', err);
-    } finally {
-      setRebuilding(false);
-    }
+  const handleResetWeights = () => {
+    setWeights({
+      education: 25,
+      skills: 25,
+      experience: 15,
+      category: 10,
+      location: 10,
+      employmentType: 5,
+      organizationType: 5,
+      salary: 5
+    });
   };
 
   const taxonomySectors = Array.from(new Set(CANONICAL_SKILLS.map(s => s.category)));
@@ -164,54 +154,11 @@ export default function SmartMatchingAdmin() {
 
   return (
     <div className="space-y-6 pb-12">
-      {/* Header */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-xs font-bold">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>স্মার্ট ম্যাচিং কন্ট্রোল সেন্টার</span>
-          </div>
-          <h2 className="text-xl font-black text-slate-900">
-            স্মার্ট জব ম্যাচিং ও রিকমেন্ডেশন ইঞ্জিন কন্ট্রোল
-          </h2>
-          <p className="text-xs text-slate-500">
-            চাকরির যোগ্যতা বিশ্লেষণ, ৮-মাত্রিক ওয়েটেড স্কোরিং, কোটা সুবিধা এবং বাংলাদেশ জব ট্যাক্সোনমি পরিচালনা করুন।
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            onClick={fetchData}
-            disabled={loading}
-            className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-emerald-600' : ''}`} />
-            <span>রিফ্রেশ</span>
-          </button>
-
-          <button
-            onClick={handleRebuildIndex}
-            disabled={rebuilding}
-            className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5"
-          >
-            <Zap className={`w-3.5 h-3.5 ${rebuilding ? 'animate-spin' : ''}`} />
-            <span>{rebuilding ? 'পুনর্নির্মাণ হচ্ছে...' : 'ইনডেক্স রি-বিল্ড করুন'}</span>
-          </button>
-        </div>
-      </div>
-
       {/* Notifications */}
       {saveSuccess && (
         <div className="p-4 bg-emerald-50 border border-emerald-300 text-emerald-900 rounded-2xl text-xs font-bold flex items-center gap-2 animate-fadeIn">
           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
           <span>{saveSuccess}</span>
-        </div>
-      )}
-
-      {rebuildMessage && (
-        <div className="p-4 bg-blue-50 border border-blue-300 text-blue-900 rounded-2xl text-xs font-bold flex items-center gap-2 animate-fadeIn">
-          <Zap className="w-4 h-4 text-blue-600 shrink-0" />
-          <span>{rebuildMessage}</span>
         </div>
       )}
 
@@ -223,10 +170,10 @@ export default function SmartMatchingAdmin() {
             <Briefcase className="w-4 h-4 text-slate-400" />
           </div>
           <div className="text-2xl font-black text-slate-900">
-            {healthData?.totalPublishedJobs ?? '...'}
+            {healthData?.totalPublishedJobs !== undefined ? toBanglaNumber(healthData.totalPublishedJobs) : '...'}
           </div>
           <p className="text-[11px] text-emerald-600 font-bold mt-1">
-            {healthData?.activeCircularsForMatching ?? '...'} সক্রিয় পর্যবেক্ষণ
+            {healthData?.activeCircularsForMatching !== undefined ? toBanglaNumber(healthData.activeCircularsForMatching) : '...'} সক্রিয় পর্যবেক্ষণ
           </p>
         </div>
 
@@ -236,10 +183,10 @@ export default function SmartMatchingAdmin() {
             <Users className="w-4 h-4 text-slate-400" />
           </div>
           <div className="text-2xl font-black text-slate-900">
-            {healthData?.totalCandidates ?? '...'}
+            {healthData?.totalCandidates !== undefined ? toBanglaNumber(healthData.totalCandidates) : '...'}
           </div>
           <p className="text-[11px] text-blue-600 font-bold mt-1">
-            {healthData?.candidatesWithSkillsCount ?? '...'} স্কিল যুক্ত করেছেন
+            {healthData?.candidatesWithSkillsCount !== undefined ? toBanglaNumber(healthData.candidatesWithSkillsCount) : '...'} স্কিল যুক্ত করেছেন
           </p>
         </div>
 
@@ -249,7 +196,7 @@ export default function SmartMatchingAdmin() {
             <Activity className="w-4 h-4 text-slate-400" />
           </div>
           <div className="text-2xl font-black text-slate-900">
-            {healthData?.candidatesWithCompleteProfilesCount ?? 0}
+            {toBanglaNumber(healthData?.candidatesWithCompleteProfilesCount ?? 0)}
           </div>
           <p className="text-[11px] text-slate-500 font-bold mt-1">
             ৮০%+ সম্পূর্ণ প্রোফাইল
@@ -262,10 +209,10 @@ export default function SmartMatchingAdmin() {
             <BookOpen className="w-4 h-4 text-slate-400" />
           </div>
           <div className="text-2xl font-black text-slate-900">
-            {CANONICAL_SKILLS.length}
+            {toBanglaNumber(CANONICAL_SKILLS.length)}
           </div>
           <p className="text-[11px] text-teal-600 font-bold mt-1">
-            {taxonomySectors.length} টি সেক্টরে বিন্যস্ত
+            {toBanglaNumber(taxonomySectors.length)}টি সেক্টরে বিন্যস্ত
           </p>
         </div>
 
@@ -284,9 +231,9 @@ export default function SmartMatchingAdmin() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column: 8-Dimension Weights Editor (2 cols) */}
-        <div className="lg:col-span-2 space-y-6">
-          <form onSubmit={handleSaveConfig} className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-6">
+        {/* Left Column: 8-Dimension Weights & Thresholds Editor (2 cols) */}
+        <form onSubmit={handleSaveConfig} className="lg:col-span-2 space-y-6">
+          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-6">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <div className="space-y-0.5">
                 <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
@@ -305,7 +252,7 @@ export default function SmartMatchingAdmin() {
                   : 'bg-rose-50 text-rose-800 border-rose-300'
               }`}>
                 <span className="inline-flex items-center gap-1">
-                  মোট: {totalWeight}% {totalWeight === 100 ? <Check className="w-3.5 h-3.5" /> : '(১০০% হতে হবে)'}
+                  মোট: {toBanglaNumber(totalWeight)}% {totalWeight === 100 ? <Check className="w-3.5 h-3.5" /> : '(১০০% হতে হবে)'}
                 </span>
               </div>
             </div>
@@ -315,7 +262,7 @@ export default function SmartMatchingAdmin() {
               <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 space-y-1.5">
                 <div className="flex justify-between items-center">
                   <label className="font-bold text-slate-800">শিক্ষাগত যোগ্যতা (Education)</label>
-                  <span className="font-black text-emerald-700">{weights.education}%</span>
+                  <span className="font-black text-emerald-700">{toBanglaNumber(weights.education)}%</span>
                 </div>
                 <input
                   type="range"
@@ -333,7 +280,7 @@ export default function SmartMatchingAdmin() {
               <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 space-y-1.5">
                 <div className="flex justify-between items-center">
                   <label className="font-bold text-slate-800">অর্জিত স্কিল (Required & Preferred)</label>
-                  <span className="font-black text-emerald-700">{weights.skills}%</span>
+                  <span className="font-black text-emerald-700">{toBanglaNumber(weights.skills)}%</span>
                 </div>
                 <input
                   type="range"
@@ -351,7 +298,7 @@ export default function SmartMatchingAdmin() {
               <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 space-y-1.5">
                 <div className="flex justify-between items-center">
                   <label className="font-bold text-slate-800">কাজের অভিজ্ঞতা (Experience)</label>
-                  <span className="font-black text-emerald-700">{weights.experience}%</span>
+                  <span className="font-black text-emerald-700">{toBanglaNumber(weights.experience)}%</span>
                 </div>
                 <input
                   type="range"
@@ -369,7 +316,7 @@ export default function SmartMatchingAdmin() {
               <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 space-y-1.5">
                 <div className="flex justify-between items-center">
                   <label className="font-bold text-slate-800">চাকরির ক্যাটাগরি (Category)</label>
-                  <span className="font-black text-emerald-700">{weights.category}%</span>
+                  <span className="font-black text-emerald-700">{toBanglaNumber(weights.category)}%</span>
                 </div>
                 <input
                   type="range"
@@ -387,7 +334,7 @@ export default function SmartMatchingAdmin() {
               <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 space-y-1.5">
                 <div className="flex justify-between items-center">
                   <label className="font-bold text-slate-800">পছন্দের লোকেশন (Location)</label>
-                  <span className="font-black text-emerald-700">{weights.location}%</span>
+                  <span className="font-black text-emerald-700">{toBanglaNumber(weights.location)}%</span>
                 </div>
                 <input
                   type="range"
@@ -405,7 +352,7 @@ export default function SmartMatchingAdmin() {
               <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 space-y-1.5">
                 <div className="flex justify-between items-center">
                   <label className="font-bold text-slate-800">চাকরির ধরন (Employment Type)</label>
-                  <span className="font-black text-emerald-700">{weights.employmentType}%</span>
+                  <span className="font-black text-emerald-700">{toBanglaNumber(weights.employmentType)}%</span>
                 </div>
                 <input
                   type="range"
@@ -423,7 +370,7 @@ export default function SmartMatchingAdmin() {
               <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 space-y-1.5">
                 <div className="flex justify-between items-center">
                   <label className="font-bold text-slate-800">প্রতিষ্ঠানের ধরন (Org Type)</label>
-                  <span className="font-black text-emerald-700">{weights.organizationType}%</span>
+                  <span className="font-black text-emerald-700">{toBanglaNumber(weights.organizationType)}%</span>
                 </div>
                 <input
                   type="range"
@@ -441,7 +388,7 @@ export default function SmartMatchingAdmin() {
               <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 space-y-1.5">
                 <div className="flex justify-between items-center">
                   <label className="font-bold text-slate-800">বেতন প্রত্যাশা (Salary Expectation)</label>
-                  <span className="font-black text-emerald-700">{weights.salary}%</span>
+                  <span className="font-black text-emerald-700">{toBanglaNumber(weights.salary)}%</span>
                 </div>
                 <input
                   type="range"
@@ -456,17 +403,25 @@ export default function SmartMatchingAdmin() {
               </div>
             </div>
 
-            <div className="flex justify-end pt-2">
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={handleResetWeights}
+                className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>ডিফল্ট রিসেট</span>
+              </button>
               <button
                 type="submit"
                 disabled={saving || totalWeight !== 100}
-                className="px-6 py-2.5 bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-300 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-2"
+                className="px-6 py-2.5 bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-300 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-2 cursor-pointer"
               >
                 <Save className="w-4 h-4" />
                 <span>{saving ? 'সংরক্ষণ হচ্ছে...' : 'ওজন পরিবর্তন সংরক্ষণ করুন'}</span>
               </button>
             </div>
-          </form>
+          </div>
 
           {/* Thresholds & Policies Card */}
           <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
@@ -517,7 +472,7 @@ export default function SmartMatchingAdmin() {
               </div>
             </div>
 
-            <div className="pt-2 flex items-center gap-3">
+            <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
               <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700">
                 <input
                   type="checkbox"
@@ -527,9 +482,18 @@ export default function SmartMatchingAdmin() {
                 />
                 <span>উচ্চশিক্ষিত প্রার্থীদের নিম্ন স্তরের পদে আবেদন যোগ্য রাখা (Overqualification Policy)</span>
               </label>
+
+              <button
+                type="submit"
+                disabled={saving || totalWeight !== 100}
+                className="px-5 py-2 bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-300 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>{saving ? 'সংরক্ষণ হচ্ছে...' : 'নীতিমালা সংরক্ষণ করুন'}</span>
+              </button>
             </div>
           </div>
-        </div>
+        </form>
 
         {/* Right Column: Canonical Skills Taxonomy Inspector */}
         <div className="space-y-6">
@@ -543,22 +507,23 @@ export default function SmartMatchingAdmin() {
                 <p className="text-[11px] text-slate-500">স্ট্যান্ডার্ড বাংলা ও ইংরেজি স্কিলস</p>
               </div>
 
-              <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded-md text-[10px] font-black">
-                {filteredSkills.length} টি স্কিল
+              <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded-lg text-[10px] font-black">
+                {toBanglaNumber(filteredSkills.length)}টি স্কিল
               </span>
             </div>
 
             {/* Sector Filter */}
-            <select
+            <CustomSelect
               value={selectedTaxonomySector}
-              onChange={(e) => setSelectedTaxonomySector(e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none"
-            >
-              <option value="all">সকল সেক্টর ({taxonomySectors.length})</option>
-              {taxonomySectors.map((sector) => (
-                <option key={sector} value={sector}>{sector}</option>
-              ))}
-            </select>
+              onChange={(val: string) => setSelectedTaxonomySector(val)}
+              options={[
+                { value: 'all', label: `সকল সেক্টর (${toBanglaNumber(taxonomySectors.length)})` },
+                ...taxonomySectors.map((sector) => ({
+                  value: sector,
+                  label: sector
+                }))
+              ]}
+            />
 
             {/* Skills Scrollable List */}
             <div className="max-h-[500px] overflow-y-auto space-y-2 pr-1">

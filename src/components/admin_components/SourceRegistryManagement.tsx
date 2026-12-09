@@ -22,9 +22,11 @@ import {
   Clock,
   ShieldCheck
 } from 'lucide-react';
-import { getAdminHeaders } from '@/lib/axios';
+import { fetchAdmin } from '@/lib/axios';
+import { CustomSelect } from '@/components/ui/Select';
 import { JobSource, SourceClassification, CollectionMethod, SourceHealthStatus, SpiderRun } from '@/types';
 import FluidTabBar from './layout/FluidTabBar';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 
 const CLASSIFICATION_LABELS: Record<SourceClassification, { label: string; color: string }> = {
   official: { label: 'সরকারি পোর্টাল', color: 'bg-slate-100 text-slate-800 border-slate-200' },
@@ -89,7 +91,7 @@ export default function SourceRegistryManagement() {
   const fetchSpiderRuns = async () => {
     setIsLoadingRuns(true);
     try {
-      const res = await fetch('/api/admin/sources/runs?limit=50', { headers: getAdminHeaders(), credentials: 'include' });
+      const res = await fetchAdmin('/api/admin/sources/runs?limit=50');
       const data = await res.json();
       if (data.success) {
         setSpiderRuns(data.runs || []);
@@ -105,7 +107,7 @@ export default function SourceRegistryManagement() {
     setIsLoading(true);
     setFetchError(null);
     try {
-      const res = await fetch('/api/admin/sources', { headers: getAdminHeaders(), credentials: 'include' });
+      const res = await fetchAdmin('/api/admin/sources');
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
         throw new Error(errData.error || `HTTP ${res.status}: সোর্স তালিকা লোড করতে ব্যর্থ হয়েছে।`);
@@ -129,7 +131,7 @@ export default function SourceRegistryManagement() {
     setSuccessMessage(null);
     setFetchError(null);
     try {
-      const res = await fetch(`/api/admin/sources/${src.id}/test`, { method: 'POST', headers: getAdminHeaders() });
+      const res = await fetchAdmin(`/api/admin/sources/${src.id}/test`, { method: 'POST' });
       const data = await res.json();
       if (data.reachable) {
         setSuccessMessage(`সোর্স "${src.name}" সফলভাবে টেস্ট সম্পন্ন হয়েছে! (HTTP ${data.httpStatus || 200})`);
@@ -149,15 +151,15 @@ export default function SourceRegistryManagement() {
     setSuccessMessage(null);
     setFetchError(null);
     try {
-      const res = await fetch(`/api/admin/sources/${src.id}/ingest`, {
+      const res = await fetchAdmin(`/api/admin/sources/${src.id}/ingest`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({})
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'সংগ্রহ ব্যর্থ হয়েছে।');
       setSuccessMessage(`"${src.name}" থেকে সফলভাবে তথ্য সংগ্রহ সম্পন্ন হয়েছে।`);
       fetchSources();
+      fetchSpiderRuns();
     } catch (err: any) {
       setFetchError(err.message || 'সংগ্রহে সমস্যা হয়েছে।');
     } finally {
@@ -170,14 +172,14 @@ export default function SourceRegistryManagement() {
     setSuccessMessage(null);
     setFetchError(null);
     try {
-      const res = await fetch('/api/admin/sources/run-all', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
+      const res = await fetchAdmin('/api/admin/sources/run-all', {
+        method: 'POST'
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'সকল সোর্স স্ক্যান ব্যর্থ হয়েছে।');
-      setSuccessMessage(`সকল সক্রিয় সোর্স সফলভাবে স্ক্যান হয়েছে! মোট ${data.report?.totalNewDrafts || 0}টি নতুন সার্কুলার ড্রাফটে যুক্ত হয়েছে।`);
+      setSuccessMessage(`সকল সক্রিয় সোর্স সফলভাবে স্ক্যান হয়েছে! মোট ${toBanglaNumber(data.report?.totalNewDrafts || 0)}টি নতুন সার্কুলার ড্রাফটে যুক্ত হয়েছে।`);
       fetchSources();
+      fetchSpiderRuns();
     } catch (err: any) {
       setFetchError(err.message || 'স্ক্যানিংয়ে সমস্যা হয়েছে।');
     } finally {
@@ -206,7 +208,7 @@ export default function SourceRegistryManagement() {
     setEditingSource(src);
     setFormName(src.name);
     setFormOrgName(src.organizationName || '');
-    setFormUrl(src.sourceUrl);
+    setFormUrl(src.sourceUrl || (src as any).targetUrl || '');
     setFormClassification(src.classification || 'official');
     setFormMethod(src.collectionMethod || 'html_scrape');
     setFormScanInterval(String(src.scanIntervalMinutes || 360));
@@ -231,13 +233,13 @@ export default function SourceRegistryManagement() {
 
     setIsSubmitting(true);
     try {
-      const res = await fetch('/api/admin/sources', {
+      const res = await fetchAdmin('/api/admin/sources', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...getAdminHeaders() },
         body: JSON.stringify({
           name: formName.trim(),
           organizationName: formOrgName.trim() || undefined,
           sourceUrl: formUrl.trim(),
+          targetUrl: formUrl.trim(),
           classification: formClassification,
           collectionMethod: formMethod,
           scanIntervalMinutes: parseInt(formScanInterval, 10) || 360,
@@ -271,13 +273,13 @@ export default function SourceRegistryManagement() {
 
     setIsSubmitting(true);
     try {
-      const res = await fetch(`/api/admin/sources/${editingSource.id}`, {
+      const res = await fetchAdmin(`/api/admin/sources/${editingSource.id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', ...getAdminHeaders() },
         body: JSON.stringify({
           name: formName.trim(),
           organizationName: formOrgName.trim() || undefined,
           sourceUrl: formUrl.trim(),
+          targetUrl: formUrl.trim(),
           classification: formClassification,
           collectionMethod: formMethod,
           scanIntervalMinutes: parseInt(formScanInterval, 10) || 360,
@@ -303,9 +305,8 @@ export default function SourceRegistryManagement() {
     const currentEnabled = src.enabled ?? (src as any).isEnabled ?? true;
     const newStatus = !currentEnabled;
     try {
-      const res = await fetch(`/api/admin/sources/${src.id}`, {
+      const res = await fetchAdmin(`/api/admin/sources/${src.id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', ...getAdminHeaders() },
         body: JSON.stringify({ enabled: newStatus, isEnabled: newStatus })
       });
       if (res.ok) {
@@ -320,9 +321,8 @@ export default function SourceRegistryManagement() {
   const handleDeleteSource = async (src: JobSource) => {
     if (!confirm(`আপনি কি নিশ্চিতভাবে "${src.name}" সোর্সটি মুছে ফেলতে চান?`)) return;
     try {
-      const res = await fetch(`/api/admin/sources/${src.id}`, {
-        method: 'DELETE',
-        headers: getAdminHeaders()
+      const res = await fetchAdmin(`/api/admin/sources/${src.id}`, {
+        method: 'DELETE'
       });
       if (res.ok) {
         setSuccessMessage(`সোর্স "${src.name}" মুছে ফেলা হয়েছে।`);
@@ -335,11 +335,12 @@ export default function SourceRegistryManagement() {
 
   const filteredSources = useMemo(() => {
     return sources.filter(s => {
+      const urlVal = s.sourceUrl || (s as any).targetUrl || '';
       const matchSearch =
         searchTerm === '' ||
-        s.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        s.sourceUrl.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        s.id.toLowerCase().includes(searchTerm.toLowerCase());
+        (s.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+        urlVal.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (s.id || '').toLowerCase().includes(searchTerm.toLowerCase());
 
       const matchClassification =
         classificationFilter === 'all' || (s.classification || 'official') === classificationFilter;
@@ -371,7 +372,7 @@ export default function SourceRegistryManagement() {
             </span>
           </div>
           <div className="my-2">
-            <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">{stats.total}টি</span>
+            <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">{toBanglaNumber(stats.total)}টি</span>
           </div>
           <span className="text-[11px] text-slate-400 font-medium">নিবন্ধিত পোর্টাল ও সোর্স</span>
         </div>
@@ -384,7 +385,7 @@ export default function SourceRegistryManagement() {
             </span>
           </div>
           <div className="my-2">
-            <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">{stats.active}টি</span>
+            <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">{toBanglaNumber(stats.active)}টি</span>
           </div>
           <span className="text-[11px] text-slate-400 font-medium">নিয়মিত স্ক্যান সক্রিয়</span>
         </div>
@@ -397,7 +398,7 @@ export default function SourceRegistryManagement() {
             </span>
           </div>
           <div className="my-2">
-            <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">{stats.paused}টি</span>
+            <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">{toBanglaNumber(stats.paused)}টি</span>
           </div>
           <span className="text-[11px] text-slate-400 font-medium">সাময়িক বন্ধ রাখা হয়েছে</span>
         </div>
@@ -410,7 +411,7 @@ export default function SourceRegistryManagement() {
             </span>
           </div>
           <div className="my-2">
-            <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">{stats.collected}টি</span>
+            <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">{toBanglaNumber(stats.collected)}টি</span>
           </div>
           <span className="text-[11px] text-slate-400 font-medium">মোট সংগৃহীত সার্কুলার</span>
         </div>
@@ -445,8 +446,8 @@ export default function SourceRegistryManagement() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-2">
         <FluidTabBar
           tabs={[
-            { id: 'sources', label: `সোর্স তালিকা ও অবস্থা (${sources.length})`, icon: Radio },
-            { id: 'runs', label: `স্ক্যান ও সিঙ্ক হিস্ট্রি (${spiderRuns.length})`, icon: History }
+            { id: 'sources', label: `সোর্স তালিকা ও অবস্থা (${toBanglaNumber(sources.length)})`, icon: Radio },
+            { id: 'runs', label: `স্ক্যান ও সিঙ্ক হিস্ট্রি (${toBanglaNumber(spiderRuns.length)})`, icon: History }
           ]}
           activeTab={activeTab}
           onChange={(id) => {
@@ -503,29 +504,33 @@ export default function SourceRegistryManagement() {
             </div>
 
             <div className="flex items-center gap-2">
-              <select
-                value={classificationFilter}
-                onChange={(e) => setClassificationFilter(e.target.value)}
-                className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-              >
-                <option value="all">সকল ধরন</option>
-                <option value="official">সরকারি পোর্টাল</option>
-                <option value="news">সংবাদপত্র</option>
-                <option value="job_board">জব পোর্টাল</option>
-                <option value="custom_api">কাস্টম সোর্স</option>
-              </select>
+              <div className="w-44">
+                <CustomSelect
+                  value={classificationFilter}
+                  onChange={(val: string) => setClassificationFilter(val)}
+                  options={[
+                    { value: 'all', label: 'সকল ধরন' },
+                    { value: 'official', label: 'সরকারি পোর্টাল' },
+                    { value: 'news', label: 'সংবাদপত্র' },
+                    { value: 'job_board', label: 'জব পোর্টাল' },
+                    { value: 'custom_api', label: 'কাস্টম সোর্স' }
+                  ]}
+                />
+              </div>
 
-              <select
-                value={healthFilter}
-                onChange={(e) => setHealthFilter(e.target.value)}
-                className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-              >
-                <option value="all">সকল স্ট্যাটাস</option>
-                <option value="healthy">সক্রিয়</option>
-                <option value="paused">স্থগিত</option>
-                <option value="degraded">ধীরগতির</option>
-                <option value="failing">ত্রুটিযুক্ত</option>
-              </select>
+              <div className="w-40">
+                <CustomSelect
+                  value={healthFilter}
+                  onChange={(val: string) => setHealthFilter(val)}
+                  options={[
+                    { value: 'all', label: 'সকল স্ট্যাটাস' },
+                    { value: 'healthy', label: 'সক্রিয়' },
+                    { value: 'paused', label: 'স্থগিত' },
+                    { value: 'degraded', label: 'ধীরগতির' },
+                    { value: 'failing', label: 'ত্রুটিযুক্ত' }
+                  ]}
+                />
+              </div>
             </div>
           </div>
 
@@ -578,13 +583,13 @@ export default function SourceRegistryManagement() {
                                 </div>
                                 <div className="flex items-center gap-1.5 mt-0.5">
                                   <a
-                                    href={src.sourceUrl}
+                                    href={src.sourceUrl || (src as any).targetUrl}
                                     target="_blank"
                                     rel="noreferrer"
                                     className="font-mono text-[10px] text-emerald-700 hover:underline max-w-xs truncate"
-                                    title={src.sourceUrl}
+                                    title={src.sourceUrl || (src as any).targetUrl}
                                   >
-                                    {src.sourceUrl}
+                                    {src.sourceUrl || (src as any).targetUrl}
                                   </a>
                                 </div>
                               </div>
@@ -596,7 +601,7 @@ export default function SourceRegistryManagement() {
                           </td>
 
                           <td className="py-3.5 px-3 text-slate-700">
-                            {src.scanIntervalMinutes ? `প্রতি ${Math.round(src.scanIntervalMinutes / 60)} ঘণ্টা পর` : 'প্রতি ৬ ঘণ্টা পর'}
+                            {src.scanIntervalMinutes ? `প্রতি ${toBanglaNumber(Math.max(1, Math.round(src.scanIntervalMinutes / 60)))} ঘণ্টা পর` : 'প্রতি ৬ ঘণ্টা পর'}
                           </td>
 
                           <td className="py-3.5 px-3">
@@ -607,7 +612,7 @@ export default function SourceRegistryManagement() {
                           </td>
 
                           <td className="py-3.5 px-3 font-bold text-slate-800">
-                            {src.metrics?.collected || 0}টি
+                            {toBanglaNumber(src.metrics?.collected || 0)}টি
                           </td>
 
                           <td className="py-3.5 px-4 text-right whitespace-nowrap">
@@ -681,7 +686,7 @@ export default function SourceRegistryManagement() {
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-2xs overflow-hidden">
           <div className="p-4 border-b border-slate-100 flex items-center justify-between">
             <h2 className="font-bold text-sm text-slate-900">
-              সর্বশেষ স্ক্যান ও স্ক্র্যাপ রেকর্ড ({spiderRuns.length}টি)
+              সর্বশেষ স্ক্যান ও স্ক্র্যাপ রেকর্ড ({toBanglaNumber(spiderRuns.length)}টি)
             </h2>
             <button
               type="button"
@@ -724,13 +729,13 @@ export default function SourceRegistryManagement() {
                         </span>
                       </td>
                       <td className="py-2.5 px-3 font-bold text-emerald-700">
-                        {(run as any).newDraftsCreated ?? (run as any).jobsExtracted ?? 0}টি
+                        {toBanglaNumber((run as any).itemsAdded ?? (run as any).newDraftsCreated ?? (run as any).jobsExtracted ?? (run as any).itemsFound ?? 0)}টি
                       </td>
                       <td className="py-2.5 px-3 font-mono text-slate-500">
-                        {run.durationMs ? `${(run.durationMs / 1000).toFixed(1)}s` : '—'}
+                        {run.durationMs ? `${toBanglaNumber((run.durationMs / 1000).toFixed(1))}s` : '—'}
                       </td>
                       <td className="py-2.5 px-4 text-right font-mono text-slate-500">
-                        {run.startedAt ? new Date(run.startedAt).toLocaleTimeString('bn-BD') : '—'}
+                        {(run as any).createdAt || run.startedAt ? new Date((run as any).createdAt || run.startedAt).toLocaleTimeString('bn-BD') : '—'}
                       </td>
                     </tr>
                   ))
@@ -795,31 +800,31 @@ export default function SourceRegistryManagement() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">সোর্সের শ্রেণি</label>
-                  <select
+                  <CustomSelect
                     value={formClassification}
-                    onChange={(e) => setFormClassification(e.target.value as SourceClassification)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-700"
-                  >
-                    <option value="official">সরকারি পোর্টাল</option>
-                    <option value="news">জাতীয় সংবাদপত্র</option>
-                    <option value="job_board">জব পোর্টাল</option>
-                    <option value="custom_api">কাস্টম সোর্স</option>
-                  </select>
+                    onChange={(val: string) => setFormClassification(val as SourceClassification)}
+                    options={[
+                      { value: 'official', label: 'সরকারি পোর্টাল' },
+                      { value: 'news', label: 'জাতীয় সংবাদপত্র' },
+                      { value: 'job_board', label: 'জব পোর্টাল' },
+                      { value: 'custom_api', label: 'কাস্টম সোর্স' }
+                    ]}
+                  />
                 </div>
 
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">স্ক্যান ব্যবধান</label>
-                  <select
+                  <CustomSelect
                     value={formScanInterval}
-                    onChange={(e) => setFormScanInterval(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-700"
-                  >
-                    <option value="60">প্রতি ১ ঘণ্টা পর</option>
-                    <option value="180">প্রতি ৩ ঘণ্টা পর</option>
-                    <option value="360">প্রতি ৬ ঘণ্টা পর</option>
-                    <option value="720">প্রতি ১২ ঘণ্টা পর</option>
-                    <option value="1440">প্রতি ২৪ ঘণ্টা পর</option>
-                  </select>
+                    onChange={(val: string) => setFormScanInterval(val)}
+                    options={[
+                      { value: '60', label: 'প্রতি ১ ঘণ্টা পর' },
+                      { value: '180', label: 'প্রতি ৩ ঘণ্টা পর' },
+                      { value: '360', label: 'প্রতি ৬ ঘণ্টা পর' },
+                      { value: '720', label: 'প্রতি ১২ ঘণ্টা পর' },
+                      { value: '1440', label: 'প্রতি ২৪ ঘণ্টা পর' }
+                    ]}
+                  />
                 </div>
               </div>
 

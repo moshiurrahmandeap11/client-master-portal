@@ -23,6 +23,8 @@ import {
   ArrowRight
 } from 'lucide-react';
 import { ADMIN_REQ_HEADERS } from '@/lib/axios';
+import FluidTabBar from './layout/FluidTabBar';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 
 export default function DeadlineAlertManager() {
   const [activeSubTab, setActiveSubTab] = useState<'proposals' | 'deadlines' | 'monitoring' | 'deliveries' | 'rules'>('proposals');
@@ -51,7 +53,7 @@ export default function DeadlineAlertManager() {
       const propRes = await fetch('/api/admin/circular-changes', { headers: ADMIN_REQ_HEADERS });
       if (propRes.ok) {
         const pData = await propRes.json();
-        setProposals(pData.proposals || []);
+        setProposals(pData.proposals || pData.changes || []);
       }
 
       // 3. Fetch deliveries
@@ -125,7 +127,13 @@ export default function DeadlineAlertManager() {
       });
       const data = await res.json();
       if (res.ok) {
-        alert(`মনিটরিং সম্পন্ন! মোট চাকরি চেক: ${data.runRecord.jobsChecked}, আজ শেষ: ${data.runRecord.closingTodayCount}, ৩ দিনে শেষ: ${data.runRecord.closingSoonCount}, নতুন নোটিফিকেশন: ${data.runRecord.alertsGenerated}`);
+        const rec = data.runRecord || {
+          jobsChecked: 0,
+          closingTodayCount: 0,
+          closingSoonCount: data.urgentAlertsDetected ?? 0,
+          alertsGenerated: data.urgentAlertsDetected ?? 0,
+        };
+        alert(`মনিটরিং সম্পন্ন! মোট চাকরি চেক: ${toBanglaNumber(rec.jobsChecked)}, আজ শেষ: ${toBanglaNumber(rec.closingTodayCount)}, ৩ দিনে শেষ: ${toBanglaNumber(rec.closingSoonCount)}, নতুন অ্যালার্ট: ${toBanglaNumber(rec.alertsGenerated)}`);
         fetchAllData();
       } else {
         alert(data.error || 'মনিটরিং ব্যর্থ হয়েছে');
@@ -195,81 +203,50 @@ export default function DeadlineAlertManager() {
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
             <div className="text-[11px] font-bold text-slate-500">মোট সক্রিয় বিজ্ঞপ্তি</div>
-            <div className="text-2xl font-black text-slate-900 mt-1">{stats.totalActiveJobs}</div>
+            <div className="text-2xl font-black text-slate-900 mt-1">{toBanglaNumber(stats.totalActiveJobs)}</div>
           </div>
           <div className="bg-rose-50/60 p-4 rounded-2xl border border-rose-200 shadow-2xs">
             <div className="text-[11px] font-bold text-rose-800">আজ শেষ ডেডলাইন</div>
-            <div className="text-2xl font-black text-rose-700 mt-1">{stats.closingToday}</div>
+            <div className="text-2xl font-black text-rose-700 mt-1">{toBanglaNumber(stats.closingToday)}</div>
           </div>
           <div className="bg-amber-50/60 p-4 rounded-2xl border border-amber-200 shadow-2xs">
             <div className="text-[11px] font-bold text-amber-800">শীঘ্রই শেষ (৩ দিন)</div>
-            <div className="text-2xl font-black text-amber-700 mt-1">{stats.closingSoon}</div>
+            <div className="text-2xl font-black text-amber-700 mt-1">{toBanglaNumber(stats.closingSoon)}</div>
           </div>
           <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 shadow-2xs">
             <div className="text-[11px] font-bold text-slate-600">মেয়াদোত্তীর্ণ চাকরি</div>
-            <div className="text-2xl font-black text-slate-600 mt-1">{stats.expired}</div>
+            <div className="text-2xl font-black text-slate-600 mt-1">{toBanglaNumber(stats.expired)}</div>
           </div>
-          <div className="bg-purple-50/60 p-4 rounded-2xl border border-purple-200 shadow-2xs">
-            <div className="text-[11px] font-bold text-purple-800">পেন্ডিং আপডেট প্রস্তাব</div>
-            <div className="text-2xl font-black text-purple-700 mt-1">{pendingProposals.length}</div>
+          <div className="bg-emerald-50/60 p-4 rounded-2xl border border-emerald-200 shadow-2xs">
+            <div className="text-[11px] font-bold text-emerald-800">পেন্ডিং আপডেট প্রস্তাব</div>
+            <div className="text-2xl font-black text-emerald-700 mt-1">{toBanglaNumber(pendingProposals.length)}</div>
           </div>
           <div className="bg-blue-50/60 p-4 rounded-2xl border border-blue-200 shadow-2xs">
             <div className="text-[11px] font-bold text-blue-800">মোট নোটিফিকেশন লগ</div>
-            <div className="text-2xl font-black text-blue-700 mt-1">{deliveries.length}</div>
+            <div className="text-2xl font-black text-blue-700 mt-1">{toBanglaNumber(deliveries.length)}</div>
           </div>
         </div>
       )}
 
       {/* Sub Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200 pb-2 overflow-x-auto">
-        <button
-          onClick={() => setActiveSubTab('proposals')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 ${
-            activeSubTab === 'proposals'
-              ? 'bg-slate-900 text-white shadow-xs'
-              : 'text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          <span>সার্কুলার পরিবর্তন রিভিউ</span>
-          {pendingProposals.length > 0 && (
-            <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-rose-500 text-white font-bold">
-              {pendingProposals.length}
-            </span>
-          )}
-        </button>
-
-        <button
-          onClick={() => setActiveSubTab('deadlines')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
-            activeSubTab === 'deadlines'
-              ? 'bg-slate-900 text-white shadow-xs'
-              : 'text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          ডেডলাইন মনিটরিং তালিকা ({deadlines.length})
-        </button>
-
-        <button
-          onClick={() => setActiveSubTab('deliveries')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
-            activeSubTab === 'deliveries'
-              ? 'bg-slate-900 text-white shadow-xs'
-              : 'text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          নোটিফিকেশন ডেলিভারি লগ ({deliveries.length})
-        </button>
-
-        <button
-          onClick={() => setActiveSubTab('rules')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
-            activeSubTab === 'rules'
-              ? 'bg-slate-900 text-white shadow-xs'
-              : 'text-slate-600 hover:bg-slate-100'
-          }`}
-        >
-          স্মার্ট অ্যালার্ট শিডিউল রুলস
-        </button>
+      <div className="border-b border-slate-200 pb-2">
+        <FluidTabBar
+          tabs={[
+            {
+              id: 'proposals',
+              label: pendingProposals.length > 0
+                ? `সার্কুলার পরিবর্তন রিভিউ (${toBanglaNumber(pendingProposals.length)})`
+                : 'সার্কুলার পরিবর্তন রিভিউ',
+              icon: Sparkles
+            },
+            { id: 'deadlines', label: `ডেডলাইন মনিটরিং তালিকা (${toBanglaNumber(deadlines.length)})`, icon: Clock },
+            { id: 'deliveries', label: `নোটিফিকেশন ডেলিভারি লগ (${toBanglaNumber(deliveries.length)})`, icon: Send },
+            { id: 'rules', label: 'স্মার্ট অ্যালার্ট শিডিউল রুলস', icon: Bell }
+          ]}
+          activeTab={activeSubTab}
+          onChange={(id) => setActiveSubTab(id as any)}
+          variant="white"
+        />
       </div>
 
       {/* SUB-TAB 1: PROPOSALS REVIEW */}
@@ -277,8 +254,8 @@ export default function DeadlineAlertManager() {
         <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs p-5 space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-purple-600" />
-              <span>সার্কুলার পরিবর্তন ও আপডেট প্রস্তাবনা ({proposals.length} টি)</span>
+              <Sparkles className="w-4 h-4 text-emerald-600" />
+              <span>সার্কুলার পরিবর্তন ও আপডেট প্রস্তাবনা ({toBanglaNumber(proposals.length)} টি)</span>
             </h3>
             <span className="text-xs text-slate-500 font-semibold">
               অ্যাডমিন অনুমোদন পেলে স্বয়ংক্রিয়ভাবে মূল সার্কুলারে প্রতিফলিত হবে
@@ -323,7 +300,7 @@ export default function DeadlineAlertManager() {
                     </p>
 
                     <div className="text-[11px] text-slate-400">
-                      তারিখ: {new Date(prop.createdAt).toLocaleString('bn-BD')} • কনফিডেন্স: {Math.round(prop.confidence * 100)}%
+                      তারিখ: {new Date(prop.createdAt).toLocaleString('bn-BD')} • কনফিডেন্স: {toBanglaNumber(Math.round((prop.confidence ?? 0.9) * 100))}%
                     </div>
                   </div>
 
@@ -434,31 +411,44 @@ export default function DeadlineAlertManager() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filteredDeadlines.slice(0, 50).map(job => (
+                {filteredDeadlines.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="p-8 text-center text-slate-400 font-medium">
+                      কোনো ডেডলাইন রেকর্ড পাওয়া যায়নি।
+                    </td>
+                  </tr>
+                ) : (
+                  filteredDeadlines.slice(0, 50).map(job => (
                   <tr key={job.id} className="hover:bg-slate-50/80 transition-colors">
                     <td className="p-3">
                       <div className="font-bold text-slate-900">{job.title}</div>
                       <div className="text-[11px] text-slate-500">{job.organization}</div>
                     </td>
                     <td className="p-3">
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
+                      <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-700">
                         {job.categoryLabel}
                       </span>
                     </td>
                     <td className="p-3 font-medium text-slate-800">
-                      {job.deadlineOriginal}
+                      {toBanglaNumber(job.deadlineOriginal || '')}
                     </td>
                     <td className="p-3 font-bold">
                       {job.evaluation?.labelBn}
                     </td>
                     <td className="p-3">
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${job.evaluation?.badgeColor}`}>
-                        {job.evaluation?.status}
+                      <span className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border ${job.evaluation?.badgeColor}`}>
+                        {job.evaluation?.status === 'ACTIVE'
+                          ? 'সক্রিয়'
+                          : job.evaluation?.status === 'CLOSING_TODAY'
+                          ? 'আজ শেষ'
+                          : job.evaluation?.status === 'CLOSING_SOON'
+                          ? 'শীঘ্রই শেষ'
+                          : 'মেয়াদোত্তীর্ণ'}
                       </span>
                     </td>
                     <td className="p-3 text-right">
                       <Link
-                        href={`/jobs/${job.id}`}
+                        href={`/jobs/${job.slug || job.id}`}
                         target="_blank"
                         className="text-emerald-700 font-bold hover:underline inline-flex items-center gap-1"
                       >
@@ -467,7 +457,8 @@ export default function DeadlineAlertManager() {
                       </Link>
                     </td>
                   </tr>
-                ))}
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -480,7 +471,7 @@ export default function DeadlineAlertManager() {
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
             <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
               <Send className="w-4 h-4 text-emerald-700" />
-              <span>নোটিফিকেশন ও অ্যালার্ট ডিসপ্যাচ লগ ({deliveries.length} টি)</span>
+              <span>নোটিফিকেশন ও অ্যালার্ট ডিসপ্যাচ লগ ({toBanglaNumber(deliveries.length)} টি)</span>
             </h3>
             <span className="text-xs text-slate-500">
               ইন-অ্যাপ ও ইমেইল নোটিফিকেশনের রিয়েল-টাইম ডেলিভারি হিস্ট্রি
@@ -504,12 +495,12 @@ export default function DeadlineAlertManager() {
                     </div>
                   </div>
 
-                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                  <span className={`px-2 py-0.5 rounded-lg text-[10px] font-bold ${
                     del.status === 'DELIVERED' ? 'bg-emerald-100 text-emerald-800' :
                     del.status === 'QUEUED' ? 'bg-amber-100 text-amber-800' :
                     'bg-rose-100 text-rose-800'
                   }`}>
-                    {del.status}
+                    {del.status === 'DELIVERED' ? 'ডেলিভার্ড' : del.status === 'QUEUED' ? 'কিউতে' : 'ব্যর্থ'}
                   </span>
                 </div>
               ))
@@ -544,7 +535,7 @@ export default function DeadlineAlertManager() {
             </div>
             <div className="p-4 bg-rose-50/60 rounded-xl border border-rose-200 space-y-1">
               <div className="font-bold text-rose-900">আজকের শেষ ডেডলাইন (Lead Time: 0 Days)</div>
-              <p className="text-xs text-rose-800">আজকেই শেষ সময় — فوری আবেদন নিশ্চিতকরণের জন্য উচ্চ-অগ্রাধিকার অ্যালার্ট।</p>
+              <p className="text-xs text-rose-800">আজকেই শেষ সময় — দ্রুত আবেদন নিশ্চিতকরণের জন্য উচ্চ-অগ্রাধিকার অ্যালার্ট।</p>
               <div className="text-[11px] text-rose-800 font-bold">চ্যানেল: In-App, Email, Push • স্ট্যাটাস: সক্রিয়</div>
             </div>
           </div>

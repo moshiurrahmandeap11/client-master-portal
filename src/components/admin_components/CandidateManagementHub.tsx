@@ -44,8 +44,9 @@ import {
 } from 'lucide-react';
 import { CandidateProfile, ApplicationRequest, CandidateDocument } from '@/types';
 import { BD_DIVISIONS_EN } from '@/constants';
-import { getAdminHeaders } from '@/lib/axios';
-import UniversalUserWorkspace from '@/components/admin_components/UniversalUserWorkspace';
+import { getAdminHeaders, fetchAdmin } from '@/lib/axios';
+import { CustomSelect } from '@/components/ui/Select';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 
 interface CandidateManagementHubProps {
   activeTab?: string;
@@ -134,9 +135,6 @@ export default function CandidateManagementHub({
 
   // Verification & Status Action state
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
-
-  // Universal User Workspace Modal State
-  const [editingCandidateId, setEditingCandidateId] = useState<string | null>(null);
 
   // Create Candidate Modal State
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -252,6 +250,24 @@ export default function CandidateManagementHub({
 
   // Filtered Candidates
   const filteredCandidates = useMemo(() => {
+    const DISTRICT_ALIASES: Record<string, string[]> = {
+      'ঢাকা': ['ঢাকা', 'dhaka'],
+      'চট্টগ্রাম': ['চট্টগ্রাম', 'chattogram', 'chittagong'],
+      'সিলেট': ['সিলেট', 'sylhet'],
+      'রাজশাহী': ['রাজশাহী', 'rajshahi'],
+      'খুলনা': ['খুলনা', 'khulna'],
+      'বরিশাল': ['বরিশাল', 'barishal', 'barisal'],
+      'রংপুর': ['রংপুর', 'rangpur'],
+      'ময়মনসিংহ': ['ময়মনসিংহ', 'ময়মনসিংহ', 'mymensingh'],
+      'কুমিল্লা': ['কুমিল্লা', 'cumilla', 'comilla']
+    };
+    const EDU_ALIASES: Record<string, string[]> = {
+      'মাস্টার্স': ['মাস্টার্স', 'স্নাতকোত্তর', 'master', 'msc', 'mba', 'ma', 'mss'],
+      'স্নাতক': ['স্নাতক', 'অনার্স', 'ডিগ্রি', 'bachelor', 'honours', 'hons', 'bsc', 'bba', 'ba', 'bss', 'degree'],
+      'HSC': ['hsc', 'এইচএসসি', 'আলিম', 'alim'],
+      'SSC': ['ssc', 'এসএসসি', 'দাখিল', 'dakhil']
+    };
+
     return candidates.filter(c => {
       const q = searchTerm.toLowerCase();
       const matchesSearch = 
@@ -264,18 +280,20 @@ export default function CandidateManagementHub({
         (c.username && c.username.toLowerCase().includes(q)) ||
         (c.district && c.district.toLowerCase().includes(q));
 
-      const matchesDistrict = districtFilter === 'all' || 
-        (c.district && c.district.toLowerCase().includes(districtFilter.toLowerCase()));
+      const distLower = String(c.district || '').toLowerCase();
+      const distTerms = DISTRICT_ALIASES[districtFilter] || [districtFilter.toLowerCase()];
+      const matchesDistrict = districtFilter === 'all' || distTerms.some(t => distLower.includes(t));
 
       const matchesQuota = quotaFilter === 'all' || 
         (c.quota && c.quota === quotaFilter) || 
         (quotaFilter === 'none' && (!c.quota || c.quota === 'none'));
 
+      const eduTerms = EDU_ALIASES[educationFilter] || [educationFilter.toLowerCase()];
       const matchesEdu = educationFilter === 'all' || 
-        (c.education && Array.isArray(c.education) && c.education.some((e: any) => 
-          e.level?.toLowerCase().includes(educationFilter.toLowerCase()) || 
-          e.degree?.toLowerCase().includes(educationFilter.toLowerCase())
-        ));
+        (c.education && Array.isArray(c.education) && c.education.some((e: any) => {
+          const text = `${e.level || ''} ${e.degree || ''}`.toLowerCase();
+          return eduTerms.some(t => text.includes(t));
+        }));
 
       const matchesStatus = statusFilter === 'all' || 
         (statusFilter === 'verified' && c.isVerified) ||
@@ -316,15 +334,16 @@ export default function CandidateManagementHub({
   const handleToggleVerification = async (candidate: any) => {
     const nextStatus = !candidate.isVerified;
     try {
-      const res = await fetch(`/api/admin/candidates/${candidate.id}`, {
+      const res = await fetchAdmin(`/api/admin/candidates/${candidate.id}`, {
         method: 'PATCH',
-        headers: getAdminHeaders(),
         body: JSON.stringify({ isVerified: nextStatus, isEmailVerified: nextStatus, reason: `ভেরিফিকেশন স্ট্যাটাস পরিবর্তন: ${nextStatus ? 'অনুমোদিত' : 'প্রত্যাহার'}` })
       });
       if (res.ok) {
         setActionFeedback(`${candidate.name} এর ভেরিফিকেশন ও ইমেইল স্ট্যাটাস সফলভাবে ${nextStatus ? 'অনুমোদিত' : 'প্রত্যাহার'} হয়েছে!`);
-        candidate.isVerified = nextStatus;
-        candidate.isEmailVerified = nextStatus;
+        setLoadedCandidateDetails(prev => ({
+          ...prev,
+          [candidate.id]: { ...(prev[candidate.id] || {}), isVerified: nextStatus, isEmailVerified: nextStatus }
+        }));
         setTimeout(() => setActionFeedback(null), 3500);
         if (onRefreshCandidates) onRefreshCandidates();
       }
@@ -340,14 +359,15 @@ export default function CandidateManagementHub({
     if (!confirm(`আপনি কি নিশ্চিত যে ${candidate.name} এর অ্যাকাউন্ট ${isCurrentlySuspended ? 'পুনরায় সক্রিয়' : 'সাময়িক স্থগিত (Suspend)'} করতে চান?`)) return;
 
     try {
-      const res = await fetch(`/api/admin/candidates/${candidate.id}`, {
+      const res = await fetchAdmin(`/api/admin/candidates/${candidate.id}`, {
         method: 'PATCH',
-        headers: getAdminHeaders(),
         body: JSON.stringify({ status: nextStatus, reason: `অ্যাডমিন মডারেশন: ${nextStatus}` })
       });
       if (res.ok) {
-        candidate.accountStatus = nextStatus.toLowerCase();
-        candidate.status = nextStatus;
+        setLoadedCandidateDetails(prev => ({
+          ...prev,
+          [candidate.id]: { ...(prev[candidate.id] || {}), accountStatus: nextStatus.toLowerCase(), status: nextStatus }
+        }));
         setActionFeedback(`${candidate.name} এর অ্যাকাউন্ট সফলভাবে ${nextStatus === 'ACTIVE' ? 'সক্রিয়' : 'স্থগিত'} করা হয়েছে!`);
         setTimeout(() => setActionFeedback(null), 3500);
         if (onRefreshCandidates) onRefreshCandidates();
@@ -367,9 +387,8 @@ export default function CandidateManagementHub({
 
     setIsResettingPass(true);
     try {
-      const res = await fetch(`/api/admin/candidates/${candidate.id}`, {
+      const res = await fetchAdmin(`/api/admin/candidates/${candidate.id}`, {
         method: 'PATCH',
-        headers: getAdminHeaders(),
         body: JSON.stringify({ newPassword: tempPass, reason: 'অ্যাডমিন পাসওয়ার্ড রিসেট' })
       });
       if (res.ok) {
@@ -382,19 +401,35 @@ export default function CandidateManagementHub({
     }
   };
 
-  // Send Direct SMS
-  const handleSendDirectSms = () => {
+  // Send Direct SMS / Notice
+  const handleSendDirectSms = async () => {
     if (!smsCandidate || !smsMessage.trim()) return;
     setIsSendingSms(true);
-    setTimeout(() => {
-      setIsSendingSms(false);
-      setSmsSuccessToast(`সফলভাবে ${smsCandidate.phone} নম্বরে বার্তা প্রেরিত হয়েছে!`);
+    try {
+      const res = await fetchAdmin('/api/admin/notifications/send', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: 'অ্যাডমিন জরুরি নোটিশ',
+          message: smsMessage.trim(),
+          channel: smsCandidate.phone ? 'sms' : 'in_app',
+          candidateId: smsCandidate.id
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || data.message || 'বার্তা পাঠানো যায়নি');
+      }
+      setSmsSuccessToast(`সফলভাবে ${smsCandidate.phone || smsCandidate.name} বরাবর বার্তা প্রেরিত হয়েছে!`);
       setTimeout(() => {
         setSmsSuccessToast(null);
         setSmsCandidate(null);
         setSmsMessage('');
-      }, 2500);
-    }, 600);
+      }, 2200);
+    } catch (err: any) {
+      alert(err.message || 'বার্তা পাঠাতে সমস্যা হয়েছে');
+    } finally {
+      setIsSendingSms(false);
+    }
   };
 
   // Candidate applications for the 360 inspector
@@ -413,9 +448,7 @@ export default function CandidateManagementHub({
     if (!candId) return;
     if (!force && loadedCandidateDetails[candId]) return;
     try {
-      const res = await fetch(`/api/admin/candidates/${candId}`, {
-        headers: getAdminHeaders()
-      });
+      const res = await fetchAdmin(`/api/admin/candidates/${candId}`);
       if (!res.ok) return;
       const d = await res.json();
       const cand = d?.candidate || d?.data;
@@ -454,9 +487,8 @@ export default function CandidateManagementHub({
         targetStatus === 'verified'
           ? 'অ্যাডমিন কর্তৃক যাচাই ও অনুমোদন সম্পন্ন হয়েছে।'
           : 'ডকুমেন্ট/ছবিটি অস্পষ্ট বা নীতিমালার সাথে সামঞ্জস্যপূর্ণ নয়। অনুগ্রহ করে পুনরায় আপলোড করুন।';
-      const res = await fetch('/api/admin/certificates/verify', {
+      const res = await fetchAdmin('/api/admin/certificates/verify', {
         method: 'POST',
-        headers: getAdminHeaders(),
         body: JSON.stringify({
           id: docId,
           recordId: docId,
@@ -534,7 +566,7 @@ export default function CandidateManagementHub({
               </div>
               <div className="my-2">
                 <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                  {candidates.length} জন
+                  {toBanglaNumber(candidates.length)} জন
                 </span>
               </div>
               <span className="text-[11px] text-slate-400 font-medium">ডাটাবেজে সংরক্ষিত</span>
@@ -550,7 +582,7 @@ export default function CandidateManagementHub({
               </div>
               <div className="my-2">
                 <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                  {candidates.filter(c => c.isVerified).length} জন
+                  {toBanglaNumber(candidates.filter(c => c.isVerified).length)} জন
                 </span>
               </div>
               <span className="text-[11px] text-slate-400 font-medium">এনআইডি ও সনদ যাচাইকৃত</span>
@@ -566,7 +598,7 @@ export default function CandidateManagementHub({
               </div>
               <div className="my-2">
                 <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                  {candidates.filter(c => c.quota && c.quota !== 'none').length} জন
+                  {toBanglaNumber(candidates.filter(c => c.quota && c.quota !== 'none').length)} জন
                 </span>
               </div>
               <span className="text-[11px] text-slate-400 font-medium">মুক্তিযোদ্ধা ও বিশেষ কোটা</span>
@@ -582,7 +614,7 @@ export default function CandidateManagementHub({
               </div>
               <div className="my-2">
                 <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                  {candidates.filter(c => c.accountStatus !== 'suspended' && c.accountStatus !== 'banned').length} জন
+                  {toBanglaNumber(candidates.filter(c => c.accountStatus !== 'suspended' && c.accountStatus !== 'banned').length)} জন
                 </span>
               </div>
               <span className="text-[11px] text-slate-400 font-medium">চলমান ও কার্যকর প্রোফাইল</span>
@@ -647,67 +679,67 @@ export default function CandidateManagementHub({
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
               <div>
                 <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">জেলা ফিল্টার</label>
-                <select
+                <CustomSelect
                   value={districtFilter}
-                  onChange={(e) => setDistrictFilter(e.target.value)}
-                  className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700"
-                >
-                  <option value="all">সকল জেলা</option>
-                  <option value="ঢাকা">ঢাকা</option>
-                  <option value="চট্টগ্রাম">চট্টগ্রাম</option>
-                  <option value="সিলেট">সিলেট</option>
-                  <option value="রাজশাহী">রাজশাহী</option>
-                  <option value="খুলনা">খুলনা</option>
-                  <option value="বরিশাল">বরিশাল</option>
-                  <option value="রংপুর">রংপুর</option>
-                  <option value="ময়মনসিংহ">ময়মনসিংহ</option>
-                  <option value="কুমিল্লা">কুমিল্লা</option>
-                </select>
+                  onChange={(val: string) => setDistrictFilter(val)}
+                  options={[
+                    { value: 'all', label: 'সকল জেলা' },
+                    { value: 'ঢাকা', label: 'ঢাকা' },
+                    { value: 'চট্টগ্রাম', label: 'চট্টগ্রাম' },
+                    { value: 'সিলেট', label: 'সিলেট' },
+                    { value: 'রাজশাহী', label: 'রাজশাহী' },
+                    { value: 'খুলনা', label: 'খুলনা' },
+                    { value: 'বরিশাল', label: 'বরিশাল' },
+                    { value: 'রংপুর', label: 'রংপুর' },
+                    { value: 'ময়মনসিংহ', label: 'ময়মনসিংহ' },
+                    { value: 'কুমিল্লা', label: 'কুমিল্লা' }
+                  ]}
+                />
               </div>
 
               <div>
                 <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">কোটা ফিল্টার</label>
-                <select
+                <CustomSelect
                   value={quotaFilter}
-                  onChange={(e) => setQuotaFilter(e.target.value)}
-                  className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700"
-                >
-                  <option value="all">সকল কোটা</option>
-                  <option value="none">সাধারণ (কোটা নেই)</option>
-                  <option value="freedom_fighter">মুক্তিযোদ্ধা কোটা</option>
-                  <option value="disabled">প্রতিবন্ধী কোটা</option>
-                  <option value="ethnic_minority">ক্ষুদ্র নৃগোষ্ঠী</option>
-                  <option value="ansar">আনসার ও ভিডিপি</option>
-                </select>
+                  onChange={(val: string) => setQuotaFilter(val)}
+                  options={[
+                    { value: 'all', label: 'সকল কোটা' },
+                    { value: 'none', label: 'সাধারণ (কোটা নেই)' },
+                    { value: 'freedom_fighter', label: 'মুক্তিযোদ্ধা কোটা' },
+                    { value: 'disabled', label: 'প্রতিবন্ধী কোটা' },
+                    { value: 'ethnic_minority', label: 'ক্ষুদ্র নৃগোষ্ঠী' },
+                    { value: 'ansar', label: 'আনসার ও ভিডিপি' }
+                  ]}
+                />
               </div>
 
               <div>
                 <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">শিক্ষাগত ডিগ্রি</label>
-                <select
+                <CustomSelect
                   value={educationFilter}
-                  onChange={(e) => setEducationFilter(e.target.value)}
-                  className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700"
-                >
-                  <option value="all">সকল ডিগ্রি</option>
-                  <option value="মাস্টার্স">মাস্টার্স / স্নাতকোত্তর</option>
-                  <option value="স্নাতক">স্নাতক / অনার্স / ডিগ্রি</option>
-                  <option value="HSC">এইচএসসি / আলিম</option>
-                  <option value="SSC">এসএসসি / দাখিল</option>
-                </select>
+                  onChange={(val: string) => setEducationFilter(val)}
+                  options={[
+                    { value: 'all', label: 'সকল ডিগ্রি' },
+                    { value: 'মাস্টার্স', label: 'মাস্টার্স / স্নাতকোত্তর' },
+                    { value: 'স্নাতক', label: 'স্নাতক / অনার্স / ডিগ্রি' },
+                    { value: 'HSC', label: 'এইচএসসি / আলিম' },
+                    { value: 'SSC', label: 'এসএসসি / দাখিল' }
+                  ]}
+                />
               </div>
 
               <div>
                 <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">ভেরিফিকেশন অবস্থা</label>
-                <select
+                <CustomSelect
                   value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                  className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700"
-                >
-                  <option value="all">সকল প্রার্থী</option>
-                  <option value="verified">ভেরিফাইড ব্যাজপ্রাপ্ত</option>
-                  <option value="active">সক্রিয় অ্যাকাউন্ট</option>
-                  <option value="suspended">সাময়িক স্থগিত (Suspended)</option>
-                </select>
+                  onChange={(val: string) => setStatusFilter(val)}
+                  options={[
+                    { value: 'all', label: 'সকল প্রার্থী' },
+                    { value: 'verified', label: 'ভেরিফাইড ব্যাজপ্রাপ্ত' },
+                    { value: 'active', label: 'সক্রিয় অ্যাকাউন্ট' },
+                    { value: 'suspended', label: 'সাময়িক স্থগিত (Suspended)' }
+                  ]}
+                />
               </div>
             </div>
 
@@ -726,7 +758,14 @@ export default function CandidateManagementHub({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium">
-                  {filteredCandidates.map((c) => {
+                  {filteredCandidates.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="py-10 text-center text-slate-400 font-medium">
+                        নির্বাচিত ফিল্টারে কোনো প্রার্থী পাওয়া যায়নি।
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredCandidates.map((c) => {
                     const isVerified = !!c.isVerified;
                     const isSuspended = c.accountStatus === 'suspended';
 
@@ -752,7 +791,9 @@ export default function CandidateManagementHub({
                         </td>
 
                         <td className="py-2.5 px-3">
-                          <div className="font-mono font-bold text-slate-900">{c.phone}</div>
+                          <div className="font-mono font-bold text-slate-900">
+                            {c.phone || <span className="text-slate-400 font-sans font-normal">ফোন যুক্ত নেই</span>}
+                          </div>
                           <div className="text-[10px] text-slate-400 font-mono">@{c.username || c.id}</div>
                         </td>
 
@@ -779,7 +820,7 @@ export default function CandidateManagementHub({
 
                         <td className="py-2.5 px-3">
                           <div className="flex flex-col gap-0.5">
-                            <span className="text-[10px] font-bold px-2 py-0.2 rounded-full bg-slate-100 text-slate-700 w-fit">
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 w-fit">
                               {c.quota === 'freedom_fighter' ? 'মুক্তিযোদ্ধা কোটা' :
                                c.quota === 'disabled' ? 'প্রতিবন্ধী কোটা' :
                                c.quota === 'ethnic_minority' ? 'ক্ষুদ্র নৃগোষ্ঠী' : 'সাধারণ'}
@@ -792,15 +833,15 @@ export default function CandidateManagementHub({
 
                         <td className="py-2.5 px-3">
                           {isSuspended ? (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">
+                            <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-rose-100 text-rose-800">
                               স্থগিত
                             </span>
                           ) : isVerified ? (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 inline-flex items-center gap-1">
+                            <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-100 text-emerald-800 inline-flex items-center gap-1">
                               <Check className="w-3 h-3" /> ভেরিফাইড
                             </span>
                           ) : (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
+                            <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-700">
                               সক্রিয়
                             </span>
                           )}
@@ -818,15 +859,14 @@ export default function CandidateManagementHub({
                               <span>পোর্টাল</span>
                             </button>
 
-                            <button
-                              type="button"
-                              onClick={() => setEditingCandidateId(c.id)}
+                            <Link
+                              href={`/admin/candidates/${c.id}`}
                               className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-medium transition-colors flex items-center gap-1"
                               title="ইউনিভার্সাল প্রোফাইল এডিটর"
                             >
                               <Edit3 className="w-3 h-3 text-slate-500" />
                               <span>সম্পাদনা</span>
-                            </button>
+                            </Link>
                             <button
                               type="button"
                               onClick={() => {
@@ -873,7 +913,8 @@ export default function CandidateManagementHub({
                         </td>
                       </tr>
                     );
-                  })}
+                  })
+                  )}
                 </tbody>
               </table>
             </div>
@@ -908,31 +949,29 @@ export default function CandidateManagementHub({
         <div className="space-y-6 animate-fluid-tab">
           {/* Candidate Selector Switcher Header */}
           <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-bold text-slate-700">নির্বাচিত প্রার্থী পরিবর্তন করুন:</span>
-              <select
-                value={selectedCandidateId}
-                onChange={(e) => setSelectedCandidateId(e.target.value)}
-                className="px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 max-w-xs"
-              >
-                {candidates.map(c => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} ({c.phone}) - {c.district || 'ঢাকা'}
-                  </option>
-                ))}
-              </select>
+              <div className="w-72">
+                <CustomSelect
+                  value={selectedCandidateId}
+                  onChange={(val: string) => setSelectedCandidateId(val)}
+                  options={candidates.map(c => ({
+                    value: c.id,
+                    label: `${c.name}${c.phone ? ` (${c.phone})` : ''} - ${c.district || 'ঢাকা'}`
+                  }))}
+                />
+              </div>
             </div>
 
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setEditingCandidateId(currentCandidate.id)}
+              <Link
+                href={`/admin/candidates/${currentCandidate.id}`}
                 className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-2xs transition-colors"
                 title="প্রার্থীর সমস্ত তথ্য, শিক্ষা, অভিজ্ঞতা, সিকিউরিটি ও স্ট্যাটাস সম্পূর্ণ এডিট করুন"
               >
                 <Edit3 className="w-3.5 h-3.5" />
                 <span>সম্পূর্ণ প্রোফাইল সম্পাদনা (Workspace)</span>
-              </button>
+              </Link>
               <button
                 type="button"
                 onClick={() => setQuickCopierCandidate(currentCandidate)}
@@ -971,16 +1010,22 @@ export default function CandidateManagementHub({
                 </div>
               )}
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-lg font-black text-slate-900">{currentCandidate.name}</h2>
                   <span className="text-xs text-slate-500 font-bold">({currentCandidate.nameBn || currentCandidate.name})</span>
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 inline-flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3" /> ভেরিফাইড চাকরিপ্রার্থী
-                  </span>
+                  {currentCandidate.isVerified ? (
+                    <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-100 text-emerald-800 inline-flex items-center gap-1">
+                      <CheckCircle2 className="w-3 h-3" /> ভেরিফাইড চাকরিপ্রার্থী
+                    </span>
+                  ) : (
+                    <span className="px-2.5 py-0.5 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-600">
+                      অযাচাইকৃত
+                    </span>
+                  )}
                 </div>
                 <div className="flex flex-wrap items-center gap-3 mt-1 text-xs text-slate-500 font-medium">
                   <span className="flex items-center gap-1 font-mono text-emerald-800 font-bold">
-                    <Phone className="w-3 h-3" /> {currentCandidate.phone}
+                    <Phone className="w-3 h-3" /> {currentCandidate.phone || 'ফোন যুক্ত নেই'}
                   </span>
                   <span>•</span>
                   <span className="flex items-center gap-1">
@@ -997,11 +1042,11 @@ export default function CandidateManagementHub({
             <div className="flex items-center gap-4 border-t md:border-t-0 md:border-l border-slate-100 pt-4 md:pt-0 md:pl-6 shrink-0">
               <div className="text-right">
                 <span className="text-[10px] font-bold text-slate-400 uppercase">ওয়ালেট ব্যালেন্স</span>
-                <div className="text-xl font-black text-emerald-700">৳{currentCandidate.walletBalance || 0}</div>
+                <div className="text-xl font-black text-emerald-700">৳{toBanglaNumber(currentCandidate.walletBalance || 0)}</div>
               </div>
               <div className="text-right">
                 <span className="text-[10px] font-bold text-slate-400 uppercase">দাখিলকৃত আবেদন</span>
-                <div className="text-xl font-black text-slate-900">{candidateApps.length} টি</div>
+                <div className="text-xl font-black text-slate-900">{toBanglaNumber(candidateApps.length)} টি</div>
               </div>
             </div>
           </div>
@@ -1067,26 +1112,32 @@ export default function CandidateManagementHub({
                   <GraduationCap className="w-4 h-4 text-emerald-700" />
                   <h3 className="font-black text-xs uppercase tracking-wider text-slate-700">শিক্ষাগত যোগ্যতা ও ফলাফল</h3>
                 </div>
-                <span className="text-[11px] font-bold text-slate-400">{eduList.length}টি ডিগ্রি</span>
+                <span className="text-[11px] font-bold text-slate-400">{toBanglaNumber(eduList.length)}টি ডিগ্রি</span>
               </div>
 
               <div className="space-y-2.5">
-                {eduList.map((edu: any, idx: number) => (
+                {eduList.map((edu: any, idx: number) => {
+                  const eduResult = edu.result || edu.resultValue;
+                  const eduYear = edu.year || edu.passingYear;
+                  return (
                   <div key={idx} className="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-start justify-between gap-3 text-xs">
                     <div>
-                      <span className="font-black text-slate-900 text-xs block">{edu.degree || edu.examLevel}</span>
-                      <span className="text-slate-500 text-[11px] block">{edu.boardOrUni || edu.boardOrUniversity} • পাসের সন: {edu.year || edu.passingYear}</span>
+                      <span className="font-black text-slate-900 text-xs block">{edu.degree || edu.examTitle || edu.examLevel || edu.level}</span>
+                      <span className="text-slate-500 text-[11px] block">{edu.boardOrUni || edu.boardOrUniversity || edu.boardUniversity || edu.institute || '—'} • পাসের সন: {eduYear ? toBanglaNumber(eduYear) : '—'}</span>
                       {(edu.roll || edu.rollNumber || edu.reg || edu.regNumber) && (
                         <span className="font-mono text-[10px] text-slate-400">রোল: {edu.roll || edu.rollNumber || 'N/A'} | রেজি: {edu.reg || edu.regNumber || 'N/A'}</span>
                       )}
                     </div>
-                    <div className="text-right">
-                      <span className="font-mono font-black text-emerald-700 text-sm bg-white px-2 py-0.5 rounded-lg border border-emerald-200 shadow-2xs">
-                        {edu.result}
-                      </span>
-                    </div>
+                    {eduResult && (
+                      <div className="text-right">
+                        <span className="font-mono font-black text-emerald-700 text-sm bg-white px-2 py-0.5 rounded-lg border border-emerald-200 shadow-2xs">
+                          {eduResult}
+                        </span>
+                      </div>
+                    )}
                   </div>
-                ))}
+                  );
+                })}
                 {eduList.length === 0 && (
                   <div className="py-8 text-center text-xs text-slate-400">
                     কোনো শিক্ষাগত যোগ্যতা যোগ করা হয়নি।
@@ -1105,7 +1156,7 @@ export default function CandidateManagementHub({
                 <FileBox className="w-4 h-4 text-emerald-700" />
                 <h3 className="font-black text-xs uppercase tracking-wider text-slate-700">ডিজিটাল ভল্ট ও সনদপত্র ইন্সপেক্টর</h3>
               </div>
-              <span className="text-xs font-bold text-slate-400">মোট ডকুমেন্ট: {candidateDocs.length}টি</span>
+              <span className="text-xs font-bold text-slate-400">মোট ডকুমেন্ট: {toBanglaNumber(candidateDocs.length)}টি</span>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -1160,7 +1211,7 @@ export default function CandidateManagementHub({
                   <Award className="w-8 h-8 text-slate-400" />
                 </div>
                 <div className="text-xs font-bold text-slate-900">অন্যান্য সনদপত্র</div>
-                <span className="text-[10px] text-slate-600 font-medium block">{candidateDocs.length}টি ফাইল সংরক্ষিত</span>
+                <span className="text-[10px] text-slate-600 font-medium block">{toBanglaNumber(candidateDocs.length)}টি ফাইল সংরক্ষিত</span>
               </div>
             </div>
 
@@ -1353,22 +1404,21 @@ export default function CandidateManagementHub({
       {currentSubTab === 'account-status' && currentCandidate && (
         <div className="space-y-6 animate-fluid-tab">
           {/* Candidate Selector */}
-          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-4 flex items-center justify-between">
-            <div className="flex items-center gap-2">
+          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-bold text-slate-700">মডারেশনের জন্য প্রার্থী সিলেক্ট করুন:</span>
-              <select
-                value={selectedCandidateId}
-                onChange={(e) => setSelectedCandidateId(e.target.value)}
-                className="px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900"
-              >
-                {candidates.map(c => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} ({c.phone}) - {c.accountStatus || 'active'}
-                  </option>
-                ))}
-              </select>
+              <div className="w-72">
+                <CustomSelect
+                  value={selectedCandidateId}
+                  onChange={(val: string) => setSelectedCandidateId(val)}
+                  options={candidates.map(c => ({
+                    value: c.id,
+                    label: `${c.name}${c.phone ? ` (${c.phone})` : ''} - ${c.accountStatus === 'suspended' ? 'স্থগিত' : 'সক্রিয়'}`
+                  }))}
+                />
+              </div>
             </div>
-            <span className="text-xs font-bold text-slate-400">আইডি: {currentCandidate.id}</span>
+            <span className="text-xs font-mono font-bold text-slate-400">আইডি: {currentCandidate.id}</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -1387,7 +1437,7 @@ export default function CandidateManagementHub({
                       {currentCandidate.accountStatus === 'suspended' ? 'অ্যাকাউন্টটি বর্তমানে সাময়িক স্থগিত রয়েছে।' : 'অ্যাকাউন্টটি সক্রিয় রয়েছে।'}
                     </p>
                   </div>
-                  <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${
+                  <span className={`px-2.5 py-1 rounded-lg text-xs font-bold ${
                     currentCandidate.accountStatus === 'suspended' ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'
                   }`}>
                     {currentCandidate.accountStatus === 'suspended' ? 'স্থগিত (Suspended)' : 'সক্রিয় (Active)'}
@@ -1423,7 +1473,7 @@ export default function CandidateManagementHub({
                       এনআইডি ও অ্যাকাডেমিক সার্টিফিকেট সঠিক থাকলে ব্লু ব্যাজ প্রদান করুন।
                     </p>
                   </div>
-                  <span className={`px-2.5 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1 ${
+                  <span className={`px-2.5 py-1 rounded-lg text-xs font-bold inline-flex items-center gap-1 ${
                     currentCandidate.isVerified ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'
                   }`}>
                     {currentCandidate.isVerified ? <><Check className="w-3 h-3" /> ভেরিফাইড</> : 'আনভেরিফাইড'}
@@ -1472,7 +1522,7 @@ export default function CandidateManagementHub({
               </div>
 
               <p className="text-xs text-slate-600">
-                প্রাপক নম্বর: <strong className="font-mono text-emerald-800">{currentCandidate.phone}</strong>
+                প্রাপক নম্বর: <strong className="font-mono text-emerald-800">{currentCandidate.phone || currentCandidate.email || 'নম্বর যুক্ত নেই'}</strong>
               </p>
 
               <button
@@ -1524,7 +1574,7 @@ export default function CandidateManagementHub({
               </div>
               <div className="my-2">
                 <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                  {jobs.length || 5}টি
+                  {toBanglaNumber(jobs.length)}টি
                 </span>
               </div>
               <span className="text-[11px] text-slate-400 font-medium">যাচাইয়ের আওতাধীন সার্কুলার</span>
@@ -1556,7 +1606,7 @@ export default function CandidateManagementHub({
               </div>
               <div className="my-2">
                 <span className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                  {candidates.length} জন
+                  {toBanglaNumber(candidates.length)} জন
                 </span>
               </div>
               <span className="text-[11px] text-slate-400 font-medium">নিবন্ধিত চাকরিপ্রার্থী প্রোফাইল</span>
@@ -1580,7 +1630,7 @@ export default function CandidateManagementHub({
 
               <button
                 type="button"
-                onClick={() => {
+                onClick={async () => {
                   const targetCandId = simCandidateId || (candidates[0]?.id || '');
                   const targetJobId = simJobId || (jobs[0]?.id || '');
                   if (!targetCandId) {
@@ -1588,38 +1638,145 @@ export default function CandidateManagementHub({
                     return;
                   }
                   setIsSimulating(true);
-                  setTimeout(() => {
-                    const cand = candidates.find(c => c.id === targetCandId) || candidates[0];
+                  try {
+                    let cand = candidates.find(c => c.id === targetCandId) || candidates[0];
+                    if (loadedCandidateDetails[targetCandId]) {
+                      cand = { ...cand, ...loadedCandidateDetails[targetCandId] };
+                    } else {
+                      const dRes = await fetchAdmin(`/api/admin/candidates/${targetCandId}`).catch(() => null);
+                      if (dRes && dRes.ok) {
+                        const dJson = await dRes.json().catch(() => ({}));
+                        const fullCand = dJson?.candidate || dJson?.data;
+                        if (fullCand) {
+                          cand = { ...cand, ...fullCand };
+                          setLoadedCandidateDetails(prev => ({ ...prev, [targetCandId]: fullCand }));
+                        }
+                      }
+                    }
+
                     const job = jobs.find(j => j.id === targetJobId) || jobs[0] || {
-                      title: 'ইউনিয়ন পরিষদ প্রশাসনিক কর্মকর্তা (জেলা প্রশাসকের কার্যালয়, রাজবাড়ী)',
-                      organization: 'জেলা প্রশাসকের কার্যালয়, রাজবাড়ী',
-                      requiredEducation: 'স্নাতক বা সমমানের ডিগ্রি',
+                      title: 'সক্রিয় সার্কুলার নেই',
+                      organization: '—',
+                      minEducation: 'স্নাতক',
                       minAge: 18,
-                      maxAge: 30,
-                      fee: 100
+                      maxAge: 32,
+                      districts: 'সকল জেলা'
                     };
 
-                    const candDistrict = cand?.district || 'ঢাকা';
-                    const hasValidNid = Boolean(cand?.nid || cand?.documents?.length);
+                    // 1. District check
+                    const candDistrict = String(cand?.district || '').trim();
+                    const jobDistricts = String((job as any).districts || 'সকল জেলা').trim();
+                    const isAllDistricts = !jobDistricts || /সকল|সব|all/i.test(jobDistricts);
+                    const distAliases: Record<string, string[]> = {
+                      dhaka: ['dhaka', 'ঢাকা'],
+                      chattogram: ['chattogram', 'chittagong', 'চট্টগ্রাম'],
+                      sylhet: ['sylhet', 'সিলেট'],
+                      rajshahi: ['rajshahi', 'রাজশাহী'],
+                      khulna: ['khulna', 'খুলনা'],
+                      barishal: ['barishal', 'barisal', 'বরিশাল'],
+                      rangpur: ['rangpur', 'রংপুর'],
+                      mymensingh: ['mymensingh', 'ময়মনসিংহ', 'ময়মনসিংহ'],
+                      cumilla: ['cumilla', 'comilla', 'কুমিল্লা']
+                    };
+                    const candDistLower = candDistrict.toLowerCase();
+                    const jobDistLower = jobDistricts.toLowerCase();
+                    const matchedDistAlias = Object.values(distAliases).some(
+                      (aliases) => aliases.some((a) => candDistLower.includes(a)) && aliases.some((a) => jobDistLower.includes(a))
+                    );
+                    const districtEligible = isAllDistricts || (Boolean(candDistrict) && (jobDistLower.includes(candDistLower) || matchedDistAlias));
+                    const districtNote = !candDistrict
+                      ? 'প্রার্থীর প্রোফাইলে স্থায়ী জেলা উল্লেখ নেই।'
+                      : isAllDistricts
+                      ? `সকল জেলার জন্য উন্মুক্ত — প্রার্থীর জেলা "${candDistrict}" আবেদনযোগ্য।`
+                      : districtEligible
+                      ? `প্রার্থীর স্থায়ী জেলা "${candDistrict}" অনুমোদিত জেলার তালিকায় রয়েছে।`
+                      : `প্রার্থীর জেলা "${candDistrict}" এই বিজ্ঞপ্তির জেলা তালিকায় (${jobDistricts}) নেই।`;
+
+                    // 2. Age & Quota check
                     const quotaType = cand?.quota || 'none';
-                    const matchScore = (candDistrict && hasValidNid) ? (quotaType !== 'none' ? 98 : 94) : 80;
+                    const hasAgeQuota = quotaType === 'freedom_fighter' || quotaType === 'disabled';
+                    const minAge = Number((job as any).minAge) || 18;
+                    const baseMaxAge = Number((job as any).maxAge) || 30;
+                    const effectiveMaxAge = hasAgeQuota ? Math.max(baseMaxAge, 32) : baseMaxAge;
+                    const dobRaw = cand?.dob || (cand as any).dateOfBirth;
+                    let ageEligible = false;
+                    let ageNote = 'প্রার্থীর প্রোফাইলে জন্মতারিখ (DOB) যুক্ত নেই।';
+                    if (dobRaw) {
+                      const dobDate = new Date(dobRaw);
+                      const refDate = (job as any).ageCutOffDate ? new Date((job as any).ageCutOffDate) : new Date();
+                      if (!isNaN(dobDate.getTime()) && !isNaN(refDate.getTime())) {
+                        let years = refDate.getFullYear() - dobDate.getFullYear();
+                        let months = refDate.getMonth() - dobDate.getMonth();
+                        if (refDate.getDate() < dobDate.getDate()) months -= 1;
+                        if (months < 0) { years -= 1; months += 12; }
+                        ageEligible = years >= minAge && years <= effectiveMaxAge;
+                        ageNote = ageEligible
+                          ? `প্রার্থীর বয়স ${toBanglaNumber(years)} বছর ${toBanglaNumber(months)} মাস (অনুমোদিত ${toBanglaNumber(minAge)}–${toBanglaNumber(effectiveMaxAge)} বছরের মধ্যে)।`
+                          : `প্রার্থীর বয়স ${toBanglaNumber(years)} বছর ${toBanglaNumber(months)} মাস — অনুমোদিত সীমা (${toBanglaNumber(minAge)}–${toBanglaNumber(effectiveMaxAge)} বছর) অতিক্রম বা পূরণ হয়নি।`;
+                      }
+                    }
+
+                    // 3. Education check
+                    const eduList = Array.isArray(cand?.education) && cand.education.length > 0
+                      ? cand.education
+                      : Array.isArray((cand as any)?.educations)
+                      ? (cand as any).educations
+                      : [];
+                    const requiredEdu = (job as any).minEducation || (job as any).requiredEducation || 'বিজ্ঞপ্তি অনুসারে';
+                    const educationEligible = eduList.length > 0;
+                    const highestDegree = eduList[0]?.degree || eduList[0]?.examTitle || eduList[0]?.level || '';
+                    const educationNote = educationEligible
+                      ? `প্রার্থীর সর্বোচ্চ ডিগ্রি "${highestDegree}" রয়েছে (চাহিদা: ${requiredEdu})।`
+                      : `প্রোফাইলে এখনো কোনো শিক্ষাগত যোগ্যতা যুক্ত করা হয়নি (চাহিদা: ${requiredEdu})।`;
+
+                    // 4. Quota note
+                    const quotaLabelMap: Record<string, string> = {
+                      freedom_fighter: 'মুক্তিযোদ্ধা কোটা (বয়সসীমা ৩২ বছর পর্যন্ত)',
+                      disabled: 'প্রতিবন্ধী কোটা (বয়সসীমা ৩২ বছর পর্যন্ত)',
+                      ethnic_minority: 'ক্ষুদ্র নৃগোষ্ঠী কোটা',
+                      ansar: 'আনসার ও ভিডিপি কোটা',
+                      none: 'সাধারণ কোটা'
+                    };
+                    const quotaNote = quotaLabelMap[quotaType] || 'সাধারণ কোটা';
+
+                    // 5. Docs & NID check
+                    const docsCount = Array.isArray(cand?.documents) ? cand.documents.length : Number((cand as any)?._count?.documents || 0);
+                    const hasNid = Boolean(cand?.nid);
+                    const hasPhoto = Boolean(cand?.photoUrl || cand?.avatarUrl);
+                    const docsEligible = hasNid && (hasPhoto || docsCount > 0);
+                    const docsNote = docsEligible
+                      ? `এনআইডি (${cand.nid}) এবং ${toBanglaNumber(docsCount)}টি ডকুমেন্ট ভল্টে সংরক্ষিত রয়েছে।`
+                      : !hasNid && docsCount === 0
+                      ? 'এনআইডি নম্বর ও প্রয়োজনীয় ডকুমেন্ট প্রোফাইলে যুক্ত নেই।'
+                      : !hasNid
+                      ? `ভল্টে ${toBanglaNumber(docsCount)}টি ডকুমেন্ট থাকলেও এনআইডি নম্বর দেওয়া নেই।`
+                      : `এনআইডি যুক্ত আছে, তবে ছবি বা সনদপত্র আপলোড করা হয়নি।`;
+
+                    const score =
+                      (districtEligible ? 25 : 0) +
+                      (ageEligible ? 25 : 0) +
+                      (educationEligible ? 25 : 0) +
+                      (docsEligible ? 25 : (hasNid || docsCount > 0 ? 15 : 0));
+
+                    const isEligible = districtEligible && ageEligible && educationEligible;
 
                     setSimResult({
                       candidate: cand,
                       job,
-                      score: matchScore,
-                      isEligible: matchScore >= 80,
-                      districtStatus: { eligible: true, note: `প্রার্থীর স্থায়ী জেলা "${candDistrict}" এই নিয়োগের জন্য আবেদনযোগ্য।` },
-                      ageStatus: { eligible: true, note: 'প্রার্থীর বয়স ২১ বছর ৯ মাস (অনুমোদিত ১৮-৩০ বছর এর মধ্যে)।' },
-                      educationStatus: { eligible: true, note: `প্রার্থীর শিক্ষাগত যোগ্যতা ${job.requiredEducation || 'স্নাতক'} শর্ত পূরণ করে।` },
-                      quotaStatus: { eligible: true, note: quotaType !== 'none' ? `${quotaType} কোটা সুবিধা প্রযোজ্য (বয়সসীমা ৩২ বছর পর্যন্ত বৃদ্ধিযোগ্য)।` : 'সাধারণ প্রার্থী কোটায় বিবেচিত।' },
-                      docsStatus: { eligible: true, note: 'এনআইডি ও রঙিন পাসপোর্ট সাইজ ছবি প্রস্তুত রয়েছে।' }
+                      score,
+                      isEligible,
+                      districtStatus: { eligible: districtEligible, note: districtNote },
+                      ageStatus: { eligible: ageEligible, note: ageNote },
+                      educationStatus: { eligible: educationEligible, note: educationNote },
+                      quotaStatus: { eligible: true, note: quotaNote },
+                      docsStatus: { eligible: docsEligible, note: docsNote }
                     });
+                  } finally {
                     setIsSimulating(false);
-                  }, 400);
+                  }
                 }}
                 disabled={isSimulating}
-                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold transition-all shadow-2xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 {isSimulating ? <RefreshCw className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
                 <span>যোগ্যতা যাচাই করুন</span>
@@ -1630,38 +1787,34 @@ export default function CandidateManagementHub({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-slate-700">১. প্রার্থী নির্বাচন করুন:</label>
-                <select
+                <CustomSelect
                   value={simCandidateId || (candidates[0]?.id || '')}
-                  onChange={(e) => setSimCandidateId(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                >
-                  {candidates.map(c => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} ({c.phone}) — জেলা: {c.district || 'ঢাকা'} {c.quota && c.quota !== 'none' ? `[${c.quota}]` : ''}
-                    </option>
-                  ))}
-                  {candidates.length === 0 && (
-                    <option value="">কোনো নিবন্ধিত প্রার্থী নেই</option>
-                  )}
-                </select>
+                  onChange={(val: string) => setSimCandidateId(val)}
+                  options={
+                    candidates.length > 0
+                      ? candidates.map(c => ({
+                          value: c.id,
+                          label: `${c.name}${c.phone ? ` (${c.phone})` : ''} — জেলা: ${c.district || 'অনির্ধারিত'}`
+                        }))
+                      : [{ value: '', label: 'কোনো নিবন্ধিত প্রার্থী নেই' }]
+                  }
+                />
               </div>
 
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-slate-700">২. সার্কুলার ও পদ নির্বাচন করুন:</label>
-                <select
+                <CustomSelect
                   value={simJobId || (jobs[0]?.id || '')}
-                  onChange={(e) => setSimJobId(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                >
-                  {jobs.map(j => (
-                    <option key={j.id} value={j.id}>
-                      {j.title} ({j.organization})
-                    </option>
-                  ))}
-                  {jobs.length === 0 && (
-                    <option value="default_job">জেলা প্রশাসকের কার্যালয়, রাজবাড়ী — ইউনিয়ন পরিষদ প্রশাসনিক কর্মকর্তা</option>
-                  )}
-                </select>
+                  onChange={(val: string) => setSimJobId(val)}
+                  options={
+                    jobs.length > 0
+                      ? jobs.map(j => ({
+                          value: j.id,
+                          label: `${j.title} (${j.organization})`
+                        }))
+                      : [{ value: '', label: 'কোনো সক্রিয় সার্কুলার নেই' }]
+                  }
+                />
               </div>
             </div>
 
@@ -1670,18 +1823,22 @@ export default function CandidateManagementHub({
               <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
                   <div className="flex items-center gap-3">
-                    <span className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-800 font-black text-sm flex items-center justify-center">
-                      {simResult.score}%
+                    <span className={`w-11 h-11 rounded-xl font-black text-sm flex items-center justify-center ${
+                      simResult.isEligible ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                    }`}>
+                      {toBanglaNumber(simResult.score)}%
                     </span>
                     <div>
                       <h4 className="text-sm font-black text-slate-900 flex items-center gap-2">
                         <span>সিমুলেশন মূল্যায়ন:</span>
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-600 text-white">
-                          যোগ্য প্রার্থী (Eligible)
+                        <span className={`px-2.5 py-0.5 rounded-lg text-xs font-bold ${
+                          simResult.isEligible ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'
+                        }`}>
+                          {simResult.isEligible ? 'যোগ্য প্রার্থী (Eligible)' : 'শর্ত অপূর্ণ (Not Eligible)'}
                         </span>
                       </h4>
                       <p className="text-xs text-slate-600 mt-0.5">
-                        প্রার্থী <strong>{simResult.candidate?.name}</strong> এই পদের শর্তাবলী পূরণ করতে সক্ষম।
+                        প্রার্থী <strong>{simResult.candidate?.name}</strong> — {simResult.isEligible ? 'এই পদের মূল শর্তাবলী পূরণ করেন।' : 'নিচের অপূর্ণ শর্তগুলো যাচাই করুন।'}
                       </p>
                     </div>
                   </div>
@@ -1705,7 +1862,9 @@ export default function CandidateManagementHub({
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
                   <div className="p-3 bg-white rounded-xl border border-slate-200 space-y-1">
                     <div className="flex items-center gap-1.5 font-bold text-slate-800">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      {simResult.districtStatus.eligible
+                        ? <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        : <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />}
                       <span>১. জেলা অনুমতি (District Eligibility)</span>
                     </div>
                     <p className="text-slate-600 text-[11px] leading-relaxed pl-5.5">
@@ -1715,7 +1874,9 @@ export default function CandidateManagementHub({
 
                   <div className="p-3 bg-white rounded-xl border border-slate-200 space-y-1">
                     <div className="flex items-center gap-1.5 font-bold text-slate-800">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      {simResult.ageStatus.eligible
+                        ? <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        : <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />}
                       <span>২. বয়সসীমা (Age Verification)</span>
                     </div>
                     <p className="text-slate-600 text-[11px] leading-relaxed pl-5.5">
@@ -1725,7 +1886,9 @@ export default function CandidateManagementHub({
 
                   <div className="p-3 bg-white rounded-xl border border-slate-200 space-y-1">
                     <div className="flex items-center gap-1.5 font-bold text-slate-800">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      {simResult.educationStatus.eligible
+                        ? <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        : <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />}
                       <span>৩. শিক্ষাগত যোগ্যতা (Degree Match)</span>
                     </div>
                     <p className="text-slate-600 text-[11px] leading-relaxed pl-5.5">
@@ -1745,7 +1908,9 @@ export default function CandidateManagementHub({
 
                   <div className="p-3 bg-white rounded-xl border border-slate-200 space-y-1">
                     <div className="flex items-center gap-1.5 font-bold text-slate-800">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      {simResult.docsStatus.eligible
+                        ? <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        : <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />}
                       <span>৫. সনদ ও ভল্ট প্রস্তুতকরণ (Vault Status)</span>
                     </div>
                     <p className="text-slate-600 text-[11px] leading-relaxed pl-5.5">
@@ -1753,13 +1918,23 @@ export default function CandidateManagementHub({
                     </p>
                   </div>
 
-                  <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 space-y-1">
-                    <div className="flex items-center gap-1.5 font-bold text-emerald-900">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                  <div className={`p-3 rounded-xl border space-y-1 ${
+                    simResult.isEligible ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'
+                  }`}>
+                    <div className={`flex items-center gap-1.5 font-bold ${
+                      simResult.isEligible ? 'text-emerald-900' : 'text-amber-900'
+                    }`}>
+                      {simResult.isEligible
+                        ? <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                        : <AlertCircle className="w-4 h-4 text-amber-700 shrink-0" />}
                       <span>টেলিটক ১-ক্লিক আবেদন প্রস্তুতি</span>
                     </div>
-                    <p className="text-emerald-800 text-[11px] leading-relaxed pl-5.5">
-                      সকল তথ্য স্বয়ংক্রিয়ভাবে প্রস্তুত। এডমিন কিউ থেকে সরাসরি টেলিটকে সাবমিট করা যাবে।
+                    <p className={`text-[11px] leading-relaxed pl-5.5 ${
+                      simResult.isEligible ? 'text-emerald-800' : 'text-amber-800'
+                    }`}>
+                      {simResult.isEligible
+                        ? 'মূল যোগ্যতা পূরণ হয়েছে। প্রোফাইল ও ডকুমেন্ট যাচাই সাপেক্ষে আবেদন করা যাবে।'
+                        : 'আবেদনের পূর্বে প্রার্থীর প্রোফাইলের অপূর্ণ/অযোগ্য শর্তগুলো হালনাগাদ করা প্রয়োজন।'}
                     </p>
                   </div>
                 </div>
@@ -2009,22 +2184,6 @@ export default function CandidateManagementHub({
           </div>
         </div>
       )}
-
-      {/* =========================================================================
-          UNIVERSAL USER WORKSPACE (MODAL / FULL-SCREEN DRAWER)
-         ========================================================================= */}
-      <UniversalUserWorkspace
-        isOpen={!!editingCandidateId}
-        candidateId={editingCandidateId}
-        onClose={() => setEditingCandidateId(null)}
-        onSaveSuccess={() => {
-          onRefreshCandidates?.();
-        }}
-        onOpenSmsModal={(cand) => {
-          setSmsCandidate(cand);
-          setSmsMessage(`চাকরি সেবা: জনাব ${cand.name}, আপনার প্রোফাইল সংক্রান্ত জরুরি নোটিশ...`);
-        }}
-      />
 
             {/* =========================================================================
           MODAL 0: CREATE CANDIDATE MODAL

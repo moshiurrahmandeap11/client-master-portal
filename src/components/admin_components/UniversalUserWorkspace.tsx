@@ -43,13 +43,15 @@ import {
   ShieldAlert,
   AlertCircle,
   CreditCard,
-  LogIn
+  LogIn,
+  ArrowLeft
 } from 'lucide-react';
 import { CandidateProfile, EducationRecord, ExperienceRecord, CandidateDocument } from '@/types';
 import { BD_DIVISIONS_EN } from '@/constants';
 import FluidTabBar from './layout/FluidTabBar';
-
-import { getAdminHeaders } from '@/lib/axios';
+import { CustomSelect } from '@/components/ui/Select';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { fetchAdmin } from '@/lib/axios';
 
 export interface UniversalUserWorkspaceProps {
   candidateId: string | null;
@@ -142,19 +144,16 @@ export default function UniversalUserWorkspace({
   const loadCandidateData = async (id: string) => {
     try {
       setLoading(true);
-      const res = await fetch(`/api/admin/candidates/${id}`, {
-        headers: getAdminHeaders(),
-        credentials: 'include'
-      });
+      const res = await fetchAdmin(`/api/admin/candidates/${id}`);
       const data = await res.json();
       if (data.success && data.candidate) {
         setFormData(data.candidate);
         setInitialData(data.candidate);
-        setDocuments(data.documents || []);
-        setApplications(data.applications || []);
-        setSavedJobs(data.savedJobs || []);
-        setNotifications(data.notifications || []);
-        setTransactions(data.transactions || []);
+        setDocuments(data.documents || data.candidate.documents || []);
+        setApplications(data.applications || data.candidate.applications || []);
+        setSavedJobs(data.savedJobs || data.candidate.savedJobs || []);
+        setNotifications(data.notifications || data.candidate.notifications || []);
+        setTransactions(data.transactions || data.candidate.transactions || []);
       } else {
         setSaveError(data.error || 'প্রার্থীর তথ্য লোড করা যায়নি');
       }
@@ -210,10 +209,8 @@ export default function UniversalUserWorkspace({
         ...(extraPayload || {})
       };
 
-      const res = await fetch(`/api/admin/candidates/${candidateId}`, {
+      const res = await fetchAdmin(`/api/admin/candidates/${candidateId}`, {
         method: 'PATCH',
-        headers: getAdminHeaders(),
-        credentials: 'include',
         body: JSON.stringify(payload)
       });
 
@@ -248,10 +245,8 @@ export default function UniversalUserWorkspace({
 
     setIsResettingPassword(true);
     try {
-      const res = await fetch(`/api/admin/candidates/${candidateId}`, {
+      const res = await fetchAdmin(`/api/admin/candidates/${candidateId}`, {
         method: 'PATCH',
-        headers: getAdminHeaders(),
-        credentials: 'include',
         body: JSON.stringify({
           newPassword: tempPass,
           reason: 'অ্যাডমিন কর্তৃক সিকিউর টেম্পোরারি পাসওয়ার্ড রিসেট'
@@ -275,9 +270,8 @@ export default function UniversalUserWorkspace({
     if (!candidateId) return;
     setIsImpersonating(true);
     try {
-      const res = await fetch('/api/admin/impersonate', {
+      const res = await fetchAdmin('/api/admin/impersonate', {
         method: 'POST',
-        headers: getAdminHeaders(),
         body: JSON.stringify({ candidateId })
       });
       const data = await res.json();
@@ -306,53 +300,60 @@ export default function UniversalUserWorkspace({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-hidden animate-in fade-in duration-200">
-      <div className="bg-white rounded-3xl w-full max-w-7xl h-[95vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+    <div className="space-y-6">
+      <div className="bg-white rounded-2xl w-full flex flex-col shadow-xs border border-slate-200 overflow-hidden">
 
         {/* ============================================================== */}
-        {/* 1. TOP HEADER & CANDIDATE IDENTITY BAR */}
+        {/* 1. CLEAN WHITE TOP HEADER & CANDIDATE IDENTITY BAR */}
         {/* ============================================================== */}
-        <header className="px-6 py-4 bg-slate-900 text-white flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 shrink-0">
+        <header className="px-6 py-5 bg-white flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 shrink-0">
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-600/20 border border-emerald-500/30 flex items-center justify-center overflow-hidden shrink-0">
+            <Link
+              href="/admin?tab=candidate-directory"
+              className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors shrink-0"
+              title="প্রার্থী ডিরেক্টরিতে ফিরুন"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </Link>
+            <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center overflow-hidden shrink-0">
               {formData.photoUrl ? (
                 <img src={formData.photoUrl} alt={formData.name || 'User'} className="w-full h-full object-cover" />
               ) : (
-                <User className="w-6 h-6 text-emerald-400" />
+                <User className="w-6 h-6 text-emerald-700" />
               )}
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-[11px] font-mono font-bold bg-slate-800 text-emerald-400 px-2.5 py-0.5 rounded-md border border-slate-700">
+                <span className="text-[11px] font-mono font-bold bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-lg border border-slate-200">
                   ID: {formData.id || candidateId}
                 </span>
-                <span className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${
-                  formData.accountStatus === 'active' || !formData.accountStatus ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' :
-                  formData.accountStatus === 'suspended' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' :
-                  'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                <span className={`text-[11px] font-bold px-2 py-0.5 rounded-lg ${
+                  formData.accountStatus === 'active' || !formData.accountStatus ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
+                  formData.accountStatus === 'suspended' ? 'bg-amber-50 text-amber-700 border border-amber-200' :
+                  'bg-rose-50 text-rose-700 border border-rose-200'
                 }`}>
-                  {(formData.accountStatus || 'ACTIVE').toUpperCase()}
+                  {formData.accountStatus === 'suspended' ? 'স্থগিত' : formData.accountStatus === 'banned' ? 'নিষিদ্ধ' : 'সক্রিয়'}
                 </span>
                 {formData.isVerified ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-emerald-950/80 text-emerald-300 px-2 py-0.5 rounded-md border border-emerald-700/80">
-                    <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-lg border border-emerald-200">
+                    <CheckCircle2 className="w-3 h-3 text-emerald-600" />
                     ভেরিফাইড
                   </span>
                 ) : (
-                  <span className="text-[11px] font-bold bg-slate-800 text-slate-400 px-2 py-0.5 rounded-md">
+                  <span className="text-[11px] font-bold bg-slate-100 text-slate-500 px-2 py-0.5 rounded-lg">
                     অযাচাইকৃত
                   </span>
                 )}
                 {isDirty && (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-400 bg-amber-950/60 px-2 py-0.5 rounded-md border border-amber-800/80 animate-pulse">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-lg border border-amber-200">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
                     অসংরক্ষিত পরিবর্তন
                   </span>
                 )}
               </div>
-              <h2 className="text-base font-black text-slate-100 truncate mt-1">
+              <h1 className="text-lg font-black text-slate-900 truncate mt-1">
                 {formData.name || 'প্রার্থীর নাম'} {formData.nameBn ? `(${formData.nameBn})` : ''}
-              </h2>
+              </h1>
             </div>
           </div>
 
@@ -363,10 +364,10 @@ export default function UniversalUserWorkspace({
               type="button"
               onClick={handleImpersonate}
               disabled={isImpersonating}
-              className="px-3 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-black shadow-md transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               title="প্রার্থীর ড্যাশবোর্ডে সরাসরি লগইন করুন ও দেখুন"
             >
-              <LogIn className="w-3.5 h-3.5" />
+              <LogIn className="w-3.5 h-3.5 text-emerald-700" />
               <span>{isImpersonating ? 'প্রবেশ হচ্ছে...' : 'প্রার্থী মোড'}</span>
             </button>
 
@@ -375,10 +376,10 @@ export default function UniversalUserWorkspace({
               <button
                 type="button"
                 onClick={() => onOpenSmsModal(formData)}
-                className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold transition-all border border-slate-700 flex items-center gap-1.5"
+                className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold transition-all border border-slate-200 flex items-center gap-1.5 cursor-pointer"
                 title="প্রার্থীকে সরাসরি এসএমএস পাঠান"
               >
-                <Send className="w-3.5 h-3.5 text-blue-400" />
+                <Send className="w-3.5 h-3.5 text-blue-600" />
                 <span>এসএমএস</span>
               </button>
             )}
@@ -388,20 +389,10 @@ export default function UniversalUserWorkspace({
               type="button"
               onClick={() => handleSave()}
               disabled={isSaving}
-              className="px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-black shadow-lg shadow-emerald-950/30 transition-all flex items-center gap-1.5 disabled:opacity-50"
+              className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-xs transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
             >
               {isSaving ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
               <span>{isSaving ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}</span>
-            </button>
-
-            {/* Close Button */}
-            <button
-              type="button"
-              onClick={handleSafeClose}
-              className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-              title="উইন্ডো বন্ধ করুন"
-            >
-              <X className="w-5 h-5" />
             </button>
           </div>
         </header>
@@ -463,21 +454,21 @@ export default function UniversalUserWorkspace({
         {/* ============================================================== */}
         {/* 3. SCROLLABLE TAB CONTENT AREA */}
         {/* ============================================================== */}
-        <div className="flex-1 overflow-y-auto p-6 sm:p-8 bg-slate-50/50 space-y-6">
+        <div className="p-6 sm:p-8 bg-slate-50/50 space-y-6">
 
           {/* ------------------------------------------------------------ */}
           {/* TAB 1: OVERVIEW */}
           {/* ------------------------------------------------------------ */}
           {activeTab === 'overview' && (
-            <div className="space-y-6 max-w-5xl mx-auto">
+            <div className="space-y-6">
               {/* Profile Completion Bar */}
-              <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-2xs space-y-2">
+              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs space-y-2">
                 <div className="flex items-center justify-between text-xs font-bold text-slate-700">
                   <span className="flex items-center gap-1.5">
                     <Sparkles className="w-4 h-4 text-emerald-600" />
                     <span>প্রোফাইল পূর্ণাঙ্গতা স্কোর (Profile Completion Meter)</span>
                   </span>
-                  <span className="text-emerald-700 font-black">{profileScore}%</span>
+                  <span className="text-emerald-700 font-black">{toBanglaNumber(profileScore)}%</span>
                 </div>
                 <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
                   <div
@@ -491,28 +482,28 @@ export default function UniversalUserWorkspace({
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
                   <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">শিক্ষাগত ডিগ্রি</span>
-                  <div className="text-2xl font-black text-slate-900 mt-1">{(formData.education || []).length} টি</div>
+                  <div className="text-2xl font-black text-slate-900 mt-1">{toBanglaNumber((formData.education || []).length)} টি</div>
                   <span className="text-[11px] text-emerald-700 font-semibold mt-0.5 block">সর্বোচ্চ: {(formData.education || [])[0]?.level || 'অনির্ধারিত'}</span>
                 </div>
                 <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
                   <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">চাকরির অভিজ্ঞতা</span>
-                  <div className="text-2xl font-black text-slate-900 mt-1">{(formData.experiences || []).length} টি</div>
+                  <div className="text-2xl font-black text-slate-900 mt-1">{toBanglaNumber((formData.experiences || []).length)} টি</div>
                   <span className="text-[11px] text-slate-500 mt-0.5 block">পদবী: {(formData.experiences || [])[0]?.designation || 'ফ্রেশার'}</span>
                 </div>
                 <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
                   <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">আপলোডকৃত ডকুমেন্ট</span>
-                  <div className="text-2xl font-black text-slate-900 mt-1">{documents.length} টি</div>
+                  <div className="text-2xl font-black text-slate-900 mt-1">{toBanglaNumber(documents.length)} টি</div>
                   <span className="text-[11px] text-blue-600 font-semibold mt-0.5 block">সার্টিফিকেট ও এনআইডি</span>
                 </div>
                 <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
                   <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">সংরক্ষিত সার্কুলার</span>
-                  <div className="text-2xl font-black text-slate-900 mt-1">{savedJobs.length} টি</div>
-                  <span className="text-[11px] text-purple-600 font-semibold mt-0.5 block">আবেদন করেছেন: {applications.length} টি</span>
+                  <div className="text-2xl font-black text-slate-900 mt-1">{toBanglaNumber(savedJobs.length)} টি</div>
+                  <span className="text-[11px] text-slate-500 font-semibold mt-0.5 block">আবেদন করেছেন: {toBanglaNumber(applications.length)} টি</span>
                 </div>
               </div>
 
               {/* Contact & Personal Highlights */}
-              <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs space-y-4">
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-2xs space-y-4">
                 <h3 className="text-sm font-black text-slate-900 flex items-center gap-2 pb-3 border-b border-slate-100">
                   <User className="w-4 h-4 text-emerald-600" />
                   <span>প্রার্থীর মৌলিক পরিচিতি (Candidate Snapshot)</span>
@@ -548,32 +539,6 @@ export default function UniversalUserWorkspace({
                   </div>
                 </div>
               </div>
-
-              {/* Quick Actions Bar */}
-              <div className="bg-slate-900 text-white p-6 rounded-3xl shadow-md flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div>
-                  <h4 className="text-sm font-black text-white">প্রোফাইল সংশোধন বা ডকুমেন্ট যাচাই করবেন?</h4>
-                  <p className="text-xs text-slate-300 mt-0.5">
-                    ট্যাবগুলো থেকে নাম, ফোন, শিক্ষা বা সার্টিফিকেট সরাসরি সম্পাদনা ও ভেরিফাই করুন।
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('personal')}
-                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl transition-all"
-                  >
-                    তথ্য এডিট করুন
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('education')}
-                    className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-bold rounded-xl transition-all"
-                  >
-                    শিক্ষা ম্যানেজ করুন
-                  </button>
-                </div>
-              </div>
             </div>
           )}
 
@@ -581,7 +546,7 @@ export default function UniversalUserWorkspace({
           {/* TAB 2: PERSONAL INFORMATION */}
           {/* ------------------------------------------------------------ */}
           {activeTab === 'personal' && (
-            <div className="space-y-6 max-w-5xl mx-auto">
+            <div className="space-y-6 w-full">
               <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs space-y-4">
                 <h3 className="text-sm font-black text-slate-900 flex items-center gap-2 pb-3 border-b border-slate-100">
                   <User className="w-4 h-4 text-emerald-600" />
@@ -678,26 +643,26 @@ export default function UniversalUserWorkspace({
                   </div>
                   <div>
                     <label className="text-xs font-bold text-slate-700 block mb-1">লিঙ্গ (Gender)</label>
-                    <select
+                    <CustomSelect
                       value={formData.gender || 'male'}
-                      onChange={(e: any) => updateField('gender', e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
-                    >
-                      <option value="male">পুরুষ (Male)</option>
-                      <option value="female">নারী (Female)</option>
-                    </select>
+                      onChange={(val: string) => updateField('gender', val)}
+                      options={[
+                        { value: 'male', label: 'পুরুষ (Male)' },
+                        { value: 'female', label: 'নারী (Female)' }
+                      ]}
+                    />
                   </div>
                   <div>
                     <label className="text-xs font-bold text-slate-700 block mb-1">বৈবাহিক অবস্থা</label>
-                    <select
+                    <CustomSelect
                       value={formData.maritalStatus || 'single'}
-                      onChange={(e: any) => updateField('maritalStatus', e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
-                    >
-                      <option value="single">অবিবাহিত (Single)</option>
-                      <option value="married">বিবাহিত (Married)</option>
-                      <option value="other">অন্যান্য</option>
-                    </select>
+                      onChange={(val: string) => updateField('maritalStatus', val)}
+                      options={[
+                        { value: 'single', label: 'অবিবাহিত (Single)' },
+                        { value: 'married', label: 'বিবাহিত (Married)' },
+                        { value: 'other', label: 'অন্যান্য' }
+                      ]}
+                    />
                   </div>
                 </div>
 
@@ -714,29 +679,25 @@ export default function UniversalUserWorkspace({
                   </div>
                   <div>
                     <label className="text-xs font-bold text-slate-700 block mb-1">বিভাগ (Division)</label>
-                    <select
+                    <CustomSelect
                       value={formData.division || 'Dhaka'}
-                      onChange={(e) => updateField('division', e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
-                    >
-                      {BD_DIVISIONS_EN.map(div => (
-                        <option key={div} value={div}>{div}</option>
-                      ))}
-                    </select>
+                      onChange={(val: string) => updateField('division', val)}
+                      options={BD_DIVISIONS_EN.map(div => ({ value: div, label: div }))}
+                    />
                   </div>
                   <div>
                     <label className="text-xs font-bold text-slate-700 block mb-1">বিশেষ কোটা (Quota)</label>
-                    <select
+                    <CustomSelect
                       value={formData.quota || 'none'}
-                      onChange={(e: any) => updateField('quota', e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none font-bold"
-                    >
-                      <option value="none">কোনো কোটা নেই (General)</option>
-                      <option value="freedom_fighter">মুক্তিযোদ্ধা সন্তান / পোষ্য</option>
-                      <option value="disabled">প্রতিবন্ধী কোটা</option>
-                      <option value="ethnic_minority">ক্ষুদ্র নৃগোষ্ঠী কোটা</option>
-                      <option value="ansar">আনসার ও ভিডিপি কোটা</option>
-                    </select>
+                      onChange={(val: string) => updateField('quota', val)}
+                      options={[
+                        { value: 'none', label: 'কোনো কোটা নেই (General)' },
+                        { value: 'freedom_fighter', label: 'মুক্তিযোদ্ধা সন্তান / পোষ্য' },
+                        { value: 'disabled', label: 'প্রতিবন্ধী কোটা' },
+                        { value: 'ethnic_minority', label: 'ক্ষুদ্র নৃগোষ্ঠী কোটা' },
+                        { value: 'ansar', label: 'আনসার ও ভিডিপি কোটা' }
+                      ]}
+                    />
                   </div>
                 </div>
 
@@ -768,7 +729,7 @@ export default function UniversalUserWorkspace({
           {/* TAB 3: PROFESSIONAL PROFILE */}
           {/* ------------------------------------------------------------ */}
           {activeTab === 'professional' && (
-            <div className="space-y-6 max-w-5xl mx-auto">
+            <div className="space-y-6 w-full">
               <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs space-y-4">
                 <h3 className="text-sm font-black text-slate-900 flex items-center gap-2 pb-3 border-b border-slate-100">
                   <Briefcase className="w-4 h-4 text-emerald-600" />
@@ -837,7 +798,7 @@ export default function UniversalUserWorkspace({
           {/* TAB 4: EDUCATION MANAGEMENT */}
           {/* ------------------------------------------------------------ */}
           {activeTab === 'education' && (
-            <div className="space-y-6 max-w-5xl mx-auto">
+            <div className="space-y-6 w-full">
               <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100 flex-wrap gap-2">
                   <div>
@@ -937,7 +898,7 @@ export default function UniversalUserWorkspace({
           {/* TAB 5: WORK EXPERIENCE */}
           {/* ------------------------------------------------------------ */}
           {activeTab === 'experience' && (
-            <div className="space-y-6 max-w-5xl mx-auto">
+            <div className="space-y-6 w-full">
               <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100 flex-wrap gap-2">
                   <div>
@@ -1027,7 +988,7 @@ export default function UniversalUserWorkspace({
           {/* TAB 6: SKILLS & LANGUAGES */}
           {/* ------------------------------------------------------------ */}
           {activeTab === 'skills' && (
-            <div className="space-y-6 max-w-5xl mx-auto">
+            <div className="space-y-6 w-full">
               <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs space-y-4">
                 <h3 className="text-sm font-black text-slate-900 flex items-center gap-2 pb-3 border-b border-slate-100">
                   <Sliders className="w-4 h-4 text-emerald-600" />
@@ -1138,7 +1099,7 @@ export default function UniversalUserWorkspace({
           {/* TAB 7: CAREER PREFERENCES */}
           {/* ------------------------------------------------------------ */}
           {activeTab === 'preferences' && (
-            <div className="space-y-6 max-w-5xl mx-auto">
+            <div className="space-y-6 w-full">
               <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs space-y-4">
                 <h3 className="text-sm font-black text-slate-900 flex items-center gap-2 pb-3 border-b border-slate-100">
                   <Heart className="w-4 h-4 text-emerald-600" />
@@ -1179,7 +1140,7 @@ export default function UniversalUserWorkspace({
           {/* TAB 8: DOCUMENTS & CERTIFICATES */}
           {/* ------------------------------------------------------------ */}
           {activeTab === 'documents' && (
-            <div className="space-y-6 max-w-5xl mx-auto">
+            <div className="space-y-6 w-full">
               <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
@@ -1234,7 +1195,7 @@ export default function UniversalUserWorkspace({
           {/* TAB 9: SAVED JOBS & ACTIVITY */}
           {/* ------------------------------------------------------------ */}
           {activeTab === 'saved_jobs' && (
-            <div className="space-y-6 max-w-5xl mx-auto">
+            <div className="space-y-6 w-full">
               <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs space-y-4">
                 <h3 className="text-sm font-black text-slate-900 flex items-center gap-2 pb-3 border-b border-slate-100">
                   <Bookmark className="w-4 h-4 text-emerald-600" />
@@ -1273,7 +1234,7 @@ export default function UniversalUserWorkspace({
           {/* TAB 10: NOTIFICATIONS */}
           {/* ------------------------------------------------------------ */}
           {activeTab === 'notifications' && (
-            <div className="space-y-6 max-w-5xl mx-auto">
+            <div className="space-y-6 w-full">
               <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
@@ -1317,7 +1278,7 @@ export default function UniversalUserWorkspace({
           {/* TAB 11: ACCOUNT SECURITY & RECOVERY */}
           {/* ------------------------------------------------------------ */}
           {activeTab === 'security' && (
-            <div className="space-y-6 max-w-5xl mx-auto">
+            <div className="space-y-6 w-full">
               <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs space-y-4">
                 <h3 className="text-sm font-black text-slate-900 flex items-center gap-2 pb-3 border-b border-slate-100">
                   <Shield className="w-4 h-4 text-emerald-600" />
@@ -1327,15 +1288,15 @@ export default function UniversalUserWorkspace({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="text-xs font-bold text-slate-700 block mb-1">অ্যাকাউন্ট স্ট্যাটাস</label>
-                    <select
+                    <CustomSelect
                       value={formData.accountStatus || 'active'}
-                      onChange={(e: any) => updateField('accountStatus', e.target.value)}
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none font-bold"
-                    >
-                      <option value="active">Active (সক্রিয়)</option>
-                      <option value="suspended">Suspended (স্থগিত)</option>
-                      <option value="banned">Banned (নিষিদ্ধ)</option>
-                    </select>
+                      onChange={(val: string) => updateField('accountStatus', val)}
+                      options={[
+                        { value: 'active', label: 'Active (সক্রিয়)' },
+                        { value: 'suspended', label: 'Suspended (স্থগিত)' },
+                        { value: 'banned', label: 'Banned (নিষিদ্ধ)' }
+                      ]}
+                    />
                   </div>
                   <div className="flex items-center pt-3 sm:pt-4">
                     <label className="relative flex items-center gap-2 cursor-pointer select-none">
@@ -1404,7 +1365,7 @@ export default function UniversalUserWorkspace({
           {/* TAB 12: ADMIN NOTES */}
           {/* ------------------------------------------------------------ */}
           {activeTab === 'admin_notes' && (
-            <div className="space-y-6 max-w-5xl mx-auto">
+            <div className="space-y-6 w-full">
               <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
@@ -1461,7 +1422,7 @@ export default function UniversalUserWorkspace({
           {/* TAB: CANDIDATE APPLICATIONS (SUB-FEATURE 5) */}
           {/* ------------------------------------------------------------ */}
           {activeTab === 'applications' && (
-            <div className="space-y-6 max-w-5xl mx-auto">
+            <div className="space-y-6 w-full">
               <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
@@ -1530,7 +1491,7 @@ export default function UniversalUserWorkspace({
           {/* TAB: CANDIDATE WALLET & LEDGER (SUB-FEATURE 7) */}
           {/* ------------------------------------------------------------ */}
           {activeTab === 'wallet' && (
-            <div className="space-y-6 max-w-5xl mx-auto">
+            <div className="space-y-6 w-full">
               {/* Balance Card & Manual Adjustment */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {/* Balance Display */}
@@ -1556,14 +1517,14 @@ export default function UniversalUserWorkspace({
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <div>
                       <label className="text-[10px] font-bold text-slate-500 block mb-1">সমন্বয়ের ধরন</label>
-                      <select
+                      <CustomSelect
                         value={adjType}
-                        onChange={(e) => setAdjType(e.target.value as any)}
-                        className="w-full px-3 py-1.5 text-xs rounded-xl border border-slate-300 bg-white font-semibold"
-                      >
-                        <option value="credit">জমা / ক্রেডিট (+)</option>
-                        <option value="debit">কর্তন / ডেবিট (-)</option>
-                      </select>
+                        onChange={(val: string) => setAdjType(val as any)}
+                        options={[
+                          { value: 'credit', label: 'জমা / ক্রেডিট (+)' },
+                          { value: 'debit', label: 'কর্তন / ডেবিট (-)' }
+                        ]}
+                      />
                     </div>
                     <div>
                       <label className="text-[10px] font-bold text-slate-500 block mb-1">টাকার পরিমাণ (৳)</label>
@@ -1599,9 +1560,8 @@ export default function UniversalUserWorkspace({
                         }
                         setIsAdjustingBalance(true);
                         try {
-                          const res = await fetch(`/api/admin/candidates/${candidateId}`, {
+                          const res = await fetchAdmin(`/api/admin/candidates/${candidateId}`, {
                             method: 'PATCH',
-                            headers: getAdminHeaders(),
                             body: JSON.stringify({
                               balanceAdjustment: {
                                 amount: Number(adjAmount),
@@ -1716,7 +1676,7 @@ export default function UniversalUserWorkspace({
           {/* TAB 13: AUDIT HISTORY */}
           {/* ------------------------------------------------------------ */}
           {activeTab === 'audit_log' && (
-            <div className="space-y-6 max-w-5xl mx-auto">
+            <div className="space-y-6 w-full">
               <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs space-y-4">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
@@ -1782,9 +1742,9 @@ export default function UniversalUserWorkspace({
             <button
               type="button"
               onClick={handleSafeClose}
-              className="px-4 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition-colors"
+              className="px-4 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition-colors cursor-pointer"
             >
-              বন্ধ করুন
+              ডিরেক্টরিতে ফিরুন
             </button>
             <button
               type="button"
@@ -1819,19 +1779,19 @@ export default function UniversalUserWorkspace({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">ডিগ্রি স্তর (Level) *</label>
-                  <select
+                  <CustomSelect
                     value={tempEdu.level || 'Honours'}
-                    onChange={(e) => setTempEdu({ ...tempEdu, level: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none"
-                  >
-                    <option value="SSC">এসএসসি / দাখিল / সমমান</option>
-                    <option value="HSC">এইচএসসি / আলিম / সমমান</option>
-                    <option value="Diploma">ডিপ্লোমা (Diploma)</option>
-                    <option value="Honours">স্নাতক / অনার্স (Bachelor's)</option>
-                    <option value="Masters">স্নাতকোত্তর / মাস্টার্স</option>
-                    <option value="PhD">পিএইচডি / ডক্টরেট</option>
-                    <option value="Other">অন্যান্য</option>
-                  </select>
+                    onChange={(val: string) => setTempEdu({ ...tempEdu, level: val })}
+                    options={[
+                      { value: 'SSC', label: 'এসএসসি / দাখিল / সমমান' },
+                      { value: 'HSC', label: 'এইচএসসি / আলিম / সমমান' },
+                      { value: 'Diploma', label: 'ডিপ্লোমা (Diploma)' },
+                      { value: 'Honours', label: "স্নাতক / অনার্স (Bachelor's)" },
+                      { value: 'Masters', label: 'স্নাতকোত্তর / মাস্টার্স' },
+                      { value: 'PhD', label: 'পিএইচডি / ডক্টরেট' },
+                      { value: 'Other', label: 'অন্যান্য' }
+                    ]}
+                  />
                 </div>
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">ডিগ্রির নাম (Degree Name) *</label>
@@ -1871,17 +1831,17 @@ export default function UniversalUserWorkspace({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">ফলাফলের ধরন (Result Type)</label>
-                  <select
+                  <CustomSelect
                     value={tempEdu.resultType || 'CGPA'}
-                    onChange={(e: any) => setTempEdu({ ...tempEdu, resultType: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none"
-                  >
-                    <option value="CGPA">CGPA (আউট অফ ৪.০)</option>
-                    <option value="GPA">GPA (আউট অফ ৫.০)</option>
-                    <option value="DIVISION">১ম / ২য় / ৩য় বিভাগ</option>
-                    <option value="CLASS">১ম / ২য় শ্রেণি</option>
-                    <option value="PASS_FAIL">পাস / উত্তীর্ণ</option>
-                  </select>
+                    onChange={(val: string) => setTempEdu({ ...tempEdu, resultType: val as any })}
+                    options={[
+                      { value: 'CGPA', label: 'CGPA (আউট অফ ৪.০)' },
+                      { value: 'GPA', label: 'GPA (আউট অফ ৫.০)' },
+                      { value: 'DIVISION', label: '১ম / ২য় / ৩য় বিভাগ' },
+                      { value: 'CLASS', label: '১ম / ২য় শ্রেণি' },
+                      { value: 'PASS_FAIL', label: 'পাস / উত্তীর্ণ' }
+                    ]}
+                  />
                 </div>
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">ফলাফল / পয়েন্ট (Result) *</label>

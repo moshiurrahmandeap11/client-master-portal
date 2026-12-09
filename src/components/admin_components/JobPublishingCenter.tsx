@@ -15,7 +15,7 @@ import {
   PublicationAuditLog,
   PublishingAnalyticsSummary
 } from '@/types/publishing.types';
-import { ADMIN_REQ_HEADERS } from '@/lib/axios';
+import { getAdminHeaders } from '@/lib/axios';
 import { CustomSelect } from '@/components/ui/Select';
 import FluidTabBar from './layout/FluidTabBar';
 import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
@@ -64,7 +64,7 @@ export default function JobPublishingCenter() {
     fetch(url, {
       ...init,
       credentials: 'include',
-      headers: { ...ADMIN_REQ_HEADERS, ...(init.headers || {}) },
+      headers: { ...getAdminHeaders(), ...(init.headers || {}) },
     });
 
   async function loadData() {
@@ -170,6 +170,9 @@ export default function JobPublishingCenter() {
       if (res.ok) {
         setMessage({ text: 'চাকরি সফলভাবে আর্কাইভ করা হয়েছে।', type: 'success' });
         loadData();
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        setMessage({ text: errData.error || 'আর্কাইভ ব্যর্থ হয়েছে।', type: 'error' });
       }
     } catch (err: any) {
       setMessage({ text: err.message, type: 'error' });
@@ -189,6 +192,9 @@ export default function JobPublishingCenter() {
       if (res.ok) {
         setMessage({ text: 'চাকরি সফলভাবে পুনঃপ্রকাশ করা হয়েছে।', type: 'success' });
         loadData();
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        setMessage({ text: errData.error || 'পুনঃপ্রকাশ ব্যর্থ হয়েছে।', type: 'error' });
       }
     } catch (err: any) {
       setMessage({ text: err.message, type: 'error' });

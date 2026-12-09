@@ -18,11 +18,13 @@ import {
   CreditCard, 
   ArrowUpRight,
   ShieldCheck,
-  Lightbulb
+  Lightbulb,
+  RefreshCw
 } from 'lucide-react';
 import { ApplicationRequest, JobCircular, WalletTransaction } from '@/types';
 import { getAdminHeaders } from '@/lib/axios';
-import FluidTabBar from './layout/FluidTabBar';
+import { CustomSelect } from '@/components/ui/Select';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 
 interface FinancialTransactionsLedgerProps {
   activeTab?: string;
@@ -40,7 +42,7 @@ interface TransactionRecord {
   govtFee: number;
   serviceFee: number;
   totalAmount: number;
-  gateway: 'bKash' | 'Nagad' | 'Rocket' | 'Wallet';
+  gateway: 'bKash' | 'Nagad' | 'Rocket' | 'Wallet' | 'Admin';
   status: 'completed' | 'pending' | 'refunded' | 'failed';
   candidateId?: string;
   kind?: 'recharge' | 'application' | 'wallet';
@@ -73,9 +75,10 @@ export default function FinancialTransactionsLedger({
   // Transactions State
   const [transactions, setTransactions] = useState<TransactionRecord[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [gatewayFilter, setGatewayFilter] = useState<'all' | 'bKash' | 'Nagad' | 'Rocket' | 'Wallet'>('all');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'completed' | 'pending' | 'refunded'>('all');
+  const [gatewayFilter, setGatewayFilter] = useState<'all' | 'bKash' | 'Nagad' | 'Rocket' | 'Wallet' | 'Admin'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'completed' | 'pending' | 'failed' | 'refunded'>('all');
   const [copiedTrxId, setCopiedTrxId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
   // Selected receipt for print/preview modal
   const [selectedReceiptTxn, setSelectedReceiptTxn] = useState<TransactionRecord | null>(null);
@@ -86,6 +89,8 @@ export default function FinancialTransactionsLedger({
 
   const loadWalletTransactions = async () => {
     try {
+      setLoading(true);
+      setLedgerError(null);
       const response = await fetch('/api/admin/wallet-transactions', {
         headers: getAdminHeaders(),
         cache: 'no-store'
@@ -95,6 +100,8 @@ export default function FinancialTransactionsLedger({
       setWalletTransactions(data.transactions || []);
     } catch (error) {
       setLedgerError(error instanceof Error ? error.message : 'লেনদেন লোড করা যায়নি');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -117,10 +124,19 @@ export default function FinancialTransactionsLedger({
     const walletRows: TransactionRecord[] = walletTransactions
       .filter(transaction => !applications.some(application => transaction.id === 'TXN-' + application.id))
       .map(transaction => {
-        const refId = (transaction as any).referenceId;
+        const rawTx = transaction as any;
+        const normalizedType = String(transaction.type || '').toLowerCase();
+        const normalizedStatus = String(transaction.status || 'pending').toLowerCase() as TransactionRecord['status'];
+        const rawMethod = String(transaction.method || '').toLowerCase();
+        const normalizedGateway: TransactionRecord['gateway'] =
+          rawMethod === 'bkash' ? 'bKash' :
+          rawMethod === 'nagad' ? 'Nagad' :
+          rawMethod === 'rocket' ? 'Rocket' :
+          rawMethod === 'admin_adjustment' || rawMethod === 'admin' || rawMethod === 'system' ? 'Admin' : 'Wallet';
+        const refId = rawTx.referenceId;
         const linkedApp = refId ? applications.find(a => a.id === refId) : undefined;
         const isAppDeduction =
-          transaction.type === 'fee_deduction' ||
+          normalizedType === 'fee_deduction' ||
           (refId && String(refId).startsWith('APP-')) ||
           (transaction.trxId && String(transaction.trxId).startsWith('APP-'));
         const derivedServiceFee = linkedApp
@@ -133,20 +149,23 @@ export default function FinancialTransactionsLedger({
           : isAppDeduction
           ? Math.max(0, Number(transaction.amount || 0) - derivedServiceFee)
           : 0;
+        const resolvedDate = transaction.date || (rawTx.createdAt
+          ? new Date(rawTx.createdAt).toLocaleDateString('bn-BD', { day: '2-digit', month: 'short', year: 'numeric' })
+          : '');
         return {
           id: transaction.id,
           trxId: transaction.trxId || refId || transaction.id,
-          candidateId: transaction.candidateId,
-          candidateName: transaction.candidateName,
-          candidatePhone: transaction.candidatePhone,
+          candidateId: transaction.candidateId || rawTx.candidate?.id,
+          candidateName: transaction.candidateName || rawTx.candidate?.name || 'অজানা প্রার্থী',
+          candidatePhone: transaction.candidatePhone || rawTx.candidate?.phone || '',
           jobTitle: transaction.description,
           govtFee: derivedGovtFee,
           serviceFee: derivedServiceFee,
-          totalAmount: transaction.amount,
-          gateway: (transaction.method as TransactionRecord['gateway']) || 'Wallet',
-          status: transaction.status,
-          date: transaction.date,
-          kind: transaction.type === 'recharge' ? 'recharge' : isAppDeduction ? 'application' : 'wallet',
+          totalAmount: Number(transaction.amount || 0),
+          gateway: normalizedGateway,
+          status: normalizedStatus,
+          date: resolvedDate,
+          kind: normalizedType === 'recharge' ? 'recharge' : isAppDeduction ? 'application' : 'wallet',
         };
       });
     setTransactions([...walletRows, ...applicationRows]);
@@ -159,7 +178,12 @@ export default function FinancialTransactionsLedger({
       const response = await fetch('/api/admin/wallet-transactions', {
         method: 'PATCH',
         headers: getAdminHeaders(),
-        body: JSON.stringify({ candidateId: transaction.candidateId, transactionId: transaction.id, decision })
+        body: JSON.stringify({
+          candidateId: transaction.candidateId,
+          transactionId: transaction.id,
+          decision,
+          status: decision === 'approve' ? 'COMPLETED' : 'FAILED',
+        })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'যাচাই ব্যর্থ হয়েছে');
@@ -189,43 +213,18 @@ export default function FinancialTransactionsLedger({
   });
 
   // Financial KPI totals
-  const totalCollected = transactions.reduce((sum, t) => sum + (t.kind === 'application' && t.status === 'completed' ? t.totalAmount : 0), 0);
+  const totalCollected = transactions.reduce(
+    (sum, t) => sum + ((t.kind === 'application' || t.kind === 'recharge') && t.status === 'completed' ? t.totalAmount : 0),
+    0
+  );
   const totalGovtFees = transactions.reduce((sum, t) => sum + (t.status === 'completed' ? t.govtFee : 0), 0);
   const totalServiceFees = transactions.reduce((sum, t) => sum + (t.status === 'completed' ? t.serviceFee : 0), 0);
+  const pendingTxns = transactions.filter(t => t.status === 'pending');
+  const pendingAmount = pendingTxns.reduce((sum, t) => sum + t.totalAmount, 0);
 
   return (
     <div className="space-y-6">
-      {ledgerError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-red-800 text-base">{ledgerError}</p>}
-      <button type="button" onClick={loadWalletTransactions} className="rounded-xl border bg-white px-4 py-2 text-[17px]">লেনদেন রিফ্রেশ করুন</button>
-      {/* Top Module Header */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200">
-              <Receipt className="w-5 h-5" />
-            </span>
-            <h1 className="text-lg font-black text-slate-900">আর্থিক লেনদেন ও রাজস্ব ব্যবস্থাপনা</h1>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-              অডিট ভেরিফাইড
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 mt-1">
-            টেলিটক ফি ও সার্ভিস চার্জ হিসাব, ট্রানজেকশন লেজার এবং ইনভয়েস ও রসিদ
-          </p>
-        </div>
-
-        {/* Sub-tab Pill Switcher */}
-        <FluidTabBar
-          tabs={[
-            { id: 'transactions', label: 'ট্রানজেকশন তালিকা', icon: Receipt },
-            { id: 'invoices', label: 'ইনভয়েস ও রসিদ', icon: FileText },
-            { id: 'service-fees', label: 'সার্ভিস ফি হিসাব', icon: PieChart }
-          ]}
-          activeTab={currentSubTab}
-          onChange={(id) => handleSubTabSwitch(id as any)}
-          variant="slate"
-        />
-      </div>
+      {ledgerError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-red-800 text-xs font-semibold">{ledgerError}</p>}
 
       {/* Top 4 KPI Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -268,8 +267,8 @@ export default function FinancialTransactionsLedger({
           </div>
           <div>
             <p className="text-[11px] font-bold text-slate-500 uppercase">পেন্ডিং ভেরিফিকেশন</p>
-            <h3 className="text-xl font-black text-amber-600">{transactions.filter(transaction => transaction.status === 'pending').length} টি</h3>
-            <p className="text-[11px] font-semibold text-slate-500">৳{transactions.filter(transaction => transaction.status === 'pending').reduce((sum, transaction) => sum + transaction.totalAmount, 0).toLocaleString('bn-BD')} যাচাইয়ের অপেক্ষায়</p>
+            <h3 className="text-xl font-black text-amber-600">{toBanglaNumber(pendingTxns.length)} টি</h3>
+            <p className="text-[11px] font-semibold text-slate-500">৳{toBanglaNumber(pendingAmount)} যাচাইয়ের অপেক্ষায়</p>
           </div>
         </div>
       </div>
@@ -293,7 +292,7 @@ export default function FinancialTransactionsLedger({
                     : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
                 }`}
               >
-                ওয়ালেট/পেন্ডিং অনুমোদন কিউ ({transactions.filter(t => t.status === 'pending').length})
+                ওয়ালেট/পেন্ডিং অনুমোদন কিউ ({toBanglaNumber(pendingTxns.length)})
               </button>
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
@@ -306,27 +305,43 @@ export default function FinancialTransactionsLedger({
                 />
               </div>
 
-              <select
-                value={gatewayFilter}
-                onChange={(e) => setGatewayFilter(e.target.value as any)}
-                className="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700"
-              >
-                <option value="all">সকল গেটওয়ে</option>
-                <option value="bKash">bKash</option>
-                <option value="Nagad">Nagad</option>
-                <option value="Rocket">Rocket</option>
-                <option value="Wallet">Wallet</option>
-              </select>
+              <div className="w-36">
+                <CustomSelect
+                  value={gatewayFilter}
+                  onChange={(val: string) => setGatewayFilter(val as any)}
+                  options={[
+                    { value: 'all', label: 'সকল গেটওয়ে' },
+                    { value: 'bKash', label: 'bKash' },
+                    { value: 'Nagad', label: 'Nagad' },
+                    { value: 'Rocket', label: 'Rocket' },
+                    { value: 'Wallet', label: 'Wallet' },
+                    { value: 'Admin', label: 'সিস্টেম / Admin' }
+                  ]}
+                />
+              </div>
 
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value as any)}
-                className="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700"
+              <div className="w-36">
+                <CustomSelect
+                  value={statusFilter}
+                  onChange={(val: string) => setStatusFilter(val as any)}
+                  options={[
+                    { value: 'all', label: 'সকল স্ট্যাটাস' },
+                    { value: 'completed', label: 'অনুমোদিত' },
+                    { value: 'pending', label: 'পেন্ডিং' },
+                    { value: 'failed', label: 'বাতিল' }
+                  ]}
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={loadWalletTransactions}
+                disabled={loading}
+                className="p-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 transition-colors shadow-2xs"
+                title="লেনদেন রিফ্রেশ করুন"
               >
-                <option value="all">সকল স্ট্যাটাস</option>
-                <option value="completed">অনুমোদিত</option>
-                <option value="pending">পেন্ডিং</option>
-              </select>
+                <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-emerald-600' : ''}`} />
+              </button>
             </div>
           </div>
 
@@ -371,14 +386,15 @@ export default function FinancialTransactionsLedger({
                         t.gateway === 'bKash' ? 'bg-pink-100 text-pink-700' :
                         t.gateway === 'Nagad' ? 'bg-orange-100 text-orange-700' :
                         t.gateway === 'Rocket' ? 'bg-purple-100 text-purple-700' :
+                        t.gateway === 'Admin' ? 'bg-slate-200 text-slate-800' :
                         'bg-blue-100 text-blue-700'
                       }`}>
                         {t.gateway}
                       </span>
                     </td>
-                    <td className="py-2.5 px-3 font-mono font-bold text-slate-700">৳{t.govtFee}</td>
-                    <td className="py-2.5 px-3 font-mono font-bold text-purple-700">৳{t.serviceFee}</td>
-                    <td className="py-2.5 px-3 font-mono font-black text-slate-900 text-sm">৳{t.totalAmount}</td>
+                    <td className="py-2.5 px-3 font-mono font-bold text-slate-700">৳{toBanglaNumber(t.govtFee)}</td>
+                    <td className="py-2.5 px-3 font-mono font-bold text-purple-700">৳{toBanglaNumber(t.serviceFee)}</td>
+                    <td className="py-2.5 px-3 font-mono font-black text-slate-900 text-sm">৳{toBanglaNumber(t.totalAmount)}</td>
                     <td className="py-2.5 px-3">
                       {t.status === 'completed' ? (
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 flex items-center gap-1 w-fit">
@@ -391,10 +407,10 @@ export default function FinancialTransactionsLedger({
                       )}
                     </td>
                     <td className="py-2.5 px-3 text-right">
-                      <div className="text-[10px] text-slate-400 mb-1">{t.date}</div>
-                      {t.kind === 'recharge' && t.status === 'pending' && <div className="flex gap-2 mb-2">
-                        <button type="button" disabled={reviewingId === t.id} onClick={() => reviewRecharge(t, 'approve')} className="rounded-lg bg-emerald-700 text-white px-3 py-1 text-[17px]">অনুমোদন</button>
-                        <button type="button" disabled={reviewingId === t.id} onClick={() => reviewRecharge(t, 'reject')} className="rounded-lg border border-red-300 text-red-700 px-3 py-1 text-[17px]">বাতিল</button>
+                      <div className="text-[10px] text-slate-400 mb-1">{toBanglaNumber(t.date || '')}</div>
+                      {t.kind === 'recharge' && t.status === 'pending' && <div className="flex justify-end gap-1.5 mb-1.5">
+                        <button type="button" disabled={reviewingId === t.id} onClick={() => reviewRecharge(t, 'approve')} className="rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white px-2.5 py-1 text-[11px] font-bold">অনুমোদন</button>
+                        <button type="button" disabled={reviewingId === t.id} onClick={() => reviewRecharge(t, 'reject')} className="rounded-lg border border-red-300 hover:bg-red-50 text-red-700 px-2.5 py-1 text-[11px] font-bold">বাতিল</button>
                       </div>}
                       <button
                         type="button"
@@ -413,18 +429,48 @@ export default function FinancialTransactionsLedger({
       )}
 
       {/* SUBTAB 2: INVOICES & MONEY RECEIPTS */}
-      {currentSubTab === 'invoices' && (
+      {currentSubTab === 'invoices' && (() => {
+        const completedInvoices = transactions.filter(t => {
+          if (t.status !== 'completed') return false;
+          const q = searchTerm.trim().toLowerCase();
+          if (!q) return true;
+          return (
+            t.id.toLowerCase().includes(q) ||
+            t.trxId.toLowerCase().includes(q) ||
+            t.candidateName.toLowerCase().includes(q) ||
+            t.candidatePhone.includes(q) ||
+            t.jobTitle.toLowerCase().includes(q)
+          );
+        });
+        return (
         <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
             <div>
               <h3 className="font-black text-sm text-slate-900">অফিসিয়াল ইনভয়েস ও মানি রসিদ সেন্টার</h3>
-              <p className="text-xs text-slate-500">সকল সফল আবেদনের প্রিন্টযোগ্য অফিসিয়াল মানি রসিদ</p>
+              <p className="text-xs text-slate-500">সকল সফল আবেদন ও অনুমোদিত লেনদেনের প্রিন্টযোগ্য অফিসিয়াল মানি রসিদ</p>
             </div>
-            <span className="text-xs font-bold text-slate-500">মোট ইনভয়েস: {transactions.filter(t => t.status === 'completed').length}টি</span>
+            <div className="flex items-center gap-3">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder="ইনভয়েস, নাম বা ফোন..."
+                  className="pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 w-48 sm:w-56"
+                />
+              </div>
+              <span className="text-xs font-bold text-slate-500 whitespace-nowrap">মোট ইনভয়েস: {toBanglaNumber(completedInvoices.length)}টি</span>
+            </div>
           </div>
 
+          {completedInvoices.length === 0 ? (
+            <div className="py-10 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-slate-100">
+              কোনো অনুমোদিত ইনভয়েস পাওয়া যায়নি।
+            </div>
+          ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {transactions.filter(t => t.status === 'completed').map((txn) => (
+            {completedInvoices.map((txn) => (
               <div key={txn.id} className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-slate-50 transition-all flex flex-col justify-between space-y-3">
                 <div className="flex items-start justify-between">
                   <div>
@@ -433,17 +479,17 @@ export default function FinancialTransactionsLedger({
                     <p className="text-[11px] text-slate-500">{txn.candidatePhone}</p>
                   </div>
                   <div className="text-right">
-                    <span className="text-base font-black font-mono text-slate-900">৳{txn.totalAmount}</span>
+                    <span className="text-base font-black font-mono text-slate-900">৳{toBanglaNumber(txn.totalAmount)}</span>
                     <span className="block text-[10px] text-slate-400">{txn.gateway} পরিশোধ</span>
                   </div>
                 </div>
 
                 <div className="text-xs text-slate-600 border-t border-slate-200/60 pt-2 line-clamp-1">
-                  <strong>পদ:</strong> {txn.jobTitle}
+                  <strong>{txn.kind === 'application' ? 'পদ:' : 'বিবরণ:'}</strong> {txn.jobTitle}
                 </div>
 
                 <div className="flex items-center justify-between pt-1">
-                  <span className="text-[10px] text-slate-400">{txn.date}</span>
+                  <span className="text-[10px] text-slate-400">{toBanglaNumber(txn.date || '')}</span>
                   <button
                     type="button"
                     onClick={() => setSelectedReceiptTxn(txn)}
@@ -456,8 +502,10 @@ export default function FinancialTransactionsLedger({
               </div>
             ))}
           </div>
+          )}
         </div>
-      )}
+        );
+      })()}
 
       {/* SUBTAB 3: SERVICE FEES BREAKDOWN */}
       {currentSubTab === 'service-fees' && (
@@ -470,16 +518,15 @@ export default function FinancialTransactionsLedger({
               </h3>
 
               {(() => {
-                const toBnNumber = (n: number | string) => String(n).replace(/[0-9]/g, d => '০১২৩৪৫৬৭৮৯'[+d]);
-                const totalSumFees = (totalGovtFees + totalServiceFees) || 1;
-                const govtPct = Math.round((totalGovtFees / totalSumFees) * 100);
-                const servicePct = 100 - govtPct;
+                const rawTotal = totalGovtFees + totalServiceFees;
+                const govtPct = rawTotal > 0 ? Math.round((totalGovtFees / rawTotal) * 100) : 0;
+                const servicePct = rawTotal > 0 ? 100 - govtPct : 0;
                 return (
                   <div className="space-y-3">
                     <div>
                       <div className="flex justify-between text-xs font-bold text-slate-700 mb-1">
                         <span>টেলিটক ও সরকারি চালান ফি</span>
-                        <span>৳{totalGovtFees} ({toBnNumber(govtPct)}%)</span>
+                        <span>৳{toBanglaNumber(totalGovtFees)} ({toBanglaNumber(govtPct)}%)</span>
                       </div>
                       <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
                         <div className="h-full bg-blue-600 rounded-full transition-all duration-300" style={{ width: `${govtPct}%` }} />
@@ -489,7 +536,7 @@ export default function FinancialTransactionsLedger({
                     <div>
                       <div className="flex justify-between text-xs font-bold text-slate-700 mb-1">
                         <span>চাকরি সেবা নিট সার্ভিস চার্জ</span>
-                        <span>৳{totalServiceFees} ({toBnNumber(servicePct)}%)</span>
+                        <span>৳{toBanglaNumber(totalServiceFees)} ({toBanglaNumber(servicePct)}%)</span>
                       </div>
                       <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
                         <div className="h-full bg-emerald-600 rounded-full transition-all duration-300" style={{ width: `${servicePct}%` }} />
@@ -501,7 +548,7 @@ export default function FinancialTransactionsLedger({
 
               <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-xs text-emerald-800 font-medium flex items-start gap-2">
                 <Lightbulb className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
-                <span>চাকরি সেবা প্রতি সফল সরকারি আবেদনে মাত্র ৳৮০ সার্ভিস ফি চার্জ করে, যা প্রার্থীর ছবি-স্বাক্ষর রিসাইজিং, নির্ভুল ডেটা পূরণ ও এসএমএস নোটিফিকেশন কভার করে।</span>
+                <span>চাকরি সেবা প্রতি সফল সরকারি আবেদনে ডিফল্ট ৳৫০ সার্ভিস ফি চার্জ করে, যা প্রার্থীর ছবি-স্বাক্ষর রিসাইজিং, নির্ভুল ডেটা পূরণ ও এসএমএস নোটিফিকেশন কভার করে।</span>
               </div>
             </div>
 
@@ -517,7 +564,7 @@ export default function FinancialTransactionsLedger({
                     <h4 className="font-black text-xs text-slate-900">সাধারণ টেলিটক আবেদন সহায়তা</h4>
                     <p className="text-[11px] text-slate-500">২৪ ঘণ্টার মধ্যে সাবমিশন ও রিসিট ডেলিভারি</p>
                   </div>
-                  <span className="text-base font-black font-mono text-emerald-800">৳৮০</span>
+                  <span className="text-base font-black font-mono text-emerald-800">৳৫০</span>
                 </div>
 
                 <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
@@ -559,7 +606,7 @@ export default function FinancialTransactionsLedger({
               <button
                 type="button"
                 onClick={() => setSelectedReceiptTxn(null)}
-                className="p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700"
+                className="p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 print:hidden"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -576,7 +623,7 @@ export default function FinancialTransactionsLedger({
                 <span className="font-mono font-bold text-slate-900">{selectedReceiptTxn.candidatePhone}</span>
               </div>
               <div className="flex justify-between border-b border-slate-200/80 pb-2">
-                <span className="text-slate-500">পদের নাম:</span>
+                <span className="text-slate-500">{selectedReceiptTxn.kind === 'application' ? 'পদের নাম:' : 'লেনদেনের বিবরণ:'}</span>
                 <span className="font-bold text-emerald-800 text-right max-w-xs">{selectedReceiptTxn.jobTitle}</span>
               </div>
               <div className="flex justify-between border-b border-slate-200/80 pb-2">
@@ -589,15 +636,15 @@ export default function FinancialTransactionsLedger({
               </div>
               <div className="flex justify-between border-b border-slate-200/80 pb-2">
                 <span className="text-slate-500">সরকারি আবেদন ফি:</span>
-                <span className="font-mono font-bold text-slate-800">৳{selectedReceiptTxn.govtFee}</span>
+                <span className="font-mono font-bold text-slate-800">৳{toBanglaNumber(selectedReceiptTxn.govtFee)}</span>
               </div>
               <div className="flex justify-between border-b border-slate-200/80 pb-2">
                 <span className="text-slate-500">সহায়তাপ্রাপ্ত সার্ভিস ফি:</span>
-                <span className="font-mono font-bold text-slate-800">৳{selectedReceiptTxn.serviceFee}</span>
+                <span className="font-mono font-bold text-slate-800">৳{toBanglaNumber(selectedReceiptTxn.serviceFee)}</span>
               </div>
               <div className="flex justify-between pt-1 text-sm font-black text-emerald-800">
                 <span>সর্বমোট পরিশোধিত:</span>
-                <span>৳{selectedReceiptTxn.totalAmount}.০০</span>
+                <span>৳{toBanglaNumber(selectedReceiptTxn.totalAmount)}.০০</span>
               </div>
             </div>
 
@@ -606,11 +653,11 @@ export default function FinancialTransactionsLedger({
               <span className="flex items-center gap-1 text-emerald-700 font-bold">
                 <ShieldCheck className="w-4 h-4" /> ভেরিফাইড পেমেন্ট চালান
               </span>
-              <span>তারিখ: {selectedReceiptTxn.date}</span>
+              <span>তারিখ: {toBanglaNumber(selectedReceiptTxn.date || '')}</span>
             </div>
 
             {/* Actions */}
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex justify-end gap-2 pt-2 print:hidden">
               <button
                 type="button"
                 onClick={() => setSelectedReceiptTxn(null)}

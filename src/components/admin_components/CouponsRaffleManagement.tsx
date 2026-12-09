@@ -18,11 +18,44 @@ import {
   Sparkles, 
   Lock, 
   ArrowRight,
-  Zap as ZapIcon
+  Zap as ZapIcon,
+  Trash2
 } from 'lucide-react';
 import { Coupon, RaffleCampaign } from '@/types';
 import { getAdminHeaders } from '@/lib/axios';
-import FluidTabBar from './layout/FluidTabBar';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+
+const mapCoupon = (c: any): Coupon => {
+  const rawStatus = String(c.status || 'active').toLowerCase();
+  const normalizedStatus: Coupon['status'] =
+    rawStatus === 'inactive' || rawStatus === 'paused' ? 'paused' :
+    rawStatus === 'expired' ? 'expired' : 'active';
+  return {
+    ...c,
+    title: c.title || c.description || c.code || 'ডিসকাউন্ট কুপন',
+    description: c.description || '',
+    discountType: String(c.discountType || 'fixed').toLowerCase() as Coupon['discountType'],
+    discountValue: Number(c.discountValue ?? 0),
+    maxDiscountCap: c.maxDiscountCap ?? (c.maxDiscount ? Number(c.maxDiscount) : undefined),
+    minServiceCharge: Number(c.minServiceCharge ?? c.minSpend ?? 0),
+    status: normalizedStatus,
+    usedCount: Number(c.usedCount ?? 0),
+    globalUsageLimit: c.globalUsageLimit ?? c.usageLimit ?? undefined,
+    allowCombineWithRaffle: c.allowCombineWithRaffle ?? c.stackable ?? true,
+    expiryDate: c.expiryDate || c.expiresAt || new Date(Date.now() + 30 * 86400000).toISOString(),
+  };
+};
+
+const mapRaffle = (c: any): RaffleCampaign => ({
+  ...c,
+  title: c.title || 'র‍্যাফেল ক্যাম্পেইন',
+  description: c.description || c.prizeDescription || '',
+  status: String(c.status || 'active').toLowerCase() as RaffleCampaign['status'],
+  hasServiceDiscount: c.hasServiceDiscount ?? Number(c.bonusValue ?? c.rewardAmount ?? 0) > 0,
+  hasPrizeDraw: c.hasPrizeDraw ?? Boolean(c.prizeDescription),
+  bonusValue: Number(c.bonusValue ?? c.rewardAmount ?? 0),
+  endDate: c.endDate || c.endsAt || '',
+});
 
 interface CouponsRaffleManagementProps {
   initialTab?: 'coupons' | 'raffles';
@@ -111,18 +144,7 @@ export default function CouponsRaffleManagement({ initialTab = 'coupons' }: Coup
       setAuthStatus('authorized');
       const data = await res.json();
       if (data.success && Array.isArray(data.coupons)) {
-        setCoupons(
-          data.coupons.map((c: any) => ({
-            ...c,
-            title: c.title || c.code || 'ডিসকাউন্ট কুপন',
-            description: c.description || '',
-            discountType: String(c.discountType || 'fixed').toLowerCase(),
-            status: String(c.status || 'active').toLowerCase(),
-            usedCount: Number(c.usedCount ?? 0),
-            globalUsageLimit: c.globalUsageLimit ?? c.usageLimit ?? null,
-            expiryDate: c.expiryDate || c.expiresAt || new Date(Date.now() + 30 * 86400000).toISOString(),
-          })),
-        );
+        setCoupons(data.coupons.map(mapCoupon));
       } else {
         setCouponFetchError(data.error || 'কুপন লোড ব্যর্থ হয়েছে।');
       }
@@ -148,15 +170,9 @@ export default function CouponsRaffleManagement({ initialTab = 'coupons' }: Coup
       }
       setAuthStatus('authorized');
       const data = await res.json();
-      if (data.success && Array.isArray(data.campaigns)) {
-        setCampaigns(
-          data.campaigns.map((c: any) => ({
-            ...c,
-            title: c.title || 'র‍্যাফেল ক্যাম্পেইন',
-            description: c.description || '',
-            status: String(c.status || 'active').toLowerCase(),
-          })),
-        );
+      const list = data.raffles || data.campaigns || data.data;
+      if (data.success && Array.isArray(list)) {
+        setCampaigns(list.map(mapRaffle));
       } else {
         setRaffleFetchError(data.error || 'ক্যাম্পেইন লোড ব্যর্থ হয়েছে।');
       }
@@ -230,18 +246,38 @@ export default function CouponsRaffleManagement({ initialTab = 'coupons' }: Coup
     try {
       const res = await fetch(`/api/admin/coupons/${couponId}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: newStatus })
+        headers: getAdminHeaders(),
+        body: JSON.stringify({ status: newStatus === 'paused' ? 'INACTIVE' : 'ACTIVE' })
       });
       const data = await res.json();
       if (res.ok && data.coupon) {
-        setCoupons(prev => prev.map(c => c.id === couponId ? data.coupon : c));
-        setCouponSuccessMsg(`কুপন "${data.coupon.code}" এর স্ট্যাটাস ${newStatus === 'active' ? 'সক্রিয়' : 'পজড'} করা হয়েছে।`);
+        const mapped = mapCoupon(data.coupon);
+        setCoupons(prev => prev.map(c => c.id === couponId ? mapped : c));
+        setCouponSuccessMsg(`কুপন "${mapped.code}" এর স্ট্যাটাস ${newStatus === 'active' ? 'সক্রিয়' : 'পজড'} করা হয়েছে।`);
       } else {
-        alert(data.error || 'স্ট্যাটাস পরিবর্তন ব্যর্থ হয়েছে।');
+        setCouponFetchError(data.error || data.message || 'স্ট্যাটাস পরিবর্তন ব্যর্থ হয়েছে।');
       }
     } catch (err: any) {
-      alert(`স্ট্যাটাস আপডেট ব্যর্থ: ${err.message}`);
+      setCouponFetchError(`স্ট্যাটাস আপডেট ব্যর্থ: ${err.message}`);
+    }
+  };
+
+  const handleDeleteCoupon = async (couponId: string, code: string) => {
+    if (!window.confirm(`আপনি কি "${code}" কুপনটি মুছে ফেলতে চান?`)) return;
+    try {
+      const res = await fetch(`/api/admin/coupons/${couponId}`, {
+        method: 'DELETE',
+        headers: getAdminHeaders(),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setCoupons(prev => prev.filter(c => c.id !== couponId));
+        setCouponSuccessMsg(`কুপন "${code}" মুছে ফেলা হয়েছে।`);
+      } else {
+        setCouponFetchError(data.error || data.message || 'কুপন মুছে ফেলা যায়নি।');
+      }
+    } catch (err: any) {
+      setCouponFetchError(`ত্রুটি: ${err.message}`);
     }
   };
 
@@ -283,8 +319,9 @@ export default function CouponsRaffleManagement({ initialTab = 'coupons' }: Coup
       });
 
       const data = await res.json();
-      if (res.status === 201 && data.campaign) {
-        setRaffleSuccessMsg(`র‍্যাফেল ক্যাম্পেইন "${data.campaign.title}" সফলভাবে তৈরি হয়েছে!`);
+      const createdRaffle = data.raffle || data.campaign || data.data;
+      if ((res.status === 201 || res.ok) && createdRaffle) {
+        setRaffleSuccessMsg(`র‍্যাফেল ক্যাম্পেইন "${createdRaffle.title}" সফলভাবে তৈরি হয়েছে!`);
         setShowCreateRaffleModal(false);
         setRTitle('');
         setRDescription('');
@@ -292,7 +329,7 @@ export default function CouponsRaffleManagement({ initialTab = 'coupons' }: Coup
         setRTotalBudget('5000');
         loadRaffles();
       } else {
-        setRaffleFormError(data.error || 'ক্যাম্পেইন তৈরি ব্যর্থ হয়েছে।');
+        setRaffleFormError(data.error || data.message || 'ক্যাম্পেইন তৈরি ব্যর্থ হয়েছে।');
       }
     } catch (err: any) {
       setRaffleFormError(`ক্যাম্পেইন তৈরি করতে ত্রুটি: ${err.message}`);
@@ -305,18 +342,20 @@ export default function CouponsRaffleManagement({ initialTab = 'coupons' }: Coup
     try {
       const res = await fetch(`/api/admin/raffles/${campaignId}`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAdminHeaders(),
         body: JSON.stringify({ status: newStatus })
       });
       const data = await res.json();
-      if (res.ok && data.campaign) {
-        setCampaigns(prev => prev.map(c => c.id === campaignId ? data.campaign : c));
-        setRaffleSuccessMsg(`ক্যাম্পেইন "${data.campaign.title}" এর স্ট্যাটাস ${newStatus} করা হয়েছে।`);
+      const updatedRaffle = data.raffle || data.campaign || data.data;
+      if (res.ok && updatedRaffle) {
+        const mapped = mapRaffle(updatedRaffle);
+        setCampaigns(prev => prev.map(c => c.id === campaignId ? mapped : c));
+        setRaffleSuccessMsg(`ক্যাম্পেইন "${mapped.title}" এর স্ট্যাটাস ${newStatus === 'active' ? 'সক্রিয়' : newStatus === 'paused' ? 'পজড' : 'সমাপ্ত'} করা হয়েছে।`);
       } else {
-        alert(data.error || 'স্ট্যাটাস পরিবর্তন ব্যর্থ হয়েছে।');
+        setRaffleFetchError(data.error || data.message || 'স্ট্যাটাস পরিবর্তন ব্যর্থ হয়েছে।');
       }
     } catch (err: any) {
-      alert(`ক্যাম্পেইন আপডেট ব্যর্থ: ${err.message}`);
+      setRaffleFetchError(`ক্যাম্পেইন আপডেট ব্যর্থ: ${err.message}`);
     }
   };
 
@@ -378,50 +417,21 @@ export default function CouponsRaffleManagement({ initialTab = 'coupons' }: Coup
 
       {authStatus === 'authorized' && (
         <div className="space-y-6">
-          
-          {/* Subtabs Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 sm:p-6 rounded-3xl border border-slate-200 shadow-sm">
-            <FluidTabBar
-              tabs={[
-                { id: 'coupons', label: `প্রোমো কুপন (${coupons.length})`, icon: Tag },
-                { id: 'raffles', label: `র‍্যাফেল ও বোনাস ক্যাম্পেইন (${campaigns.length})`, icon: Gift }
-              ]}
-              activeTab={couponsSubTab}
-              onChange={(id) => setCouponsSubTab(id as 'coupons' | 'raffles')}
-              variant="slate"
-            />
-
-            <div className="flex items-center gap-2">
+          {(couponFetchError || raffleFetchError) && (
+            <div className="p-4 bg-red-50 border border-red-200 text-red-900 rounded-2xl text-xs font-bold flex items-center justify-between shadow-sm">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-red-600 flex-shrink-0" />
+                <span>{couponFetchError || raffleFetchError}</span>
+              </div>
               <button
-                onClick={() => {
-                  if (couponsSubTab === 'coupons') loadCoupons();
-                  else loadRaffles();
-                }}
-                className="p-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition-all"
-                title="রিফ্রেশ করুন"
+                type="button"
+                onClick={() => { setCouponFetchError(null); setRaffleFetchError(null); }}
+                className="text-red-700 hover:text-red-900"
               >
-                <RefreshCw className={`w-4 h-4 ${isLoadingCoupons || isLoadingCampaigns ? 'animate-spin' : ''}`} />
+                <X className="w-4 h-4" />
               </button>
-
-              {couponsSubTab === 'coupons' ? (
-                <button
-                  onClick={() => setShowCreateCouponModal(!showCreateCouponModal)}
-                  className="px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-xl shadow-xs flex items-center gap-1.5 transition-all cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>{showCreateCouponModal ? 'ফর্ম বন্ধ করুন' : 'নতুন কুপন তৈরি'}</span>
-                </button>
-              ) : (
-                <button
-                  onClick={() => setShowCreateRaffleModal(!showCreateRaffleModal)}
-                  className="px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-xl shadow-xs flex items-center gap-1.5 transition-all cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>{showCreateRaffleModal ? 'ফর্ম বন্ধ করুন' : 'নতুন ক্যাম্পেইন তৈরি'}</span>
-                </button>
-              )}
             </div>
-          </div>
+          )}
 
           {/* Success Notification Banner */}
           {(couponSuccessMsg || raffleSuccessMsg) && (
@@ -673,19 +683,37 @@ export default function CouponsRaffleManagement({ initialTab = 'coupons' }: Coup
               <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 space-y-4 shadow-sm">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
                   <div>
-                    <h3 className="text-base font-bold text-slate-900">বিদ্যমান কুপনসমূহ</h3>
+                    <h3 className="text-base font-bold text-slate-900">বিদ্যমান কুপনসমূহ ({toBanglaNumber(coupons.length)}টি)</h3>
                     <p className="text-xs text-slate-500">সক্রিয়, পজড এবং পূর্ববর্তী কুপনসমূহের লাইভ তালিকা</p>
                   </div>
 
-                  <div className="relative w-full sm:w-64">
-                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-                    <input
-                      type="text"
-                      placeholder="কোড বা নাম দিয়ে খুঁজুন..."
-                      value={couponSearch}
-                      onChange={(e) => setCouponSearch(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none"
-                    />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="relative w-full sm:w-64">
+                      <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                      <input
+                        type="text"
+                        placeholder="কোড বা নাম দিয়ে খুঁজুন..."
+                        value={couponSearch}
+                        onChange={(e) => setCouponSearch(e.target.value)}
+                        className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={loadCoupons}
+                      className="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition-all"
+                      title="রিফ্রেশ করুন"
+                    >
+                      <RefreshCw className={`w-4 h-4 ${isLoadingCoupons ? 'animate-spin' : ''}`} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowCreateCouponModal(!showCreateCouponModal)}
+                      className="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-xl shadow-xs flex items-center gap-1.5 transition-all cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>{showCreateCouponModal ? 'ফর্ম বন্ধ করুন' : 'নতুন কুপন তৈরি'}</span>
+                    </button>
                   </div>
                 </div>
 
@@ -729,10 +757,10 @@ export default function CouponsRaffleManagement({ initialTab = 'coupons' }: Coup
 
                           <div className="text-right">
                             <div className="text-sm font-black text-indigo-700">
-                              {c.discountType === 'percentage' ? `${c.discountValue}% ছাড়` : `৳${c.discountValue} ফ্ল্যাট`}
+                              {c.discountType === 'percentage' ? `${toBanglaNumber(c.discountValue)}% ছাড়` : `৳${toBanglaNumber(c.discountValue)} ফ্ল্যাট`}
                             </div>
                             {c.maxDiscountCap && (
-                              <span className="text-[10px] text-slate-500 font-medium">ক্যাপ: ৳{c.maxDiscountCap}</span>
+                              <span className="text-[10px] text-slate-500 font-medium">ক্যাপ: ৳{toBanglaNumber(c.maxDiscountCap)}</span>
                             )}
                           </div>
                         </div>
@@ -741,13 +769,13 @@ export default function CouponsRaffleManagement({ initialTab = 'coupons' }: Coup
                           <div>
                             <span className="text-slate-400 block text-[10px]">ব্যবহার কাউন্ট:</span>
                             <span className="font-bold font-mono text-slate-800">
-                              {c.usedCount} / {c.globalUsageLimit ? `${c.globalUsageLimit} বার` : 'সীমাহীন'}
+                              {toBanglaNumber(c.usedCount)} / {c.globalUsageLimit ? `${toBanglaNumber(c.globalUsageLimit)} বার` : 'সীমাহীন'}
                             </span>
                           </div>
                           <div>
                             <span className="text-slate-400 block text-[10px]">মেয়াদকাল:</span>
                             <span className="font-medium text-slate-700">
-                              {new Date(c.expiryDate).toLocaleDateString('bn-BD')}
+                              {c.expiryDate ? new Date(c.expiryDate).toLocaleDateString('bn-BD') : 'চলমান'}
                             </span>
                           </div>
                         </div>
@@ -775,6 +803,14 @@ export default function CouponsRaffleManagement({ initialTab = 'coupons' }: Coup
                                 <span>সক্রিয় করুন</span>
                               </button>
                             )}
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteCoupon(c.id, c.code)}
+                              className="p-1.5 bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-700 rounded-lg border border-slate-200 transition-all"
+                              title="কুপন মুছে ফেলুন"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
                           </div>
                         </div>
 
@@ -1017,19 +1053,37 @@ export default function CouponsRaffleManagement({ initialTab = 'coupons' }: Coup
               <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 space-y-4 shadow-sm">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
                   <div>
-                    <h3 className="text-base font-bold text-slate-900">বিদ্যমান র‍্যাফেল ও বোনাস ক্যাম্পেইনসমূহ</h3>
+                    <h3 className="text-base font-bold text-slate-900">বিদ্যমান র‍্যাফেল ও বোনাস ক্যাম্পেইনসমূহ ({toBanglaNumber(campaigns.length)}টি)</h3>
                     <p className="text-xs text-slate-500">চলমান ও পূর্ববর্তী ক্যাম্পেইনসমূহের রুলস ও বাজেট অগ্রগতি</p>
                   </div>
 
-                  <div className="relative w-full sm:w-64">
-                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-                    <input
-                      type="text"
-                      placeholder="ক্যাম্পেইন নাম দিয়ে খুঁজুন..."
-                      value={raffleSearch}
-                      onChange={(e) => setRaffleSearch(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-none"
-                    />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="relative w-full sm:w-64">
+                      <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                      <input
+                        type="text"
+                        placeholder="ক্যাম্পেইন নাম দিয়ে খুঁজুন..."
+                        value={raffleSearch}
+                        onChange={(e) => setRaffleSearch(e.target.value)}
+                        className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={loadRaffles}
+                      className="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl transition-all"
+                      title="রিফ্রেশ করুন"
+                    >
+                      <RefreshCw className={`w-4 h-4 ${isLoadingCampaigns ? 'animate-spin' : ''}`} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowCreateRaffleModal(!showCreateRaffleModal)}
+                      className="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-xl shadow-xs flex items-center gap-1.5 transition-all cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>{showCreateRaffleModal ? 'ফর্ম বন্ধ করুন' : 'নতুন ক্যাম্পেইন তৈরি'}</span>
+                    </button>
                   </div>
                 </div>
 
@@ -1071,7 +1125,7 @@ export default function CouponsRaffleManagement({ initialTab = 'coupons' }: Coup
                           <div className="flex items-center gap-1 flex-shrink-0">
                             {camp.hasServiceDiscount && (
                               <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 font-bold text-[10px] rounded-md">
-                                ৳{camp.bonusValue} ছাড়
+                                ৳{toBanglaNumber(camp.bonusValue)} ছাড়
                               </span>
                             )}
                             {camp.hasPrizeDraw && (
@@ -1088,7 +1142,7 @@ export default function CouponsRaffleManagement({ initialTab = 'coupons' }: Coup
                           <div className="flex justify-between text-[11px]">
                             <span className="text-slate-500">বাজেট ব্যয়:</span>
                             <span className="font-bold font-mono text-slate-800">
-                              ৳{camp.usedBudget || 0} / {camp.totalBudget ? `৳${camp.totalBudget}` : 'সীমাহীন'}
+                              ৳{toBanglaNumber(camp.usedBudget || 0)} / {camp.totalBudget ? `৳${toBanglaNumber(camp.totalBudget)}` : 'সীমাহীন'}
                             </span>
                           </div>
                           {camp.totalBudget && (
@@ -1100,7 +1154,7 @@ export default function CouponsRaffleManagement({ initialTab = 'coupons' }: Coup
                             </div>
                           )}
                           <div className="text-[10px] text-slate-400 pt-0.5 flex justify-between">
-                            <span>মেয়াদ: {new Date(camp.endDate).toLocaleDateString('bn-BD')} পর্যন্ত</span>
+                            <span>মেয়াদ: {(camp.endDate || (camp as any).endsAt) ? `${new Date(camp.endDate || (camp as any).endsAt).toLocaleDateString('bn-BD')} পর্যন্ত` : 'চলমান'}</span>
                             <span>{camp.allowCombineWithCoupon ? 'কুপন কম্বাইনেবল' : 'একক ক্যাম্পেইন'}</span>
                           </div>
                         </div>

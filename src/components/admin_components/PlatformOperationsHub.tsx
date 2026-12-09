@@ -28,6 +28,9 @@ import {
   UniversalAccessPolicy
 } from '@/types/operations.types';
 import { CATEGORY_NAMES_BN } from '@/types/operations.types';
+import { getAdminHeaders } from '@/lib/axios';
+import { CustomSelect } from '@/components/ui/Select';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 
 export default function PlatformOperationsHub() {
   const [activeSubTab, setActiveSubTab] = useState<'free_access' | 'expenses' | 'budget' | 'usage'>('free_access');
@@ -75,11 +78,12 @@ export default function PlatformOperationsHub() {
     setIsLoading(true);
     setFeedbackMessage(null);
     try {
+      const headers = getAdminHeaders();
       const [resPolicy, resExpenses, resBudget, resUsage] = await Promise.all([
         fetch('/api/platform/access-policy'),
-        fetch(`/api/admin/operations/expenses?billingPeriod=${selectedPeriod}`),
-        fetch(`/api/admin/operations/budget?period=${selectedPeriod}`),
-        fetch('/api/admin/operations/usage')
+        fetch(`/api/admin/operations/expenses?billingPeriod=${selectedPeriod}`, { headers }),
+        fetch(`/api/admin/operations/budget?period=${selectedPeriod}`, { headers }),
+        fetch('/api/admin/operations/usage', { headers })
       ]);
 
       if (resPolicy.ok) {
@@ -125,7 +129,7 @@ export default function PlatformOperationsHub() {
     try {
       const res = await fetch('/api/admin/operations/expenses', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAdminHeaders(),
         body: JSON.stringify({
           ...newExpense,
           amount: Number(newExpense.amount)
@@ -165,7 +169,8 @@ export default function PlatformOperationsHub() {
 
     try {
       const res = await fetch(`/api/admin/operations/expenses?id=${id}`, {
-        method: 'DELETE'
+        method: 'DELETE',
+        headers: getAdminHeaders()
       });
       if (res.ok) {
         setFeedbackMessage({ type: 'success', text: 'খরচ রেকর্ড সফলভাবে মুছে ফেলা হয়েছে।' });
@@ -185,7 +190,7 @@ export default function PlatformOperationsHub() {
     try {
       const res = await fetch('/api/admin/operations/budget', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAdminHeaders(),
         body: JSON.stringify({
           monthlyBudgetBdt: Number(editBudgetAmount),
           alertThresholdPercent: Number(editAlertThreshold)
@@ -216,50 +221,6 @@ export default function PlatformOperationsHub() {
 
   return (
     <div className="space-y-6">
-      {/* 1. Header Banner & Quick Controls */}
-      <div className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-300">
-              <ShieldCheck className="w-4 h-4 text-emerald-700" />
-              <span>১০০% সম্পূর্ণ ফ্রি প্ল্যাটফর্ম (Step 13)</span>
-            </span>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-              <Globe className="w-3 h-3" />
-              <span>Zero Paywalls Guaranteed</span>
-            </span>
-          </div>
-          <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-            প্ল্যাটফর্ম এক্সেস পলিসি ও অপারেশনাল খরচ কন্ট্রোল সেন্টার
-          </h2>
-          <p className="text-xs text-slate-500 max-w-2xl">
-            চাকরিপ্রার্থীদের জন্য চাকরি সেবা সম্পূর্ণ উন্মুক্ত ও ফ্রি। এখানে প্ল্যাটফর্মের বাস্তব অবকাঠামোগত খরচ (সার্ভার, এআই, এসএমএস, স্টোরেজ) এবং বাজেট স্বচ্ছভাবে পরিচালিত হয়।
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3 self-start lg:self-center">
-          <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-700">
-            <span>মাস:</span>
-            <input
-              type="month"
-              value={selectedPeriod}
-              onChange={(e) => setSelectedPeriod(e.target.value)}
-              className="bg-transparent border-none text-slate-900 font-bold focus:outline-none cursor-pointer"
-            />
-          </div>
-
-          <button
-            type="button"
-            onClick={fetchAllData}
-            disabled={isLoading}
-            className="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors cursor-pointer"
-            title="তথ্য রিফ্রেশ করুন"
-          >
-            <RefreshCw className={'w-4 h-4 ' + (isLoading ? 'animate-spin text-emerald-700' : '')} />
-          </button>
-        </div>
-      </div>
-
       {feedbackMessage && (
         <div
           className={`p-4 rounded-2xl border text-xs font-bold flex items-center gap-2.5 ${
@@ -277,72 +238,110 @@ export default function PlatformOperationsHub() {
         </div>
       )}
 
-      {/* 2. Navigation Sub-Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200 pb-2 overflow-x-auto">
-        {[
-          { id: 'free_access', label: '১০০% ফ্রি এক্সেস পলিসি', icon: ShieldCheck },
-          { id: 'expenses', label: 'অপারেশনাল খরচ খতিয়ান', icon: DollarSign, badge: expenses.length },
-          { id: 'budget', label: 'বাজেট ও ভ্যারিয়েন্স মনিটর', icon: PieChart },
-          { id: 'usage', label: 'রিসোর্স ও ব্যবহার অ্যানালিটিক্স', icon: Cpu }
-        ].map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeSubTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveSubTab(tab.id as any)}
-              className={`px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap ${
-                isActive
-                  ? 'bg-emerald-800 text-white shadow-sm'
-                  : 'bg-white hover:bg-slate-100 text-slate-600 border border-slate-200/80'
-              }`}
-            >
-              <Icon className="w-4 h-4 shrink-0" />
-              <span>{tab.label}</span>
-              {tab.badge !== undefined && (
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-                  isActive ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-700'
-                }`}>
-                  {tab.badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
+      {/* 1. Navigation Sub-Tabs + Month / Refresh */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-200 pb-3">
+        <div className="flex items-center gap-2 overflow-x-auto">
+          {[
+            { id: 'free_access', label: '১০০% ফ্রি এক্সেস পলিসি', icon: ShieldCheck },
+            { id: 'expenses', label: 'অপারেশনাল খরচ খতিয়ান', icon: DollarSign, badge: expenses.length },
+            { id: 'budget', label: 'বাজেট ও ভ্যারিয়েন্স মনিটর', icon: PieChart },
+            { id: 'usage', label: 'রিসোর্স ও ব্যবহার অ্যানালিটিক্স', icon: Cpu }
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeSubTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveSubTab(tab.id as any)}
+                className={`px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap ${
+                  isActive
+                    ? 'bg-emerald-800 text-white shadow-sm'
+                    : 'bg-white hover:bg-slate-100 text-slate-600 border border-slate-200/80'
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span>{tab.label}</span>
+                {tab.badge !== undefined && (
+                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                    isActive ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-700'
+                  }`}>
+                    {toBanglaNumber(tab.badge)}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center gap-2 self-start lg:self-center">
+          <div className="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-700">
+            <span>মাস:</span>
+            <input
+              type="month"
+              value={selectedPeriod}
+              onChange={(e) => setSelectedPeriod(e.target.value)}
+              className="bg-transparent border-none text-slate-900 font-bold focus:outline-none cursor-pointer"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={fetchAllData}
+            disabled={isLoading}
+            className="p-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 transition-colors cursor-pointer"
+            title="তথ্য রিফ্রেশ করুন"
+          >
+            <RefreshCw className={'w-4 h-4 ' + (isLoading ? 'animate-spin text-emerald-700' : '')} />
+          </button>
+        </div>
       </div>
 
       {/* 3. TAB 1: 100% FREE ACCESS POLICY */}
       {activeSubTab === 'free_access' && (
         <div className="space-y-6">
-          <div className="bg-slate-900 text-white p-6 sm:p-8 rounded-3xl border border-emerald-800/50 shadow-xl space-y-4">
-            <div className="flex items-center gap-2 text-emerald-400 font-black text-xs uppercase tracking-wider">
-              <Sparkles className="w-4 h-4" />
-              <span>স্থায়ী প্রোডাক্ট অঙ্গীকার ও ফ্রি এক্সেস সনদ</span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-4 flex items-center justify-between">
+              <div>
+                <p className="text-[11px] font-bold text-slate-500">পেইড টিয়ার সংখ্যা</p>
+                <h3 className="text-2xl font-black text-slate-900 mt-0.5">০টি</h3>
+                <p className="text-[11px] font-semibold text-emerald-700 mt-0.5">কোনো সাবস্ক্রিপশন নেই</p>
+              </div>
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
             </div>
-            <h3 className="text-xl sm:text-2xl font-black text-white leading-tight">
-              চাকরি সেবায় কোনো সাবস্ক্রিপশন, পেইড মেম্বারশিপ বা হিডেন পে-ওয়াল নেই
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-4xl">
-              {policy?.policyStatementBn ||
-                'চাকরি সেবা একটি সম্পূর্ণ উন্মুক্ত ও ফ্রি প্ল্যাটফর্ম। নিবন্ধিত সকল চাকরিপ্রার্থী কোনো প্রকার অর্থ প্রদান ছাড়াই প্রতিটি ফিচার সমানভাবে ব্যবহার করতে পারেন।'}
-            </p>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-              <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-3 border border-white/10">
-                <div className="text-[11px] font-bold text-slate-400">পেইড টিয়ার সংখ্যা</div>
-                <div className="text-xl font-black text-emerald-400">০ (Zero)</div>
+
+            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-4 flex items-center justify-between">
+              <div>
+                <p className="text-[11px] font-bold text-slate-500">সাবস্ক্রিপশন ফি</p>
+                <h3 className="text-2xl font-black text-slate-900 mt-0.5">৳০ / মাস</h3>
+                <p className="text-[11px] font-semibold text-slate-500 mt-0.5">সকল প্রার্থীর জন্য ফ্রি</p>
               </div>
-              <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-3 border border-white/10">
-                <div className="text-[11px] font-bold text-slate-400">সাবস্ক্রিপশন ফি</div>
-                <div className="text-xl font-black text-emerald-400">৳০ / মাস</div>
+              <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
+                <DollarSign className="w-5 h-5" />
               </div>
-              <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-3 border border-white/10">
-                <div className="text-[11px] font-bold text-slate-400">উন্মুক্ত অনুমোদিত ফিচার</div>
-                <div className="text-xl font-black text-emerald-400">{policy?.approvedFreeFeatures?.length || 15} টি</div>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-4 flex items-center justify-between">
+              <div>
+                <p className="text-[11px] font-bold text-slate-500">উন্মুক্ত অনুমোদিত ফিচার</p>
+                <h3 className="text-2xl font-black text-emerald-700 mt-0.5">{toBanglaNumber(policy?.approvedFreeFeatures?.length || 15)}টি</h3>
+                <p className="text-[11px] font-semibold text-slate-500 mt-0.5">স্বয়ংক্রিয়ভাবে সক্রিয়</p>
               </div>
-              <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-3 border border-white/10">
-                <div className="text-[11px] font-bold text-slate-400">ভেরিফায়েড পে-ওয়াল</div>
-                <div className="text-xl font-black text-emerald-400">০ (সম্পূর্ণ উন্মুক্ত)</div>
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                <Sparkles className="w-5 h-5" />
+              </div>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-4 flex items-center justify-between">
+              <div>
+                <p className="text-[11px] font-bold text-slate-500">ভেরিফায়েড পে-ওয়াল</p>
+                <h3 className="text-2xl font-black text-slate-900 mt-0.5">০টি</h3>
+                <p className="text-[11px] font-semibold text-emerald-700 mt-0.5">সম্পূর্ণ উন্মুক্ত প্ল্যাটফর্ম</p>
+              </div>
+              <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+                <Globe className="w-5 h-5" />
               </div>
             </div>
           </div>
@@ -365,7 +364,7 @@ export default function PlatformOperationsHub() {
                   className="p-4 rounded-2xl border border-slate-200/90 hover:border-emerald-400 hover:bg-emerald-50/20 transition-all space-y-1.5"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-black text-slate-400 uppercase">ফিচার #{idx + 1}</span>
+                    <span className="text-[10px] font-black text-slate-400 uppercase">ফিচার #{toBanglaNumber(idx + 1)}</span>
                     <span className="inline-flex items-center gap-1 text-[11px] font-black text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-full">
                       <CheckCircle2 className="w-3 h-3" />
                       <span>১০০% ফ্রি</span>
@@ -428,43 +427,47 @@ export default function PlatformOperationsHub() {
               <span>ফিল্টার:</span>
             </div>
 
-            <select
-              value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
-              className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 font-bold focus:outline-none"
-            >
-              <option value="all">সকল ক্যাটাগরি</option>
-              {Object.entries(CATEGORY_NAMES_BN).map(([k, name]) => (
-                <option key={k} value={k}>{name}</option>
-              ))}
-            </select>
+            <div className="w-64">
+              <CustomSelect
+                value={categoryFilter}
+                onChange={(val: string) => setCategoryFilter(val)}
+                options={[
+                  { value: 'all', label: 'সকল ক্যাটাগরি' },
+                  ...Object.entries(CATEGORY_NAMES_BN).map(([k, name]) => ({ value: k, label: name }))
+                ]}
+              />
+            </div>
 
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 font-bold focus:outline-none"
-            >
-              <option value="all">সকল পেমেন্ট স্ট্যাটাস</option>
-              <option value="paid">পরিশোধিত (Paid)</option>
-              <option value="pending">পেন্ডিং (Pending)</option>
-              <option value="scheduled">শিডিউলড (Scheduled)</option>
-            </select>
+            <div className="w-52">
+              <CustomSelect
+                value={statusFilter}
+                onChange={(val: string) => setStatusFilter(val)}
+                options={[
+                  { value: 'all', label: 'সকল পেমেন্ট স্ট্যাটাস' },
+                  { value: 'paid', label: 'পরিশোধিত (Paid)' },
+                  { value: 'pending', label: 'পেন্ডিং (Pending)' },
+                  { value: 'scheduled', label: 'শিডিউলড (Scheduled)' }
+                ]}
+              />
+            </div>
 
-            <select
-              value={natureFilter}
-              onChange={(e) => setNatureFilter(e.target.value)}
-              className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 font-bold focus:outline-none"
-            >
-              <option value="all">খরচের ধরন (সকল)</option>
-              <option value="ACTUAL_BILLED">প্রকৃত বিল (Actual Billed)</option>
-              <option value="ESTIMATED_USAGE">অনুমানভিত্তিক (Estimated Usage)</option>
-            </select>
+            <div className="w-56">
+              <CustomSelect
+                value={natureFilter}
+                onChange={(val: string) => setNatureFilter(val)}
+                options={[
+                  { value: 'all', label: 'খরচের ধরন (সকল)' },
+                  { value: 'ACTUAL_BILLED', label: 'প্রকৃত বিল (Actual Billed)' },
+                  { value: 'ESTIMATED_USAGE', label: 'অনুমানভিত্তিক (Estimated Usage)' }
+                ]}
+              />
+            </div>
           </div>
 
           <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
             <div className="p-4 border-b border-slate-100 flex items-center justify-between">
-              <h4 className="font-bold text-sm text-slate-900">অপারেশনাল খরচ তালিকা ({filteredExpenses.length} টি)</h4>
-              <span className="text-xs text-slate-500">বিলিং মেয়াদ: {selectedPeriod}</span>
+              <h4 className="font-bold text-sm text-slate-900">অপারেশনাল খরচ তালিকা ({toBanglaNumber(filteredExpenses.length)} টি)</h4>
+              <span className="text-xs text-slate-500">বিলিং মেয়াদ: {toBanglaNumber(selectedPeriod)}</span>
             </div>
 
             <div className="overflow-x-auto">
@@ -669,7 +672,7 @@ export default function PlatformOperationsHub() {
                 <span className="text-xs font-bold text-slate-600">রেজিস্টার্ড প্রার্থী সংখ্যা</span>
                 <ShieldCheck className="w-4 h-4 text-emerald-600" />
               </div>
-              <div className="text-2xl font-black text-slate-900">{usageSnapshot?.totalCandidates || 0} জন</div>
+              <div className="text-2xl font-black text-slate-900">{toBanglaNumber(usageSnapshot?.totalCandidates || 0)} জন</div>
               <div className="text-[11px] text-emerald-700 font-bold">১০০% প্রার্থী সম্পূর্ণ বিনামূল্যে সংযুক্ত</div>
             </div>
 
@@ -678,8 +681,8 @@ export default function PlatformOperationsHub() {
                 <span className="text-xs font-bold text-slate-600">ডকুমেন্ট ভল্ট স্টোরেজ</span>
                 <HardDrive className="w-4 h-4 text-blue-600" />
               </div>
-              <div className="text-2xl font-black text-slate-900">{usageSnapshot?.storageFormatted || '0 MB'}</div>
-              <div className="text-[11px] text-slate-500">আনুমানিক ক্লাউড খরচ: ৳{usageSnapshot?.storageEstimatedCostBdt || 15}/মাস</div>
+              <div className="text-2xl font-black text-slate-900">{toBanglaNumber(usageSnapshot?.storageFormatted || '0 MB')}</div>
+              <div className="text-[11px] text-slate-500">আনুমানিক ক্লাউড খরচ: ৳{toBanglaNumber(usageSnapshot?.storageEstimatedCostBdt || 15)}/মাস</div>
             </div>
 
             <div className="bg-white rounded-3xl border border-slate-200 p-5 shadow-xs space-y-2">
@@ -688,9 +691,9 @@ export default function PlatformOperationsHub() {
                 <Cpu className="w-4 h-4 text-purple-600" />
               </div>
               <div className="text-2xl font-black text-slate-900">
-                {((usageSnapshot?.aiTokensUsed || 0) / 1000).toFixed(1)}k Tokens
+                {toBanglaNumber(((usageSnapshot?.aiTokensUsed || 0) / 1000).toFixed(1))}k Tokens
               </div>
-              <div className="text-[11px] text-slate-500">Google Gemini API খরচ: ৳{usageSnapshot?.aiEstimatedCostBdt || 0}</div>
+              <div className="text-[11px] text-slate-500">Google Gemini API খরচ: ৳{toBanglaNumber(usageSnapshot?.aiEstimatedCostBdt || 0)}</div>
             </div>
 
             <div className="bg-white rounded-3xl border border-slate-200 p-5 shadow-xs space-y-2">
@@ -699,10 +702,10 @@ export default function PlatformOperationsHub() {
                 <MessageSquare className="w-4 h-4 text-amber-600" />
               </div>
               <div className="text-2xl font-black text-slate-900">
-                {(usageSnapshot?.smsMessagesSent || 0) + (usageSnapshot?.emailsSent || 0)} টি
+                {toBanglaNumber((usageSnapshot?.smsMessagesSent || 0) + (usageSnapshot?.emailsSent || 0))} টি
               </div>
               <div className="text-[11px] text-slate-500">
-                SMS: {usageSnapshot?.smsMessagesSent} | Email: {usageSnapshot?.emailsSent}
+                SMS: {toBanglaNumber(usageSnapshot?.smsMessagesSent || 0)} | Email: {toBanglaNumber(usageSnapshot?.emailsSent || 0)}
               </div>
             </div>
           </div>
@@ -777,15 +780,11 @@ export default function PlatformOperationsHub() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">ক্যাটাগরি *</label>
-                  <select
+                  <CustomSelect
                     value={newExpense.category}
-                    onChange={(e) => setNewExpense({ ...newExpense, category: e.target.value as any })}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 font-bold bg-white"
-                  >
-                    {Object.entries(CATEGORY_NAMES_BN).map(([k, name]) => (
-                      <option key={k} value={k}>{name}</option>
-                    ))}
-                  </select>
+                    onChange={(val: string) => setNewExpense({ ...newExpense, category: val as any })}
+                    options={Object.entries(CATEGORY_NAMES_BN).map(([k, name]) => ({ value: k, label: name }))}
+                  />
                 </div>
 
                 <div>
@@ -817,41 +816,41 @@ export default function PlatformOperationsHub() {
 
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">কারেন্সি</label>
-                  <select
+                  <CustomSelect
                     value={newExpense.currency}
-                    onChange={(e) => setNewExpense({ ...newExpense, currency: e.target.value as any })}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 font-bold bg-white"
-                  >
-                    <option value="BDT">BDT (টাকা)</option>
-                    <option value="USD">USD ($)</option>
-                  </select>
+                    onChange={(val: string) => setNewExpense({ ...newExpense, currency: val as any })}
+                    options={[
+                      { value: 'BDT', label: 'BDT (টাকা)' },
+                      { value: 'USD', label: 'USD ($)' }
+                    ]}
+                  />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">খরচের ধরন</label>
-                  <select
+                  <CustomSelect
                     value={newExpense.costNature}
-                    onChange={(e) => setNewExpense({ ...newExpense, costNature: e.target.value as any })}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 font-bold bg-white"
-                  >
-                    <option value="ACTUAL_BILLED">প্রকৃত বিল (Actual Billed)</option>
-                    <option value="ESTIMATED_USAGE">অনুমানভিত্তিক (Estimated Usage)</option>
-                  </select>
+                    onChange={(val: string) => setNewExpense({ ...newExpense, costNature: val as any })}
+                    options={[
+                      { value: 'ACTUAL_BILLED', label: 'প্রকৃত বিল (Actual Billed)' },
+                      { value: 'ESTIMATED_USAGE', label: 'অনুমানভিত্তিক (Estimated Usage)' }
+                    ]}
+                  />
                 </div>
 
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">পেমেন্ট স্ট্যাটাস</label>
-                  <select
+                  <CustomSelect
                     value={newExpense.paymentStatus}
-                    onChange={(e) => setNewExpense({ ...newExpense, paymentStatus: e.target.value as any })}
-                    className="w-full p-2.5 rounded-xl border border-slate-200 font-bold bg-white"
-                  >
-                    <option value="paid">পরিশোধিত (Paid)</option>
-                    <option value="pending">পেন্ডিং (Pending)</option>
-                    <option value="scheduled">শিডিউলড (Scheduled)</option>
-                  </select>
+                    onChange={(val: string) => setNewExpense({ ...newExpense, paymentStatus: val as any })}
+                    options={[
+                      { value: 'paid', label: 'পরিশোধিত (Paid)' },
+                      { value: 'pending', label: 'পেন্ডিং (Pending)' },
+                      { value: 'scheduled', label: 'শিডিউলড (Scheduled)' }
+                    ]}
+                  />
                 </div>
               </div>
 

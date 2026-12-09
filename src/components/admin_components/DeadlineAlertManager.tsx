@@ -22,7 +22,7 @@ import {
   X,
   ArrowRight
 } from 'lucide-react';
-import { ADMIN_REQ_HEADERS } from '@/lib/axios';
+import { getAdminHeaders } from '@/lib/axios';
 import FluidTabBar from './layout/FluidTabBar';
 import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 
@@ -42,7 +42,7 @@ export default function DeadlineAlertManager() {
     setIsLoading(true);
     try {
       // 1. Fetch deadlines & stats
-      const dlRes = await fetch('/api/admin/deadlines', { headers: ADMIN_REQ_HEADERS });
+      const dlRes = await fetch('/api/admin/deadlines', { headers: getAdminHeaders() });
       if (dlRes.ok) {
         const dData = await dlRes.json();
         setDeadlines(dData.jobs || []);
@@ -50,14 +50,14 @@ export default function DeadlineAlertManager() {
       }
 
       // 2. Fetch proposals
-      const propRes = await fetch('/api/admin/circular-changes', { headers: ADMIN_REQ_HEADERS });
+      const propRes = await fetch('/api/admin/circular-changes', { headers: getAdminHeaders() });
       if (propRes.ok) {
         const pData = await propRes.json();
         setProposals(pData.proposals || pData.changes || []);
       }
 
       // 3. Fetch deliveries
-      const delRes = await fetch('/api/admin/notifications/deliveries', { headers: ADMIN_REQ_HEADERS });
+      const delRes = await fetch('/api/admin/notifications/deliveries', { headers: getAdminHeaders() });
       if (delRes.ok) {
         const delData = await delRes.json();
         setDeliveries(delData.deliveries || []);
@@ -79,7 +79,7 @@ export default function DeadlineAlertManager() {
     try {
       const res = await fetch(`/api/admin/circular-changes/${proposalId}`, {
         method: 'POST',
-        headers: ADMIN_REQ_HEADERS,
+        headers: getAdminHeaders(),
         body: JSON.stringify({ action: 'approve', notes })
       });
       const data = await res.json();
@@ -103,12 +103,15 @@ export default function DeadlineAlertManager() {
     try {
       const res = await fetch(`/api/admin/circular-changes/${proposalId}`, {
         method: 'POST',
-        headers: ADMIN_REQ_HEADERS,
+        headers: getAdminHeaders(),
         body: JSON.stringify({ action: 'reject', reason })
       });
       if (res.ok) {
         alert('প্রস্তাবনাটি বাতিল করা হয়েছে।');
         fetchAllData();
+      } else {
+        const d = await res.json().catch(() => ({}));
+        alert(d.error || 'প্রস্তাবনা বাতিল করা যায়নি');
       }
     } catch {
       alert('সার্ভার এরর');
@@ -123,7 +126,7 @@ export default function DeadlineAlertManager() {
     try {
       const res = await fetch('/api/admin/monitoring/run', {
         method: 'POST',
-        headers: ADMIN_REQ_HEADERS
+        headers: getAdminHeaders()
       });
       const data = await res.json();
       if (res.ok) {

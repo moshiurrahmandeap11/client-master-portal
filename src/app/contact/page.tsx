@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { ContactMessageItem } from '@/types';
 import { storage } from '@/lib/store';
+import { fetchWithAuth } from '@/lib/axios';
 
 export default function ContactPage() {
   const [activeTab, setActiveTab] = useState<'form' | 'track'>('form');
@@ -66,12 +67,23 @@ export default function ContactPage() {
     }
 
     // Pre-fill user details if logged in
-    const user = storage.getUser();
-    if (user) {
-      if (user.name) setName(user.nameBn || user.name);
-      if (user.phone) setPhone(user.phone);
-      if (user.email) setEmail(user.email);
+    const applyUser = (u: any) => {
+      if (!u) return;
+      if (u.nameBn || u.name) setName(prev => prev || u.nameBn || u.name);
+      if (u.phone) setPhone(prev => prev || u.phone);
+      if (u.email) setEmail(prev => prev || u.email);
+    };
+
+    applyUser(storage.getUser());
+    if (storage.getAuth().isLoggedIn) {
+      fetchWithAuth('/api/profile')
+        .then(r => (r.ok ? r.json() : null))
+        .then(d => applyUser(d?.profile))
+        .catch(() => {});
     }
+    const onUserChanged = () => applyUser(storage.getUser());
+    window.addEventListener('cs_user_changed', onUserChanged);
+    return () => window.removeEventListener('cs_user_changed', onUserChanged);
   }, []);
 
   const handleFormSubmit = async (e: React.FormEvent) => {

@@ -24,11 +24,12 @@ import {
 import { Coupon, RaffleCampaign } from '@/types';
 import { getAdminHeaders } from '@/lib/axios';
 import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { CustomSelect } from '@/components/ui/Select';
 
 const mapCoupon = (c: any): Coupon => {
   const rawStatus = String(c.status || 'active').toLowerCase();
   const normalizedStatus: Coupon['status'] =
-    rawStatus === 'inactive' || rawStatus === 'paused' ? 'paused' :
+    rawStatus === 'disabled' || rawStatus === 'inactive' || rawStatus === 'paused' ? 'paused' :
     rawStatus === 'expired' ? 'expired' : 'active';
   return {
     ...c,
@@ -190,6 +191,19 @@ export default function CouponsRaffleManagement({ initialTab = 'coupons' }: Coup
     setIsSubmittingCoupon(true);
 
     try {
+      const startObj = new Date(cStartDate);
+      const expiryObj = new Date(cExpiryDate);
+      if (!cStartDate || !cExpiryDate || Number.isNaN(startObj.getTime()) || Number.isNaN(expiryObj.getTime())) {
+        setCouponFormError('শুরু এবং মেয়াদ শেষ হওয়ার সঠিক তারিখ নির্বাচন করুন।');
+        setIsSubmittingCoupon(false);
+        return;
+      }
+      if (expiryObj <= startObj) {
+        setCouponFormError('মেয়াদ শেষের তারিখ শুরুর তারিখের পর হতে হবে।');
+        setIsSubmittingCoupon(false);
+        return;
+      }
+
       const payload: any = {
         code: cCode.trim().toUpperCase(),
         title: cTitle.trim(),
@@ -197,8 +211,8 @@ export default function CouponsRaffleManagement({ initialTab = 'coupons' }: Coup
         discountType: cDiscountType,
         discountValue: Number(cDiscountValue),
         minServiceCharge: Number(cMinServiceCharge) || 0,
-        startDate: new Date(cStartDate).toISOString(),
-        expiryDate: new Date(cExpiryDate).toISOString(),
+        startDate: startObj.toISOString(),
+        expiryDate: expiryObj.toISOString(),
         perCandidateLimit: Number(cPerCandidateLimit) || 1,
         allowCombineWithRaffle: cAllowCombineWithRaffle,
         newCandidateOnly: cNewCandidateOnly
@@ -247,7 +261,7 @@ export default function CouponsRaffleManagement({ initialTab = 'coupons' }: Coup
       const res = await fetch(`/api/admin/coupons/${couponId}`, {
         method: 'PATCH',
         headers: getAdminHeaders(),
-        body: JSON.stringify({ status: newStatus === 'paused' ? 'INACTIVE' : 'ACTIVE' })
+        body: JSON.stringify({ status: newStatus === 'paused' ? 'DISABLED' : 'ACTIVE' })
       });
       const data = await res.json();
       if (res.ok && data.coupon) {
@@ -294,6 +308,19 @@ export default function CouponsRaffleManagement({ initialTab = 'coupons' }: Coup
         return;
       }
 
+      const rStartObj = new Date(rStartDate);
+      const rEndObj = new Date(rEndDate);
+      if (!rStartDate || !rEndDate || Number.isNaN(rStartObj.getTime()) || Number.isNaN(rEndObj.getTime())) {
+        setRaffleFormError('ক্যাম্পেইন শুরু এবং শেষ হওয়ার সঠিক তারিখ নির্বাচন করুন।');
+        setIsSubmittingRaffle(false);
+        return;
+      }
+      if (rEndObj <= rStartObj) {
+        setRaffleFormError('শেষ হওয়ার তারিখ শুরুর তারিখের পর হতে হবে।');
+        setIsSubmittingRaffle(false);
+        return;
+      }
+
       const payload: any = {
         title: rTitle.trim(),
         description: rDescription.trim(),
@@ -303,8 +330,8 @@ export default function CouponsRaffleManagement({ initialTab = 'coupons' }: Coup
         bonusValue: rHasServiceDiscount ? Number(rBonusValue) : 0,
         maxBonusPerOrder: rHasServiceDiscount ? Number(rMaxBonusPerOrder) : 0,
         minServiceCharge: Number(rMinServiceCharge) || 0,
-        startDate: new Date(rStartDate).toISOString(),
-        endDate: new Date(rEndDate).toISOString(),
+        startDate: rStartObj.toISOString(),
+        endDate: rEndObj.toISOString(),
         allowCombineWithCoupon: rAllowCombineWithCoupon
       };
 
@@ -525,14 +552,14 @@ export default function CouponsRaffleManagement({ initialTab = 'coupons' }: Coup
                     <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
                       <div>
                         <label className="font-bold text-slate-700 block mb-1">ডিসকাউন্টের ধরণ *</label>
-                        <select
+                        <CustomSelect
                           value={cDiscountType}
-                          onChange={(e: any) => setCDiscountType(e.target.value)}
-                          className="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white font-bold"
-                        >
-                          <option value="fixed">ফিক্সড টাকা (৳ BDT)</option>
-                          <option value="percentage">শতকরা হার (% Percentage)</option>
-                        </select>
+                          onChange={(val) => setCDiscountType(val as 'fixed' | 'percentage')}
+                          options={[
+                            { value: 'fixed', label: 'ফিক্সড টাকা (৳ BDT)' },
+                            { value: 'percentage', label: 'শতকরা হার (% Percentage)' },
+                          ]}
+                        />
                       </div>
 
                       <div>
@@ -923,14 +950,14 @@ export default function CouponsRaffleManagement({ initialTab = 'coupons' }: Coup
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 bg-slate-50 rounded-2xl border border-slate-200">
                         <div>
                           <label className="font-bold text-slate-700 block mb-1">বোনাস ধরণ *</label>
-                          <select
+                          <CustomSelect
                             value={rBonusType}
-                            onChange={(e: any) => setRBonusType(e.target.value)}
-                            className="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white font-bold"
-                          >
-                            <option value="fixed">ফিক্সড টাকা (৳ BDT)</option>
-                            <option value="percentage">শতকরা হার (% Percentage)</option>
-                          </select>
+                            onChange={(val) => setRBonusType(val as 'fixed' | 'percentage')}
+                            options={[
+                              { value: 'fixed', label: 'ফিক্সড টাকা (৳ BDT)' },
+                              { value: 'percentage', label: 'শতকরা হার (% Percentage)' },
+                            ]}
+                          />
                         </div>
 
                         <div>

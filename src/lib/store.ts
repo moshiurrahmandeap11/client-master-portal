@@ -539,6 +539,7 @@ export const storage = {
     if (typeof window === 'undefined') return;
     localStorage.setItem(getScopedKey('cs_documents_data'), JSON.stringify(documents));
     window.dispatchEvent(new Event('cs_docs_changed'));
+    window.dispatchEvent(new Event('cs_documents_changed'));
   },
   saveDocument(doc: CandidateDocument, targetUserId?: string) {
     const docs = this.getDocuments(targetUserId);
@@ -547,6 +548,7 @@ export const storage = {
       const key = getScopedKey('cs_documents_data', targetUserId);
       localStorage.setItem(key, JSON.stringify(updated));
       window.dispatchEvent(new Event('cs_docs_changed'));
+      window.dispatchEvent(new Event('cs_documents_changed'));
     }
     return updated;
   },
@@ -557,6 +559,7 @@ export const storage = {
       const key = getScopedKey('cs_documents_data', targetUserId);
       localStorage.setItem(key, JSON.stringify(updated));
       window.dispatchEvent(new Event('cs_docs_changed'));
+      window.dispatchEvent(new Event('cs_documents_changed'));
     }
     return updated;
   },
@@ -619,7 +622,7 @@ export const storage = {
     if (typeof window !== 'undefined') {
       const key = getScopedKey('cs_notifs_data', targetUserId);
       localStorage.setItem(key, JSON.stringify(updated));
-      window.dispatchEvent(new Event('cs_notifs_changed'));
+      window.dispatchEvent(new Event('cs_notifications_changed'));
     }
     return updated;
   },
@@ -637,19 +640,19 @@ export const storage = {
     );
     if (hasBasic) score += 20;
 
+    const effectiveDocs = documents !== undefined ? documents : (typeof window !== 'undefined' ? this.getDocuments() : []);
+
     // Pillar 2: Candidate Photo (20%)
     const hasPhoto = Boolean(
       (profile.photoUrl && !profile.photoUrl.includes('data:image/svg+xml') && !profile.photoUrl.includes('avatar-placeholder') && profile.photoUrl.length > 20) ||
-      (documents && documents.some(d => d.type === 'photo')) ||
-      (typeof window !== 'undefined' && this.getDocuments().some(d => d.type === 'photo'))
+      effectiveDocs.some(d => d.type === 'photo')
     );
     if (hasPhoto) score += 20;
 
     // Pillar 3: Digital Signature (20%)
     const hasSignature = Boolean(
       (profile.signatureUrl && !profile.signatureUrl.includes('data:image/svg+xml') && !profile.signatureUrl.includes('signature-placeholder') && profile.signatureUrl.length > 20) ||
-      (documents && documents.some(d => d.type === 'signature')) ||
-      (typeof window !== 'undefined' && this.getDocuments().some(d => d.type === 'signature'))
+      effectiveDocs.some(d => d.type === 'signature')
     );
     if (hasSignature) score += 20;
 
@@ -662,8 +665,7 @@ export const storage = {
       (profile.nid && profile.nid.trim().length >= 10) ||
       profile.nidUrl ||
       profile.nidFrontUrl ||
-      (documents && documents.some(d => d.type === 'nid')) ||
-      (typeof window !== 'undefined' && this.getDocuments().some(d => d.type === 'nid'))
+      effectiveDocs.some(d => ['nid', 'nid_front', 'nid_back', 'nid_card'].includes(d.type))
     );
     if (hasNid) score += 20;
 
@@ -838,15 +840,6 @@ export const storage = {
       reasons.push('ফলাফলের শর্তাবলী যাচাইকৃত (কোনো ৩য় বিভাগ নেই, ' + firstDivisionsCount + 'টি ১ম বিভাগ রয়েছে)');
     }
 
-    // 5. District Quota Check
-    if (job.districts && !job.districts.includes('সকল') && !job.districts.includes(profile.district)) {
-      isEligible = false;
-      districtMeets = false;
-      reasons.push('জেলা কোটা মেলেনি (বিজ্ঞপ্তি অনুযায়ী প্রযোজ্য জেলা: ' + job.districts + '; প্রার্থীর জেলা: ' + profile.district + ')');
-    } else {
-      reasons.push('জেলা কোটার শর্ত প্রযোজ্য (সকল জেলা / ' + profile.district + ')');
-    }
-
     // 6. Multi-Position Granular Evaluation (If circular has multiple positions)
     let positionsEvaluated: { title: string; grade: string; posts: number; minEducation: string; govtFee?: number; isEligible: boolean; reason: string }[] | undefined = undefined;
     let eligiblePositionsCount = 0;
@@ -854,12 +847,12 @@ export const storage = {
     if (job.positions && job.positions.length > 0) {
       positionsEvaluated = job.positions.map(pos => {
         const meetsPosDegree = checkDegreeMeets(pos.minEducation);
-        const meetsGeneralReqs = ageMeets && districtMeets && (!disallowThird || !hasThirdDivision) && (requiredFirsts === 0 || firstDivisionsCount >= requiredFirsts);
+        const meetsGeneralReqs = ageMeets && districtMeets && resultCriteriaPassed && (!disallowThird || !hasThirdDivision) && (requiredFirsts === 0 || firstDivisionsCount >= requiredFirsts);
         const posEligible = meetsPosDegree && meetsGeneralReqs;
 
         let posReason = 'যোগ্য পদ (আবেদন করা যাবে)';
         if (!meetsGeneralReqs) {
-          posReason = !ageMeets ? 'বয়সসীমা অতিক্রম' : !districtMeets ? 'জেলা কোটা মেলেনি' : (hasThirdDivision ? '৩য় বিভাগ গ্রহণযোগ্য নয়' : 'ফলাফল শর্ত অপূর্ণ');
+          posReason = !ageMeets ? 'বয়সসীমা অতিক্রম' : !districtMeets ? 'জেলা কোটা মেলেনি' : (!resultCriteriaPassed ? 'ন্যূনতম সিজিপিএ/বিভাগ মেলেনি' : (hasThirdDivision ? '৩য় বিভাগ গ্রহণযোগ্য নয়' : 'ফলাফল শর্ত অপূর্ণ'));
         } else if (!meetsPosDegree) {
           posReason = 'ডিগ্রি মেলেনি (প্রয়োজন: ' + pos.minEducation + ')';
         }

@@ -125,10 +125,10 @@ export default function DocumentVaultPage() {
     setIsUploadingCustomDoc(true);
     try {
       const formData = new FormData();
-      formData.append('file', customDocFile);
       formData.append('docType', 'custom');
       formData.append('docTitle', customDocTitle.trim());
       formData.append('category', customDocCategory);
+      formData.append('file', customDocFile);
 
       const res = await fetchWithAuth('/api/candidate/upload-document', {
         method: 'POST',
@@ -188,11 +188,11 @@ export default function DocumentVaultPage() {
     setUploadingDocType(docType);
     try {
       const formData = new FormData();
-      formData.append('file', file);
       formData.append('docType', docType);
       formData.append('docTitle', docTitle);
       const existing = documents.find(document => document.type === docType);
       if (existing) formData.append('replaceDocId', existing.id);
+      formData.append('file', file);
 
       const res = await fetchWithAuth('/api/candidate/upload-document', {
         method: 'POST',
@@ -244,7 +244,7 @@ export default function DocumentVaultPage() {
               'Content-Type': 'application/json',
               ...getAuthHeaders()
             },
-            body: JSON.stringify({ [key]: '' })
+            body: JSON.stringify(docType === 'photo' ? { [key]: '', avatarUrl: '' } : { [key]: '' })
           });
           if (res.ok) {
             await candidateData.refresh();
@@ -375,11 +375,11 @@ export default function DocumentVaultPage() {
     try {
       const blob = dataUrlToBlob(resizedDataUrl);
       const formData = new FormData();
-      formData.append('file', blob, activeResizerTab + '.jpg');
       formData.append('docType', activeResizerTab);
       formData.append('docTitle', activeResizerTab === 'photo' ? 'প্রার্থীর ছবি' : 'প্রার্থীর স্বাক্ষর');
       const existing = documents.find(document => document.type === activeResizerTab);
       if (existing) formData.append('replaceDocId', existing.id);
+      formData.append('file', blob, activeResizerTab + '.jpg');
       const response = await fetchWithAuth('/api/candidate/upload-document', {
         method: 'POST',
         headers: getAuthHeaders(),

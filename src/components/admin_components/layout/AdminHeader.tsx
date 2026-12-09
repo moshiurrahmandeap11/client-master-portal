@@ -14,6 +14,7 @@ import {
   Sparkles,
   CheckCircle2
 } from 'lucide-react';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 
 interface AdminHeaderProps {
   onToggleSidebar: () => void;
@@ -88,7 +89,7 @@ export default function AdminHeader({
           <Bell className="w-4.5 h-4.5" />
           {unreadNotificationsCount > 0 && (
             <span className="absolute top-1.5 right-1.5 flex h-4 min-w-[16px] px-1 items-center justify-center rounded-full bg-rose-500 text-[10px] font-bold text-white shadow-xs">
-              {unreadNotificationsCount}
+              {toBanglaNumber(unreadNotificationsCount)}
             </span>
           )}
         </button>

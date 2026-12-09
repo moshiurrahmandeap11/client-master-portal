@@ -2300,49 +2300,49 @@ export default function CandidateManagementHub({
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">বিভাগ</label>
-                  <select
+                  <CustomSelect
                     value={createForm.division}
-                    onChange={(e) => setCreateForm({ ...createForm, division: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  >
-                    <option value="Dhaka">ঢাকা (Dhaka)</option>
-                    <option value="Chittagong">চট্টগ্রাম (Chattogram)</option>
-                    <option value="Rajshahi">রাজশাহী (Rajshahi)</option>
-                    <option value="Khulna">খুলনা (Khulna)</option>
-                    <option value="Barisal">বরিশাল (Barishal)</option>
-                    <option value="Sylhet">সিলেট (Sylhet)</option>
-                    <option value="Rangpur">রংপুর (Rangpur)</option>
-                    <option value="Mymensingh">ময়মনসিংহ (Mymensingh)</option>
-                  </select>
+                    onChange={(val) => setCreateForm({ ...createForm, division: val })}
+                    options={[
+                      { value: 'Dhaka', label: 'ঢাকা (Dhaka)' },
+                      { value: 'Chittagong', label: 'চট্টগ্রাম (Chattogram)' },
+                      { value: 'Rajshahi', label: 'রাজশাহী (Rajshahi)' },
+                      { value: 'Khulna', label: 'খুলনা (Khulna)' },
+                      { value: 'Barisal', label: 'বরিশাল (Barishal)' },
+                      { value: 'Sylhet', label: 'সিলেট (Sylhet)' },
+                      { value: 'Rangpur', label: 'রংপুর (Rangpur)' },
+                      { value: 'Mymensingh', label: 'ময়মনসিংহ (Mymensingh)' },
+                    ]}
+                  />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">শিক্ষাগত ডিগ্রি</label>
-                  <select
+                  <CustomSelect
                     value={createForm.educationLevel}
-                    onChange={(e) => setCreateForm({ ...createForm, educationLevel: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  >
-                    <option value="স্নাতক / ডিগ্রি">স্নাতক / অনার্স / ডিগ্রি</option>
-                    <option value="মাস্টার্স">মাস্টার্স / স্নাতকোত্তর</option>
-                    <option value="HSC">এইচএসসি / আলিম / ডিপ্লোমা</option>
-                    <option value="SSC">এসএসসি / দাখিল</option>
-                  </select>
+                    onChange={(val) => setCreateForm({ ...createForm, educationLevel: val })}
+                    options={[
+                      { value: 'স্নাতক / ডিগ্রি', label: 'স্নাতক / অনার্স / ডিগ্রি' },
+                      { value: 'মাস্টার্স', label: 'মাস্টার্স / স্নাতকোত্তর' },
+                      { value: 'HSC', label: 'এইচএসসি / আলিম / ডিপ্লোমা' },
+                      { value: 'SSC', label: 'এসএসসি / দাখিল' },
+                    ]}
+                  />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">বিশেষ কোটা</label>
-                  <select
+                  <CustomSelect
                     value={createForm.quota}
-                    onChange={(e) => setCreateForm({ ...createForm, quota: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  >
-                    <option value="none">সাধারণ (কোনো কোটা নেই)</option>
-                    <option value="freedom_fighter">বীর মুক্তিযোদ্ধা কোটা</option>
-                    <option value="disabled">প্রতিবন্ধী কোটা</option>
-                    <option value="ethnic_minority">ক্ষুদ্র নৃগোষ্ঠী কোটা</option>
-                    <option value="ansar">আনসার ও ভিডিপি কোটা</option>
-                  </select>
+                    onChange={(val) => setCreateForm({ ...createForm, quota: val })}
+                    options={[
+                      { value: 'none', label: 'সাধারণ (কোনো কোটা নেই)' },
+                      { value: 'freedom_fighter', label: 'বীর মুক্তিযোদ্ধা কোটা' },
+                      { value: 'disabled', label: 'প্রতিবন্ধী কোটা' },
+                      { value: 'ethnic_minority', label: 'ক্ষুদ্র নৃগোষ্ঠী কোটা' },
+                      { value: 'ansar', label: 'আনসার ও ভিডিপি কোটা' },
+                    ]}
+                  />
                 </div>
 
                 <div>
@@ -2358,14 +2358,14 @@ export default function CandidateManagementHub({
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">অ্যাকাউন্ট স্ট্যাটাস</label>
-                  <select
+                  <CustomSelect
                     value={createForm.accountStatus}
-                    onChange={(e) => setCreateForm({ ...createForm, accountStatus: e.target.value })}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  >
-                    <option value="active">সক্রিয় (Active)</option>
-                    <option value="suspended">স্থগিত (Suspended)</option>
-                  </select>
+                    onChange={(val) => setCreateForm({ ...createForm, accountStatus: val })}
+                    options={[
+                      { value: 'active', label: 'সক্রিয় (Active)' },
+                      { value: 'suspended', label: 'স্থগিত (Suspended)' },
+                    ]}
+                  />
                 </div>
               </div>
 

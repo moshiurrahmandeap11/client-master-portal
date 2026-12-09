@@ -20,6 +20,8 @@ import {
 } from 'lucide-react';
 import { AIUsageLog } from '@/types/verification.types';
 import FluidTabBar from './layout/FluidTabBar';
+import { getAdminHeaders } from '@/lib/axios';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 
 interface GeminiManagementCenterProps {
   isOpen: boolean;
@@ -39,15 +41,29 @@ export default function GeminiManagementCenter({ isOpen, onClose }: GeminiManage
   const [dailyBudgetLimit, setDailyBudgetLimit] = useState<number>(50);
   const [autoVerifyEnabled, setAutoVerifyEnabled] = useState<boolean>(true);
   const [hashDeduplicationEnabled, setHashDeduplicationEnabled] = useState<boolean>(true);
+  const [isSavingPolicy, setIsSavingPolicy] = useState<boolean>(false);
+  const [policySavedMsg, setPolicySavedMsg] = useState<string | null>(null);
 
   const fetchTelemetry = async () => {
     setIsLoading(true);
     try {
-      const res = await fetch('/api/admin/verification/usage');
-      const data = await res.json();
-      if (res.ok && data.success) {
+      const [usageRes, settingsRes] = await Promise.all([
+        fetch('/api/admin/verification/usage', { headers: getAdminHeaders() }),
+        fetch('/api/admin/settings', { headers: getAdminHeaders() }),
+      ]);
+      const data = await usageRes.json();
+      if (usageRes.ok && data.success) {
         setUsageSummary(data.summary);
         setRecentLogs(data.recentLogs || []);
+      }
+      if (settingsRes.ok) {
+        const sData = await settingsRes.json();
+        const gv = sData?.settings?.operational?.geminiVerification;
+        if (gv) {
+          if (typeof gv.dailyBudgetLimit === 'number') setDailyBudgetLimit(gv.dailyBudgetLimit);
+          if (typeof gv.autoVerifyEnabled === 'boolean') setAutoVerifyEnabled(gv.autoVerifyEnabled);
+          if (typeof gv.hashDeduplicationEnabled === 'boolean') setHashDeduplicationEnabled(gv.hashDeduplicationEnabled);
+        }
       }
     } catch (err) {
       console.error('Failed to load AI telemetry:', err);
@@ -56,16 +72,46 @@ export default function GeminiManagementCenter({ isOpen, onClose }: GeminiManage
     }
   };
 
+  const handleSavePolicy = async () => {
+    setIsSavingPolicy(true);
+    setPolicySavedMsg(null);
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'PATCH',
+        headers: getAdminHeaders(),
+        body: JSON.stringify({
+          operational: {
+            geminiVerification: {
+              dailyBudgetLimit,
+              autoVerifyEnabled,
+              hashDeduplicationEnabled,
+            }
+          }
+        })
+      });
+      if (res.ok) {
+        setPolicySavedMsg('নীতিমালা ও বাজেট সীমা সফলভাবে সংরক্ষিত হয়েছে।');
+        setTimeout(() => setPolicySavedMsg(null), 3500);
+      } else {
+        setPolicySavedMsg('সংরক্ষণ ব্যর্থ হয়েছে।');
+      }
+    } catch {
+      setPolicySavedMsg('নেটওয়ার্ক ত্রুটির কারণে সংরক্ষণ ব্যর্থ হয়েছে।');
+    } finally {
+      setIsSavingPolicy(false);
+    }
+  };
+
   const handlePingTest = async () => {
     setIsPinging(true);
     setPingResult(null);
     try {
       const startTime = Date.now();
-      const res = await fetch('/api/admin/verification/usage');
+      const res = await fetch('/api/admin/verification/usage', { headers: getAdminHeaders() });
       const data = await res.json();
       const latency = Date.now() - startTime;
       if (res.ok && data.success) {
-        setPingResult(`Gemini 3.5 Flash সক্রিয় এবং রেসপন্সিভ (${latency}ms)।`);
+        setPingResult(`Gemini 3.5 Flash সক্রিয় এবং রেসপন্সিভ (${toBanglaNumber(latency)}ms)।`);
         setHealthStatus({ healthy: true, model: 'gemini-3.5-flash', latency });
       } else {
         setPingResult('Gemini সার্ভারে সংযোগে সমস্যা।');
@@ -176,6 +222,17 @@ export default function GeminiManagementCenter({ isOpen, onClose }: GeminiManage
                 <span className="text-[10px] font-bold text-slate-500">ফলব্যাক মডেল চেইন</span>
                 <div className="text-sm font-black text-slate-800">gemini-2.5-flash-lite</div>
                 <span className="text-[10px] text-slate-400">অব্যাহত ডিটারমিনিস্টিক চেক</span>
+                <div className="flex items-center justify-between pt-3 border-t border-slate-200/60">
+                  <span className="text-[11px] font-bold text-emerald-700">{policySavedMsg || ''}</span>
+                  <button
+                    type="button"
+                    onClick={handleSavePolicy}
+                    disabled={isSavingPolicy}
+                    className="px-4 py-2 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-all"
+                  >
+                    {isSavingPolicy ? 'সংরক্ষণ হচ্ছে...' : 'নীতিমালা সংরক্ষণ করুন'}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -202,6 +259,17 @@ export default function GeminiManagementCenter({ isOpen, onClose }: GeminiManage
                 <div><span className="font-bold text-slate-800">উদ্দেশ্য:</span> দ্বিমুখী ফ্যাক্ট-চেকিং, বয়সসীমা ও কোটা শর্ত বিশ্লেষণ, এবং খাঁটি বাংলায় সারসংক্ষেপ প্রস্তুত।</div>
                 <div><span className="font-bold text-slate-800">নিরাপত্তা গার্ড:</span> <code className="bg-slate-200 px-1 py-0.5 rounded text-[10px]">&lt;&lt;&lt;CIRCULAR_SOURCE_DATA&gt;&gt;&gt;</code> ইনজেকশন প্রতিরোধক বাউন্ডারি।</div>
                 <div><span className="font-bold text-slate-800">আউটপুট স্কিমা:</span> Strict JSON with bengaliExplanation, supportedClaims, and eligibilityAnalysis.</div>
+                <div className="flex items-center justify-between pt-3 border-t border-slate-200/60">
+                  <span className="text-[11px] font-bold text-emerald-700">{policySavedMsg || ''}</span>
+                  <button
+                    type="button"
+                    onClick={handleSavePolicy}
+                    disabled={isSavingPolicy}
+                    className="px-4 py-2 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-all"
+                  >
+                    {isSavingPolicy ? 'সংরক্ষণ হচ্ছে...' : 'নীতিমালা সংরক্ষণ করুন'}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -213,19 +281,19 @@ export default function GeminiManagementCenter({ isOpen, onClose }: GeminiManage
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-1">
                 <span className="text-[10px] font-bold text-slate-500">মোট AI অনুরোধ</span>
-                <div className="text-base font-black text-slate-900">{usageSummary?.totalRequests || 0}টি</div>
+                <div className="text-base font-black text-slate-900">{toBanglaNumber(usageSummary?.totalRequests || 0)}টি</div>
               </div>
               <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-2xl space-y-1">
                 <span className="text-[10px] font-bold text-emerald-700">সফল কল</span>
-                <div className="text-base font-black text-emerald-900">{usageSummary?.successfulRequests || 0}টি</div>
+                <div className="text-base font-black text-emerald-900">{toBanglaNumber(usageSummary?.successfulRequests || 0)}টি</div>
               </div>
               <div className="p-3.5 bg-purple-50 border border-purple-200 rounded-2xl space-y-1">
                 <span className="text-[10px] font-bold text-purple-700">মোট টোকেন খরচ</span>
-                <div className="text-base font-black text-purple-900 font-mono">{usageSummary?.totalTokens?.toLocaleString() || 0}</div>
+                <div className="text-base font-black text-purple-900 font-mono">{toBanglaNumber(usageSummary?.totalTokens || 0)}</div>
               </div>
               <div className="p-3.5 bg-indigo-50 border border-indigo-200 rounded-2xl space-y-1">
                 <span className="text-[10px] font-bold text-indigo-700">আনুমানিক ব্যয় (BDT)</span>
-                <div className="text-base font-black text-indigo-900 font-mono">৳{(usageSummary?.totalEstimatedCostBdt || 0).toFixed(2)}</div>
+                <div className="text-base font-black text-indigo-900 font-mono">৳{toBanglaNumber((usageSummary?.totalEstimatedCostBdt || 0).toFixed(2))}</div>
               </div>
             </div>
 
@@ -256,9 +324,9 @@ export default function GeminiManagementCenter({ isOpen, onClose }: GeminiManage
                           <td className="p-2 text-slate-500">{new Date(log.requestTimestamp).toLocaleTimeString('bn-BD')}</td>
                           <td className="p-2 font-mono text-slate-800">{log.draftId || 'Direct'}</td>
                           <td className="p-2 font-mono text-purple-700 text-[10px]">{log.model}</td>
-                          <td className="p-2 text-slate-600">{log.durationMs}ms</td>
-                          <td className="p-2 font-mono text-slate-700">{log.totalTokens}</td>
-                          <td className="p-2 font-mono text-slate-700">৳{log.estimatedCostBdt}</td>
+                          <td className="p-2 text-slate-600">{toBanglaNumber(log.durationMs)}ms</td>
+                          <td className="p-2 font-mono text-slate-700">{toBanglaNumber(log.totalTokens)}</td>
+                          <td className="p-2 font-mono text-slate-700">৳{toBanglaNumber(log.estimatedCostBdt)}</td>
                           <td className="p-2">
                             <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold ${
                               log.status === 'success' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
@@ -271,6 +339,17 @@ export default function GeminiManagementCenter({ isOpen, onClose }: GeminiManage
                     )}
                   </tbody>
                 </table>
+                <div className="flex items-center justify-between pt-3 border-t border-slate-200/60">
+                  <span className="text-[11px] font-bold text-emerald-700">{policySavedMsg || ''}</span>
+                  <button
+                    type="button"
+                    onClick={handleSavePolicy}
+                    disabled={isSavingPolicy}
+                    className="px-4 py-2 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-all"
+                  >
+                    {isSavingPolicy ? 'সংরক্ষণ হচ্ছে...' : 'নীতিমালা সংরক্ষণ করুন'}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -319,6 +398,17 @@ export default function GeminiManagementCenter({ isOpen, onClose }: GeminiManage
                     onChange={e => setHashDeduplicationEnabled(e.target.checked)}
                     className="w-4 h-4 text-purple-600 rounded"
                   />
+                </div>
+                <div className="flex items-center justify-between pt-3 border-t border-slate-200/60">
+                  <span className="text-[11px] font-bold text-emerald-700">{policySavedMsg || ''}</span>
+                  <button
+                    type="button"
+                    onClick={handleSavePolicy}
+                    disabled={isSavingPolicy}
+                    className="px-4 py-2 bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-all"
+                  >
+                    {isSavingPolicy ? 'সংরক্ষণ হচ্ছে...' : 'নীতিমালা সংরক্ষণ করুন'}
+                  </button>
                 </div>
               </div>
             </div>

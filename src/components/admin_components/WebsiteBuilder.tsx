@@ -59,6 +59,7 @@ import BuilderPublishModal from '@/components/admin_components/builder/BuilderPu
 import { PRESET_PAGE_TEMPLATES } from '@/components/admin_components/builder/templates/presetTemplates';
 import { RotateCcw, RotateCw } from 'lucide-react';
 import { getAdminHeaders } from '@/lib/axios';
+import { CustomSelect } from '@/components/ui/Select';
 
 interface WebsiteBuilderProps {
   initialPageId?: string;
@@ -507,8 +508,9 @@ export default function WebsiteBuilder({ initialPageId, onNavigateToPages }: Web
       });
       const data = await res.json();
       if (data.success) {
-        setPages(prev => prev.filter(p => p.id !== currentPage.id));
-        setSelectedPageId('home');
+        const remaining = pages.filter(p => p.id !== currentPage.id);
+        setPages(remaining);
+        setSelectedPageId(remaining[0]?.id || '');
         setActiveSectionId(null);
         alert('পৃষ্ঠাটি সফলভাবে মুছে ফেলা হয়েছে!');
       } else {
@@ -598,22 +600,19 @@ export default function WebsiteBuilder({ initialPageId, onNavigateToPages }: Web
               <span>← সকল পেজ তালিকা</span>
             </button>
           )}
-          <div className="space-y-1">
+          <div className="space-y-1 min-w-[220px]">
             <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">সম্পাদনার জন্য পৃষ্ঠা নির্বাচন</span>
-            <select
+            <CustomSelect
               value={selectedPageId}
-              onChange={(e) => {
-                setSelectedPageId(e.target.value);
+              onChange={(val) => {
+                setSelectedPageId(val);
                 setActiveSectionId(null);
               }}
-              className="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 focus:ring-2 focus:ring-emerald-500 max-w-xs truncate"
-            >
-              {pages.map(p => (
-                <option key={p.id} value={p.id}>
-                  {p.title} ({p.slug}) - {p.status === 'published' ? 'লাইভ' : 'ড্রাফট'}
-                </option>
-              ))}
-            </select>
+              options={pages.map(p => ({
+                value: p.id,
+                label: `${p.title} (${p.slug}) - ${p.status === 'published' ? 'লাইভ' : 'ড্রাফট'}`
+              }))}
+            />
           </div>
 
           <div className="flex items-center gap-1.5 mt-4">
@@ -2115,10 +2114,9 @@ export default function WebsiteBuilder({ initialPageId, onNavigateToPages }: Web
                   <div className="grid grid-cols-2 gap-2">
                     <div>
                       <label className="text-[10px] font-bold text-slate-500 block mb-1">ব্যানার উচ্চতা (Height)</label>
-                      <select
+                      <CustomSelect
                         value={activeSection.style?.imageHeight || 'md'}
-                        onChange={(e) => {
-                          const imageHeight = e.target.value;
+                        onChange={(imageHeight) => {
                           updateCurrentPage(p => ({
                             ...p,
                             sections: p.sections.map(s => s.id === activeSection.id ? {
@@ -2127,20 +2125,19 @@ export default function WebsiteBuilder({ initialPageId, onNavigateToPages }: Web
                             } : s)
                           }));
                         }}
-                        className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold"
-                      >
-                        <option value="sm">কম উচ্চতা (Small - 180px)</option>
-                        <option value="md">মাঝারি (Medium - 300px)</option>
-                        <option value="lg">উচ্চ (Large - 450px)</option>
-                        <option value="auto">স্বাভাবিক (Auto)</option>
-                      </select>
+                        options={[
+                          { value: 'sm', label: 'কম উচ্চতা (Small - 180px)' },
+                          { value: 'md', label: 'মাঝারি (Medium - 300px)' },
+                          { value: 'lg', label: 'উচ্চ (Large - 450px)' },
+                          { value: 'auto', label: 'স্বাভাবিক (Auto)' },
+                        ]}
+                      />
                     </div>
                     <div>
                       <label className="text-[10px] font-bold text-slate-500 block mb-1">বর্ডার রেডিয়াস (Radius)</label>
-                      <select
+                      <CustomSelect
                         value={activeSection.style?.imageBorderRadius || '2xl'}
-                        onChange={(e) => {
-                          const imageBorderRadius = e.target.value;
+                        onChange={(imageBorderRadius) => {
                           updateCurrentPage(p => ({
                             ...p,
                             sections: p.sections.map(s => s.id === activeSection.id ? {
@@ -2149,13 +2146,13 @@ export default function WebsiteBuilder({ initialPageId, onNavigateToPages }: Web
                             } : s)
                           }));
                         }}
-                        className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold"
-                      >
-                        <option value="none">সোজা (Square)</option>
-                        <option value="md">হালকা গোল (Medium)</option>
-                        <option value="2xl">বেশি গোল (Curved 2XL)</option>
-                        <option value="full">সম্পূর্ণ গোল (Pill)</option>
-                      </select>
+                        options={[
+                          { value: 'none', label: 'সোজা (Square)' },
+                          { value: 'md', label: 'হালকা গোল (Medium)' },
+                          { value: '2xl', label: 'বেশি গোল (Curved 2XL)' },
+                          { value: 'full', label: 'সম্পূর্ণ গোল (Pill)' },
+                        ]}
+                      />
                     </div>
                   </div>
                   <div>

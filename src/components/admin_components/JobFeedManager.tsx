@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import { FeedMetricsSummary, GlobalFeedConfig } from '@/types/feeds.types';
 import { JobCircular } from '@/types';
-import { ADMIN_REQ_HEADERS } from '@/lib/axios';
+import { getAdminHeaders } from '@/lib/axios';
 import { CustomSelect } from '@/components/ui/Select';
 import FluidTabBar from './layout/FluidTabBar';
 
@@ -61,10 +61,10 @@ export default function JobFeedManager() {
     setIsLoading(true);
     try {
       const [feedRes, featRes, jobsRes, auditRes] = await Promise.all([
-        fetch('/api/admin/job-feeds', { headers: ADMIN_REQ_HEADERS }),
-        fetch('/api/admin/featured-jobs', { headers: ADMIN_REQ_HEADERS }),
-        fetch('/api/admin/jobs?limit=500', { headers: ADMIN_REQ_HEADERS }),
-        fetch('/api/admin/audit-logs', { headers: ADMIN_REQ_HEADERS }).catch(() => null)
+        fetch('/api/admin/job-feeds', { headers: getAdminHeaders() }),
+        fetch('/api/admin/featured-jobs', { headers: getAdminHeaders() }),
+        fetch('/api/admin/jobs?limit=500', { headers: getAdminHeaders() }),
+        fetch('/api/admin/audit-logs', { headers: getAdminHeaders() }).catch(() => null)
       ]);
 
       if (feedRes.ok) {
@@ -129,12 +129,14 @@ export default function JobFeedManager() {
     try {
       const res = await fetch('/api/admin/job-feeds/rebuild', {
         method: 'POST',
-        headers: ADMIN_REQ_HEADERS
+        headers: getAdminHeaders()
       });
       const data = await res.json();
       if (data.success) {
         setActionMessage({ type: 'success', text: 'সকল ফিড ও ফিচার্ড স্ট্যাটাস সফলভাবে রিভ্যালিডেট করা হয়েছে!' });
         loadData();
+      } else {
+        setActionMessage({ type: 'error', text: data.error || 'রিভ্যালিডেশন ব্যর্থ হয়েছে' });
       }
     } catch {
       setActionMessage({ type: 'error', text: 'রিভ্যালিডেশন ব্যর্থ হয়েছে' });
@@ -149,13 +151,19 @@ export default function JobFeedManager() {
     }
 
     try {
-      const startAtIso = new Date(`${startDateVal}T00:00:00.000Z`).toISOString();
-      const endAtIso = new Date(`${endDateVal}T23:59:59.999Z`).toISOString();
+      const startObj = startDateVal ? new Date(`${startDateVal}T00:00:00.000Z`) : null;
+      const endObj = endDateVal ? new Date(`${endDateVal}T23:59:59.999Z`) : null;
+      if ((startObj && Number.isNaN(startObj.getTime())) || (endObj && Number.isNaN(endObj.getTime()))) {
+        alert('সঠিক শুরুর ও শেষের তারিখ প্রদান করুন');
+        return;
+      }
+      const startAtIso = startObj ? startObj.toISOString() : undefined;
+      const endAtIso = endObj ? endObj.toISOString() : undefined;
 
       if (editingPlacement) {
         const res = await fetch(`/api/admin/featured-jobs/${editingPlacement.id}`, {
           method: 'PATCH',
-          headers: ADMIN_REQ_HEADERS,
+          headers: getAdminHeaders(),
           body: JSON.stringify({
             placement: selectedPlacementTarget,
             priority: priorityVal,
@@ -173,7 +181,7 @@ export default function JobFeedManager() {
       } else {
         const res = await fetch('/api/admin/featured-jobs', {
           method: 'POST',
-          headers: ADMIN_REQ_HEADERS,
+          headers: getAdminHeaders(),
           body: JSON.stringify({
             jobId: selectedJobId,
             placement: selectedPlacementTarget,
@@ -205,12 +213,14 @@ export default function JobFeedManager() {
     try {
       const res = await fetch(`/api/admin/featured-jobs/${id}`, {
         method: 'DELETE',
-        headers: ADMIN_REQ_HEADERS
+        headers: getAdminHeaders()
       });
       const data = await res.json();
       if (data.success) {
         setActionMessage({ type: 'success', text: 'ফিচার্ড প্লেসমেন্ট সফলভাবে মুছে ফেলা হয়েছে!' });
         loadData();
+      } else {
+        alert(data.error || 'মুছে ফেলা সম্ভব হয়নি');
       }
     } catch {
       alert('মুছে ফেলা সম্ভব হয়নি');
@@ -222,13 +232,15 @@ export default function JobFeedManager() {
     try {
       const res = await fetch('/api/admin/job-feeds', {
         method: 'POST',
-        headers: ADMIN_REQ_HEADERS,
+        headers: getAdminHeaders(),
         body: JSON.stringify(config)
       });
       const data = await res.json();
       if (data.success) {
         setActionMessage({ type: 'success', text: 'ফিড কনফিগারেশন সফলভাবে সংরক্ষিত হয়েছে!' });
         setConfig(data.config || data.feed || config);
+      } else {
+        alert(data.error || 'কনফিগারেশন সংরক্ষণে ত্রুটি');
       }
     } catch {
       alert('কনফিগারেশন সংরক্ষণে ত্রুটি');

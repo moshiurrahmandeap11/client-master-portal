@@ -41,9 +41,12 @@ import { FaLandmarkFlag } from 'react-icons/fa6';
 import { storage } from '@/lib/store';
 import { fetchWithAuth } from '@/lib/axios';
 import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { usePlatformSettings, getPlatformContacts } from '@/hooks/usePlatformQueries';
 import { ApplicationRequest } from '@/types';
 
 export default function ApplicationsPage() {
+  const { data: platformSettings } = usePlatformSettings();
+  const contacts = getPlatformContacts(platformSettings);
   const [applications, setApplications] = useState<ApplicationRequest[]>([]);
   const [selectedApp, setSelectedApp] = useState<ApplicationRequest | null>(null);
   const [statusFilter, setStatusFilter] = useState<'all' | 'processing' | 'completed' | 'pending_payment' | 'rejected'>('all');
@@ -76,6 +79,7 @@ export default function ApplicationsPage() {
   const mapAppItem = (a: any): ApplicationRequest => ({
     ...a,
     status: normalizeAppStatus(a.status),
+    teleTalkTrackingId: a.teletalkUserId || a.teleTalkUserId || a.teleTalkTrackingId || a.trackingNumber || '',
     jobTitle: a.jobTitle || a.job?.title || a.job?.titleBn || 'সরকারি চাকরির আবেদন',
     organization: a.organization || a.job?.organization || '',
     date: a.date || (a.submittedAt ? new Date(a.submittedAt).toISOString().split('T')[0] : new Date().toISOString().split('T')[0]),
@@ -121,7 +125,6 @@ export default function ApplicationsPage() {
           }
           if (typeof window !== 'undefined') {
             try {
-              localStorage.setItem('cs_apps_data', JSON.stringify(mappedServer));
               const user = storage.getUser();
               if (user && user.id) {
                 localStorage.setItem('cs_apps_data_' + user.id, JSON.stringify(mappedServer));
@@ -1164,7 +1167,7 @@ export default function ApplicationsPage() {
                     </div>
                   </div>
                   <p className="text-[10px] text-slate-500 mt-2">
-                    হেল্পলাইন: ০১৭৭৪-৩৬৬৬৪৩ • ওয়েবসাইট: job-portal.moshiur.pro • ইমেইল: support@moshiur.pro
+                    হেল্পলাইন: {contacts.supportPhone || '০১৭৭৪-৩৬৬৬৪৩'} • ওয়েবসাইট: job-portal.moshiur.pro • ইমেইল: {contacts.contactEmail || 'support@moshiur.pro'}
                   </p>
                 </div>
 

@@ -1,5 +1,7 @@
 'use client';
 
+
+import { showConfirm } from '@/lib/sweetalert';
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/axios';
@@ -554,8 +556,8 @@ export default function DynamicContentManager() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      if (confirm(`এই ${spec.label} মুছে ফেলতে চান?`)) {
+                    onClick={async () => {
+                      if (await showConfirm(`এই ${spec.label} মুছে ফেলতে চান?`)) {
                         deleteMutation.mutate(item.id);
                       }
                     }}

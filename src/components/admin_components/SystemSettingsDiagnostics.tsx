@@ -1,5 +1,7 @@
 'use client';
 
+
+import { showAlert, showConfirm } from '@/lib/sweetalert';
 import React, { useState, useEffect } from 'react';
 import { getAdminHeaders } from '@/lib/axios';
 import { CustomSelect } from '@/components/ui/Select';
@@ -291,10 +293,10 @@ export default function SystemSettingsDiagnostics({
         setTimeout(() => setSettingsSuccess(null), 4000);
       } else {
         const d = await res.json();
-        alert(d.error || 'সেটিংস সংরক্ষণে ত্রুটি');
+        showAlert(d.error || 'সেটিংস সংরক্ষণে ত্রুটি');
       }
     } catch {
-      alert('সার্ভার এরর');
+      showAlert('সার্ভার এরর');
     } finally {
       setIsSavingSettings(false);
     }
@@ -332,10 +334,10 @@ export default function SystemSettingsDiagnostics({
         };
         setStaffList([...staffList, newMember]);
       } else {
-        alert(data?.message || 'স্টাফ যোগ করতে ব্যর্থ হয়েছে');
+        showAlert(data?.message || 'স্টাফ যোগ করতে ব্যর্থ হয়েছে');
       }
     } catch {
-      alert('সার্ভার এরর');
+      showAlert('সার্ভার এরর');
     } finally {
       setShowAddStaffModal(false);
       setNewStaffName('');
@@ -345,7 +347,7 @@ export default function SystemSettingsDiagnostics({
   };
 
   const handleDeleteStaff = async (id: string, name: string) => {
-    if (!window.confirm(`আপনি কি নিশ্চিত যে "${name}" স্টাফ অ্যাকাউন্টটি মুছে ফেলতে চান?`)) return;
+    if (!await showConfirm(`আপনি কি নিশ্চিত যে "${name}" স্টাফ অ্যাকাউন্টটি মুছে ফেলতে চান?`)) return;
     try {
       const res = await fetch(`/api/admin/staff/${id}`, {
         method: 'DELETE',
@@ -355,10 +357,10 @@ export default function SystemSettingsDiagnostics({
         setStaffList((prev) => prev.filter((s) => s.id !== id));
       } else {
         const d = await res.json().catch(() => ({}));
-        alert(d?.message || 'স্টাফ অ্যাকাউন্ট মুছে ফেলা যায়নি');
+        showAlert(d?.message || 'স্টাফ অ্যাকাউন্ট মুছে ফেলা যায়নি');
       }
     } catch {
-      alert('সার্ভার এরর');
+      showAlert('সার্ভার এরর');
     }
   };
 

@@ -1,5 +1,7 @@
 'use client';
 
+
+import { showAlert, showConfirm, showPrompt } from '@/lib/sweetalert';
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { 
@@ -74,7 +76,7 @@ export default function DeadlineAlertManager() {
   }, []);
 
   const handleApproveProposal = async (proposalId: string) => {
-    const notes = prompt('অনুমোদন সংক্রান্ত নোট লিখুন (ঐচ্ছিক):', 'অফিসিয়াল সার্কুলার যাচাই করে অনুমোদিত');
+    const notes = await showPrompt('অনুমোদন সংক্রান্ত নোট লিখুন (ঐচ্ছিক):', 'অফিসিয়াল সার্কুলার যাচাই করে অনুমোদিত');
     setIsActionRunning(true);
     try {
       const res = await fetch(`/api/admin/circular-changes/${proposalId}`, {
@@ -84,20 +86,20 @@ export default function DeadlineAlertManager() {
       });
       const data = await res.json();
       if (res.ok) {
-        alert('প্রস্তাবনাটি সফলভাবে অনুমোদিত এবং মূল বিজ্ঞপ্তিতে প্রতিফলিত হয়েছে!');
+        showAlert('প্রস্তাবনাটি সফলভাবে অনুমোদিত এবং মূল বিজ্ঞপ্তিতে প্রতিফলিত হয়েছে!');
         fetchAllData();
       } else {
-        alert(data.error || 'অনুমোদন ব্যর্থ হয়েছে');
+        showAlert(data.error || 'অনুমোদন ব্যর্থ হয়েছে');
       }
     } catch {
-      alert('সার্ভার এরর');
+      showAlert('সার্ভার এরর');
     } finally {
       setIsActionRunning(false);
     }
   };
 
   const handleRejectProposal = async (proposalId: string) => {
-    const reason = prompt('বাতিলের কারণ লিখুন:', 'ভুল বা অপ্রামাণ্য তথ্য');
+    const reason = await showPrompt('বাতিলের কারণ লিখুন:', 'ভুল বা অপ্রামাণ্য তথ্য');
     if (!reason) return;
     setIsActionRunning(true);
     try {
@@ -107,21 +109,21 @@ export default function DeadlineAlertManager() {
         body: JSON.stringify({ action: 'reject', reason })
       });
       if (res.ok) {
-        alert('প্রস্তাবনাটি বাতিল করা হয়েছে।');
+        showAlert('প্রস্তাবনাটি বাতিল করা হয়েছে।');
         fetchAllData();
       } else {
         const d = await res.json().catch(() => ({}));
-        alert(d.error || 'প্রস্তাবনা বাতিল করা যায়নি');
+        showAlert(d.error || 'প্রস্তাবনা বাতিল করা যায়নি');
       }
     } catch {
-      alert('সার্ভার এরর');
+      showAlert('সার্ভার এরর');
     } finally {
       setIsActionRunning(false);
     }
   };
 
   const handleTriggerMonitoring = async () => {
-    if (!confirm('আপনি কি নিশ্চিত যে এখনই সম্পূর্ণ ডেডলাইন মনিটরিং, এক্সপায়রেশন চেক ও রিমাইন্ডার ডিসপ্যাচ চালাতে চান?')) return;
+    if (!await showConfirm('আপনি কি নিশ্চিত যে এখনই সম্পূর্ণ ডেডলাইন মনিটরিং, এক্সপায়রেশন চেক ও রিমাইন্ডার ডিসপ্যাচ চালাতে চান?')) return;
     setIsActionRunning(true);
     try {
       const res = await fetch('/api/admin/monitoring/run', {
@@ -136,13 +138,13 @@ export default function DeadlineAlertManager() {
           closingSoonCount: data.urgentAlertsDetected ?? 0,
           alertsGenerated: data.urgentAlertsDetected ?? 0,
         };
-        alert(`মনিটরিং সম্পন্ন! মোট চাকরি চেক: ${toBanglaNumber(rec.jobsChecked)}, আজ শেষ: ${toBanglaNumber(rec.closingTodayCount)}, ৩ দিনে শেষ: ${toBanglaNumber(rec.closingSoonCount)}, নতুন অ্যালার্ট: ${toBanglaNumber(rec.alertsGenerated)}`);
+        showAlert(`মনিটরিং সম্পন্ন! মোট চাকরি চেক: ${toBanglaNumber(rec.jobsChecked)}, আজ শেষ: ${toBanglaNumber(rec.closingTodayCount)}, ৩ দিনে শেষ: ${toBanglaNumber(rec.closingSoonCount)}, নতুন অ্যালার্ট: ${toBanglaNumber(rec.alertsGenerated)}`);
         fetchAllData();
       } else {
-        alert(data.error || 'মনিটরিং ব্যর্থ হয়েছে');
+        showAlert(data.error || 'মনিটরিং ব্যর্থ হয়েছে');
       }
     } catch {
-      alert('সার্ভার এরর');
+      showAlert('সার্ভার এরর');
     } finally {
       setIsActionRunning(false);
     }

@@ -1,5 +1,7 @@
 'use client';
 
+
+import { showAlert, showConfirm, showPrompt } from '@/lib/sweetalert';
 import React, { useState, useEffect, useMemo, Suspense } from 'react';
 import Link from 'next/link';
 import { getDivisionForDistrict, normalizeToEnglishDistrict, normalizeToEnglishDivision } from '@/constants';
@@ -339,7 +341,7 @@ function AdminContent() {
 
   const handleApplyCorrigendum = async () => {
     if (!corrigendumJob || !corrigendumDate.trim()) {
-      alert('অনুগ্রহ করে নতুন বর্ধিত শেষ তারিখ প্রদান করুন');
+      showAlert('অনুগ্রহ করে নতুন বর্ধিত শেষ তারিখ প্রদান করুন');
       return;
     }
     setIsSavingCorrigendum(true);
@@ -358,16 +360,16 @@ function AdminContent() {
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        alert(`"${corrigendumJob.title}"-এর আবেদনের সময়সীমা সফলভাবে বৃদ্ধি করা হয়েছে!`);
+        showAlert(`"${corrigendumJob.title}"-এর আবেদনের সময়সীমা সফলভাবে বৃদ্ধি করা হয়েছে!`);
         setCorrigendumJob(null);
         setCorrigendumDate('');
         setCorrigendumNote('');
         fetchAllAdminData();
       } else {
-        alert(data.error || 'মেয়াদ বৃদ্ধি ব্যর্থ হয়েছে');
+        showAlert(data.error || 'মেয়াদ বৃদ্ধি ব্যর্থ হয়েছে');
       }
     } catch (err: any) {
-      alert(err.message || 'নেটওয়ার্ক সমস্যা');
+      showAlert(err.message || 'নেটওয়ার্ক সমস্যা');
     } finally {
       setIsSavingCorrigendum(false);
     }
@@ -417,7 +419,7 @@ function AdminContent() {
 
   const handleBulkDeleteJobs = async () => {
     if (selectedJobIds.length === 0) return;
-    if (!confirm(`আপনি কি নিশ্চিতভাবে নির্বাচিত ${selectedJobIds.length}টি সার্কুলার ডাটাবেজ থেকে মুছে ফেলতে চান? এটি আর ফিরিয়ে আনা যাবে না।`)) {
+    if (!await showConfirm(`আপনি কি নিশ্চিতভাবে নির্বাচিত ${selectedJobIds.length}টি সার্কুলার ডাটাবেজ থেকে মুছে ফেলতে চান? এটি আর ফিরিয়ে আনা যাবে না।`)) {
       return;
     }
     setIsBulkDeletingJobs(true);
@@ -429,15 +431,15 @@ function AdminContent() {
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        alert(data.message || `${selectedJobIds.length}টি সার্কুলার মুছে ফেলা হয়েছে!`);
+        showAlert(data.message || `${selectedJobIds.length}টি সার্কুলার মুছে ফেলা হয়েছে!`);
         const deletedSet = new Set(selectedJobIds);
         setJobs(prev => prev.filter(j => !deletedSet.has(j.id)));
         setSelectedJobIds([]);
       } else {
-        alert(data.error || 'সার্কুলারগুলো মুছে ফেলা সম্ভব হয়নি।');
+        showAlert(data.error || 'সার্কুলারগুলো মুছে ফেলা সম্ভব হয়নি।');
       }
     } catch (err: any) {
-      alert(`মুছে ফেলতে ত্রুটি: ${err.message}`);
+      showAlert(`মুছে ফেলতে ত্রুটি: ${err.message}`);
     } finally {
       setIsBulkDeletingJobs(false);
     }
@@ -453,19 +455,19 @@ function AdminContent() {
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        alert(data.message || 'স্ট্যাটাস আপডেট হয়েছে!');
+        showAlert(data.message || 'স্ট্যাটাস আপডেট হয়েছে!');
         fetchAllAdminData();
         setSelectedJobIds([]);
       } else {
-        alert(data.error || 'স্ট্যাটাস আপডেট ব্যর্থ হয়েছে।');
+        showAlert(data.error || 'স্ট্যাটাস আপডেট ব্যর্থ হয়েছে।');
       }
     } catch (err: any) {
-      alert(`ত্রুটি: ${err.message}`);
+      showAlert(`ত্রুটি: ${err.message}`);
     }
   };
 
   const handleDeleteJob = async (jobId: string, jobTitle: string) => {
-    if (!confirm(`আপনি কি নিশ্চিত যে "${jobTitle}" সার্কুলারটি স্থায়ীভাবে মুছে ফেলতে চান?`)) return;
+    if (!await showConfirm(`আপনি কি নিশ্চিত যে "${jobTitle}" সার্কুলারটি স্থায়ীভাবে মুছে ফেলতে চান?`)) return;
     setIsDeletingJobId(jobId);
     try {
       const res = await fetch(`/api/admin/jobs/${jobId}`, {
@@ -474,14 +476,14 @@ function AdminContent() {
       });
       const data = await res.json();
       if (data.success) {
-        alert('সার্কুলারটি সফলভাবে মুছে ফেলা হয়েছে!');
+        showAlert('সার্কুলারটি সফলভাবে মুছে ফেলা হয়েছে!');
         setJobs(prev => prev.filter(j => j.id !== jobId));
         if (editingJob && editingJob.id === jobId) setEditingJob(null);
       } else {
-        alert(data.error || 'সার্কুলারটি মুছতে সমস্যা হয়েছে।');
+        showAlert(data.error || 'সার্কুলারটি মুছতে সমস্যা হয়েছে।');
       }
     } catch {
-      alert('সার্ভার এরর: সংযোগ ব্যর্থ হয়েছে।');
+      showAlert('সার্ভার এরর: সংযোগ ব্যর্থ হয়েছে।');
     } finally {
       setIsDeletingJobId(null);
     }
@@ -499,7 +501,7 @@ function AdminContent() {
       });
       const data = await res.json();
       if (data.success) {
-        alert('টেলিটক অলজবস লাইভ সিঙ্ক সফল!\n' + (data.stats?.newJobsAdded || 0) + 'টি নতুন সার্কুলার যুক্ত হয়েছে, ' + (data.stats?.updatedJobs || 0) + 'টি আপডেট হয়েছে।');
+        showAlert('টেলিটক অলজবস লাইভ সিঙ্ক সফল!\n' + (data.stats?.newJobsAdded || 0) + 'টি নতুন সার্কুলার যুক্ত হয়েছে, ' + (data.stats?.updatedJobs || 0) + 'টি আপডেট হয়েছে।');
         const jobsRes = await fetch('/api/admin/jobs?limit=500', {
           headers: getAdminHeaders()
         });
@@ -508,10 +510,10 @@ function AdminContent() {
           setJobs(jData.jobs || []);
         }
       } else {
-        alert(data.error || 'সিঙ্ক ব্যর্থ হয়েছে');
+        showAlert(data.error || 'সিঙ্ক ব্যর্থ হয়েছে');
       }
     } catch (e: any) {
-      alert('নেটওয়ার্ক ত্রুটি: ' + e.message);
+      showAlert('নেটওয়ার্ক ত্রুটি: ' + e.message);
     } finally {
       setIsSyncingAlljobs(false);
     }
@@ -531,16 +533,16 @@ function AdminContent() {
       if (data.success) {
         setJobs(prev => prev.map(j => j.id === job.id ? data.job : j));
       } else {
-        alert(data.error || data.message || 'স্ট্যাটাস পরিবর্তন ব্যর্থ হয়েছে।');
+        showAlert(data.error || data.message || 'স্ট্যাটাস পরিবর্তন ব্যর্থ হয়েছে।');
       }
     } catch {
-      alert('স্ট্যাটাস পরিবর্তন ব্যর্থ হয়েছে।');
+      showAlert('স্ট্যাটাস পরিবর্তন ব্যর্থ হয়েছে।');
     }
   };
 
   const handleAutoGenerateSeo = () => {
     if (!newTitle.trim() && !newOrg.trim()) {
-      alert('আগে পদবী ও প্রতিষ্ঠানের নাম লিখুন!');
+      showAlert('আগে পদবী ও প্রতিষ্ঠানের নাম লিখুন!');
       return;
     }
     const t = `${newTitle} - ${newOrg} নিয়োগ বিজ্ঞপ্তি ২০২৬ | চাকরি সেবা`;
@@ -602,14 +604,14 @@ function AdminContent() {
       });
       const data = await res.json();
       if (data.success) {
-        alert('বিজ্ঞপ্তির তথ্য সফলভাবে আপডেট হয়েছে!');
+        showAlert('বিজ্ঞপ্তির তথ্য সফলভাবে আপডেট হয়েছে!');
         setJobs(prev => prev.map(j => j.id === editingJob.id ? data.job : j));
         setEditingJob(null);
       } else {
-        alert(data.error || 'আপডেট করতে সমস্যা হয়েছে।');
+        showAlert(data.error || 'আপডেট করতে সমস্যা হয়েছে।');
       }
     } catch (err: any) {
-      alert('নেটওয়ার্ক সমস্যা: ' + err.message);
+      showAlert('নেটওয়ার্ক সমস্যা: ' + err.message);
     } finally {
       setIsUpdatingJob(false);
     }
@@ -846,7 +848,7 @@ function AdminContent() {
   };
 
   const handleLogout = async () => {
-    if (!confirm('আপনি কি নিশ্চিত যে অ্যাডমিন কনসোল থেকে লগআউট করতে চান?')) return;
+    if (!await showConfirm('আপনি কি নিশ্চিত যে অ্যাডমিন কনসোল থেকে লগআউট করতে চান?')) return;
     try {
       await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
     } catch (e) {}
@@ -861,7 +863,7 @@ function AdminContent() {
   // Bulk Approval Handler for Step 2.2 Payment Verification
   const handleBulkApprovePayments = async () => {
     if (selectedPaymentIds.length === 0) return;
-    if (!confirm(`আপনি কি নিশ্চিত যে নির্বাচিত ${selectedPaymentIds.length} টি পেমেন্ট একসাথে অনুমোদন করতে চান?`)) return;
+    if (!await showConfirm(`আপনি কি নিশ্চিত যে নির্বাচিত ${selectedPaymentIds.length} টি পেমেন্ট একসাথে অনুমোদন করতে চান?`)) return;
 
     setIsBulkApproving(true);
     let successCount = 0;
@@ -880,11 +882,11 @@ function AdminContent() {
           if (res.ok) successCount++;
         } catch (e) {}
       }
-      alert(`${successCount} টি পেমেন্ট সফলভাবে এক ক্লিকে অনুমোদন করা হয়েছে!`);
+      showAlert(`${successCount} টি পেমেন্ট সফলভাবে এক ক্লিকে অনুমোদন করা হয়েছে!`);
       setSelectedPaymentIds([]);
       fetchAllAdminData();
     } catch {
-      alert('বাল্ক অনুমোদনে কিছু সমস্যা হয়েছে।');
+      showAlert('বাল্ক অনুমোদনে কিছু সমস্যা হয়েছে।');
     } finally {
       setIsBulkApproving(false);
     }
@@ -908,19 +910,19 @@ function AdminContent() {
         })
       });
       if (res.ok) {
-        alert('পেমেন্ট সফলভাবে অনুমোদিত এবং আবেদন প্রসেসিং কিউতে পাঠানো হয়েছে!');
+        showAlert('পেমেন্ট সফলভাবে অনুমোদিত এবং আবেদন প্রসেসিং কিউতে পাঠানো হয়েছে!');
         fetchAllAdminData();
       } else {
         const d = await res.json();
-        alert(d.error || 'ব্যর্থ হয়েছে');
+        showAlert(d.error || 'ব্যর্থ হয়েছে');
       }
     } catch {
-      alert('সার্ভার এরর');
+      showAlert('সার্ভার এরর');
     }
   };
 
   const handleRejectPayment = async (appId: string) => {
-    const reason = prompt('বাতিলের কারণ লিখুন (যেমন: ভুল ট্রানজেকশন আইডি বা টাকা পাওয়া যায়নি):', 'অকার্যকর ট্রানজেকশন আইডি');
+    const reason = await showPrompt('বাতিলের কারণ লিখুন (যেমন: ভুল ট্রানজেকশন আইডি বা টাকা পাওয়া যায়নি):', 'অকার্যকর ট্রানজেকশন আইডি');
     if (!reason) return;
     try {
       const res = await fetch(`/api/applications/${appId}`, {
@@ -933,19 +935,19 @@ function AdminContent() {
         })
       });
       if (res.ok) {
-        alert('আবেদন বাতিল করা হয়েছে।');
+        showAlert('আবেদন বাতিল করা হয়েছে।');
         fetchAllAdminData();
       } else {
         const d = await res.json().catch(() => ({}));
-        alert(d.error || d.message || 'আবেদন বাতিল ব্যর্থ হয়েছে');
+        showAlert(d.error || d.message || 'আবেদন বাতিল ব্যর্থ হয়েছে');
       }
     } catch {
-      alert('ব্যর্থ হয়েছে');
+      showAlert('ব্যর্থ হয়েছে');
     }
   };
 
   const handleUpdateTrackingId = async (appId: string) => {
-    const tracking = prompt('টেলিটক ট্র্যাকিং আইডি / ইউজার আইডি প্রদান করুন:', 'TELETALK-' + Math.floor(100000 + Math.random() * 900000));
+    const tracking = await showPrompt('টেলিটক ট্র্যাকিং আইডি / ইউজার আইডি প্রদান করুন:', 'TELETALK-' + Math.floor(100000 + Math.random() * 900000));
     if (!tracking) return;
     try {
       const res = await fetch(`/api/applications/${appId}`, {
@@ -959,19 +961,19 @@ function AdminContent() {
         })
       });
       if (res.ok) {
-        alert('ট্র্যাকিং আইডি সফলভাবে সংরক্ষিত হয়েছে!');
+        showAlert('ট্র্যাকিং আইডি সফলভাবে সংরক্ষিত হয়েছে!');
         fetchAllAdminData();
       } else {
         const d = await res.json().catch(() => ({}));
-        alert(d.error || d.message || 'ট্র্যাকিং আইডি সংরক্ষণ ব্যর্থ হয়েছে');
+        showAlert(d.error || d.message || 'ট্র্যাকিং আইডি সংরক্ষণ ব্যর্থ হয়েছে');
       }
     } catch {
-      alert('ব্যর্থ হয়েছে');
+      showAlert('ব্যর্থ হয়েছে');
     }
   };
 
   const handleRestoreToProcessing = async (appId: string) => {
-    if (!confirm('আপনি কি নিশ্চিত যে আবেদনটি বাতিল তালিকা থেকে পুনরায় প্রসেসিং কিউতে পাঠাতে চান?')) return;
+    if (!await showConfirm('আপনি কি নিশ্চিত যে আবেদনটি বাতিল তালিকা থেকে পুনরায় প্রসেসিং কিউতে পাঠাতে চান?')) return;
     try {
       const res = await fetch(`/api/applications/${appId}`, {
         method: 'PATCH',
@@ -983,19 +985,19 @@ function AdminContent() {
         })
       });
       if (res.ok) {
-        alert('আবেদনটি সফলভাবে পুনরায় প্রসেসিং কিউতে পাঠানো হয়েছে!');
+        showAlert('আবেদনটি সফলভাবে পুনরায় প্রসেসিং কিউতে পাঠানো হয়েছে!');
         fetchAllAdminData();
       } else {
         const d = await res.json();
-        alert(d.error || 'ব্যর্থ হয়েছে');
+        showAlert(d.error || 'ব্যর্থ হয়েছে');
       }
     } catch {
-      alert('সার্ভার এরর');
+      showAlert('সার্ভার এরর');
     }
   };
 
   const handleAttachPdf = async (appId: string) => {
-    const pdfUrl = prompt('অ্যাপ্লিক্যান্ট কপি PDF এর লিংক দিন (https://... বা /uploads/...):', '');
+    const pdfUrl = await showPrompt('অ্যাপ্লিক্যান্ট কপি PDF এর লিংক দিন (https://... বা /uploads/...):', '');
     if (!pdfUrl || !pdfUrl.trim()) return;
     try {
       const res = await fetch(`/api/applications/${appId}`, {
@@ -1009,21 +1011,21 @@ function AdminContent() {
         })
       });
       if (res.ok) {
-        alert('অ্যাপ্লিক্যান্ট কপি যুক্ত ও আবেদন সফলভাবে সম্পন্ন করা হয়েছে!');
+        showAlert('অ্যাপ্লিক্যান্ট কপি যুক্ত ও আবেদন সফলভাবে সম্পন্ন করা হয়েছে!');
         fetchAllAdminData();
       } else {
         const d = await res.json().catch(() => ({}));
-        alert(d.error || d.message || 'অ্যাপ্লিক্যান্ট কপি সংযুক্ত করা যায়নি');
+        showAlert(d.error || d.message || 'অ্যাপ্লিক্যান্ট কপি সংযুক্ত করা যায়নি');
       }
     } catch {
-      alert('ব্যর্থ হয়েছে');
+      showAlert('ব্যর্থ হয়েছে');
     }
   };
 
   const handleCreateJob = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim() || !newOrg.trim()) {
-      alert('পদবীর নাম এবং প্রতিষ্ঠানের নাম আবশ্যক!');
+      showAlert('পদবীর নাম এবং প্রতিষ্ঠানের নাম আবশ্যক!');
       return;
     }
     setIsSubmittingJob(true);
@@ -1057,7 +1059,7 @@ function AdminContent() {
         })
       });
       if (res.ok) {
-        alert('নতুন সার্কুলার সফলভাবে লাইভ প্রকাশ করা হয়েছে!');
+        showAlert('নতুন সার্কুলার সফলভাবে লাইভ প্রকাশ করা হয়েছে!');
         setNewTitle('');
         setNewOrg('');
         setNewSeoTitle('');
@@ -1069,10 +1071,10 @@ function AdminContent() {
         fetchAllAdminData();
       } else {
         const d = await res.json();
-        alert(d.error || 'পোস্ট ব্যর্থ হয়েছে');
+        showAlert(d.error || 'পোস্ট ব্যর্থ হয়েছে');
       }
     } catch {
-      alert('সার্ভার সংযোগ সমস্যা');
+      showAlert('সার্ভার সংযোগ সমস্যা');
     } finally {
       setIsSubmittingJob(false);
     }
@@ -1080,7 +1082,7 @@ function AdminContent() {
 
     const handleRunEligibilitySimulation = async () => {
     if (!simSelectedCandidateId || !simSelectedJobId) {
-      alert('দয়া করে প্রার্থী এবং সার্কুলার উভয়ই নির্বাচন করুন।');
+      showAlert('দয়া করে প্রার্থী এবং সার্কুলার উভয়ই নির্বাচন করুন।');
       return;
     }
     setIsSimulating(true);
@@ -1100,7 +1102,7 @@ function AdminContent() {
       }
       setSimResult(data);
     } catch (err: any) {
-      alert('সিমুলেশন ত্রুটি: ' + err.message);
+      showAlert('সিমুলেশন ত্রুটি: ' + err.message);
     } finally {
       setIsSimulating(false);
     }
@@ -1129,19 +1131,19 @@ function AdminContent() {
         };
         setEditingDraft(enriched);
         setDrafts(prev => prev.map(d => d.id === draft.id ? enriched : d));
-        alert('Gemini AI দ্বারা খাঁটি বাংলা কনটেন্ট ও এসইও সফলভাবে প্রস্তুত হয়েছে!');
+        showAlert('Gemini AI দ্বারা খাঁটি বাংলা কনটেন্ট ও এসইও সফলভাবে প্রস্তুত হয়েছে!');
       } else {
-        alert(`AI জেনারেশন ব্যর্থ: ${data.error || 'অজানা সমস্যা'}`);
+        showAlert(`AI জেনারেশন ব্যর্থ: ${data.error || 'অজানা সমস্যা'}`);
       }
     } catch (e: any) {
-      alert(`সার্ভারে যোগাযোগ করতে ব্যর্থ হয়েছে: ${e.message}`);
+      showAlert(`সার্ভারে যোগাযোগ করতে ব্যর্থ হয়েছে: ${e.message}`);
     } finally {
       setIsGeneratingAi(false);
     }
   };
 
   const handleApproveDraft = async (draft: CircularDraft, customOverrides?: any) => {
-    if (!customOverrides && !confirm('আপনি কি এই খসড়া সার্কুলারটি অনুমোদন করে মূল ওয়েবসাইটে প্রকাশ করতে চান?')) return;
+    if (!customOverrides && !await showConfirm('আপনি কি এই খসড়া সার্কুলারটি অনুমোদন করে মূল ওয়েবসাইটে প্রকাশ করতে চান?')) return;
     setIsApprovingDraft(true);
     try {
       const res = await fetch('/api/admin/sources/drafts', {
@@ -1154,22 +1156,22 @@ function AdminContent() {
         })
       });
       if (res.ok) {
-        alert('খসড়াটি সফলভাবে অনুমোদিত এবং মূল ওয়েবসাইটে লাইভ প্রকাশিত হয়েছে!');
+        showAlert('খসড়াটি সফলভাবে অনুমোদিত এবং মূল ওয়েবসাইটে লাইভ প্রকাশিত হয়েছে!');
         setEditingDraft(null);
         fetchAllAdminData();
       } else {
         const err = await res.json().catch(() => ({}));
-        alert(`অনুমোদন ব্যর্থ: ${err.error || 'অজানা ত্রুটি'}`);
+        showAlert(`অনুমোদন ব্যর্থ: ${err.error || 'অজানা ত্রুটি'}`);
       }
     } catch {
-      alert('সার্ভারে যোগাযোগ করতে ব্যর্থ হয়েছে');
+      showAlert('সার্ভারে যোগাযোগ করতে ব্যর্থ হয়েছে');
     } finally {
       setIsApprovingDraft(false);
     }
   };
 
   const handleRejectDraft = async (draft: CircularDraft) => {
-    if (!confirm(`আপনি কি "${draft.extractedTitle}" খসড়াটি বাতিল করতে চান?`)) return;
+    if (!await showConfirm(`আপনি কি "${draft.extractedTitle}" খসড়াটি বাতিল করতে চান?`)) return;
     try {
       const res = await fetch('/api/admin/sources/drafts', {
         method: 'POST',
@@ -1177,14 +1179,14 @@ function AdminContent() {
         body: JSON.stringify({ action: 'reject', draftId: draft.id })
       });
       if (res.ok) {
-        alert('খসড়া সার্কুলারটি সফলভাবে বাতিল করা হয়েছে।');
+        showAlert('খসড়া সার্কুলারটি সফলভাবে বাতিল করা হয়েছে।');
         fetchAllAdminData();
       } else {
         const err = await res.json().catch(() => ({}));
-        alert(`বাতিল ব্যর্থ: ${err.error || 'অজানা ত্রুটি'}`);
+        showAlert(`বাতিল ব্যর্থ: ${err.error || 'অজানা ত্রুটি'}`);
       }
     } catch {
-      alert('সার্ভারে যোগাযোগ করতে ব্যর্থ হয়েছে');
+      showAlert('সার্ভারে যোগাযোগ করতে ব্যর্থ হয়েছে');
     }
   };
 
@@ -1196,14 +1198,14 @@ function AdminContent() {
         body: JSON.stringify({ id: compId, companyId: compId, verified: !currentStatus })
       });
       if (res.ok) {
-        alert('কোম্পানির ভেরিফিকেশন স্ট্যাটাস হালনাগাদ করা হয়েছে!');
+        showAlert('কোম্পানির ভেরিফিকেশন স্ট্যাটাস হালনাগাদ করা হয়েছে!');
         fetchAllAdminData();
       } else {
         const d = await res.json().catch(() => ({}));
-        alert(d.error || d.message || 'ভেরিফিকেশন আপডেট ব্যর্থ হয়েছে');
+        showAlert(d.error || d.message || 'ভেরিফিকেশন আপডেট ব্যর্থ হয়েছে');
       }
     } catch {
-      alert('ব্যর্থ হয়েছে');
+      showAlert('ব্যর্থ হয়েছে');
     }
   };
 
@@ -1262,7 +1264,7 @@ function AdminContent() {
   // Step 2.5: Direct Drag & Drop / Quick File Upload for Applicant Copy
   const uploadQuickApplicantCopyFile = async (file: File) => {
     if (!quickUploadAppId) {
-      alert('অনুগ্রহ করে ড্রপডাউন থেকে আবেদনকারী নির্বাচন করুন।');
+      showAlert('অনুগ্রহ করে ড্রপডাউন থেকে আবেদনকারী নির্বাচন করুন।');
       return;
     }
 
@@ -1294,15 +1296,15 @@ function AdminContent() {
             })
           });
         }
-        alert(`ফাইল সফলভাবে আপলোড ও সংযুক্ত হয়েছে: ${data.fileName || data.filename || file.name}`);
+        showAlert(`ফাইল সফলভাবে আপলোড ও সংযুক্ত হয়েছে: ${data.fileName || data.filename || file.name}`);
         setQuickUploadAppId('');
         setQuickUploadTrackingId('');
         fetchAllAdminData();
       } else {
-        alert(data.message || data.error || 'আপলোড ব্যর্থ হয়েছে');
+        showAlert(data.message || data.error || 'আপলোড ব্যর্থ হয়েছে');
       }
     } catch {
-      alert('সার্ভার যোগাযোগ ত্রুটি');
+      showAlert('সার্ভার যোগাযোগ ত্রুটি');
     } finally {
       setIsQuickUploadingDoc(false);
     }
@@ -1317,7 +1319,7 @@ function AdminContent() {
 
   // Step 2.5: Unlink / Delete Applicant Copy
   const handleUnlinkPdf = async (appId: string) => {
-    if (!confirm('আপনি কি নিশ্চিত যে এই আবেদন থেকে অ্যাপ্লিক্যান্ট কপিটি মুছে ফেলতে চান?')) return;
+    if (!await showConfirm('আপনি কি নিশ্চিত যে এই আবেদন থেকে অ্যাপ্লিক্যান্ট কপিটি মুছে ফেলতে চান?')) return;
     try {
       const res = await fetch(`/api/applications/${appId}`, {
         method: 'PATCH',
@@ -1329,14 +1331,14 @@ function AdminContent() {
         })
       });
       if (res.ok) {
-        alert('অ্যাপ্লিক্যান্ট কপি সফলভাবে সরানো হয়েছে!');
+        showAlert('অ্যাপ্লিক্যান্ট কপি সফলভাবে সরানো হয়েছে!');
         fetchAllAdminData();
       } else {
         const d = await res.json();
-        alert(d.error || 'ব্যর্থ হয়েছে');
+        showAlert(d.error || 'ব্যর্থ হয়েছে');
       }
     } catch {
-      alert('সার্ভার এরর');
+      showAlert('সার্ভার এরর');
     }
   };
 
@@ -1344,7 +1346,7 @@ function AdminContent() {
   const exportDocumentsCsv = () => {
     const list = applications.filter(a => a.applicantCopyPdfUrl || a.pdfUrl);
     if (list.length === 0) {
-      alert('এক্সপোর্ট করার মতো কোনো ডকুমেন্ট পাওয়া যায়নি।');
+      showAlert('এক্সপোর্ট করার মতো কোনো ডকুমেন্ট পাওয়া যায়নি।');
       return;
     }
     const headers = ['আবেদন আইডি', 'প্রার্থীর নাম', 'মোবাইল নম্বর', 'পদবী', 'প্রতিষ্ঠান', 'ট্র্যাকিং আইডি', 'ডকুমেন্ট লিঙ্ক'];
@@ -1395,10 +1397,10 @@ function AdminContent() {
         setUploadSuccessMessage(`ফাইল সফলভাবে আপলোড হয়েছে: ${data.fileName}`);
         fetchAllAdminData();
       } else {
-        alert(data.error || 'ফাইল আপলোড ব্যর্থ হয়েছে');
+        showAlert(data.error || 'ফাইল আপলোড ব্যর্থ হয়েছে');
       }
     } catch {
-      alert('সার্ভার আপলোড যোগাযোগ ত্রুটি');
+      showAlert('সার্ভার আপলোড যোগাযোগ ত্রুটি');
     } finally {
       setIsUploadingPdf(false);
     }
@@ -1543,7 +1545,7 @@ function AdminContent() {
   // 1-Click CSV Export of Applications with UTF-8 BOM
   const exportApplicationsCsv = () => {
     if (filteredApplications.length === 0) {
-      alert('এক্সপোর্ট করার মতো কোনো আবেদন তালিকা পাওয়া যায়নি।');
+      showAlert('এক্সপোর্ট করার মতো কোনো আবেদন তালিকা পাওয়া যায়নি।');
       return;
     }
     const headers = ['আবেদন আইডি', 'প্রার্থীর নাম', 'মোবাইল', 'জেলা', 'চাকরির পদ', 'প্রতিষ্ঠান', 'পেমেন্ট মাধ্যম', 'TrxID', 'মোট ফি (টাকা)', 'স্ট্যাটাস', 'টেলিটক ট্র্যাকিং আইডি', 'তারিখ'];
@@ -1576,7 +1578,7 @@ function AdminContent() {
     e.preventDefault();
     if (!inspectingApp) return;
     if (!drawerTrackingId.trim()) {
-      alert('অনুগ্রহ করে টেলিটক ইউজার আইডি / ট্র্যাকিং নম্বর প্রদান করুন।');
+      showAlert('অনুগ্রহ করে টেলিটক ইউজার আইডি / ট্র্যাকিং নম্বর প্রদান করুন।');
       return;
     }
     setIsSubmittingDrawer(true);
@@ -1597,7 +1599,7 @@ function AdminContent() {
         })
       });
       if (res.ok) {
-        alert('আবেদন সফলভাবে সম্পন্ন হয়েছে এবং প্রার্থীর প্রোফাইলে অ্যাপ্লিক্যান্ট কপি রিলিজ হয়েছে!');
+        showAlert('আবেদন সফলভাবে সম্পন্ন হয়েছে এবং প্রার্থীর প্রোফাইলে অ্যাপ্লিক্যান্ট কপি রিলিজ হয়েছে!');
         fetchAllAdminData();
         setInspectingApp(prev => prev ? {
           ...prev,
@@ -1607,10 +1609,10 @@ function AdminContent() {
         } : null);
       } else {
         const d = await res.json();
-        alert(d.error || 'হালনাগাদ ব্যর্থ হয়েছে');
+        showAlert(d.error || 'হালনাগাদ ব্যর্থ হয়েছে');
       }
     } catch {
-      alert('সার্ভার যোগাযোগ ত্রুটি');
+      showAlert('সার্ভার যোগাযোগ ত্রুটি');
     } finally {
       setIsSubmittingDrawer(false);
     }
@@ -4679,7 +4681,7 @@ function AdminContent() {
                       <button
                         type="button"
                         onClick={() => {
-                          alert(`নির্বাচিত ${selectedDocAppIds.length} জন প্রার্থীর জন্য হোয়াটসঅ্যাপ ডেলিভারি কিউ চালু করা হয়েছে।`);
+                          showAlert(`নির্বাচিত ${selectedDocAppIds.length} জন প্রার্থীর জন্য হোয়াটসঅ্যাপ ডেলিভারি কিউ চালু করা হয়েছে।`);
                         }}
                         className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl flex items-center gap-1.5 shadow-2xs cursor-pointer transition-colors"
                       >

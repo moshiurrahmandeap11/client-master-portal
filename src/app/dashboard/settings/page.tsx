@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { showAlert, showConfirm } from '@/lib/sweetalert';
 import { 
   Settings, 
   Lock, 
@@ -110,7 +111,7 @@ export default function SettingsPage() {
   };
 
   const handleLogout = async () => {
-    if (!confirm('আপনি কি নিশ্চিত যে আপনার অ্যাকাউন্ট থেকে লগআউট করতে চান?')) return;
+    if (!(await showConfirm('আপনি কি নিশ্চিত যে আপনার অ্যাকাউন্ট থেকে লগআউট করতে চান?'))) return;
     setIsLoggingOut(true);
     try {
       await axiosInstance.post('/api/auth/logout');
@@ -144,7 +145,7 @@ export default function SettingsPage() {
       a.click();
       URL.revokeObjectURL(url);
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'তথ্য এক্সপোর্ট করা যায়নি');
+      showAlert(error instanceof Error ? error.message : 'তথ্য এক্সপোর্ট করা যায়নি');
     }
   };
 

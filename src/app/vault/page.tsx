@@ -1,5 +1,7 @@
 'use client';
 
+
+import { showAlert } from '@/lib/sweetalert';
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { 
@@ -73,7 +75,7 @@ export default function VaultPublicPage() {
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      alert('অনুগ্রহ করে শুধুমাত্র JPEG বা PNG ফরম্যাটের ছবি নির্বাচন করুন।');
+      showAlert('অনুগ্রহ করে শুধুমাত্র JPEG বা PNG ফরম্যাটের ছবি নির্বাচন করুন।');
       return;
     }
 

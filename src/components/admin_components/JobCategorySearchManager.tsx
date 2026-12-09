@@ -1,5 +1,7 @@
 'use client';
 
+
+import { showAlert } from '@/lib/sweetalert';
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import {
@@ -187,7 +189,7 @@ export default function JobCategorySearchManager() {
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        alert(data.error || 'ক্যাটাগরি ডিলিট ব্যর্থ হয়েছে');
+        showAlert(data.error || 'ক্যাটাগরি ডিলিট ব্যর্থ হয়েছে');
         return;
       }
 
@@ -196,7 +198,7 @@ export default function JobCategorySearchManager() {
       fetchCategories();
       fetchJobs();
     } catch (err: any) {
-      alert(err.message || 'ডিলিট করতে সমস্যা হয়েছে');
+      showAlert(err.message || 'ডিলিট করতে সমস্যা হয়েছে');
     } finally {
       setIsDeleting(false);
     }
@@ -218,7 +220,7 @@ export default function JobCategorySearchManager() {
 
       const data = await res.json();
       if (!res.ok || !data.success) {
-        alert(data.error || 'বাল্ক অ্যাসাইন ব্যর্থ হয়েছে');
+        showAlert(data.error || 'বাল্ক অ্যাসাইন ব্যর্থ হয়েছে');
         return;
       }
 
@@ -227,7 +229,7 @@ export default function JobCategorySearchManager() {
       fetchJobs();
       fetchCategories();
     } catch (err: any) {
-      alert(err.message || 'অ্যাসাইন করতে সমস্যা হয়েছে');
+      showAlert(err.message || 'অ্যাসাইন করতে সমস্যা হয়েছে');
     } finally {
       setIsBulkAssigning(false);
     }

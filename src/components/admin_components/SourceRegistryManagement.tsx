@@ -1,5 +1,7 @@
 'use client';
 
+
+import { showConfirm } from '@/lib/sweetalert';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Radio,
@@ -319,7 +321,7 @@ export default function SourceRegistryManagement() {
   };
 
   const handleDeleteSource = async (src: JobSource) => {
-    if (!confirm(`আপনি কি নিশ্চিতভাবে "${src.name}" সোর্সটি মুছে ফেলতে চান?`)) return;
+    if (!await showConfirm(`আপনি কি নিশ্চিতভাবে "${src.name}" সোর্সটি মুছে ফেলতে চান?`)) return;
     try {
       const res = await fetchAdmin(`/api/admin/sources/${src.id}`, {
         method: 'DELETE'

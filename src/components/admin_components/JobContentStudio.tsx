@@ -1,5 +1,7 @@
 'use client';
 
+
+import { showAlert, showConfirm } from '@/lib/sweetalert';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import {
@@ -163,7 +165,7 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
   const handleCreateNewPost = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newPostTitle.trim() || !newPostOrg.trim()) {
-      alert('পদের নাম ও প্রতিষ্ঠানের নাম আবশ্যক।');
+      showAlert('পদের নাম ও প্রতিষ্ঠানের নাম আবশ্যক।');
       return;
     }
 
@@ -197,10 +199,10 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
           setStudioState(data.state);
         }
       } else {
-        alert(data.error || 'নতুন পোস্ট তৈরি ব্যর্থ হয়েছে');
+        showAlert(data.error || 'নতুন পোস্ট তৈরি ব্যর্থ হয়েছে');
       }
     } catch (err: any) {
-      alert('ত্রুটি: ' + err.message);
+      showAlert('ত্রুটি: ' + err.message);
     } finally {
       setIsCreatingPost(false);
     }
@@ -229,10 +231,10 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
         setStudioState(nextState);
         setSaveStatusText('কন্টেন্ট সফলভাবে জেনারেট হয়েছে');
       } else if (data.error || data.message) {
-        alert(data.error || data.message);
+        showAlert(data.error || data.message);
       }
     } catch (err) {
-      alert('জেনারেশন ব্যর্থ হয়েছে');
+      showAlert('জেনারেশন ব্যর্থ হয়েছে');
     } finally {
       setGenerating(false);
     }
@@ -269,7 +271,7 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
   // Approval & Publishing trigger
   const handleApproveAndPublish = async () => {
     if (!selectedDraftId) return;
-    if (!confirm('আপনি কি নিশ্চিত যে এই সার্কুলারটির কন্টেন্ট ও এসইও তথ্য অনুমোদিত করে পাবলিক সাইটে প্রকাশ করতে চান?')) return;
+    if (!await showConfirm('আপনি কি নিশ্চিত যে এই সার্কুলারটির কন্টেন্ট ও এসইও তথ্য অনুমোদিত করে পাবলিক সাইটে প্রকাশ করতে চান?')) return;
     try {
       setLoading(true);
       const res = await fetch('/api/admin/content-studio/approve', {
@@ -279,14 +281,14 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
       });
       const data = await res.json();
       if (data.success) {
-        alert('অভিনন্দন! সার্কুলারটি সফলভাবে অনুমোদিত এবং পাবলিক সাইটে প্রকাশিত হয়েছে।');
+        showAlert('অভিনন্দন! সার্কুলারটি সফলভাবে অনুমোদিত এবং পাবলিক সাইটে প্রকাশিত হয়েছে।');
         setStudioState(data.state || data.draft || studioState);
         fetchQueue();
       } else {
-        alert(data.error || data.message || 'অনুমোদন ব্যর্থ হয়েছে');
+        showAlert(data.error || data.message || 'অনুমোদন ব্যর্থ হয়েছে');
       }
     } catch (err) {
-      alert('সার্ভার ত্রুটি');
+      showAlert('সার্ভার ত্রুটি');
     } finally {
       setLoading(false);
     }
@@ -1140,7 +1142,7 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
                       {!isCurrent && (
                         <button
                           onClick={async () => {
-                            if (!confirm(`আপনি কি ভার্সন #${rev.versionNumber}-এ ফেরত যেতে চান?`)) return;
+                            if (!await showConfirm(`আপনি কি ভার্সন #${rev.versionNumber}-এ ফেরত যেতে চান?`)) return;
                             try {
                               const res = await fetch('/api/admin/content-studio/generate', {
                                 method: 'POST',
@@ -1152,10 +1154,10 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
                               if (data.success && nextState) {
                                 setStudioState(nextState);
                                 setShowHistoryModal(false);
-                                alert(data.message || 'ভার্সন পুনরুদ্ধার হয়েছে');
+                                showAlert(data.message || 'ভার্সন পুনরুদ্ধার হয়েছে');
                               }
                             } catch (e) {
-                              alert('পুনরুদ্ধার ব্যর্থ হয়েছে');
+                              showAlert('পুনরুদ্ধার ব্যর্থ হয়েছে');
                             }
                           }}
                           className="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold border border-indigo-200 shrink-0"

@@ -1,5 +1,7 @@
 'use client';
 
+
+import { showConfirm } from '@/lib/sweetalert';
 import React, { useState, useEffect } from 'react';
 import {
   Send, Clock, CheckCircle2, AlertTriangle, AlertCircle, RefreshCw,
@@ -160,7 +162,7 @@ export default function JobPublishingCenter() {
 
   // Action: Archive Job
   async function handleArchive(job: JobCircular) {
-    if (!confirm(`আপনি কি নিশ্চিত যে "${job.title}" আর্কাইভ করতে চান? এটি পাবলিক তালিকা থেকে অপসারিত হবে।`)) return;
+    if (!await showConfirm(`আপনি কি নিশ্চিত যে "${job.title}" আর্কাইভ করতে চান? এটি পাবলিক তালিকা থেকে অপসারিত হবে।`)) return;
     setIsLoading(true);
     try {
       const res = await authFetch('/api/admin/publishing/archive', {
@@ -205,7 +207,7 @@ export default function JobPublishingCenter() {
 
   // Action: Cancel Scheduled Item
   async function handleCancelSchedule(queueId: string) {
-    if (!confirm('আপনি কি এই শিডিউল প্রকাশনাটি বাতিল করতে চান?')) return;
+    if (!await showConfirm('আপনি কি এই শিডিউল প্রকাশনাটি বাতিল করতে চান?')) return;
     setIsLoading(true);
     try {
       const res = await authFetch('/api/admin/publishing/cancel-schedule', {
@@ -779,7 +781,7 @@ export default function JobPublishingCenter() {
                           <button
                             type="button"
                             onClick={async () => {
-                              if (!confirm('এই রিডাইরেক্ট রুলটি মুছে ফেলতে চান?')) return;
+                              if (!await showConfirm('এই রিডাইরেক্ট রুলটি মুছে ফেলতে চান?')) return;
                               const res = await authFetch(`/api/admin/publishing/redirects/${r.id}`, { method: 'DELETE' });
                               if (res.ok) loadData();
                             }}

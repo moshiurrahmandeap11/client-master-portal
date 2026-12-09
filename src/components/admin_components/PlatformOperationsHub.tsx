@@ -1,5 +1,7 @@
 'use client';
 
+
+import { showConfirm } from '@/lib/sweetalert';
 import React, { useState, useEffect } from 'react';
 import {
   ShieldCheck,
@@ -165,7 +167,7 @@ export default function PlatformOperationsHub() {
   };
 
   const handleDeleteExpense = async (id: string) => {
-    if (!confirm('আপনি কি নিশ্চিতভাবে এই খরচ রেকর্ডটি মুছে ফেলতে চান?')) return;
+    if (!await showConfirm('আপনি কি নিশ্চিতভাবে এই খরচ রেকর্ডটি মুছে ফেলতে চান?')) return;
 
     try {
       const res = await fetch(`/api/admin/operations/expenses?id=${id}`, {

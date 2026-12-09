@@ -1,5 +1,7 @@
 'use client';
 
+
+import { showAlert } from '@/lib/sweetalert';
 import React, { useState, useEffect, useMemo, useRef, useLayoutEffect, useCallback, Suspense } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -429,7 +431,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
   const handleToggleEduLevel = (level: string) => {
     if (selectedEduLevels.includes(level)) {
       if (selectedEduLevels.length === 1) {
-        alert('অন্তত একটি শিক্ষাগত সনদ নির্বাচন থাকতে হবে।');
+        showAlert('অন্তত একটি শিক্ষাগত সনদ নির্বাচন থাকতে হবে।');
         return;
       }
       setSelectedEduLevels((prev) => prev.filter((l) => l !== level));
@@ -458,10 +460,10 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
       if (data.success && data.fileUrl) {
         setPaymentScreenshotUrl(data.fileUrl);
       } else {
-        alert(data.message || data.error || 'আপলোড ব্যর্থ হয়েছে');
+        showAlert(data.message || data.error || 'আপলোড ব্যর্থ হয়েছে');
       }
     } catch {
-      alert('স্ক্রিনশট আপলোডে সমস্যা হয়েছে');
+      showAlert('স্ক্রিনশট আপলোডে সমস্যা হয়েছে');
     } finally {
       setIsUploadingScreenshot(false);
     }
@@ -471,7 +473,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
     e.preventDefault();
     if (paymentMethod !== 'Wallet' && !trxId.trim()) {
       setActiveTab('payment');
-      alert('অনুগ্রহ করে ট্রানজ্যাকশন আইডি (TrxID) প্রদান করুন।');
+      showAlert('অনুগ্রহ করে ট্রানজ্যাকশন আইডি (TrxID) প্রদান করুন।');
       return;
     }
 
@@ -561,10 +563,10 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
         } catch {}
         setOrderSuccess(true);
       } else {
-        alert(data.error || data.message || 'আবেদন জমা দিতে সমস্যা হয়েছে।');
+        showAlert(data.error || data.message || 'আবেদন জমা দিতে সমস্যা হয়েছে।');
       }
     } catch (err: any) {
-      alert('নেটওয়ার্ক সমস্যা: ' + err.message);
+      showAlert('নেটওয়ার্ক সমস্যা: ' + err.message);
     } finally {
       setIsSubmitting(false);
     }

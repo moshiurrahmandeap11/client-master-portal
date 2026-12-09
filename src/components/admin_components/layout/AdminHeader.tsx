@@ -101,8 +101,8 @@ export default function AdminHeader({
             onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
             className="flex items-center gap-2 p-1 rounded-full hover:ring-2 hover:ring-indigo-500/20 transition-all"
           >
-            <div className="w-9 h-9 rounded-full bg-emerald-700 flex items-center justify-center text-white text-xs font-bold shadow-xs">
-              সি এস
+            <div className="w-9 h-9 rounded-full bg-emerald-700 flex items-center justify-center text-white shadow-xs ring-2 ring-emerald-100" aria-label={adminName}>
+              <User className="w-5 h-5" />
             </div>
           </button>
 

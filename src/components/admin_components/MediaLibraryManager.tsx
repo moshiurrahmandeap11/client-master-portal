@@ -1,5 +1,7 @@
 'use client';
 
+
+import { showConfirm } from '@/lib/sweetalert';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Image as ImageIcon,
@@ -158,7 +160,7 @@ export default function MediaLibraryManager() {
   };
 
   const handleDeleteMedia = async (item: MediaItem) => {
-    if (!confirm(`আপনি কি নিশ্চিত যে "${item.originalName}" ফাইলটি মুছে ফেলতে চান? এটি সক্রিয় সার্কুলারে ব্যবহৃত হলে মোছা যাবে না।`)) {
+    if (!await showConfirm(`আপনি কি নিশ্চিত যে "${item.originalName}" ফাইলটি মুছে ফেলতে চান? এটি সক্রিয় সার্কুলারে ব্যবহৃত হলে মোছা যাবে না।`)) {
       return;
     }
 

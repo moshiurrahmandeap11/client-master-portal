@@ -1,5 +1,7 @@
 'use client';
 
+
+import { showConfirm } from '@/lib/sweetalert';
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import {
@@ -239,7 +241,7 @@ export default function OrganizationManagementHub({ onRefreshData, activeTab }: 
   };
 
   const handleDelete = async (comp: CompanyProfile) => {
-    if (!confirm(`আপনি কি নিশ্চিত যে "${comp.nameBn || comp.name}" প্রতিষ্ঠানটি মুছে ফেলতে চান?`)) {
+    if (!await showConfirm(`আপনি কি নিশ্চিত যে "${comp.nameBn || comp.name}" প্রতিষ্ঠানটি মুছে ফেলতে চান?`)) {
       return;
     }
 

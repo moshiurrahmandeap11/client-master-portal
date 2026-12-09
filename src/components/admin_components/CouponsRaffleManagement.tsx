@@ -1,5 +1,7 @@
 ﻿'use client';
 
+
+import { showConfirm } from '@/lib/sweetalert';
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { 
@@ -277,7 +279,7 @@ export default function CouponsRaffleManagement({ initialTab = 'coupons' }: Coup
   };
 
   const handleDeleteCoupon = async (couponId: string, code: string) => {
-    if (!window.confirm(`আপনি কি "${code}" কুপনটি মুছে ফেলতে চান?`)) return;
+    if (!await showConfirm(`আপনি কি "${code}" কুপনটি মুছে ফেলতে চান?`)) return;
     try {
       const res = await fetch(`/api/admin/coupons/${couponId}`, {
         method: 'DELETE',

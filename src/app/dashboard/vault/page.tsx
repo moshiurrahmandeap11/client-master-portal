@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
+import { showAlert, showConfirm } from '@/lib/sweetalert';
 import { 
   FileBox, 
   Upload, 
@@ -107,11 +108,11 @@ export default function DocumentVaultPage() {
   const handleUploadCustomDoc = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!customDocFile) {
-      alert('দয়া করে একটি ফাইল (PDF বা ছবি) নির্বাচন করুন।');
+      showAlert('দয়া করে একটি ফাইল (PDF বা ছবি) নির্বাচন করুন।');
       return;
     }
     if (!customDocTitle.trim()) {
-      alert('দয়া করে ডকুমেন্টের নাম বা শিরোনাম লিখুন।');
+      showAlert('দয়া করে ডকুমেন্টের নাম বা শিরোনাম লিখুন।');
       return;
     }
 
@@ -139,17 +140,17 @@ export default function DocumentVaultPage() {
         setCustomDocTitle('');
         setCustomDocFile(null);
       } else {
-        alert(data.error || 'আপলোড ব্যর্থ হয়েছে');
+        showAlert(data.error || 'আপলোড ব্যর্থ হয়েছে');
       }
     } catch (err: any) {
-      alert('আপলোড ত্রুটি: ' + (err.message || 'নেটওয়ার্ক সমস্যা'));
+      showAlert('আপলোড ত্রুটি: ' + (err.message || 'নেটওয়ার্ক সমস্যা'));
     } finally {
       setIsUploadingCustomDoc(false);
     }
   };
 
   const handleDeleteCustomDoc = async (id: string, title: string) => {
-    if (!confirm('আপনি কি নিশ্চিত যে "' + title + '" ভল্ট থেকে মুছে ফেলতে চান?')) return;
+    if (!(await showConfirm('আপনি কি নিশ্চিত যে "' + title + '" ভল্ট থেকে মুছে ফেলতে চান?'))) return;
     await deleteDocument(id);
   };
 
@@ -165,7 +166,7 @@ export default function DocumentVaultPage() {
       setDocUploadToast('ডকুমেন্ট সফলভাবে মুছে ফেলা হয়েছে।');
       setTimeout(() => setDocUploadToast(null), 4000);
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'ডকুমেন্ট মুছে ফেলা যায়নি');
+      showAlert(error instanceof Error ? error.message : 'ডকুমেন্ট মুছে ফেলা যায়নি');
     }
   };
 
@@ -195,10 +196,10 @@ export default function DocumentVaultPage() {
         setDocUploadToast(docTitle + ' সফলভাবে আপলোড হয়েছে; অ্যাডমিন যাচাইয়ের অপেক্ষায় রয়েছে।');
         setTimeout(() => setDocUploadToast(null), 4000);
       } else {
-        alert(data.error || 'আপলোড ব্যর্থ হয়েছে');
+        showAlert(data.error || 'আপলোড ব্যর্থ হয়েছে');
       }
     } catch (err: any) {
-      alert('আপলোড ত্রুটি: ' + (err.message || 'নেটওয়ার্ক সমস্যা'));
+      showAlert('আপলোড ত্রুটি: ' + (err.message || 'নেটওয়ার্ক সমস্যা'));
     } finally {
       setUploadingDocType(null);
       e.target.value = '';
@@ -206,7 +207,7 @@ export default function DocumentVaultPage() {
   };
 
   const handleDeleteOfficialDoc = async (docType: string, docTitle: string) => {
-    if (!confirm(`আপনি কি নিশ্চিত যে "${docTitle}" ভল্ট থেকে মুছে ফেলতে চান?`)) return;
+    if (!(await showConfirm(`আপনি কি নিশ্চিত যে "${docTitle}" ভল্ট থেকে মুছে ফেলতে চান?`))) return;
     const existing = documents.find(d => d.type === docType);
     if (existing) {
       await deleteDocument(existing.id);
@@ -240,7 +241,7 @@ export default function DocumentVaultPage() {
             setTimeout(() => setDocUploadToast(null), 4000);
           }
         } catch {
-          alert('মুছে ফেলা ব্যর্থ হয়েছে');
+          showAlert('মুছে ফেলা ব্যর্থ হয়েছে');
         }
       }
     }
@@ -273,7 +274,7 @@ export default function DocumentVaultPage() {
 
   const loadImageForCrop = (file: File) => {
     if (!file.type.startsWith('image/')) {
-      alert('অনুগ্রহ করে শুধুমাত্র JPEG বা PNG ফরম্যাটের ছবি নির্বাচন করুন।');
+      showAlert('অনুগ্রহ করে শুধুমাত্র JPEG বা PNG ফরম্যাটের ছবি নির্বাচন করুন।');
       return;
     }
 
@@ -376,7 +377,7 @@ export default function DocumentVaultPage() {
       setDocUploadToast((activeResizerTab === 'photo' ? 'ছবি' : 'স্বাক্ষর') + ' সার্ভার ভল্টে সংরক্ষিত হয়েছে; অ্যাডমিন যাচাইয়ের অপেক্ষায় রয়েছে।');
       setTimeout(() => setDocUploadToast(null), 4000);
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'ডকুমেন্ট সংরক্ষণ ব্যর্থ হয়েছে');
+      showAlert(error instanceof Error ? error.message : 'ডকুমেন্ট সংরক্ষণ ব্যর্থ হয়েছে');
     } finally {
       setUploadingDocType(null);
     }

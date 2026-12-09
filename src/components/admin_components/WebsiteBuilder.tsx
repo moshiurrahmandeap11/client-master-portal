@@ -1,5 +1,7 @@
 'use client';
 
+
+import { showAlert, showConfirm } from '@/lib/sweetalert';
 import React, { useState, useEffect } from 'react';
 import Navbar from '@/components/shared/Navbar';
 import Footer, { DEFAULT_FOOTER_COLUMNS } from '@/components/shared/Footer';
@@ -303,10 +305,10 @@ export default function WebsiteBuilder({ initialPageId, onNavigateToPages }: Web
         }, 1200);
       } else {
         const errData = await res.json();
-        alert(errData.error || 'হেডার ও ফুটার সেটিংস সংরক্ষণ ব্যর্থ হয়েছে');
+        showAlert(errData.error || 'হেডার ও ফুটার সেটিংস সংরক্ষণ ব্যর্থ হয়েছে');
       }
     } catch (e: any) {
-      alert('ত্রুটি: ' + e.message);
+      showAlert('ত্রুটি: ' + e.message);
     } finally {
       setIsSavingChrome(false);
     }
@@ -369,7 +371,7 @@ export default function WebsiteBuilder({ initialPageId, onNavigateToPages }: Web
   const handleDeleteSection = (index: number) => {
     if (!currentPage) return;
     if (currentPage.sections.length <= 1) {
-      alert('পৃষ্ঠায় অন্তত একটি সেকশন থাকা আবশ্যক!');
+      showAlert('পৃষ্ঠায় অন্তত একটি সেকশন থাকা আবশ্যক!');
       return;
     }
     const sections = currentPage.sections.filter((_, i) => i !== index);
@@ -485,11 +487,11 @@ export default function WebsiteBuilder({ initialPageId, onNavigateToPages }: Web
         setSaveStatus(isPublish ? 'সফল! পৃষ্ঠাটি লাইভ ওয়েবসাইটে প্রকাশিত হয়েছে!' : 'ড্রাফট সফলভাবে সংরক্ষিত হয়েছে!');
         setTimeout(() => setSaveStatus(null), 3500);
       } else {
-        alert(data.error || 'সংরক্ষণ ব্যর্থ হয়েছে');
+        showAlert(data.error || 'সংরক্ষণ ব্যর্থ হয়েছে');
         setSaveStatus(null);
       }
     } catch (err: any) {
-      alert('ত্রুটি: ' + err.message);
+      showAlert('ত্রুটি: ' + err.message);
       setSaveStatus(null);
     }
   };
@@ -497,10 +499,10 @@ export default function WebsiteBuilder({ initialPageId, onNavigateToPages }: Web
   const handleDeletePage = async () => {
     if (!currentPage) return;
     if (currentPage.isSystemPage) {
-      alert('সিস্টেম বা জরুরি মূল পৃষ্ঠা মুছে ফেলা যাবে না!');
+      showAlert('সিস্টেম বা জরুরি মূল পৃষ্ঠা মুছে ফেলা যাবে না!');
       return;
     }
-    if (!confirm(`আপনি কি নিশ্চিতভাবে "${currentPage.title}" পৃষ্ঠাটি মুছে ফেলতে চান?`)) return;
+    if (!await showConfirm(`আপনি কি নিশ্চিতভাবে "${currentPage.title}" পৃষ্ঠাটি মুছে ফেলতে চান?`)) return;
     try {
       const res = await fetch('/api/admin/pages/' + currentPage.id, {
         method: 'DELETE',
@@ -512,23 +514,23 @@ export default function WebsiteBuilder({ initialPageId, onNavigateToPages }: Web
         setPages(remaining);
         setSelectedPageId(remaining[0]?.id || '');
         setActiveSectionId(null);
-        alert('পৃষ্ঠাটি সফলভাবে মুছে ফেলা হয়েছে!');
+        showAlert('পৃষ্ঠাটি সফলভাবে মুছে ফেলা হয়েছে!');
       } else {
-        alert(data.error || 'পৃষ্ঠা মোছা ব্যর্থ হয়েছে');
+        showAlert(data.error || 'পৃষ্ঠা মোছা ব্যর্থ হয়েছে');
       }
     } catch (err: any) {
-      alert('ত্রুটি: ' + err.message);
+      showAlert('ত্রুটি: ' + err.message);
     }
   };
 
-  const handleRestoreRevision = (rev: PageRevision) => {
-    if (!confirm('আপনি কি সংস্করণ v' + rev.version + '-এ ফিরে যেতে চান?')) return;
+  const handleRestoreRevision = async (rev: PageRevision) => {
+    if (!await showConfirm('আপনি কি সংস্করণ v' + rev.version + '-এ ফিরে যেতে চান?')) return;
     updateCurrentPage(p => ({
       ...p,
       sections: JSON.parse(JSON.stringify(rev.sections))
     }));
     setShowHistoryModal(false);
-    alert('সংস্করণ v' + rev.version + ' সফলভাবে রিস্টোর হয়েছে!');
+    showAlert('সংস্করণ v' + rev.version + ' সফলভাবে রিস্টোর হয়েছে!');
   };
 
   const handleCreatePage = async (e: React.FormEvent) => {
@@ -550,12 +552,12 @@ export default function WebsiteBuilder({ initialPageId, onNavigateToPages }: Web
         setShowNewPageModal(false);
         setNewPageTitle('');
         setNewPageSlug('');
-        alert('নতুন পৃষ্ঠা সফলভাবে তৈরি হয়েছে!');
+        showAlert('নতুন পৃষ্ঠা সফলভাবে তৈরি হয়েছে!');
       } else {
-        alert(data.error || 'তৈরি ব্যর্থ হয়েছে');
+        showAlert(data.error || 'তৈরি ব্যর্থ হয়েছে');
       }
     } catch (err: any) {
-      alert(err.message);
+      showAlert(err.message);
     }
   };
 
@@ -3488,8 +3490,8 @@ export default function WebsiteBuilder({ initialPageId, onNavigateToPages }: Web
                               </button>
                               <button
                                 type="button"
-                                onClick={() => {
-                                  if (confirm(`আপনি কি "${col.title}" কলামটি মুছে ফেলতে চান?`)) {
+                                onClick={async () => {
+                                  if (await showConfirm(`আপনি কি "${col.title}" কলামটি মুছে ফেলতে চান?`)) {
                                     setChromeFooterColumns(prev => prev.filter((_, i) => i !== cIdx));
                                   }
                                 }}

@@ -1,5 +1,7 @@
 'use client';
 
+
+import { showAlert } from '@/lib/sweetalert';
 import React, { useState, useEffect } from 'react';
 import { 
   Sparkles, 
@@ -100,7 +102,7 @@ export default function SmartMatchingAdmin() {
   const handleSaveConfig = async (e: React.FormEvent) => {
     e.preventDefault();
     if (totalWeight !== 100) {
-      alert(`ওজনগুলোর মোট যোগফল ১০০% হতে হবে। বর্তমান যোগফল: ${totalWeight}%`);
+      showAlert(`ওজনগুলোর মোট যোগফল ১০০% হতে হবে। বর্তমান যোগফল: ${totalWeight}%`);
       return;
     }
 
@@ -127,7 +129,7 @@ export default function SmartMatchingAdmin() {
         fetchData();
       } else {
         const errData = await res.json().catch(() => ({}));
-        alert(errData.error || 'কনফিগারেশন সংরক্ষণ ব্যর্থ হয়েছে।');
+        showAlert(errData.error || 'কনফিগারেশন সংরক্ষণ ব্যর্থ হয়েছে।');
       }
     } catch (err) {
       console.error('Save config failed:', err);

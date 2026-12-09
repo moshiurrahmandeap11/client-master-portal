@@ -1,5 +1,7 @@
 'use client';
 
+
+import { showConfirm } from '@/lib/sweetalert';
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import {
@@ -313,8 +315,8 @@ export default function GeminiBrowserSpiderHub({
     }
   };
 
-  const handleDeleteJobItem = (job: JobCircular) => {
-    if (confirm(`আপনি কি নিশ্চিতভাবে "${job.title}" সার্কুলারটি মুছে ফেলতে চান?`)) {
+  const handleDeleteJobItem = async (job: JobCircular) => {
+    if (await showConfirm(`আপনি কি নিশ্চিতভাবে "${job.title}" সার্কুলারটি মুছে ফেলতে চান?`)) {
       if (onDeleteJob) {
         onDeleteJob(job.id, job.title);
       }
@@ -339,7 +341,7 @@ export default function GeminiBrowserSpiderHub({
 
   const handleBulkDelete = async () => {
     if (selectedJobIds.length === 0) return;
-    if (!confirm(`আপনি কি নিশ্চিতভাবে নির্বাচিত ${selectedJobIds.length}টি সার্কুলার মুছে ফেলতে চান?`)) {
+    if (!await showConfirm(`আপনি কি নিশ্চিতভাবে নির্বাচিত ${selectedJobIds.length}টি সার্কুলার মুছে ফেলতে চান?`)) {
       return;
     }
     setIsBulkProcessing(true);

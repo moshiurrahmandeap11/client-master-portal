@@ -1,5 +1,7 @@
 'use client';
 
+
+import { showAlert } from '@/lib/sweetalert';
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { 
@@ -239,10 +241,10 @@ export default function ApplicationsPage() {
           setDisputeSuccessMessage(null);
         }, 2000);
       } else {
-        alert(data.error || 'TrxID আপডেট করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।');
+        showAlert(data.error || 'TrxID আপডেট করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।');
       }
     } catch {
-      alert('নেটওয়ার্ক ত্রুটি। অনুগ্রহ করে পুনরায় চেষ্টা করুন।');
+      showAlert('নেটওয়ার্ক ত্রুটি। অনুগ্রহ করে পুনরায় চেষ্টা করুন।');
     } finally {
       setIsSubmittingDispute(false);
     }

@@ -1,5 +1,7 @@
 'use client';
 
+
+import { showAlert, showConfirm } from '@/lib/sweetalert';
 import React, { useState, useEffect, useCallback } from 'react';
 import { 
   Rss, 
@@ -146,7 +148,7 @@ export default function JobFeedManager() {
   const handleSavePlacement = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedJobId) {
-      alert('অনুগ্রহ করে একটি সার্কুলার নির্বাচন করুন');
+      showAlert('অনুগ্রহ করে একটি সার্কুলার নির্বাচন করুন');
       return;
     }
 
@@ -154,7 +156,7 @@ export default function JobFeedManager() {
       const startObj = startDateVal ? new Date(`${startDateVal}T00:00:00.000Z`) : null;
       const endObj = endDateVal ? new Date(`${endDateVal}T23:59:59.999Z`) : null;
       if ((startObj && Number.isNaN(startObj.getTime())) || (endObj && Number.isNaN(endObj.getTime()))) {
-        alert('সঠিক শুরুর ও শেষের তারিখ প্রদান করুন');
+        showAlert('সঠিক শুরুর ও শেষের তারিখ প্রদান করুন');
         return;
       }
       const startAtIso = startObj ? startObj.toISOString() : undefined;
@@ -176,7 +178,7 @@ export default function JobFeedManager() {
         if (data.success) {
           setActionMessage({ type: 'success', text: 'ফিচার্ড প্লেসমেন্ট সফলভাবে হালনাগাদ করা হয়েছে!' });
         } else {
-          alert(data.error || 'আপডেট ব্যর্থ হয়েছে');
+          showAlert(data.error || 'আপডেট ব্যর্থ হয়েছে');
         }
       } else {
         const res = await fetch('/api/admin/featured-jobs', {
@@ -195,7 +197,7 @@ export default function JobFeedManager() {
         if (data.success) {
           setActionMessage({ type: 'success', text: 'সার্কুলারটি সফলভাবে ফিচার্ড তালিকায় যুক্ত করা হয়েছে!' });
         } else {
-          alert(data.error || data.errors?.join('\n') || 'সংযোজন ব্যর্থ হয়েছে');
+          showAlert(data.error || data.errors?.join('\n') || 'সংযোজন ব্যর্থ হয়েছে');
         }
       }
 
@@ -203,12 +205,12 @@ export default function JobFeedManager() {
       setEditingPlacement(null);
       loadData();
     } catch (err: any) {
-      alert(err.message || 'নেটওয়ার্ক সমস্যা');
+      showAlert(err.message || 'নেটওয়ার্ক সমস্যা');
     }
   };
 
   const handleDeletePlacement = async (id: string, title?: string) => {
-    if (!confirm(`আপনি কি "${title || 'এই প্লেসমেন্টটি'}" ফিচার্ড তালিকা থেকে মুছে ফেলতে চান?`)) return;
+    if (!await showConfirm(`আপনি কি "${title || 'এই প্লেসমেন্টটি'}" ফিচার্ড তালিকা থেকে মুছে ফেলতে চান?`)) return;
 
     try {
       const res = await fetch(`/api/admin/featured-jobs/${id}`, {
@@ -220,10 +222,10 @@ export default function JobFeedManager() {
         setActionMessage({ type: 'success', text: 'ফিচার্ড প্লেসমেন্ট সফলভাবে মুছে ফেলা হয়েছে!' });
         loadData();
       } else {
-        alert(data.error || 'মুছে ফেলা সম্ভব হয়নি');
+        showAlert(data.error || 'মুছে ফেলা সম্ভব হয়নি');
       }
     } catch {
-      alert('মুছে ফেলা সম্ভব হয়নি');
+      showAlert('মুছে ফেলা সম্ভব হয়নি');
     }
   };
 
@@ -240,10 +242,10 @@ export default function JobFeedManager() {
         setActionMessage({ type: 'success', text: 'ফিড কনফিগারেশন সফলভাবে সংরক্ষিত হয়েছে!' });
         setConfig(data.config || data.feed || config);
       } else {
-        alert(data.error || 'কনফিগারেশন সংরক্ষণে ত্রুটি');
+        showAlert(data.error || 'কনফিগারেশন সংরক্ষণে ত্রুটি');
       }
     } catch {
-      alert('কনফিগারেশন সংরক্ষণে ত্রুটি');
+      showAlert('কনফিগারেশন সংরক্ষণে ত্রুটি');
     }
   };
 

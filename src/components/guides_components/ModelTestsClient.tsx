@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useExamResource, useSubmitModelTest } from '@/hooks/usePlatformQueries';
 import { ModelTestItem } from '@/types/preparation.types';
+import { showConfirm } from '@/lib/sweetalert';
 
 export default function ModelTestsClient() {
   const { data: rawModelTests = [] } = useExamResource<any>('model-tests');
@@ -377,8 +378,8 @@ export default function ModelTestsClient() {
             <div className="flex items-center gap-3 w-full sm:w-auto">
               <button
                 type="button"
-                onClick={() => {
-                  if (confirm('আপনি কি সত্যিই পরীক্ষা বাতিল করে ফিরে যেতে চান?')) {
+                onClick={async () => {
+                  if (await showConfirm('আপনি কি সত্যিই পরীক্ষা বাতিল করে ফিরে যেতে চান?')) {
                     if (timerRef.current) clearTimeout(timerRef.current);
                     setMode('list');
                   }

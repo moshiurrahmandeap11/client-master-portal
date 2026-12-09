@@ -1,5 +1,7 @@
 ﻿'use client';
 
+
+import { showAlert } from '@/lib/sweetalert';
 import React, { useState, useEffect } from 'react';
 import { 
   Clock, 
@@ -97,7 +99,7 @@ export default function DeadlineCountdown({
         });
         if (res.ok) {
           setIsSubscribed(false);
-          alert('ডেডলাইন রিমাইন্ডার বন্ধ করা হয়েছে।');
+          showAlert('ডেডলাইন রিমাইন্ডার বন্ধ করা হয়েছে।');
         }
       } else {
         const res = await fetch('/api/candidate/job-reminders', {
@@ -110,14 +112,14 @@ export default function DeadlineCountdown({
           })
         });
         if (res.status === 401) {
-          alert('রিমাইন্ডার সক্রিয় করতে দয়া করে লগইন করুন।');
+          showAlert('রিমাইন্ডার সক্রিয় করতে দয়া করে লগইন করুন।');
         } else if (res.ok) {
           setIsSubscribed(true);
-          alert('ডেডলাইন রিমাইন্ডার সফলভাবে সক্রিয় করা হয়েছে! শেষ সময়ের ৩ দিন, ১ দিন এবং শেষ দিনে নোটিফিকেশন পাবেন।');
+          showAlert('ডেডলাইন রিমাইন্ডার সফলভাবে সক্রিয় করা হয়েছে! শেষ সময়ের ৩ দিন, ১ দিন এবং শেষ দিনে নোটিফিকেশন পাবেন।');
         }
       }
     } catch {
-      alert('সার্ভারে যোগাযোগ করতে ব্যর্থ হয়েছে।');
+      showAlert('সার্ভারে যোগাযোগ করতে ব্যর্থ হয়েছে।');
     } finally {
       setIsTogglingReminder(false);
     }

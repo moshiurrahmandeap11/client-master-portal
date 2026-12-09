@@ -1,5 +1,7 @@
 'use client';
 
+
+import { showAlert, showConfirm, showPrompt } from '@/lib/sweetalert';
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { 
@@ -193,7 +195,7 @@ export default function CandidateManagementHub({
   };
 
   const handleDeleteCandidate = async (candidate: any) => {
-    if (!confirm(`সতর্কবার্তা: আপনি কি নিশ্চিত যে প্রার্থী "${candidate.name}" (${candidate.phone}) সম্পূর্ণ মুছে ফেলতে চান?\n\nএর সাথে তার সমস্ত আবেদন ও ডকুমেন্টস মুছে যাবে!`)) {
+    if (!await showConfirm(`সতর্কবার্তা: আপনি কি নিশ্চিত যে প্রার্থী "${candidate.name}" (${candidate.phone}) সম্পূর্ণ মুছে ফেলতে চান?\n\nএর সাথে তার সমস্ত আবেদন ও ডকুমেন্টস মুছে যাবে!`)) {
       return;
     }
     try {
@@ -210,17 +212,17 @@ export default function CandidateManagementHub({
       setTimeout(() => setActionFeedback(null), 3500);
       if (onRefreshCandidates) onRefreshCandidates();
     } catch (err: any) {
-      alert(err.message || 'অ্যাকশন ব্যর্থ হয়েছে');
+      showAlert(err.message || 'অ্যাকশন ব্যর্থ হয়েছে');
     }
   };
 
   const handleQuickAdjustWallet = async (candidate: any) => {
     const current = Number(candidate.walletBalance) || 0;
-    const amountStr = prompt(`প্রার্থী "${candidate.name}" এর ওয়ালেটে কত টাকা যোগ বা বিয়োগ করতে চান?\nবর্তমান ব্যালেন্স: ৳${current}\n(যেমন: 200 যোগ করতে 200, অথবা 50 বিয়োগ করতে -50 লিখুন)`, '100');
+    const amountStr = await showPrompt(`প্রার্থী "${candidate.name}" এর ওয়ালেটে কত টাকা যোগ বা বিয়োগ করতে চান?\nবর্তমান ব্যালেন্স: ৳${current}\n(যেমন: 200 যোগ করতে 200, অথবা 50 বিয়োগ করতে -50 লিখুন)`, '100');
     if (!amountStr) return;
     const delta = Number(amountStr);
     if (isNaN(delta) || delta === 0) {
-      alert('অনুগ্রহ করে সঠিক সংখ্যা লিখুন');
+      showAlert('অনুগ্রহ করে সঠিক সংখ্যা লিখুন');
       return;
     }
     const newBalance = Math.max(0, current + delta);
@@ -238,7 +240,7 @@ export default function CandidateManagementHub({
         if (onRefreshCandidates) onRefreshCandidates();
       }
     } catch {
-      alert('ওয়ালেট ব্যালেন্স আপডেট ব্যর্থ হয়েছে');
+      showAlert('ওয়ালেট ব্যালেন্স আপডেট ব্যর্থ হয়েছে');
     }
   };
 
@@ -348,7 +350,7 @@ export default function CandidateManagementHub({
         if (onRefreshCandidates) onRefreshCandidates();
       }
     } catch {
-      alert('স্ট্যাটাস আপডেট ব্যর্থ হয়েছে।');
+      showAlert('স্ট্যাটাস আপডেট ব্যর্থ হয়েছে।');
     }
   };
 
@@ -356,7 +358,7 @@ export default function CandidateManagementHub({
   const handleToggleSuspension = async (candidate: any) => {
     const isCurrentlySuspended = String(candidate.accountStatus || candidate.status || '').toUpperCase() === 'SUSPENDED';
     const nextStatus = isCurrentlySuspended ? 'ACTIVE' : 'SUSPENDED';
-    if (!confirm(`আপনি কি নিশ্চিত যে ${candidate.name} এর অ্যাকাউন্ট ${isCurrentlySuspended ? 'পুনরায় সক্রিয়' : 'সাময়িক স্থগিত (Suspend)'} করতে চান?`)) return;
+    if (!await showConfirm(`আপনি কি নিশ্চিত যে ${candidate.name} এর অ্যাকাউন্ট ${isCurrentlySuspended ? 'পুনরায় সক্রিয়' : 'সাময়িক স্থগিত (Suspend)'} করতে চান?`)) return;
 
     try {
       const res = await fetchAdmin(`/api/admin/candidates/${candidate.id}`, {
@@ -373,17 +375,17 @@ export default function CandidateManagementHub({
         if (onRefreshCandidates) onRefreshCandidates();
       } else {
         const errData = await res.json().catch(() => ({}));
-        alert(errData.message || errData.error || 'স্ট্যাটাস আপডেট ব্যর্থ হয়েছে।');
+        showAlert(errData.message || errData.error || 'স্ট্যাটাস আপডেট ব্যর্থ হয়েছে।');
       }
     } catch {
-      alert('অ্যাকশন ব্যর্থ হয়েছে।');
+      showAlert('অ্যাকশন ব্যর্থ হয়েছে।');
     }
   };
 
   // Generate Temporary Password
   const handleGenerateTempPassword = async (candidate: any) => {
     const tempPass = 'CS' + Math.floor(100000 + Math.random() * 900000);
-    if (!confirm(`${candidate.name} এর জন্য একটি নতুন অস্থায়ী পাসওয়ার্ড (${tempPass}) সেট করতে চান?`)) return;
+    if (!await showConfirm(`${candidate.name} এর জন্য একটি নতুন অস্থায়ী পাসওয়ার্ড (${tempPass}) সেট করতে চান?`)) return;
 
     setIsResettingPass(true);
     try {
@@ -395,7 +397,7 @@ export default function CandidateManagementHub({
         setResetSuccessModal({ candidateName: candidate.name, tempPass });
       }
     } catch {
-      alert('পাসওয়ার্ড রিসেট ব্যর্থ হয়েছে।');
+      showAlert('পাসওয়ার্ড রিসেট ব্যর্থ হয়েছে।');
     } finally {
       setIsResettingPass(false);
     }
@@ -426,7 +428,7 @@ export default function CandidateManagementHub({
         setSmsMessage('');
       }, 2200);
     } catch (err: any) {
-      alert(err.message || 'বার্তা পাঠাতে সমস্যা হয়েছে');
+      showAlert(err.message || 'বার্তা পাঠাতে সমস্যা হয়েছে');
     } finally {
       setIsSendingSms(false);
     }
@@ -513,10 +515,10 @@ export default function CandidateManagementHub({
         }));
       } else {
         const errData = await res.json().catch(() => ({}));
-        alert(errData?.message || errData?.error || 'ডকুমেন্ট ভেরিফিকেশন আপডেট করা যায়নি।');
+        showAlert(errData?.message || errData?.error || 'ডকুমেন্ট ভেরিফিকেশন আপডেট করা যায়নি।');
       }
     } catch (err: any) {
-      alert(err?.message || 'নেটওয়ার্ক ত্রুটি');
+      showAlert(err?.message || 'নেটওয়ার্ক ত্রুটি');
     } finally {
       setVerifyingDocId(null);
     }
@@ -536,7 +538,7 @@ export default function CandidateManagementHub({
       }
       window.location.href = data.redirectUrl || '/dashboard';
     } catch (err: any) {
-      alert(err.message || 'ইমপারসোনেশন ব্যর্থ হয়েছে');
+      showAlert(err.message || 'ইমপারসোনেশন ব্যর্থ হয়েছে');
     }
   };
 
@@ -1634,7 +1636,7 @@ export default function CandidateManagementHub({
                   const targetCandId = simCandidateId || (candidates[0]?.id || '');
                   const targetJobId = simJobId || (jobs[0]?.id || '');
                   if (!targetCandId) {
-                    alert('দয়া করে একজন প্রার্থী নির্বাচন করুন।');
+                    showAlert('দয়া করে একজন প্রার্থী নির্বাচন করুন।');
                     return;
                   }
                   setIsSimulating(true);

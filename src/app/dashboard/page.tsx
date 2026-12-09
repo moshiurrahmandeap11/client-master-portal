@@ -23,8 +23,21 @@ import {
   Briefcase
 } from 'lucide-react';
 import { storage } from '@/lib/store';
+import { fetchWithAuth } from '@/lib/axios';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 import { CandidateProfile, JobCircular, ApplicationRequest, NotificationItem, CandidateDocument } from '@/types';
 import { emptyCandidateProfile as mockUserProfile } from '@/data/candidateDefaults';
+
+function formatNoticeDateBn(raw?: string): string {
+  if (!raw) return 'সাম্প্রতিক';
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return raw;
+  return parsed.toLocaleDateString('bn-BD', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
 
 export default function DashboardOverview() {
   const [profile, setProfile] = useState<CandidateProfile>(mockUserProfile);
@@ -35,9 +48,13 @@ export default function DashboardOverview() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [recommendations, setRecommendations] = useState<any[]>([]);
   const [isLoadingRecs, setIsLoadingRecs] = useState<boolean>(false);
-  const [completion, setCompletion] = useState<number>(0);
   const [isMounted, setIsMounted] = useState(false);
   const [urgentIndex, setUrgentIndex] = useState(0);
+
+  const completion = useMemo(
+    () => (isMounted ? storage.calculateProfileCompletion(profile, documents) : 0),
+    [isMounted, profile, documents]
+  );
 
   useEffect(() => {
     setIsMounted(true);
@@ -45,7 +62,6 @@ export default function DashboardOverview() {
     const initialDocs = storage.getDocuments();
     setProfile(u);
     setDocuments(initialDocs);
-    setCompletion(storage.calculateProfileCompletion(u, initialDocs));
     fetchPublicJobs().then(setJobs).catch(() => {});
     setApplications(storage.getApplications());
     setSavedIds(storage.getSavedJobIds());
@@ -53,10 +69,10 @@ export default function DashboardOverview() {
 
     // Live Step 09 Recommendations Sync
     setIsLoadingRecs(true);
-    fetch("/api/user/recommendations?minScore=50&limit=5")
-      .then(res => res.json())
+    fetchWithAuth("/api/user/recommendations?minScore=50&limit=5")
+      .then(res => res.ok ? res.json() : null)
       .then(data => {
-        if (data.success && data.data?.bestMatches) {
+        if (data?.success && data.data?.bestMatches) {
           setRecommendations(data.data.bestMatches);
         }
       })
@@ -64,41 +80,39 @@ export default function DashboardOverview() {
       .finally(() => setIsLoadingRecs(false));
 
     // Live Server Sync for Applications
-    fetch("/api/applications")
-      .then(res => res.json())
+    fetchWithAuth("/api/applications")
+      .then(res => res.ok ? res.json() : null)
       .then(data => {
-        if (data.success && data.applications && Array.isArray(data.applications)) {
+        if (data?.success && data.applications && Array.isArray(data.applications)) {
           setApplications(data.applications);
         }
       })
       .catch(() => {});
 
     // Live Server Sync for profile
-    fetch('/api/profile')
+    fetchWithAuth('/api/profile')
       .then(res => res.ok ? res.json() : null)
       .then(data => {
         if (data?.profile) {
           setProfile(data.profile);
-          setCompletion(storage.calculateProfileCompletion(data.profile, documents));
           storage.updateUser(data.profile);
         }
       })
       .catch(() => {});
 
     // Live Server Sync for documents (Vault)
-    fetch('/api/documents')
+    fetchWithAuth('/api/documents')
       .then(res => res.ok ? res.json() : null)
       .then(data => {
         if (data?.documents && Array.isArray(data.documents)) {
           setDocuments(data.documents);
           storage.replaceDocuments(data.documents);
-          setCompletion(storage.calculateProfileCompletion(profile, data.documents));
         }
       })
       .catch(() => {});
 
     // Live Server Sync for notifications
-    fetch('/api/candidate/notifications')
+    fetchWithAuth('/api/candidate/notifications')
       .then(res => res.ok ? res.json() : null)
       .then(data => {
         if (data?.notifications && Array.isArray(data.notifications)) {
@@ -108,7 +122,7 @@ export default function DashboardOverview() {
       .catch(() => {});
 
     // Live Server Sync for saved jobs
-    fetch('/api/candidate/saved-jobs')
+    fetchWithAuth('/api/candidate/saved-jobs')
       .then(res => res.ok ? res.json() : null)
       .then(data => {
         if (data?.savedJobs && Array.isArray(data.savedJobs)) {
@@ -137,23 +151,24 @@ export default function DashboardOverview() {
     return applications.filter(a => a.status === 'completed' || a.status === 'admit_issued' || a.status === 'fee_paid');
   }, [applications]);
 
-  // Dynamically compute upcoming exams from candidate applications & notices
+  // Upcoming exams based on real exam dates attached to applications
   const upcomingExams = useMemo(() => {
     const banglaMonths = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
-    
+    const now = Date.now();
+
     return applications
-      .filter(app => app.status === 'completed' || app.status === 'admit_issued' || app.status === 'submitted')
-      .map((app, idx) => {
-        const baseDate = new Date(app.submittedAt || app.date || Date.now());
-        const examDate = new Date(baseDate.getTime() + (21 + (idx % 7)) * 24 * 60 * 60 * 1000);
+      .filter((app: any) => Boolean(app.examDate || app.admitExamDate))
+      .map((app: any) => {
+        const examDate = new Date(app.examDate || app.admitExamDate);
         return {
           id: app.id,
           jobTitle: app.jobTitle,
-          organization: app.organization || app.jobTitle.split(' ')[0] || 'নিয়োগকারী কর্তৃপক্ষ',
-          examDateStr: `${examDate.getDate()} ${banglaMonths[examDate.getMonth()]}`,
+          organization: app.organization || app.jobTitle?.split(' ')[0] || 'নিয়োগকারী কর্তৃপক্ষ',
+          examDateStr: `${toBanglaNumber(examDate.getDate())} ${banglaMonths[examDate.getMonth()]}`,
           dateObj: examDate
         };
       })
+      .filter(item => !Number.isNaN(item.dateObj.getTime()) && item.dateObj.getTime() >= now - 86400000)
       .sort((a, b) => a.dateObj.getTime() - b.dateObj.getTime());
   }, [applications]);
 
@@ -173,7 +188,7 @@ export default function DashboardOverview() {
         <div className="flex flex-wrap items-center gap-3 text-xs">
           <div className="flex items-center gap-2">
             <span className="text-slate-600 font-medium whitespace-nowrap">প্রোফাইল সম্পূর্ণতা:</span>
-            <span className="font-bold text-slate-900">{completion}%</span>
+            <span className="font-bold text-slate-900">{toBanglaNumber(completion)}%</span>
             <div className="w-24 sm:w-28 h-1.5 bg-slate-200 rounded-full overflow-hidden">
               <div
                 className="h-full bg-emerald-600 rounded-full transition-all"
@@ -199,7 +214,7 @@ export default function DashboardOverview() {
           className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs hover:border-slate-400 hover:shadow-md transition-all group"
         >
           <div className="text-xs font-semibold text-slate-500 mb-2">যোগ্য চাকরি</div>
-          <div className="text-2xl font-black text-slate-900">{eligibleJobs.length} টি</div>
+          <div className="text-2xl font-black text-slate-900">{toBanglaNumber(eligibleJobs.length)} টি</div>
         </Link>
 
         {/* Metric 2: Saved Jobs */}
@@ -208,7 +223,7 @@ export default function DashboardOverview() {
           className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs hover:border-slate-400 hover:shadow-md transition-all group"
         >
           <div className="text-xs font-semibold text-slate-500 mb-2">সংরক্ষিত সার্কুলার</div>
-          <div className="text-2xl font-black text-slate-900">{savedJobs.length} টি</div>
+          <div className="text-2xl font-black text-slate-900">{toBanglaNumber(savedJobs.length)} টি</div>
         </Link>
 
         {/* Metric 3: Active Applications */}
@@ -217,7 +232,7 @@ export default function DashboardOverview() {
           className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm hover:border-slate-300 hover:shadow-md transition-all group"
         >
           <div className="text-xs font-semibold text-slate-500 mb-2">চলমান আবেদন</div>
-          <div className="text-2xl font-black text-slate-900">{activeApplications.length} টি</div>
+          <div className="text-2xl font-black text-slate-900">{toBanglaNumber(activeApplications.length)} টি</div>
         </Link>
 
         {/* Metric 4: Upcoming Exams */}
@@ -226,7 +241,7 @@ export default function DashboardOverview() {
           className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm hover:border-slate-300 hover:shadow-md transition-all group"
         >
           <div className="text-xs font-semibold text-slate-500 mb-2">আসন্ন পরীক্ষা</div>
-          <div className="text-2xl font-black text-slate-900">{upcomingExams.length} টি</div>
+          <div className="text-2xl font-black text-slate-900">{toBanglaNumber(upcomingExams.length)} টি</div>
         </Link>
       </div>
 
@@ -276,13 +291,23 @@ export default function DashboardOverview() {
               আপনার জন্য সাজেস্টেড যোগ্য চাকরি
             </h2>
             <Link href="/dashboard/recommended-jobs" className="text-xs font-semibold text-slate-800 hover:text-slate-950 flex items-center gap-1">
-              <span>সব দেখুন ({eligibleJobs.length})</span>
+              <span>সব দেখুন ({toBanglaNumber(eligibleJobs.length)})</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
           <div className="space-y-3">
-            {recommendations.filter((rec: any) => Boolean((rec?.job || rec)?.id)).length > 0 ? (
+            {isLoadingRecs && recommendations.length === 0 && eligibleJobs.length === 0 ? (
+              <div className="space-y-3">
+                {[1, 2].map((i) => (
+                  <div key={i} className="bg-white p-5 rounded-2xl border border-slate-200/90 animate-pulse space-y-3">
+                    <div className="h-4 w-32 bg-slate-200 rounded" />
+                    <div className="h-5 w-3/4 bg-slate-200 rounded" />
+                    <div className="h-3 w-1/2 bg-slate-100 rounded" />
+                  </div>
+                ))}
+              </div>
+            ) : recommendations.filter((rec: any) => Boolean((rec?.job || rec)?.id)).length > 0 ? (
               recommendations.filter((rec: any) => Boolean((rec?.job || rec)?.id)).slice(0, 3).map((rec: any) => {
                 const job = rec?.job || rec;
                 const match = rec?.match || {};
@@ -345,7 +370,7 @@ export default function DashboardOverview() {
                   </div>
                 );
               })
-            ) : (
+              ) : eligibleJobs.length > 0 ? (
               eligibleJobs.slice(0, 3).map((job) => (
                 <div 
                   key={job.id}
@@ -364,7 +389,7 @@ export default function DashboardOverview() {
                     <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
                       <span>{job.organization}</span>
                       <span>•</span>
-                      <span>পদসংখ্যা: {job.totalPosts} টি</span>
+                      <span>পদসংখ্যা: {toBanglaNumber(job.totalPosts ?? 0)} টি</span>
                       <span>•</span>
                       <span className="text-rose-600 font-semibold">শেষ সময়: {job.deadline}</span>
                     </div>
@@ -380,6 +405,32 @@ export default function DashboardOverview() {
                   </div>
                 </div>
               ))
+            ) : (
+              <div className="bg-white p-8 rounded-2xl border border-dashed border-slate-300 text-center space-y-3">
+                <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center mx-auto">
+                  <Briefcase className="w-6 h-6" />
+                </div>
+                <div className="space-y-1">
+                  <h3 className="text-sm font-bold text-slate-900">এখনো কোনো সাজেস্টেড যোগ্য চাকরি পাওয়া যায়নি</h3>
+                  <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
+                    আপনার শিক্ষাগত যোগ্যতা, বয়স ও জেলা প্রোফাইলে যুক্ত করলে সিস্টেম স্বয়ংক্রিয়ভাবে আপনার উপযোগী সরকারি ও ব্যাংক চাকরির সার্কুলার দেখাবে।
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                  <Link
+                    href="/dashboard/profile"
+                    className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-semibold transition-colors"
+                  >
+                    প্রোফাইল সম্পূর্ণ করুন
+                  </Link>
+                  <Link
+                    href="/jobs"
+                    className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-colors"
+                  >
+                    সকল চাকরি দেখুন
+                  </Link>
+                </div>
+              </div>
             )}
           </div>
         </div>
@@ -460,18 +511,24 @@ export default function DashboardOverview() {
                 <span>সাম্প্রতিক নোটিশ</span>
               </h3>
               <Link href="/dashboard/notifications" className="text-xs text-slate-800 font-semibold hover:underline">
-                সবগুলো ({notifications.length})
+                সবগুলো ({toBanglaNumber(notifications.length)})
               </Link>
             </div>
 
             <div className="space-y-2.5 text-xs">
-              {notifications.slice(0, 2).map((notif) => (
-                <div key={notif.id} className="p-3 bg-slate-50 rounded-xl border border-slate-100 space-y-1">
-                  <div className="font-bold text-slate-800">{notif.title}</div>
-                  <p className="text-slate-500 text-[11px] leading-relaxed">{notif.message}</p>
-                  <div className="text-[10px] text-slate-400 pt-1">{notif.date}</div>
+              {notifications.length > 0 ? (
+                notifications.slice(0, 2).map((notif) => (
+                  <div key={notif.id} className="p-3 bg-slate-50 rounded-xl border border-slate-100 space-y-1">
+                    <div className="font-bold text-slate-800">{notif.title}</div>
+                    <p className="text-slate-500 text-[11px] leading-relaxed">{notif.message}</p>
+                    <div className="text-[10px] text-slate-400 pt-1">{formatNoticeDateBn(notif.date)}</div>
+                  </div>
+                ))
+              ) : (
+                <div className="p-4 bg-slate-50 border border-slate-100 rounded-xl text-center text-slate-500 text-xs">
+                  কোনো সাম্প্রতিক নোটিশ নেই।
                 </div>
-              ))}
+              )}
             </div>
           </div>
         </div>

@@ -1,5 +1,8 @@
 'use client';
 
+
+import { showAlert, showConfirm } from '@/lib/sweetalert';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -217,6 +220,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }, [router, pathname]);
 
   const handleLogout = async () => {
+    if (!(await showConfirm('আপনি কি নিশ্চিত যে আপনার অ্যাকাউন্ট থেকে লগআউট করতে চান?'))) return;
     try {
       await axiosInstance.post('/api/auth/logout');
     } catch {}
@@ -267,10 +271,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         window.dispatchEvent(new Event('cs_user_changed'));
         window.dispatchEvent(new Event('cs_docs_changed'));
       } else {
-        alert(data?.error || data?.message || 'প্রোফাইল ছবি আপলোড ব্যর্থ হয়েছে।');
+        showAlert(data?.error || data?.message || 'প্রোফাইল ছবি আপলোড ব্যর্থ হয়েছে।');
       }
     } catch (err: any) {
-      alert(err?.message || 'প্রোফাইল ছবি আপলোড করতে সমস্যা হয়েছে।');
+      showAlert(err?.message || 'প্রোফাইল ছবি আপলোড করতে সমস্যা হয়েছে।');
     } finally {
       e.target.value = '';
     }
@@ -424,11 +428,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                       {profile.nameBn || profile.name}
                     </h3>
                     <p className="text-[11px] text-slate-500 truncate flex items-center gap-1">
-                      <span>আইডি: {profile.id || (profile.nid ? profile.nid.slice(0, 6) + '...' : profile.username || 'প্রার্থী')}</span>
+                      <span>আইডি: {profile.id ? `#${String(profile.id).slice(0, 8).toUpperCase()}` : (profile.nid ? profile.nid.slice(0, 6) + '...' : profile.username || 'প্রার্থী')}</span>
                     </p>
                     <div className="flex items-center gap-1.5 mt-1">
                       <span className="text-[10px] font-medium text-slate-700 bg-slate-100/90 px-2 py-0.5 rounded-md border border-slate-200/60">
-                        ব্যালেন্স: ৳{profile.walletBalance ?? 0}
+                        ব্যালেন্স: ৳{toBanglaNumber(profile.walletBalance ?? 0)}
                       </span>
                     </div>
                   </>
@@ -446,7 +450,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <div className="mt-3.5 pt-3 border-t border-slate-100">
               <div className="flex items-center justify-between text-[11px] font-medium text-slate-600 mb-1">
                 <span>প্রোফাইল সম্পূর্ণতা</span>
-                <span className="text-slate-800 font-semibold">{isMounted ? completion : 0}%</span>
+                <span className="text-slate-800 font-semibold">{toBanglaNumber(isMounted ? completion : 0)}%</span>
               </div>
               <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
                 <div 

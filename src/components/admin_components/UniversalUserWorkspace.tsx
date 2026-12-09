@@ -1,5 +1,7 @@
 'use client';
 
+
+import { showAlert, showConfirm } from '@/lib/sweetalert';
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import {
@@ -186,9 +188,9 @@ export default function UniversalUserWorkspace({
   };
 
   // Safe Close
-  const handleSafeClose = () => {
+  const handleSafeClose = async () => {
     if (isDirty) {
-      if (confirm('আপনার কিছু পরিবর্তন এখনো সংরক্ষিত হয়নি। আপনি কি নিশ্চিত যে উইন্ডো বন্ধ করতে চান?')) {
+      if (await showConfirm('আপনার কিছু পরিবর্তন এখনো সংরক্ষিত হয়নি। আপনি কি নিশ্চিত যে উইন্ডো বন্ধ করতে চান?')) {
         onClose();
       }
     } else {
@@ -241,7 +243,7 @@ export default function UniversalUserWorkspace({
   // Handle Secure Password Reset
   const handleGeneratePassword = async () => {
     const tempPass = 'CS' + Math.floor(100000 + Math.random() * 900000);
-    if (!confirm(`আপনি কি নিশ্চিত যে "${formData.name}" এর জন্য একটি নতুন রেন্ডম পাসওয়ার্ড (${tempPass}) তৈরি ও রিসেট করতে চান?`)) return;
+    if (!await showConfirm(`আপনি কি নিশ্চিত যে "${formData.name}" এর জন্য একটি নতুন রেন্ডম পাসওয়ার্ড (${tempPass}) তৈরি ও রিসেট করতে চান?`)) return;
 
     setIsResettingPassword(true);
     try {
@@ -258,7 +260,7 @@ export default function UniversalUserWorkspace({
       setTempPasswordGenerated(tempPass);
       setSaveSuccessToast('পাসওয়ার্ড সফলভাবে রিসেট ও এনক্রিপ্ট করা হয়েছে!');
     } catch (err: any) {
-      alert('পাসওয়ার্ড রিসেট ব্যর্থ: ' + err.message);
+      showAlert('পাসওয়ার্ড রিসেট ব্যর্থ: ' + err.message);
     } finally {
       setIsResettingPassword(false);
     }
@@ -280,7 +282,7 @@ export default function UniversalUserWorkspace({
       }
       window.location.href = data.redirectUrl || '/dashboard';
     } catch (err: any) {
-      alert(err.message || 'ইমপারসোনেশন ব্যর্থ হয়েছে');
+      showAlert(err.message || 'ইমপারসোনেশন ব্যর্থ হয়েছে');
       setIsImpersonating(false);
     }
   };
@@ -871,8 +873,8 @@ export default function UniversalUserWorkspace({
                           </button>
                           <button
                             type="button"
-                            onClick={() => {
-                              if (confirm('আপনি কি এই শিক্ষাগত রেকর্ডটি মুছে ফেলতে চান?')) {
+                            onClick={async () => {
+                              if (await showConfirm('আপনি কি এই শিক্ষাগত রেকর্ডটি মুছে ফেলতে চান?')) {
                                 const updated = formData.education!.filter((_, i) => i !== idx);
                                 updateField('education', updated);
                               }
@@ -961,8 +963,8 @@ export default function UniversalUserWorkspace({
                           </button>
                           <button
                             type="button"
-                            onClick={() => {
-                              if (confirm('এই অভিজ্ঞতার রেকর্ডটি মুছে ফেলতে চান?')) {
+                            onClick={async () => {
+                              if (await showConfirm('এই অভিজ্ঞতার রেকর্ডটি মুছে ফেলতে চান?')) {
                                 const updated = formData.experiences!.filter((_, i) => i !== idx);
                                 updateField('experiences', updated);
                               }
@@ -1348,7 +1350,7 @@ export default function UniversalUserWorkspace({
                         type="button"
                         onClick={() => {
                           navigator.clipboard.writeText(tempPasswordGenerated);
-                          alert('পাসওয়ার্ড কপি করা হয়েছে!');
+                          showAlert('পাসওয়ার্ড কপি করা হয়েছে!');
                         }}
                         className="px-3 py-1 bg-amber-200 hover:bg-amber-300 text-amber-900 rounded-lg text-xs"
                       >
@@ -1889,7 +1891,7 @@ export default function UniversalUserWorkspace({
                 type="button"
                 onClick={() => {
                   if (!tempEdu.degree?.trim() || !tempEdu.boardOrUni?.trim()) {
-                    alert('ডিগ্রি ও বিশ্ববিদ্যালয়ের নাম আবশ্যক!');
+                    showAlert('ডিগ্রি ও বিশ্ববিদ্যালয়ের নাম আবশ্যক!');
                     return;
                   }
                   const currentList = [...(formData.education || [])];
@@ -1993,7 +1995,7 @@ export default function UniversalUserWorkspace({
                 type="button"
                 onClick={() => {
                   if (!tempExp.designation?.trim() || !tempExp.organization?.trim()) {
-                    alert('পদবী ও প্রতিষ্ঠানের নাম আবশ্যক!');
+                    showAlert('পদবী ও প্রতিষ্ঠানের নাম আবশ্যক!');
                     return;
                   }
                   const currentList = [...(formData.experiences || [])];

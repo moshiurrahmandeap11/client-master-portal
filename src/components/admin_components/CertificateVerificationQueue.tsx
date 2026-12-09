@@ -1,5 +1,7 @@
 'use client';
 
+
+import { showAlert } from '@/lib/sweetalert';
 import React, { useState, useEffect } from 'react';
 import {
   Award,
@@ -114,7 +116,7 @@ export default function CertificateVerificationQueue() {
         fetchQueue();
       } else {
         const errData = await res.json();
-        alert(errData.message || errData.error || 'ভেরিফিকেশন সম্পন্ন করা যায়নি।');
+        showAlert(errData.message || errData.error || 'ভেরিফিকেশন সম্পন্ন করা যায়নি।');
       }
     } catch (err) {
       console.error('Failed to apply verification decision:', err);

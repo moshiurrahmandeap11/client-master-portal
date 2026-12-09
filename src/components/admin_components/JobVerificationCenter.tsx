@@ -1,5 +1,7 @@
 'use client';
 
+
+import { showConfirm } from '@/lib/sweetalert';
 import React, { useState, useMemo } from 'react';
 import { 
   ShieldCheck, 
@@ -175,7 +177,7 @@ export default function JobVerificationCenter({
   };
 
   const handleRejectDraft = async (draftId: string) => {
-    if (!confirm('আপনি কি নিশ্চিতভাবে এই খসড়াটি বাতিল করতে চান?')) return;
+    if (!await showConfirm('আপনি কি নিশ্চিতভাবে এই খসড়াটি বাতিল করতে চান?')) return;
     setIsSubmittingAction(true);
     setActionSuccessMsg(null);
     setActionErrorMsg(null);

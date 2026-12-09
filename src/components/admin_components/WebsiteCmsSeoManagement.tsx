@@ -1,5 +1,7 @@
 'use client';
 
+
+import { showAlert, showConfirm } from '@/lib/sweetalert';
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { 
@@ -457,10 +459,10 @@ export default function WebsiteCmsSeoManagement({
         }
         setTimeout(() => setSeoSavedToast(null), 4000);
       } else {
-        alert(data.error || 'সেটিংস সংরক্ষণে ব্যর্থ হয়েছে');
+        showAlert(data.error || 'সেটিংস সংরক্ষণে ব্যর্থ হয়েছে');
       }
     } catch (e: any) {
-      alert('নেটওয়ার্ক ত্রুটি: ' + e.message);
+      showAlert('নেটওয়ার্ক ত্রুটি: ' + e.message);
     } finally {
       setIsSaving(false);
     }
@@ -515,7 +517,7 @@ export default function WebsiteCmsSeoManagement({
 
   // Delete page handler
   const handleDeletePage = async (pageId: string, pageTitle: string) => {
-    if (!window.confirm(`আপনি কি নিশ্চিতভাবে "${pageTitle}" পেজটি মুছে ফেলতে চান?`)) return;
+    if (!await showConfirm(`আপনি কি নিশ্চিতভাবে "${pageTitle}" পেজটি মুছে ফেলতে চান?`)) return;
 
     try {
       const res = await fetch(`/api/admin/pages/${pageId}`, {
@@ -524,18 +526,18 @@ export default function WebsiteCmsSeoManagement({
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        alert(data.error || 'পেজ মোছা ব্যর্থ হয়েছে');
+        showAlert(data.error || 'পেজ মোছা ব্যর্থ হয়েছে');
         return;
       }
       setPages(prev => prev.filter(p => p.id !== pageId));
     } catch (e: any) {
-      alert('ত্রুটি: ' + e.message);
+      showAlert('ত্রুটি: ' + e.message);
     }
   };
 
   const handleRollback = (rev: RevisionItem) => {
     if (!rev.canRollback) {
-      alert('অডিট স্ন্যাপশট শুধুমাত্র পর্যবেক্ষণের জন্য — পূর্বের সংস্করণ রিস্টোর করতে ওয়েবসাইট বিল্ডার > হিস্টোরি ব্যবহার করুন।');
+      showAlert('অডিট স্ন্যাপশট শুধুমাত্র পর্যবেক্ষণের জন্য — পূর্বের সংস্করণ রিস্টোর করতে ওয়েবসাইট বিল্ডার > হিস্টোরি ব্যবহার করুন।');
       return;
     }
   };
@@ -1317,8 +1319,8 @@ export default function WebsiteCmsSeoManagement({
                           </button>
                           <button
                             type="button"
-                            onClick={() => {
-                              if (confirm(`আপনি কি "${col.title}" কলামটি মুছে ফেলতে চান?`)) {
+                            onClick={async () => {
+                              if (await showConfirm(`আপনি কি "${col.title}" কলামটি মুছে ফেলতে চান?`)) {
                                 setFooterColumns(prev => prev.filter((_, i) => i !== cIdx));
                               }
                             }}

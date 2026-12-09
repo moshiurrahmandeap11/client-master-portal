@@ -1,5 +1,7 @@
 'use client';
 
+
+import { showAlert } from '@/lib/sweetalert';
 import React, { useState, useEffect } from 'react';
 import { 
   Headphones, 
@@ -95,10 +97,10 @@ export default function SupportTicketsManagement() {
         setReplyNotes('');
         await fetchTickets();
       } else {
-        alert(data.error || 'আপডেট ব্যর্থ হয়েছে');
+        showAlert(data.error || 'আপডেট ব্যর্থ হয়েছে');
       }
     } catch (err: any) {
-      alert('ত্রুটি: ' + err.message);
+      showAlert('ত্রুটি: ' + err.message);
     } finally {
       setIsUpdating(false);
     }

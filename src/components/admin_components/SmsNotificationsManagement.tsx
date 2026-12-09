@@ -1,5 +1,7 @@
 'use client';
 
+
+import { showAlert } from '@/lib/sweetalert';
 import React, { useState, useEffect } from 'react';
 import { getAdminHeaders } from '@/lib/axios';
 import { CustomSelect } from '@/components/ui/Select';
@@ -234,7 +236,7 @@ export default function SmsNotificationsManagement({
   // Dispatch Test SMS
   const handleSendTestSms = async () => {
     if (!recipientNumber.trim() || !messageBody.trim()) {
-      alert('অনুগ্রহ করে প্রাপক নম্বর ও বার্তা লিখুন।');
+      showAlert('অনুগ্রহ করে প্রাপক নম্বর ও বার্তা লিখুন।');
       return;
     }
     setIsSending(true);
@@ -267,10 +269,10 @@ export default function SmsNotificationsManagement({
         setSendSuccessMessage(`সফলভাবে ${selectedGateway} এর মাধ্যমে ${recipientNumber} নম্বরে এসএমএস প্রেরিত হয়েছে!`);
         setTimeout(() => setSendSuccessMessage(null), 4000);
       } else {
-        alert(data.error || 'এসএমএস প্রেরণ ব্যর্থ');
+        showAlert(data.error || 'এসএমএস প্রেরণ ব্যর্থ');
       }
     } catch {
-      alert('সার্ভার এরর');
+      showAlert('সার্ভার এরর');
     } finally {
       setIsSending(false);
     }
@@ -297,10 +299,10 @@ export default function SmsNotificationsManagement({
         setBroadcastSuccess(data.message || 'নোটিফিকেশন সফলভাবে প্রেরিত হয়েছে!');
         setTimeout(() => setBroadcastSuccess(null), 4500);
       } else {
-        alert(data.error || 'ব্রডকাস্ট প্রেরণ ব্যর্থ');
+        showAlert(data.error || 'ব্রডকাস্ট প্রেরণ ব্যর্থ');
       }
     } catch {
-      alert('সার্ভার এরর');
+      showAlert('সার্ভার এরর');
     } finally {
       setIsBroadcasting(false);
     }

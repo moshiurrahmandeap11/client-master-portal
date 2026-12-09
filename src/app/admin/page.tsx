@@ -2958,7 +2958,7 @@ function AdminContent() {
                             <td className="py-3 px-3">
                               <button
                                 type="button"
-                                onClick={() => openCandidateProfileModal(app.candidatePhone, app.id)}
+                                onClick={() => openCandidateProfileModal((app as any).candidateId || app.candidatePhone, app.id)}
                                 className="font-black text-slate-900 hover:text-emerald-700 text-left cursor-pointer transition-colors flex items-center gap-1"
                                 title="ক্লিক করে প্রার্থীর ৩6০° প্রোফাইল, ওয়ালেট ও লাইফটাইম আবেদন হিস্টোরি দেখুন"
                               >
@@ -3338,955 +3338,863 @@ function AdminContent() {
             </div>
           )}
 
-          {/* SLIDE-OVER CANDIDATE VAULT DRAWER */}
+          {/* CANDIDATE APPLICATION INSPECTION MODAL */}
           {inspectingApp && (
-            <div className="fixed inset-0 z-50 overflow-hidden bg-slate-900/60 backdrop-blur-xs flex justify-end animate-fadeIn">
-              <div 
-                className="w-full max-w-xl bg-white h-full shadow-2xl flex flex-col justify-between overflow-y-auto animate-slideInRight"
+            <div
+              className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 md:p-6"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setInspectingApp(null);
+              }}
+            >
+              <div
+                className="w-full max-w-5xl max-h-[92vh] bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden"
                 role="dialog"
                 aria-modal="true"
+                aria-label="আবেদন ও প্রার্থী যাচাই মোডাল"
               >
-                
-                {/* Drawer Header */}
-                <div className="p-5 border-b border-slate-200 bg-slate-50/80 sticky top-0 z-10 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-emerald-700 text-white flex items-center justify-center font-black text-sm">
+                {/* Modal Header */}
+                <div className="px-4 sm:px-6 py-4 border-b border-slate-200 bg-white flex flex-wrap items-center justify-between gap-3 shrink-0">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-emerald-700 text-white flex items-center justify-center font-bold text-sm shrink-0">
                       {inspectingApp.candidateName?.slice(0, 2) || 'CS'}
                     </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-black text-base text-slate-900">{inspectingApp.candidateName}</h3>
-                        <span className="text-xs font-mono font-bold text-slate-500 bg-slate-200/70 px-1.5 py-0.2 rounded">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-bold text-base sm:text-lg text-slate-900 truncate">
+                          {inspectingApp.candidateName}
+                        </h3>
+                        <span className="text-xs font-mono font-semibold text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md whitespace-nowrap shrink-0">
                           {inspectingApp.id}
                         </span>
                       </div>
-                      <div className="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
-                        <span>{inspectingApp.candidatePhone}</span>
-                        <span>•</span>
-                        <span className="font-bold text-slate-700">{inspectingApp.candidateDistrict} জেলা</span>
+                      <div className="text-xs text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
+                        {inspectingApp.candidatePhone && (
+                          <>
+                            <span>{inspectingApp.candidatePhone}</span>
+                            <span>•</span>
+                          </>
+                        )}
+                        <span className="font-medium text-slate-700">
+                          {inspectingApp.candidateDistrict ? `${inspectingApp.candidateDistrict} জেলা` : 'জেলা উল্লেখ নেই'}
+                        </span>
+                        {inspectingApp.jobTitle && (
+                          <>
+                            <span className="hidden sm:inline">•</span>
+                            <span className="hidden sm:inline text-slate-500 truncate max-w-xs">{inspectingApp.jobTitle}</span>
+                          </>
+                        )}
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 shrink-0">
+                    {copiedFieldKey && (
+                      <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200 inline-flex items-center gap-1">
+                        <Check className="w-3.5 h-3.5" /> {copiedFieldKey} কপি হয়েছে
+                      </span>
+                    )}
                     <button
                       type="button"
-                      onClick={() => openCandidateProfileModal(inspectingApp.candidatePhone, inspectingApp.id)}
-                      className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs"
-                      title="প্রার্থীর সম্পূর্ণ মাস্টার ভল্ট ও ৩৬০° প্রোফাইল দেখুন"
+                      onClick={() => openCandidateProfileModal((inspectingApp as any).candidateId || inspectingApp.candidatePhone, inspectingApp.id)}
+                      className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
                     >
                       <User className="w-3.5 h-3.5 text-emerald-700" />
-                      <span>প্রার্থীর সম্পূর্ণ মাস্টার ভল্ট ও ৩৬০° প্রোফাইল দেখুন</span>
+                      <span className="whitespace-nowrap">৩৬০° প্রোফাইল ও ভল্ট</span>
                     </button>
-
                     <button
                       type="button"
                       onClick={() => setInspectingApp(null)}
-                      className="p-2 hover:bg-slate-200 rounded-xl text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
-                      title="ড্রয়ার বন্ধ করুন"
+                      className="p-2 hover:bg-slate-100 rounded-xl text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
+                      aria-label="মোডাল বন্ধ করুন"
                     >
                       <X className="w-5 h-5" />
                     </button>
                   </div>
                 </div>
 
-                {/* Drawer Body Content */}
-                <div className="p-6 space-y-6 flex-1">
-                  
-                  {/* Status Banner */}
-                  <div className={`p-4 rounded-xl border flex items-center justify-between ${
-                    inspectingApp.status === 'completed'
-                      ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                      : inspectingApp.status === 'processing'
-                      ? 'bg-blue-50 border-blue-200 text-blue-900'
-                      : inspectingApp.status === 'pending_payment'
-                      ? 'bg-amber-50 border-amber-200 text-amber-900'
-                      : 'bg-rose-50 border-rose-200 text-rose-900'
-                  }`}>
-                    <div>
-                      <div className="text-xs font-bold uppercase tracking-wider opacity-75">আবেদনের বর্তমান অবস্থা</div>
-                      <div className="font-black text-sm mt-0.5 flex items-center gap-1.5">
-                        {inspectingApp.status === 'completed' && <CheckCircle2 className="w-4 h-4 text-emerald-700" />}
-                        {inspectingApp.status === 'processing' && <Clock className="w-4 h-4 text-blue-700" />}
-                        {inspectingApp.status === 'pending_payment' && <Clock className="w-4 h-4 text-amber-700" />}
-                        {inspectingApp.status === 'rejected' && <X className="w-4 h-4 text-rose-700" />}
-                        <span>
-                          {inspectingApp.status === 'completed' ? 'আবেদন সফলভাবে সম্পন্ন ও ডেলিভার্ড' :
-                           inspectingApp.status === 'processing' ? 'টেলিটকে সরকারি ফর্ম পূরণের অপেক্ষায়' :
-                           inspectingApp.status === 'pending_payment' ? 'পেমেন্ট যাচাইয়ের অপেক্ষায়' : 'আবেদন বাতিল করা হয়েছে'}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="text-right">
-                      <div className="text-xs font-bold text-slate-500">মোট ফি</div>
-                      <div className="font-black text-base text-slate-900">৳{inspectingApp.totalAmount}</div>
-                    </div>
-                  </div>
-
-                  {/* Candidate Teletalk-Ready Biometrics (Photo & Signature) */}
-                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
-                    <h4 className="text-xs font-black uppercase text-slate-600 flex items-center gap-1.5 tracking-wider">
-                      <Users className="w-4 h-4 text-emerald-700" />
-                      <span>টেলিটক আপলোড বায়োমেট্রিক্স (ছবি ও স্বাক্ষর)</span>
-                    </h4>
-
-                    <div className="grid grid-cols-2 gap-4">
-                      {/* Photo Box */}
-                      <div className="bg-white p-3 rounded-xl border border-slate-200 text-center flex flex-col items-center">
-                        <div className="w-24 h-24 rounded-lg border border-slate-300 bg-slate-100 overflow-hidden flex items-center justify-center mb-2">
-                          <img 
-                            src={inspectingCandidate?.photoUrl || '/avatar.png'} 
-                            alt={inspectingApp.candidateName}
-                            className="w-full h-full object-cover"
-                            onError={(e) => {
-                              // Fallback placeholder
-                              (e.target as any).src = 'https://ui-avatars.com/api/?name=' + encodeURIComponent(inspectingApp.candidateName) + '&background=059669&color=fff&size=300';
-                            }}
-                          />
-                        </div>
-                        <span className="text-[11px] font-bold text-slate-700">পাসপোর্ট ছবি (300×300)</span>
-                        <a 
-                          href={inspectingCandidate?.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(inspectingApp.candidateName)}&background=059669&color=fff&size=300`}
-                          download={`${inspectingApp.candidateName}_photo.png`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="mt-2 text-[10px] font-bold text-emerald-700 hover:underline flex items-center gap-1"
-                        >
-                          <Download className="w-3 h-3" />
-                          <span>ছবি ডাউনলোড</span>
-                        </a>
-                      </div>
-
-                      {/* Signature Box */}
-                      <div className="bg-white p-3 rounded-xl border border-slate-200 text-center flex flex-col items-center">
-                        <div className="w-28 h-14 rounded-lg border border-slate-300 bg-slate-100 overflow-hidden flex items-center justify-center mb-2 p-1">
-                          <img 
-                            src={inspectingCandidate?.signatureUrl || `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="80" viewBox="0 0 300 80"><rect width="300" height="80" fill="%23f1f5f9"/><text x="150" y="45" font-family="sans-serif" font-size="14" fill="%2364748b" text-anchor="middle">${encodeURIComponent(inspectingApp.candidateName || 'স্বাক্ষর')}</text></svg>`} 
-                            alt="Signature"
-                            className="max-h-full object-contain"
-                          />
-                        </div>
-                        <span className="text-[11px] font-bold text-slate-700">ডিজিটাল স্বাক্ষর (300×80)</span>
-                        <a 
-                          href={inspectingCandidate?.signatureUrl || `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="80" viewBox="0 0 300 80"><rect width="300" height="80" fill="%23f1f5f9"/><text x="150" y="45" font-family="sans-serif" font-size="14" fill="%2364748b" text-anchor="middle">${encodeURIComponent(inspectingApp.candidateName || 'স্বাক্ষর')}</text></svg>`}
-                          download={`${inspectingApp.candidateName}_signature.png`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="mt-2 text-[10px] font-bold text-emerald-700 hover:underline flex items-center gap-1"
-                        >
-                          <Download className="w-3 h-3" />
-                          <span>স্বাক্ষর ডাউনলোড</span>
-                        </a>
-                      </div>
-                    </div>
-                  </div>
-
-
-
-                  {/* Bilingual & Family Identity (English & Bangla) */}
-                  <div className="space-y-2">
-                    <h4 className="text-xs font-black uppercase text-slate-600 tracking-wider flex items-center gap-1.5">
-                      <User className="w-4 h-4 text-emerald-700" />
-                      <span>দ্বৈত ভাষার তথ্য ও পারিবারিক এনআইডি (Bilingual Identity)</span>
-                    </h4>
-
-                    <div className="bg-white rounded-xl border border-slate-200 divide-y divide-slate-100 text-xs">
-                      
-                      {/* Candidate Name Bilingual */}
-                      <div className="p-3">
-                        <div className="flex justify-between items-center mb-1">
-                          <span className="text-slate-500 font-bold">প্রার্থীর নাম (English & Bangla):</span>
-                          <button
-                            type="button"
-                            onClick={() => handleCopyField((inspectingCandidate?.name || inspectingApp.candidateName || 'APPLICANT').toUpperCase(), 'ইংরেজি নাম')}
-                            className="text-[10px] text-emerald-700 font-bold hover:underline"
-                          >
-                            কপি English
-                          </button>
-                        </div>
-                        <div className="grid grid-cols-2 gap-2 text-slate-900 font-bold">
-                          <div className="p-1.5 bg-slate-50 rounded border border-slate-200/80">
-                            <span className="text-[10px] text-slate-400 block font-normal">English (BLOCK LETTERS):</span>
-                            {(inspectingCandidate?.name || inspectingApp.candidateName || 'N/A').toUpperCase()}
-                          </div>
-                          <div className="p-1.5 bg-slate-50 rounded border border-slate-200/80 font-sans">
-                            <span className="text-[10px] text-slate-400 block font-normal">বাংলায়:</span>
-                            {inspectingCandidate?.nameBn || inspectingApp.candidateName || 'প্রার্থীর নাম'}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Father Name Bilingual */}
-                      <div className="p-3">
-                        <div className="flex justify-between items-center mb-1">
-                          <span className="text-slate-500 font-bold">পিতার নাম (English & Bangla):</span>
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => handleCopyField(inspectingCandidate?.fatherName || 'MD. ABDUR RAHMAN', 'পিতার ইংরেজি নাম')}
-                              className="text-[10px] text-emerald-700 font-bold hover:underline"
-                            >
-                              কপি English
-                            </button>
-                          </div>
-                        </div>
-                        <div className="grid grid-cols-2 gap-2 text-slate-900 font-bold">
-                          <div className="p-1.5 bg-slate-50 rounded border border-slate-200/80">
-                            <span className="text-[10px] text-slate-400 block font-normal">English:</span>
-                            {inspectingCandidate?.fatherName || 'MD. ABDUR RAHMAN'}
-                          </div>
-                          <div className="p-1.5 bg-slate-50 rounded border border-slate-200/80">
-                            <span className="text-[10px] text-slate-400 block font-normal">বাংলায়:</span>
-                            {inspectingCandidate?.fatherNameBn || 'মোঃ আব্দুর রহমান'}
-                          </div>
-                        </div>
-                        <div className="mt-1 text-[11px] text-slate-500 flex justify-between">
-                          <span>পিতার NID: <span className="font-mono font-bold text-slate-700">{inspectingCandidate?.fatherNid || '19702692518000101'}</span></span>
-                          <button
-                            type="button"
-                            onClick={() => handleCopyField(inspectingCandidate?.fatherNid || '19702692518000101', 'পিতার NID')}
-                            className="text-[10px] text-emerald-700 hover:underline"
-                          >
-                            কপি NID
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Mother Name Bilingual */}
-                      <div className="p-3">
-                        <div className="flex justify-between items-center mb-1">
-                          <span className="text-slate-500 font-bold">মাতার নাম (English & Bangla):</span>
-                          <button
-                            type="button"
-                            onClick={() => handleCopyField(inspectingCandidate?.motherName || 'FATEMA BEGUM', 'মাতার ইংরেজি নাম')}
-                            className="text-[10px] text-emerald-700 font-bold hover:underline"
-                          >
-                            কপি English
-                          </button>
-                        </div>
-                        <div className="grid grid-cols-2 gap-2 text-slate-900 font-bold">
-                          <div className="p-1.5 bg-slate-50 rounded border border-slate-200/80">
-                            <span className="text-[10px] text-slate-400 block font-normal">English:</span>
-                            {inspectingCandidate?.motherName || 'FATEMA BEGUM'}
-                          </div>
-                          <div className="p-1.5 bg-slate-50 rounded border border-slate-200/80">
-                            <span className="text-[10px] text-slate-400 block font-normal">বাংলায়:</span>
-                            {inspectingCandidate?.motherNameBn || 'মোসাঃ ফাতেমা বেগম'}
-                          </div>
-                        </div>
-                        <div className="mt-1 text-[11px] text-slate-500 flex justify-between">
-                          <span>মাতার NID: <span className="font-mono font-bold text-slate-700">{inspectingCandidate?.motherNid || '19752692518000202'}</span></span>
-                          <button
-                            type="button"
-                            onClick={() => handleCopyField(inspectingCandidate?.motherNid || '19752692518000202', 'মাতার NID')}
-                            className="text-[10px] text-emerald-700 hover:underline"
-                          >
-                            কপি NID
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* NID & Nagorik Certificate */}
-                      <div className="p-3 flex justify-between items-center">
-                        <div>
-                          <span className="text-slate-500 font-bold block">প্রার্থীর NID ও জন্ম সনদ:</span>
-                          <span className="font-mono font-bold text-slate-900">{inspectingCandidate?.nid || '19952692518000214'}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => handleCopyField(inspectingCandidate?.nid || '19952692518000214', 'প্রার্থীর NID')}
-                            className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold text-[10px]"
-                          >
-                            কপি
-                          </button>
-                          <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">
-                            নাগরিকত্ব সনদ সংযুক্ত
+                {/* Modal Body */}
+                <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-5 bg-slate-50/60">
+                  {/* Status & Fee Summary Bar */}
+                  <div className="bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-4">
+                    <div className="min-w-0">
+                      <div className="text-xs font-medium text-slate-500">আবেদনের বর্তমান অবস্থা</div>
+                      <div className="mt-1 flex flex-wrap items-center gap-2">
+                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold border ${
+                          inspectingApp.status === 'completed'
+                            ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                            : inspectingApp.status === 'processing'
+                            ? 'bg-blue-50 border-blue-200 text-blue-800'
+                            : inspectingApp.status === 'pending_payment'
+                            ? 'bg-amber-50 border-amber-200 text-amber-800'
+                            : 'bg-rose-50 border-rose-200 text-rose-800'
+                        }`}>
+                          {inspectingApp.status === 'completed' && <CheckCircle2 className="w-3.5 h-3.5" />}
+                          {inspectingApp.status === 'processing' && <Clock className="w-3.5 h-3.5" />}
+                          {inspectingApp.status === 'pending_payment' && <Clock className="w-3.5 h-3.5" />}
+                          {inspectingApp.status === 'rejected' && <X className="w-3.5 h-3.5" />}
+                          <span>
+                            {inspectingApp.status === 'completed' ? 'আবেদন সম্পন্ন ও ডেলিভার্ড' :
+                             inspectingApp.status === 'processing' ? 'টেলিটকে সরকারি ফর্ম পূরণের অপেক্ষায়' :
+                             inspectingApp.status === 'pending_payment' ? 'পেমেন্ট যাচাইয়ের অপেক্ষায়' : 'আবেদন বাতিল করা হয়েছে'}
                           </span>
-                        </div>
+                        </span>
+                        {inspectingApp.jobTitle && (
+                          <span className="text-xs font-medium text-slate-700 sm:hidden">{inspectingApp.jobTitle}</span>
+                        )}
                       </div>
+                    </div>
 
-                      <div className="p-3 flex justify-between">
-                        <span className="text-slate-500 font-bold">কোটা বা বিশেষ সুবিধা:</span>
-                        <span className="font-bold text-emerald-800">{inspectingCandidate?.quota || 'সাধারণ (কোন কোটা নেই)'}</span>
-                      </div>
+                    <div className="text-left sm:text-right">
+                      <div className="text-xs font-medium text-slate-500">মোট ফি</div>
+                      <div className="font-bold text-lg text-slate-900">৳{toBanglaNumber(inspectingApp.totalAmount || 0)}</div>
                     </div>
                   </div>
 
-                  {/* Candidate Digital Vault Uploads Grid */}
-                  <div className="space-y-2">
-                    <h4 className="text-xs font-black uppercase text-slate-600 tracking-wider flex items-center gap-1.5">
-                      <ShieldCheck className="w-4 h-4 text-emerald-700" />
-                      <span>সংরক্ষিত জাতীয় পরিচয় ও সনদপত্র (Digital Vault)</span>
-                    </h4>
-
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                      {[
-                        { label: 'প্রার্থীর NID (Front)', url: inspectingCandidate?.nidFrontUrl },
-                        { label: 'প্রার্থীর NID (Back)', url: inspectingCandidate?.nidBackUrl },
-                        { 
-                          label: 'পিতার NID ফাইল', 
-                          url: (inspectingCandidate?.fatherNid?.startsWith('http') || inspectingCandidate?.fatherNid?.startsWith('/api')) ? inspectingCandidate?.fatherNid : null
-                        },
-                        { 
-                          label: 'মাতার NID ফাইল', 
-                          url: (inspectingCandidate?.motherNid?.startsWith('http') || inspectingCandidate?.motherNid?.startsWith('/api')) ? inspectingCandidate?.motherNid : null
-                        },
-                        { label: 'নাগরিক সনদ / চেয়ারম্যান সনদ', url: inspectingCandidate?.nagorikCertificateUrl },
-                        { label: 'জন্ম নিবন্ধন সনদ', url: inspectingCandidate?.birthCertificateUrl },
-                        { label: 'চারিত্রিক সনদপত্র', url: inspectingCandidate?.characterCertificateUrl },
-                        { label: 'কোটা / বিশেষ সুবিধা সনদ', url: inspectingCandidate?.quotaCertificateUrl }
-                      ].map((doc, idx) => (
-                        <div 
-                          key={idx} 
-                          className={`p-2 rounded-xl border flex items-center justify-between ${
-                            doc.url ? 'bg-emerald-50/50 border-emerald-300' : 'bg-slate-50 border-slate-200 opacity-60'
-                          }`}
-                        >
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <FileText className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                            <span className="font-bold text-slate-800 text-[11px] truncate">{doc.label}</span>
-                          </div>
-
-                          {doc.url ? (
-                            <a 
-                              href={doc.url} 
-                              target="_blank" 
-                              rel="noopener noreferrer"
-                              className="px-2 py-0.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded text-[10px] font-bold flex-shrink-0"
-                            >
-                              দেখুন
-                            </a>
-                          ) : (
-                            <span className="text-[10px] text-slate-400 font-medium">নেই</span>
-                          )}
+                  {/* Responsive 2-Column Workspace */}
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                    {/* Left Column: Identity, Education, Biometrics & Vault */}
+                    <div className="lg:col-span-7 space-y-5">
+                      {/* Identity & Family */}
+                      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+                        <div className="px-4 py-3 border-b border-slate-100 flex items-center gap-2">
+                          <User className="w-4 h-4 text-emerald-700" />
+                          <h4 className="text-sm font-bold text-slate-800">প্রার্থীর পরিচিতি ও পারিবারিক তথ্য</h4>
                         </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Candidate Attached Documents for this Job */}
-                  {inspectingApp.attachedDocuments && inspectingApp.attachedDocuments.length > 0 && (
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <h4 className="text-xs font-black uppercase text-slate-600 tracking-wider flex items-center gap-1.5">
-                          <ShieldCheck className="w-4 h-4 text-emerald-700" />
-                          <span>এই নির্দিষ্ট আবেদনের সংযুক্ত সনদ ও প্রমাণপত্র ({inspectingApp.attachedDocuments.length} টি)</span>
-                        </h4>
-                        <span className="text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200">
-                          আবেদনে প্রেরিত
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                        {inspectingApp.attachedDocuments.map((doc: any, idx: number) => (
-                          <div key={idx} className="p-2.5 rounded-xl border border-emerald-300 bg-emerald-50/40 flex items-center justify-between">
-                            <div className="min-w-0">
-                              <span className="font-bold text-slate-900 block truncate text-xs">{doc.title}</span>
-                              <span className="text-[10px] text-slate-500 block truncate">{doc.fileSize || 'সংযুক্ত ফাইল'}</span>
-                            </div>
-                            <a
-                              href={doc.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-[10px] font-bold flex items-center gap-1 shrink-0"
-                            >
-                              <ExternalLink className="w-3 h-3" />
-                              <span>প্রিভিউ</span>
-                            </a>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Candidate Academic Credentials Table */}
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <h4 className="text-xs font-black uppercase text-slate-600 tracking-wider flex items-center gap-1.5">
-                        <GraduationCap className="w-4 h-4 text-emerald-700" />
-                        <span>
-                          {inspectingApp.submittedEducation 
-                            ? `এই আবেদনের দাখিলকৃত শিক্ষাগত যোগ্যতা (${inspectingApp.submittedEducation.length} টি)` 
-                            : 'শিক্ষাগত যোগ্যতা (মাস্টার ভল্ট)'}
-                        </span>
-                      </h4>
-                      {copiedFieldKey && (
-                        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full animate-fadeIn border border-emerald-200 inline-flex items-center gap-1">
-                          <Check className="w-3 h-3" /> {copiedFieldKey} কপি হয়েছে!
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="overflow-x-auto rounded-xl border border-slate-200">
-                      <table className="w-full text-left text-xs">
-                        <thead className="bg-slate-50 text-slate-600 uppercase font-black text-[10px]">
-                          <tr>
-                            <th className="py-2.5 px-3">পরীক্ষা/ডিগ্রি</th>
-                            <th className="py-2.5 px-3">বোর্ড/বিশ্ববিদ্যালয়</th>
-                            <th className="py-2.5 px-3">রোল নম্বর</th>
-                            <th className="py-2.5 px-3">রেজিস্ট্রেশন নম্বর</th>
-                            <th className="py-2.5 px-3">পাশের সন</th>
-                            <th className="py-2.5 px-3 text-right">জিপিএ/সিজিপিএ</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100 font-medium text-slate-800">
-                          {(((inspectingApp.submittedEducation && inspectingApp.submittedEducation.length > 0)
-                            ? inspectingApp.submittedEducation
-                            : ((inspectingCandidate?.education && inspectingCandidate.education.length > 0)
-                                ? inspectingCandidate.education
-                                : [
-                                { level: 'এসএসসি', boardOrUni: 'ঢাকা বোর্ড (বিজ্ঞান)', roll: '148209', reg: '110293', year: '2014', result: '5.00' },
-                                { level: 'এইচএসসি', boardOrUni: 'ঢাকা বোর্ড (বিজ্ঞান)', roll: '119402', reg: '110293', year: '2016', result: '4.83' },
-                                { level: 'স্নাতক (অনার্স)', boardOrUni: 'ঢাকা বিশ্ববিদ্যালয় (CSE)', roll: '1601042', reg: '1601042', year: '2021', result: '3.68' },
-                              ]))).map((edu: any, idx: number) => (
-                            <tr key={idx} className="hover:bg-slate-50 transition-colors">
-                              <td className="py-2.5 px-3 font-bold text-slate-900">{edu.level || edu.degree}</td>
-                              <td className="py-2.5 px-3">{edu.boardOrUni}</td>
-                              <td className="py-2.5 px-3 font-mono">
-                                <div className="flex items-center gap-1.5">
-                                  <span className="font-bold text-slate-800">{edu.roll || 'N/A'}</span>
-                                  {edu.roll && edu.roll !== 'N/A' && (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleCopyField(edu.roll, `${edu.level} রোল`)}
-                                      className="p-1 hover:bg-emerald-100 text-slate-400 hover:text-emerald-700 rounded transition-colors cursor-pointer"
-                                      title={`${edu.level} রোল নম্বর কপি করুন`}
-                                    >
-                                      <Copy className="w-3 h-3" />
-                                    </button>
-                                  )}
-                                </div>
-                              </td>
-                              <td className="py-2.5 px-3 font-mono">
-                                <div className="flex items-center gap-1.5">
-                                  <span className="font-bold text-slate-800">{edu.reg || 'N/A'}</span>
-                                  {edu.reg && edu.reg !== 'N/A' && (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleCopyField(edu.reg, `${edu.level} রেজি`)}
-                                      className="p-1 hover:bg-emerald-100 text-slate-400 hover:text-emerald-700 rounded transition-colors cursor-pointer"
-                                      title={`${edu.level} রেজিস্ট্রেশন নম্বর কপি করুন`}
-                                    >
-                                      <Copy className="w-3 h-3" />
-                                    </button>
-                                  )}
-                                </div>
-                              </td>
-                              <td className="py-2.5 px-3 font-mono">{edu.year}</td>
-                              <td className="py-2.5 px-3 text-right font-black text-emerald-700">{edu.result}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-
-                  {/* Circular & Payment Details with Detailed Gateway & Voucher Breakdown */}
-                  <div className="space-y-2">
-                    <h4 className="text-xs font-black uppercase text-slate-600 tracking-wider flex items-center gap-1.5">
-                      <CreditCard className="w-4 h-4 text-emerald-700" />
-                      <span>পেমেন্ট গেটওয়ে ও আর্থিক লেজার বিশ্লেষণ</span>
-                    </h4>
-
-                    <div className="bg-slate-50 p-4 rounded-xl border border-slate-200/80 space-y-3 text-xs">
-                      
-                      {/* Gateway & Trx Row */}
-                      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200">
-                        <div>
-                          <span className="text-slate-500 font-bold block text-[11px]">পেমেন্ট মাধ্যম (Gateway):</span>
-                          <div className="flex items-center gap-1.5 mt-0.5">
-                            <span className={`px-2.5 py-0.5 rounded-md font-bold text-xs ${
-                              inspectingApp.paymentMethod === 'bKash' ? 'bg-pink-100 text-pink-700 border border-pink-200' :
-                              inspectingApp.paymentMethod === 'Nagad' ? 'bg-orange-100 text-orange-700 border border-orange-200' :
-                              inspectingApp.paymentMethod === 'Wallet' ? 'bg-purple-100 text-purple-700 border border-purple-200' :
-                              inspectingApp.paymentMethod === 'Bank' ? 'bg-blue-100 text-blue-700 border border-blue-200' :
-                              'bg-slate-100 text-slate-700'
-                            }`}>
-                              {inspectingApp.paymentMethod === 'bKash' ? 'বিকাশ (bKash Gateway)' :
-                               inspectingApp.paymentMethod === 'Nagad' ? 'নগদ (Nagad Gateway)' :
-                               inspectingApp.paymentMethod === 'Wallet' ? 'ডিজিটাল ওয়ালেট (Wallet Balance)' :
-                               inspectingApp.paymentMethod === 'Bank' ? 'ব্যাংক ট্রান্সফার (Bank Deposit)' : inspectingApp.paymentMethod}
-                            </span>
-                            <span className="text-[10px] text-slate-400 font-mono inline-flex items-center gap-1">
-                              ({inspectingApp.verificationType === 'officially_verified' ? 'ভেরিফায়েড' : 'ইউজার প্রদত্ত'})
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="text-right">
-                          <span className="text-slate-500 font-bold block text-[11px]">ট্রানজেকশন আইডি (TrxID):</span>
-                          <div className="flex items-center justify-end gap-1 font-mono font-bold text-slate-900 mt-0.5">
-                            <span>{inspectingApp.trxId || 'নেই'}</span>
-                            {inspectingApp.trxId && (
+                        <div className="divide-y divide-slate-100 text-xs">
+                          {/* Candidate Name */}
+                          <div className="p-3.5 space-y-2">
+                            <div className="flex justify-between items-center">
+                              <span className="text-slate-500 font-semibold">প্রার্থীর নাম</span>
                               <button
                                 type="button"
-                                onClick={() => handleCopyTrxId(inspectingApp.trxId!)}
-                                className="p-1 hover:bg-slate-200 rounded text-slate-600 cursor-pointer"
-                                title="কপি"
+                                onClick={() => handleCopyField((inspectingCandidate?.name || inspectingApp.candidateName || 'APPLICANT').toUpperCase(), 'ইংরেজি নাম')}
+                                className="text-[11px] text-emerald-700 font-semibold hover:underline cursor-pointer"
                               >
-                                <Copy className="w-3 h-3" />
+                                কপি English
                               </button>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Detailed Financial Ledger Breakdown */}
-                      <div className="space-y-1.5 pt-0.5 text-[11px]">
-                        <div className="flex justify-between text-slate-600">
-                          <span>সরকারি মূল আবেদন ফি (Govt Fee):</span>
-                          <span className="font-mono font-bold text-slate-800">৳{inspectingApp.governmentFee || (inspectingApp.totalAmount ? Math.max(0, inspectingApp.totalAmount - 80) : 200)}</span>
-                        </div>
-                        <div className="flex justify-between text-slate-600">
-                          <span>চাকরি সেবা প্রসেসিং ও সার্ভিস চার্জ:</span>
-                          <span className="font-mono font-bold text-slate-800">৳{inspectingApp.serviceCharge || 80}</span>
-                        </div>
-
-                        {/* Coupon Discount */}
-                        {Boolean(inspectingApp.couponDiscount) && (
-                          <div className="flex justify-between text-emerald-700 font-bold">
-                            <span className="flex items-center gap-1">
-                              <Tag className="w-3 h-3" />
-                              <span>প্রোমো কোড / কুপন ছাড়:</span>
-                            </span>
-                            <span className="font-mono">-৳{inspectingApp.couponDiscount}</span>
-                          </div>
-                        )}
-
-                        {/* Raffle Discount */}
-                        {Boolean(inspectingApp.raffleDiscount) && (
-                          <div className="flex justify-between text-purple-700 font-bold">
-                            <span className="flex items-center gap-1">
-                              <Gift className="w-3 h-3" />
-                              <span>মেগা ড্র / ক্যাম্পেইন রিবেট:</span>
-                            </span>
-                            <span className="font-mono">-৳{inspectingApp.raffleDiscount}</span>
-                          </div>
-                        )}
-
-                        {/* Paid via Wallet */}
-                        {inspectingApp.paymentMethod === 'Wallet' && (
-                          <div className="flex justify-between text-indigo-700 font-bold">
-                            <span>ওয়ালেট থেকে ডেবিট:</span>
-                            <span className="font-mono">৳{inspectingApp.totalAmount}</span>
-                          </div>
-                        )}
-
-                        <div className="pt-2 border-t border-slate-200 flex justify-between items-center text-xs">
-                          <span className="font-black text-slate-900">সর্বমোট প্রদেয় / নেট পেমেন্ট:</span>
-                          <span className="font-mono font-black text-emerald-800 text-sm">৳{inspectingApp.totalAmount}</span>
-                        </div>
-                      </div>
-
-                    </div>
-                  </div>
-
-                  {/* Multi-Channel Processing & Official Slip Form */}
-                  <div className="p-4 rounded-xl border border-blue-200 bg-blue-50/40 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <h4 className="text-xs font-black uppercase text-blue-900 tracking-wider flex items-center gap-1.5">
-                        <ShieldCheck className="w-4 h-4 text-blue-700" />
-                        <span>আবেদন সাবমিশন চ্যানেল ও স্লিপ ম্যানেজমেন্ট</span>
-                      </h4>
-                      <span className="text-[10px] font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full">
-                        সরকারি ও বেসরকারি সাপোর্ট
-                      </span>
-                    </div>
-
-                    {/* Auto-detected Channel Indicator Badge */}
-                    <div className="flex items-center justify-between text-[11px] bg-white p-2.5 rounded-xl border border-blue-200">
-                      <span className="text-slate-600 font-bold flex items-center gap-1.5">
-                        <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                        <span>সার্কুলার ক্যাটাগরি অনুযায়ী স্বয়ংক্রিয় চ্যানেল:</span>
-                      </span>
-                      <span className="font-black text-blue-800 bg-blue-50 px-2.5 py-0.5 rounded-lg border border-blue-300 inline-flex items-center gap-1">
-                        {drawerSubmissionChannel === 'bank_erecruitment' ? <><FaBuildingColumns className="w-3 h-3" /> বাংলাদেশ ব্যাংক ই-রিক্রুটমেন্ট</> :
-                         drawerSubmissionChannel === 'corporate_portal' ? <><Building2 className="w-3 h-3" /> বেসরকারি / Bdjobs পোর্টাল</> :
-                         drawerSubmissionChannel === 'custom_portal' ? <><GraduationCap className="w-3 h-3" /> বিশ্ববিদ্যালয় / স্বায়ত্তশাসিত পোর্টাল</> :
-                         drawerSubmissionChannel === 'postal_offline' ? <><Send className="w-3 h-3" /> রেজিস্ট্রি ডাকযোগে / চালান</> :
-                         drawerSubmissionChannel === 'hr_email' ? <><Mail className="w-3 h-3" /> সরাসরি HR ইমেইল</> :
-                         <><FaLandmarkFlag className="w-3 h-3" /> টেলিটক সরকারি পোর্টাল</>}
-                      </span>
-                    </div>
-
-                    {/* Channel Selector Pills */}
-                    <div className="flex flex-wrap gap-1.5 text-xs">
-                      <button
-                        type="button"
-                        onClick={() => setDrawerSubmissionChannel('teletalk')}
-                        className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition-colors cursor-pointer inline-flex items-center gap-1 ${
-                          drawerSubmissionChannel === 'teletalk' ? 'bg-blue-700 text-white shadow-2xs' : 'bg-white text-slate-700 border border-slate-200'
-                        }`}
-                      >
-                        <FaLandmarkFlag className="w-3 h-3" /> টেলিটক সরকারি
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDrawerSubmissionChannel('bank_erecruitment')}
-                        className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition-colors cursor-pointer inline-flex items-center gap-1 ${
-                          drawerSubmissionChannel === 'bank_erecruitment' ? 'bg-blue-700 text-white shadow-2xs' : 'bg-white text-slate-700 border border-slate-200'
-                        }`}
-                      >
-                        <FaBuildingColumns className="w-3 h-3" /> বাংলাদেশ ব্যাংক
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDrawerSubmissionChannel('corporate_portal')}
-                        className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition-colors cursor-pointer inline-flex items-center gap-1 ${
-                          drawerSubmissionChannel === 'corporate_portal' ? 'bg-blue-700 text-white shadow-2xs' : 'bg-white text-slate-700 border border-slate-200'
-                        }`}
-                      >
-                        <Building2 className="w-3 h-3" /> বেসরকারি / Bdjobs
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDrawerSubmissionChannel('hr_email')}
-                        className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition-colors cursor-pointer inline-flex items-center gap-1 ${
-                          drawerSubmissionChannel === 'hr_email' ? 'bg-blue-700 text-white shadow-2xs' : 'bg-white text-slate-700 border border-slate-200'
-                        }`}
-                      >
-                        <Mail className="w-3 h-3" /> সরাসরি HR ইমেইল
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDrawerSubmissionChannel('custom_portal')}
-                        className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition-colors cursor-pointer inline-flex items-center gap-1 ${
-                          drawerSubmissionChannel === 'custom_portal' ? 'bg-blue-700 text-white shadow-2xs' : 'bg-white text-slate-700 border border-slate-200'
-                        }`}
-                      >
-                        <GraduationCap className="w-3 h-3" /> বিশ্ববিদ্যালয় / কাস্টম পোর্টাল
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDrawerSubmissionChannel('postal_offline')}
-                        className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition-colors cursor-pointer inline-flex items-center gap-1 ${
-                          drawerSubmissionChannel === 'postal_offline' ? 'bg-blue-700 text-white shadow-2xs' : 'bg-white text-slate-700 border border-slate-200'
-                        }`}
-                      >
-                        <Send className="w-3 h-3" /> ডাকযোগে / চালান আবেদন
-                      </button>
-                    </div>
-
-                    <form onSubmit={handleCompleteDrawerSubmission} className="space-y-3 pt-1">
-                      
-                      {/* Teletalk Specific: TWO SEPARATE BOXES (User ID + Password) */}
-                      {drawerSubmissionChannel === 'teletalk' && (
-                        <div className="space-y-2">
-                          <div className="grid grid-cols-2 gap-3">
-                            <div>
-                              <label className="block text-xs font-bold text-slate-700 mb-1">
-                                টেলিটক ইউজার আইডি (User ID):
-                              </label>
-                              <input
-                                type="text"
-                                placeholder="যেমন: BPSC2026TX"
-                                value={drawerTrackingId}
-                                onChange={(e) => setDrawerTrackingId(e.target.value)}
-                                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono font-bold focus:ring-1 focus:ring-blue-600 focus:outline-none bg-white uppercase"
-                              />
                             </div>
-                            <div>
-                              <label className="block text-xs font-bold text-slate-700 mb-1">
-                                টেলিটক পাসওয়ার্ড / পিন (Password):
-                              </label>
-                              <input
-                                type="text"
-                                placeholder="যেমন: 849201"
-                                value={drawerPassword}
-                                onChange={(e) => setDrawerPassword(e.target.value)}
-                                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono font-bold focus:ring-1 focus:ring-blue-600 focus:outline-none bg-white uppercase"
-                              />
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-slate-900 font-semibold">
+                              <div className="p-2 bg-slate-50 rounded-lg border border-slate-200/70">
+                                <span className="text-[10px] text-slate-400 block font-normal">English</span>
+                                {(inspectingCandidate?.name || inspectingApp.candidateName || 'উল্লেখ নেই').toUpperCase()}
+                              </div>
+                              <div className="p-2 bg-slate-50 rounded-lg border border-slate-200/70">
+                                <span className="text-[10px] text-slate-400 block font-normal">বাংলায়</span>
+                                {inspectingCandidate?.nameBn || inspectingApp.candidateName || 'উল্লেখ নেই'}
+                              </div>
                             </div>
                           </div>
 
-                          {/* 16222 SMS Fee Generator */}
-                          {drawerTrackingId && (
-                            <div className="p-2.5 bg-blue-100/60 rounded-lg border border-blue-200 text-[11px] space-y-1.5">
-                              <span className="font-bold text-blue-900 flex items-center gap-1.5"><Smartphone className="w-3.5 h-3.5" /> টেলিটক ১৬২২২ এসএমএস কোড জেনারেটর:</span>
-                              <div className="flex items-center justify-between bg-white px-2 py-1 rounded border border-blue-200 font-mono">
-                                <span>১ম SMS: <strong>BPSC {drawerTrackingId}</strong></span>
+                          {/* Father Name */}
+                          <div className="p-3.5 space-y-2">
+                            <div className="flex justify-between items-center">
+                              <span className="text-slate-500 font-semibold">পিতার নাম ও এনআইডি</span>
+                              {inspectingCandidate?.fatherName && (
                                 <button
                                   type="button"
-                                  onClick={() => handleCopyField(`BPSC ${drawerTrackingId}`, '১ম SMS')}
-                                  className="text-blue-700 font-bold hover:underline text-[10px]"
+                                  onClick={() => handleCopyField(inspectingCandidate.fatherName!, 'পিতার ইংরেজি নাম')}
+                                  className="text-[11px] text-emerald-700 font-semibold hover:underline cursor-pointer"
                                 >
-                                  কপি এসএমএস ১
+                                  কপি English
                                 </button>
+                              )}
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-slate-900 font-semibold">
+                              <div className="p-2 bg-slate-50 rounded-lg border border-slate-200/70">
+                                <span className="text-[10px] text-slate-400 block font-normal">English</span>
+                                {inspectingCandidate?.fatherName || 'উল্লেখ নেই'}
                               </div>
-                              {drawerPassword && (
-                                <div className="flex items-center justify-between bg-white px-2 py-1 rounded border border-blue-200 font-mono">
-                                  <span>২য় SMS: <strong>BPSC YES {drawerPassword}</strong></span>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleCopyField(`BPSC YES ${drawerPassword}`, '২য় SMS')}
-                                    className="text-blue-700 font-bold hover:underline text-[10px]"
+                              <div className="p-2 bg-slate-50 rounded-lg border border-slate-200/70">
+                                <span className="text-[10px] text-slate-400 block font-normal">বাংলায়</span>
+                                {inspectingCandidate?.fatherNameBn || 'উল্লেখ নেই'}
+                              </div>
+                            </div>
+                            <div className="text-[11px] text-slate-500 flex items-center justify-between">
+                              <span>পিতার NID: <span className="font-mono font-semibold text-slate-700">{inspectingCandidate?.fatherNid || 'উল্লেখ নেই'}</span></span>
+                              {inspectingCandidate?.fatherNid && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopyField(inspectingCandidate.fatherNid!, 'পিতার NID')}
+                                  className="text-[11px] text-emerald-700 font-semibold hover:underline cursor-pointer"
+                                >
+                                  কপি NID
+                                </button>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Mother Name */}
+                          <div className="p-3.5 space-y-2">
+                            <div className="flex justify-between items-center">
+                              <span className="text-slate-500 font-semibold">মাতার নাম ও এনআইডি</span>
+                              {inspectingCandidate?.motherName && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopyField(inspectingCandidate.motherName!, 'মাতার ইংরেজি নাম')}
+                                  className="text-[11px] text-emerald-700 font-semibold hover:underline cursor-pointer"
+                                >
+                                  কপি English
+                                </button>
+                              )}
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-slate-900 font-semibold">
+                              <div className="p-2 bg-slate-50 rounded-lg border border-slate-200/70">
+                                <span className="text-[10px] text-slate-400 block font-normal">English</span>
+                                {inspectingCandidate?.motherName || 'উল্লেখ নেই'}
+                              </div>
+                              <div className="p-2 bg-slate-50 rounded-lg border border-slate-200/70">
+                                <span className="text-[10px] text-slate-400 block font-normal">বাংলায়</span>
+                                {inspectingCandidate?.motherNameBn || 'উল্লেখ নেই'}
+                              </div>
+                            </div>
+                            <div className="text-[11px] text-slate-500 flex items-center justify-between">
+                              <span>মাতার NID: <span className="font-mono font-semibold text-slate-700">{inspectingCandidate?.motherNid || 'উল্লেখ নেই'}</span></span>
+                              {inspectingCandidate?.motherNid && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopyField(inspectingCandidate.motherNid!, 'মাতার NID')}
+                                  className="text-[11px] text-emerald-700 font-semibold hover:underline cursor-pointer"
+                                >
+                                  কপি NID
+                                </button>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Candidate NID & Quota */}
+                          <div className="p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div className="flex items-center justify-between gap-2">
+                              <div>
+                                <span className="text-slate-500 font-semibold block">প্রার্থীর NID</span>
+                                <span className="font-mono font-bold text-slate-900">{inspectingCandidate?.nid || 'উল্লেখ নেই'}</span>
+                              </div>
+                              {inspectingCandidate?.nid && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopyField(inspectingCandidate.nid!, 'প্রার্থীর NID')}
+                                  className="px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] cursor-pointer"
+                                >
+                                  কপি
+                                </button>
+                              )}
+                            </div>
+                            <div className="sm:text-right">
+                              <span className="text-slate-500 font-semibold block">কোটা বা বিশেষ সুবিধা</span>
+                              <span className="font-semibold text-emerald-800">{inspectingCandidate?.quota || 'সাধারণ (কোনো কোটা নেই)'}</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Academic Credentials Table */}
+                      <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+                        <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <GraduationCap className="w-4 h-4 text-emerald-700" />
+                            <h4 className="text-sm font-bold text-slate-800">
+                              {inspectingApp.submittedEducation
+                                ? `দাখিলকৃত শিক্ষাগত যোগ্যতা (${toBanglaNumber(inspectingApp.submittedEducation.length)} টি)`
+                                : 'শিক্ষাগত যোগ্যতা'}
+                            </h4>
+                          </div>
+                        </div>
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-left text-xs">
+                            <thead className="bg-slate-50 text-slate-600 font-bold text-[11px] border-b border-slate-200">
+                              <tr>
+                                <th className="py-2.5 px-3">পরীক্ষা/ডিগ্রি</th>
+                                <th className="py-2.5 px-3">বোর্ড/বিশ্ববিদ্যালয়</th>
+                                <th className="py-2.5 px-3">রোল</th>
+                                <th className="py-2.5 px-3">রেজিস্ট্রেশন</th>
+                                <th className="py-2.5 px-3">সন</th>
+                                <th className="py-2.5 px-3 text-right">ফলাফল</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100 font-medium text-slate-800">
+                              {(() => {
+                                const eduList =
+                                  inspectingApp.submittedEducation && inspectingApp.submittedEducation.length > 0
+                                    ? inspectingApp.submittedEducation
+                                    : inspectingCandidate?.education && inspectingCandidate.education.length > 0
+                                    ? inspectingCandidate.education
+                                    : [];
+                                if (eduList.length === 0) {
+                                  return (
+                                    <tr>
+                                      <td colSpan={6} className="py-6 text-center text-slate-400 text-xs">
+                                        কোনো শিক্ষাগত তথ্য যুক্ত করা হয়নি।
+                                      </td>
+                                    </tr>
+                                  );
+                                }
+                                return eduList.map((edu: any, idx: number) => (
+                                  <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
+                                    <td className="py-2.5 px-3 font-bold text-slate-900">{edu.level || edu.degree || 'উল্লেখ নেই'}</td>
+                                    <td className="py-2.5 px-3">{edu.boardOrUni || 'উল্লেখ নেই'}</td>
+                                    <td className="py-2.5 px-3 font-mono">
+                                      <div className="flex items-center gap-1">
+                                        <span>{edu.roll || 'নেই'}</span>
+                                        {edu.roll && (
+                                          <button
+                                            type="button"
+                                            onClick={() => handleCopyField(edu.roll, `${edu.level || ''} রোল`)}
+                                            className="p-1 hover:bg-emerald-50 text-slate-400 hover:text-emerald-700 rounded cursor-pointer"
+                                            title="রোল নম্বর কপি করুন"
+                                          >
+                                            <Copy className="w-3 h-3" />
+                                          </button>
+                                        )}
+                                      </div>
+                                    </td>
+                                    <td className="py-2.5 px-3 font-mono">
+                                      <div className="flex items-center gap-1">
+                                        <span>{edu.reg || 'নেই'}</span>
+                                        {edu.reg && (
+                                          <button
+                                            type="button"
+                                            onClick={() => handleCopyField(edu.reg, `${edu.level || ''} রেজি`)}
+                                            className="p-1 hover:bg-emerald-50 text-slate-400 hover:text-emerald-700 rounded cursor-pointer"
+                                            title="রেজিস্ট্রেশন নম্বর কপি করুন"
+                                          >
+                                            <Copy className="w-3 h-3" />
+                                          </button>
+                                        )}
+                                      </div>
+                                    </td>
+                                    <td className="py-2.5 px-3 font-mono">{edu.year || '-'}</td>
+                                    <td className="py-2.5 px-3 text-right font-bold text-emerald-700">{edu.result || '-'}</td>
+                                  </tr>
+                                ));
+                              })()}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+
+                      {/* Biometrics & Vault Documents */}
+                      <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-4">
+                        <div className="flex items-center gap-2">
+                          <ShieldCheck className="w-4 h-4 text-emerald-700" />
+                          <h4 className="text-sm font-bold text-slate-800">ছবি, স্বাক্ষর ও সংরক্ষিত ডকুমেন্টস</h4>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          {/* Photo Box */}
+                          <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 text-center flex flex-col items-center">
+                            <div className="w-24 h-24 rounded-lg border border-slate-200 bg-white overflow-hidden flex items-center justify-center mb-2">
+                              {inspectingCandidate?.photoUrl ? (
+                                <img
+                                  src={inspectingCandidate.photoUrl}
+                                  alt={inspectingApp.candidateName}
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <span className="text-[11px] font-semibold text-slate-400">আপলোড নেই</span>
+                              )}
+                            </div>
+                            <span className="text-xs font-semibold text-slate-700">পাসপোর্ট ছবি (300×300)</span>
+                            {inspectingCandidate?.photoUrl ? (
+                              <a
+                                href={inspectingCandidate.photoUrl}
+                                download={`${inspectingApp.candidateName}_photo.png`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="mt-1.5 text-[11px] font-bold text-emerald-700 hover:underline flex items-center gap-1"
+                              >
+                                <Download className="w-3 h-3" />
+                                <span>ছবি ডাউনলোড</span>
+                              </a>
+                            ) : (
+                              <span className="mt-1 text-[11px] text-slate-400">ছবি পাওয়া যায়নি</span>
+                            )}
+                          </div>
+
+                          {/* Signature Box */}
+                          <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 text-center flex flex-col items-center justify-between">
+                            <div className="w-32 h-16 rounded-lg border border-slate-200 bg-white overflow-hidden flex items-center justify-center mb-2 p-1.5 mt-2">
+                              {inspectingCandidate?.signatureUrl ? (
+                                <img
+                                  src={inspectingCandidate.signatureUrl}
+                                  alt="Signature"
+                                  className="max-h-full object-contain"
+                                />
+                              ) : (
+                                <span className="text-[11px] font-semibold text-slate-400">স্বাক্ষর নেই</span>
+                              )}
+                            </div>
+                            <div>
+                              <span className="text-xs font-semibold text-slate-700 block">ডিজিটাল স্বাক্ষর (300×80)</span>
+                              {inspectingCandidate?.signatureUrl ? (
+                                <a
+                                  href={inspectingCandidate.signatureUrl}
+                                  download={`${inspectingApp.candidateName}_signature.png`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="mt-1.5 text-[11px] font-bold text-emerald-700 hover:underline inline-flex items-center gap-1"
+                                >
+                                  <Download className="w-3 h-3" />
+                                  <span>স্বাক্ষর ডাউনলোড</span>
+                                </a>
+                              ) : (
+                                <span className="mt-1 text-[11px] text-slate-400 block">স্বাক্ষর পাওয়া যায়নি</span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                          {[
+                            { label: 'প্রার্থীর NID (Front)', url: inspectingCandidate?.nidFrontUrl },
+                            { label: 'প্রার্থীর NID (Back)', url: inspectingCandidate?.nidBackUrl },
+                            {
+                              label: 'পিতার NID ফাইল',
+                              url: (inspectingCandidate?.fatherNid?.startsWith('http') || inspectingCandidate?.fatherNid?.startsWith('/api')) ? inspectingCandidate?.fatherNid : null
+                            },
+                            {
+                              label: 'মাতার NID ফাইল',
+                              url: (inspectingCandidate?.motherNid?.startsWith('http') || inspectingCandidate?.motherNid?.startsWith('/api')) ? inspectingCandidate?.motherNid : null
+                            },
+                            { label: 'নাগরিক সনদ / চেয়ারম্যান সনদ', url: inspectingCandidate?.nagorikCertificateUrl },
+                            { label: 'জন্ম নিবন্ধন সনদ', url: inspectingCandidate?.birthCertificateUrl },
+                            { label: 'চারিত্রিক সনদপত্র', url: inspectingCandidate?.characterCertificateUrl },
+                            { label: 'কোটা / বিশেষ সুবিধা সনদ', url: inspectingCandidate?.quotaCertificateUrl }
+                          ].map((doc, idx) => (
+                            <div
+                              key={idx}
+                              className={`px-3 py-2 rounded-lg border flex items-center justify-between gap-2 ${
+                                doc.url ? 'bg-emerald-50/60 border-emerald-200' : 'bg-slate-50 border-slate-200 text-slate-400'
+                              }`}
+                            >
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <FileText className={`w-3.5 h-3.5 shrink-0 ${doc.url ? 'text-emerald-700' : 'text-slate-400'}`} />
+                                <span className={`font-medium text-[11px] truncate ${doc.url ? 'text-slate-800' : 'text-slate-400'}`}>{doc.label}</span>
+                              </div>
+                              {doc.url ? (
+                                <a
+                                  href={doc.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="px-2 py-0.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded text-[10px] font-bold shrink-0"
+                                >
+                                  দেখুন
+                                </a>
+                              ) : (
+                                <span className="text-[10px] text-slate-400">নেই</span>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+
+                        {inspectingApp.attachedDocuments && inspectingApp.attachedDocuments.length > 0 && (
+                          <div className="pt-2 border-t border-slate-100 space-y-2">
+                            <div className="text-xs font-bold text-slate-700">
+                              আবেদনের সাথে প্রেরিত ফাইল ({toBanglaNumber(inspectingApp.attachedDocuments.length)} টি)
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                              {inspectingApp.attachedDocuments.map((doc: any, idx: number) => (
+                                <div key={idx} className="p-2.5 rounded-lg border border-emerald-200 bg-emerald-50/40 flex items-center justify-between gap-2">
+                                  <div className="min-w-0">
+                                    <span className="font-semibold text-slate-900 block truncate text-xs">{doc.title}</span>
+                                    <span className="text-[10px] text-slate-500 block truncate">{doc.fileSize || 'সংযুক্ত ফাইল'}</span>
+                                  </div>
+                                  <a
+                                    href={doc.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-[10px] font-bold flex items-center gap-1 shrink-0"
                                   >
-                                    কপি এসএমএস ২
-                                  </button>
+                                    <ExternalLink className="w-3 h-3" />
+                                    <span>প্রিভিউ</span>
+                                  </a>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Right Column: Payment, Submission Channel & Timeline */}
+                    <div className="lg:col-span-5 space-y-5">
+                      {/* Payment Ledger */}
+                      <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+                        <div className="flex items-center gap-2">
+                          <CreditCard className="w-4 h-4 text-emerald-700" />
+                          <h4 className="text-sm font-bold text-slate-800">পেমেন্ট ও আর্থিক বিবরণ</h4>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 text-xs">
+                          <div>
+                            <span className="text-slate-500 block text-[11px]">পেমেন্ট মাধ্যম</span>
+                            <div className="flex items-center gap-1.5 mt-1">
+                              <span className={`px-2 py-0.5 rounded-md font-semibold text-xs ${
+                                inspectingApp.paymentMethod === 'bKash' ? 'bg-pink-50 text-pink-700 border border-pink-200' :
+                                inspectingApp.paymentMethod === 'Nagad' ? 'bg-orange-50 text-orange-700 border border-orange-200' :
+                                inspectingApp.paymentMethod === 'Wallet' ? 'bg-purple-50 text-purple-700 border border-purple-200' :
+                                inspectingApp.paymentMethod === 'Bank' ? 'bg-blue-50 text-blue-700 border border-blue-200' :
+                                'bg-slate-100 text-slate-700'
+                              }`}>
+                                {inspectingApp.paymentMethod === 'bKash' ? 'বিকাশ' :
+                                 inspectingApp.paymentMethod === 'Nagad' ? 'নগদ' :
+                                 inspectingApp.paymentMethod === 'Wallet' ? 'ডিজিটাল ওয়ালেট' :
+                                 inspectingApp.paymentMethod === 'Bank' ? 'ব্যাংক ট্রান্সফার' : inspectingApp.paymentMethod || 'উল্লেখ নেই'}
+                              </span>
+                              <span className="text-[11px] text-slate-400">
+                                ({inspectingApp.verificationType === 'officially_verified' ? 'ভেরিফায়েড' : 'ইউজার প্রদত্ত'})
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="text-left sm:text-right">
+                            <span className="text-slate-500 block text-[11px]">ট্রানজেকশন আইডি</span>
+                            <div className="flex items-center sm:justify-end gap-1 font-mono font-bold text-slate-900 mt-1">
+                              <span>{inspectingApp.trxId || 'নেই'}</span>
+                              {inspectingApp.trxId && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopyTrxId(inspectingApp.trxId!)}
+                                  className="p-1 hover:bg-slate-100 rounded text-slate-600 cursor-pointer"
+                                  title="কপি"
+                                >
+                                  <Copy className="w-3 h-3" />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="space-y-1.5 text-xs">
+                          <div className="flex justify-between text-slate-600">
+                            <span>সরকারি মূল আবেদন ফি</span>
+                            <span className="font-mono font-semibold text-slate-800">
+                              ৳{toBanglaNumber(inspectingApp.governmentFee ?? Math.max(0, (inspectingApp.totalAmount || 0) - (inspectingApp.serviceCharge ?? 0)))}
+                            </span>
+                          </div>
+                          <div className="flex justify-between text-slate-600">
+                            <span>প্রসেসিং ও সার্ভিস চার্জ</span>
+                            <span className="font-mono font-semibold text-slate-800">
+                              ৳{toBanglaNumber(inspectingApp.serviceCharge ?? 0)}
+                            </span>
+                          </div>
+                          {Boolean(inspectingApp.couponDiscount) && (
+                            <div className="flex justify-between text-emerald-700 font-semibold">
+                              <span className="flex items-center gap-1"><Tag className="w-3 h-3" /> কুপন ছাড়</span>
+                              <span className="font-mono">-৳{toBanglaNumber(inspectingApp.couponDiscount || 0)}</span>
+                            </div>
+                          )}
+                          {Boolean(inspectingApp.raffleDiscount) && (
+                            <div className="flex justify-between text-purple-700 font-semibold">
+                              <span className="flex items-center gap-1"><Gift className="w-3 h-3" /> ক্যাম্পেইন রিবেট</span>
+                              <span className="font-mono">-৳{toBanglaNumber(inspectingApp.raffleDiscount || 0)}</span>
+                            </div>
+                          )}
+                          <div className="pt-2 border-t border-slate-100 flex justify-between items-center">
+                            <span className="font-bold text-slate-900">সর্বমোট নেট পেমেন্ট</span>
+                            <span className="font-mono font-bold text-emerald-700 text-sm">
+                              ৳{toBanglaNumber(inspectingApp.totalAmount || 0)}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Submission & Slip Form */}
+                      <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <ShieldCheck className="w-4 h-4 text-blue-700" />
+                            <h4 className="text-sm font-bold text-slate-800">আবেদন সাবমিশন ও স্লিপ আপলোড</h4>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap gap-1.5">
+                          {[
+                            { id: 'teletalk', label: 'টেলিটক সরকারি', icon: <FaLandmarkFlag className="w-3 h-3" /> },
+                            { id: 'bank_erecruitment', label: 'বাংলাদেশ ব্যাংক', icon: <FaBuildingColumns className="w-3 h-3" /> },
+                            { id: 'corporate_portal', label: 'বেসরকারি / Bdjobs', icon: <Building2 className="w-3 h-3" /> },
+                            { id: 'hr_email', label: 'সরাসরি HR ইমেইল', icon: <Mail className="w-3 h-3" /> },
+                            { id: 'custom_portal', label: 'বিশ্ববিদ্যালয় / পোর্টাল', icon: <GraduationCap className="w-3 h-3" /> },
+                            { id: 'postal_offline', label: 'ডাকযোগে / চালান', icon: <Send className="w-3 h-3" /> },
+                          ].map((ch) => (
+                            <button
+                              key={ch.id}
+                              type="button"
+                              onClick={() => setDrawerSubmissionChannel(ch.id as any)}
+                              className={`px-2.5 py-1 rounded-lg font-semibold text-[11px] transition-colors cursor-pointer inline-flex items-center gap-1 ${
+                                drawerSubmissionChannel === ch.id
+                                  ? 'bg-blue-700 text-white'
+                                  : 'bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100'
+                              }`}
+                            >
+                              {ch.icon} {ch.label}
+                            </button>
+                          ))}
+                        </div>
+
+                        <form onSubmit={handleCompleteDrawerSubmission} className="space-y-3 pt-1">
+                          {drawerSubmissionChannel === 'teletalk' && (
+                            <div className="space-y-2">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">টেলিটক ইউজার আইডি</label>
+                                  <input
+                                    type="text"
+                                    placeholder="যেমন: BPSC2026TX"
+                                    value={drawerTrackingId}
+                                    onChange={(e) => setDrawerTrackingId(e.target.value)}
+                                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono font-bold focus:ring-1 focus:ring-blue-600 focus:outline-none bg-white uppercase"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs font-semibold text-slate-700 mb-1">পাসওয়ার্ড / পিন</label>
+                                  <input
+                                    type="text"
+                                    placeholder="যেমন: 849201"
+                                    value={drawerPassword}
+                                    onChange={(e) => setDrawerPassword(e.target.value)}
+                                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono font-bold focus:ring-1 focus:ring-blue-600 focus:outline-none bg-white uppercase"
+                                  />
+                                </div>
+                              </div>
+                              {drawerTrackingId && (
+                                <div className="p-2.5 bg-blue-50 rounded-lg border border-blue-200 text-[11px] space-y-1.5">
+                                  <span className="font-semibold text-blue-900 flex items-center gap-1.5">
+                                    <Smartphone className="w-3.5 h-3.5" /> ১৬২২২ এসএমএস কোড
+                                  </span>
+                                  <div className="flex items-center justify-between bg-white px-2 py-1 rounded border border-blue-200 font-mono">
+                                    <span>১ম: <strong>BPSC {drawerTrackingId}</strong></span>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleCopyField(`BPSC ${drawerTrackingId}`, '১ম SMS')}
+                                      className="text-blue-700 font-semibold hover:underline text-[10px] cursor-pointer"
+                                    >
+                                      কপি
+                                    </button>
+                                  </div>
+                                  {drawerPassword && (
+                                    <div className="flex items-center justify-between bg-white px-2 py-1 rounded border border-blue-200 font-mono">
+                                      <span>২য়: <strong>BPSC YES {drawerPassword}</strong></span>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleCopyField(`BPSC YES ${drawerPassword}`, '২য় SMS')}
+                                        className="text-blue-700 font-semibold hover:underline text-[10px] cursor-pointer"
+                                      >
+                                        কপি
+                                      </button>
+                                    </div>
+                                  )}
                                 </div>
                               )}
                             </div>
                           )}
-                        </div>
-                      )}
 
-                      {/* Bank E-Recruitment Specific */}
-                      {drawerSubmissionChannel === 'bank_erecruitment' && (
-                        <div className="grid grid-cols-2 gap-3">
-                          <div>
-                            <label className="block text-xs font-bold text-slate-700 mb-1">
-                              বাংলাদেশ ব্যাংক ট্র্যাকিং নম্বর (BB Tracking):
-                            </label>
-                            <input
-                              type="text"
-                              placeholder="যেমন: 1014-98214"
-                              value={drawerTrackingId}
-                              onChange={(e) => setDrawerTrackingId(e.target.value)}
-                              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono font-bold bg-white"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-xs font-bold text-slate-700 mb-1">
-                              সিভি আইডেন্টিফিকেশন নম্বর (CV ID):
-                            </label>
-                            <input
-                              type="text"
-                              placeholder="যেমন: CV-92145"
-                              value={drawerCorporateId}
-                              onChange={(e) => setDrawerCorporateId(e.target.value)}
-                              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono font-bold bg-white"
-                            />
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Corporate / Bdjobs Portal */}
-                      {drawerSubmissionChannel === 'corporate_portal' && (
-                        <div>
-                          <label className="block text-xs font-bold text-slate-700 mb-1">
-                            করপোরেট অ্যাপ্লিকেশন আইডি / বিডিজবস রেফারেন্স:
-                          </label>
-                          <input
-                            type="text"
-                            placeholder="যেমন: PRAN-2026-ENG-41 বা BDJOBS-APP-921"
-                            value={drawerCorporateId}
-                            onChange={(e) => setDrawerCorporateId(e.target.value)}
-                            className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono font-bold bg-white"
-                          />
-                        </div>
-                      )}
-
-                      {/* Direct HR Email Submission */}
-                      {drawerSubmissionChannel === 'hr_email' && (
-                        <div className="space-y-2">
-                          <div>
-                            <label className="block text-xs font-bold text-slate-700 mb-1">
-                              প্রেরিত ইমেইল এড্রেস ও সাবজেক্ট রেফারেন্স:
-                            </label>
-                            <input
-                              type="text"
-                              placeholder="যেমন: SENT-HR-walton-careers@waltonbd.com (Ref: App-Dev-2026)"
-                              value={drawerCorporateId}
-                              onChange={(e) => setDrawerCorporateId(e.target.value)}
-                              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono font-bold bg-white"
-                            />
-                          </div>
-                          <div className="p-2 bg-blue-50 rounded-lg border border-blue-200 text-[11px] text-blue-800 flex items-start gap-1.5">
-                            <Lightbulb className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
-                            <span>ইমেইলে সিভি প্রেরণের পর জিমেইল/আউটলুকের সেন্ট মেসেজ স্ক্রিনশট বা পিডিএফ কনফার্মেশন কপি নিচের আপলোড বক্সে সংযুক্ত করুন।</span>
-                          </div>
-                        </div>
-                      )}
-
-                      {/* University & Autonomous Custom Portal */}
-                      {drawerSubmissionChannel === 'custom_portal' && (
-                        <div className="grid grid-cols-2 gap-3">
-                          <div>
-                            <label className="block text-xs font-bold text-slate-700 mb-1">
-                              পোর্টাল অ্যাপ্লিকেশন আইডি / রোল:
-                            </label>
-                            <input
-                              type="text"
-                              placeholder="যেমন: BUET-APP-84920 বা DU-REG-2026"
-                              value={drawerTrackingId}
-                              onChange={(e) => setDrawerTrackingId(e.target.value)}
-                              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono font-bold bg-white uppercase"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-xs font-bold text-slate-700 mb-1">
-                              পোর্টাল পাসওয়ার্ড / পিন নম্বর:
-                            </label>
-                            <input
-                              type="text"
-                              placeholder="যেমন: PASS-7489"
-                              value={drawerPassword}
-                              onChange={(e) => setDrawerPassword(e.target.value)}
-                              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono font-bold bg-white"
-                            />
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Postal / Offline Application */}
-                      {drawerSubmissionChannel === 'postal_offline' && (
-                        <div className="grid grid-cols-2 gap-3">
-                          <div>
-                            <label className="block text-xs font-bold text-slate-700 mb-1">
-                              রেজিস্ট্রি ডাক ট্র্যাকিং নম্বর (Postal Slip):
-                            </label>
-                            <input
-                              type="text"
-                              placeholder="যেমন: RL-1049283-BD"
-                              value={drawerTrackingId}
-                              onChange={(e) => setDrawerTrackingId(e.target.value)}
-                              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono font-bold bg-white uppercase"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-xs font-bold text-slate-700 mb-1">
-                              ট্রেজারি চালান / ব্যাংক ড্রাফট নম্বর:
-                            </label>
-                            <input
-                              type="text"
-                              placeholder="যেমন: CHALAN- সোনালী ব্যাংক- 48921"
-                              value={drawerCorporateId}
-                              onChange={(e) => setDrawerCorporateId(e.target.value)}
-                              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono font-bold bg-white"
-                            />
-                          </div>
-                        </div>
-                      )}
-
-                      {/* PDF File Upload Directly to Server */}
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1">
-                          অফিসিয়াল অ্যাপ্লিক্যান্ট কপি (PDF ফাইল সরাসরি সার্ভারে আপলোড):
-                        </label>
-                        
-                        <div className="p-3 bg-white border-2 border-dashed border-blue-300 hover:border-blue-500 rounded-xl transition-colors text-center">
-                          <input
-                            type="file"
-                            accept="application/pdf,image/*"
-                            onChange={handlePdfFileUpload}
-                            disabled={isUploadingPdf}
-                            className="hidden"
-                            id="drawer-pdf-file-input"
-                          />
-                          <label
-                            htmlFor="drawer-pdf-file-input"
-                            className="cursor-pointer flex flex-col items-center justify-center gap-1 text-xs text-blue-700 hover:text-blue-900 font-bold"
-                          >
-                            <Upload className="w-5 h-5 text-blue-600" />
-                            <span>{isUploadingPdf ? 'সার্ভারে ফাইল আপলোড হচ্ছে...' : 'কম্পিউটার থেকে সরাসরি PDF ফাইল নির্বাচন করুন'}</span>
-                            <span className="text-[10px] text-slate-400 font-normal">সর্বোচ্চ ১০ মেগাবাইট (PDF, JPG, PNG)</span>
-                          </label>
-                        </div>
-
-                        {uploadSuccessMessage && (
-                          <div className="mt-1.5 p-2 rounded-lg bg-emerald-50 text-emerald-800 text-[11px] font-bold border border-emerald-200 flex items-center justify-between">
-                            <span className="flex items-center gap-1">
-                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                              {uploadSuccessMessage}
-                            </span>
-                            {drawerPdfUrl && (
-                              <a href={drawerPdfUrl} target="_blank" rel="noopener noreferrer" className="text-emerald-700 hover:underline inline-flex items-center gap-0.5">
-                                প্রিভিউ দেখুন <ArrowUpRight className="w-3 h-3" />
-                              </a>
-                            )}
-                          </div>
-                        )}
-
-                        <div className="mt-2">
-                          <span className="text-[10px] text-slate-400 block mb-0.5">অথবা সংরক্ষিত ফাইলের পাথ / URL:</span>
-                          <input
-                            type="text"
-                            placeholder="/uploads/applicant-copies/... বা https://..."
-                            value={drawerPdfUrl}
-                            onChange={(e) => setDrawerPdfUrl(e.target.value)}
-                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-[11px] font-mono focus:ring-1 focus:ring-blue-600 focus:outline-none bg-white"
-                          />
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1">
-                          অ্যাডমিন ইন্টারনাল নোট (ঐচ্ছিক):
-                        </label>
-                        <input
-                          type="text"
-                          placeholder={
-                            drawerSubmissionChannel === 'teletalk' ? 'টেলিটক ইউজার আইডি ও পিন সংক্রান্ত বিশেষ মন্তব্য...' :
-                            drawerSubmissionChannel === 'bank_erecruitment' ? 'বাংলাদেশ ব্যাংক ই-রিক্রুটমেন্ট সংক্রান্ত নোট...' :
-                            drawerSubmissionChannel === 'hr_email' ? 'ইমেইল প্রেরণ ও মেসেজ আইডি সংক্রান্ত নোট...' :
-                            drawerSubmissionChannel === 'postal_offline' ? 'ডাকযোগে ও ট্রেজারি চালান সংক্রান্ত নোট...' :
-                            'আবেদন ও কনফার্মেশন স্লিপ সংক্রান্ত বিশেষ মন্তব্য...'
-                          }
-                          value={drawerNotes}
-                          onChange={(e) => setDrawerNotes(e.target.value)}
-                          className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:ring-1 focus:ring-blue-600 focus:outline-none bg-white"
-                        />
-                      </div>
-
-                      <div className="pt-2 flex items-center gap-2">
-                        <button
-                          type="submit"
-                          disabled={isSubmittingDrawer || isUploadingPdf}
-                          className="flex-1 py-2.5 bg-blue-700 hover:bg-blue-800 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-50"
-                        >
-                          <CheckCircle className="w-4 h-4" />
-                          <span>
-                            {isSubmittingDrawer ? 'আপডেট হচ্ছে...' :
-                             drawerSubmissionChannel === 'teletalk' ? 'টেলিটক আবেদন সম্পন্ন ও স্লিপ রিলিজ করুন' :
-                             drawerSubmissionChannel === 'bank_erecruitment' ? 'বাংলাদেশ ব্যাংক আবেদন সম্পন্ন ও স্লিপ কনফার্ম করুন' :
-                             drawerSubmissionChannel === 'corporate_portal' ? 'কর্পোরেট / Bdjobs আবেদন সম্পন্ন ও স্লিপ রিলিজ করুন' :
-                             drawerSubmissionChannel === 'hr_email' ? 'ইমেইল আবেদন নিশ্চিত ও কনফার্মেশন পাঠান' :
-                             drawerSubmissionChannel === 'custom_portal' ? 'পোর্টাল আবেদন সম্পন্ন ও স্লিপ রিলিজ করুন' :
-                             'অফলাইন/ডাকযোগে আবেদন নিশ্চিত ও চালান স্লিপ দিন'}
-                          </span>
-                        </button>
-                      </div>
-                    </form>
-                  </div>
-                  {/* Status History Timeline */}
-                  <div className="space-y-2">
-                    <h4 className="text-xs font-black uppercase text-slate-600 tracking-wider flex items-center gap-1.5">
-                      <History className="w-4 h-4 text-emerald-700" />
-                      <span>আবেদনের টাইমলাইন ও অডিট হিস্টোরি</span>
-                    </h4>
-
-                    <div className="space-y-2 border-l-2 border-slate-200 ml-2 pl-3 text-xs">
-                      {inspectingApp.statusHistory && inspectingApp.statusHistory.length > 0 ? (
-                        inspectingApp.statusHistory.map((h, i) => (
-                          <div key={i} className="relative pb-2">
-                            <div className="absolute -left-[19px] top-1 w-2.5 h-2.5 rounded-full bg-emerald-600 border-2 border-white" />
-                            <div className="font-bold text-slate-900">{h.notes || h.status}</div>
-                            <div className="text-[10px] text-slate-400 font-mono">
-                              {new Date(h.date).toLocaleString('bn-BD')} {h.updatedBy ? `• ${h.updatedBy}` : ''}
+                          {drawerSubmissionChannel === 'bank_erecruitment' && (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                              <div>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">BB ট্র্যাকিং নম্বর</label>
+                                <input
+                                  type="text"
+                                  placeholder="যেমন: 1014-98214"
+                                  value={drawerTrackingId}
+                                  onChange={(e) => setDrawerTrackingId(e.target.value)}
+                                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono font-bold bg-white"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">সিভি আইডি (CV ID)</label>
+                                <input
+                                  type="text"
+                                  placeholder="যেমন: CV-92145"
+                                  value={drawerCorporateId}
+                                  onChange={(e) => setDrawerCorporateId(e.target.value)}
+                                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono font-bold bg-white"
+                                />
+                              </div>
                             </div>
+                          )}
+
+                          {drawerSubmissionChannel === 'corporate_portal' && (
+                            <div>
+                              <label className="block text-xs font-semibold text-slate-700 mb-1">করপোরেট / বিডিজবস রেফারেন্স আইডি</label>
+                              <input
+                                type="text"
+                                placeholder="যেমন: BDJOBS-APP-921"
+                                value={drawerCorporateId}
+                                onChange={(e) => setDrawerCorporateId(e.target.value)}
+                                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono font-bold bg-white"
+                              />
+                            </div>
+                          )}
+
+                          {drawerSubmissionChannel === 'hr_email' && (
+                            <div>
+                              <label className="block text-xs font-semibold text-slate-700 mb-1">প্রেরিত ইমেইল ও সাবজেক্ট রেফারেন্স</label>
+                              <input
+                                type="text"
+                                placeholder="যেমন: hr@company.com (Ref: App-2026)"
+                                value={drawerCorporateId}
+                                onChange={(e) => setDrawerCorporateId(e.target.value)}
+                                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono font-bold bg-white"
+                              />
+                            </div>
+                          )}
+
+                          {drawerSubmissionChannel === 'custom_portal' && (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                              <div>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">পোর্টাল অ্যাপ্লিকেশন আইডি</label>
+                                <input
+                                  type="text"
+                                  placeholder="যেমন: BUET-APP-84920"
+                                  value={drawerTrackingId}
+                                  onChange={(e) => setDrawerTrackingId(e.target.value)}
+                                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono font-bold bg-white uppercase"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">পোর্টাল পাসওয়ার্ড / পিন</label>
+                                <input
+                                  type="text"
+                                  placeholder="যেমন: PASS-7489"
+                                  value={drawerPassword}
+                                  onChange={(e) => setDrawerPassword(e.target.value)}
+                                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono font-bold bg-white"
+                                />
+                              </div>
+                            </div>
+                          )}
+
+                          {drawerSubmissionChannel === 'postal_offline' && (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                              <div>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">ডাক ট্র্যাকিং নম্বর</label>
+                                <input
+                                  type="text"
+                                  placeholder="যেমন: RL-1049283-BD"
+                                  value={drawerTrackingId}
+                                  onChange={(e) => setDrawerTrackingId(e.target.value)}
+                                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono font-bold bg-white uppercase"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-xs font-semibold text-slate-700 mb-1">ট্রেজারি চালান / ড্রাফট নম্বর</label>
+                                <input
+                                  type="text"
+                                  placeholder="যেমন: CHALAN-48921"
+                                  value={drawerCorporateId}
+                                  onChange={(e) => setDrawerCorporateId(e.target.value)}
+                                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono font-bold bg-white"
+                                />
+                              </div>
+                            </div>
+                          )}
+
+                          <div>
+                            <label className="block text-xs font-semibold text-slate-700 mb-1">
+                              অফিসিয়াল অ্যাপ্লিক্যান্ট কপি (PDF / Image)
+                            </label>
+                            <div className="p-3 bg-slate-50 border border-dashed border-slate-300 hover:border-blue-500 rounded-xl transition-colors text-center">
+                              <input
+                                type="file"
+                                accept="application/pdf,image/*"
+                                onChange={handlePdfFileUpload}
+                                disabled={isUploadingPdf}
+                                className="hidden"
+                                id="drawer-pdf-file-input"
+                              />
+                              <label
+                                htmlFor="drawer-pdf-file-input"
+                                className="cursor-pointer flex flex-col items-center justify-center gap-1 text-xs text-blue-700 hover:text-blue-900 font-semibold"
+                              >
+                                <Upload className="w-4 h-4 text-blue-600" />
+                                <span>{isUploadingPdf ? 'ফাইল আপলোড হচ্ছে...' : 'ফাইল নির্বাচন করুন (সর্বোচ্চ ১০ মেগাবাইট)'}</span>
+                              </label>
+                            </div>
+                            {uploadSuccessMessage && (
+                              <div className="mt-1.5 p-2 rounded-lg bg-emerald-50 text-emerald-800 text-[11px] font-semibold border border-emerald-200 flex items-center justify-between">
+                                <span className="flex items-center gap-1">
+                                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                                  {uploadSuccessMessage}
+                                </span>
+                                {drawerPdfUrl && (
+                                  <a href={drawerPdfUrl} target="_blank" rel="noopener noreferrer" className="text-emerald-700 hover:underline inline-flex items-center gap-0.5">
+                                    প্রিভিউ <ArrowUpRight className="w-3 h-3" />
+                                  </a>
+                                )}
+                              </div>
+                            )}
+                            <input
+                              type="text"
+                              placeholder="অথবা ফাইলের URL: /uploads/..."
+                              value={drawerPdfUrl}
+                              onChange={(e) => setDrawerPdfUrl(e.target.value)}
+                              className="mt-2 w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-[11px] font-mono focus:ring-1 focus:ring-blue-600 focus:outline-none bg-white"
+                            />
                           </div>
-                        ))
-                      ) : (
-                        <div className="text-slate-400">কোনো হিস্টোরি সংরক্ষিত নেই।</div>
-                      )}
+
+                          <div>
+                            <label className="block text-xs font-semibold text-slate-700 mb-1">ইন্টারনাল নোট (ঐচ্ছিক)</label>
+                            <input
+                              type="text"
+                              placeholder="আবেদন সংক্রান্ত মন্তব্য..."
+                              value={drawerNotes}
+                              onChange={(e) => setDrawerNotes(e.target.value)}
+                              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:ring-1 focus:ring-blue-600 focus:outline-none bg-white"
+                            />
+                          </div>
+
+                          <button
+                            type="submit"
+                            disabled={isSubmittingDrawer || isUploadingPdf}
+                            className="w-full py-2.5 bg-blue-700 hover:bg-blue-800 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50"
+                          >
+                            <CheckCircle className="w-4 h-4" />
+                            <span>
+                              {isSubmittingDrawer ? 'আপডেট হচ্ছে...' : 'আবেদন সম্পন্ন ও স্লিপ রিলিজ করুন'}
+                            </span>
+                          </button>
+                        </form>
+                      </div>
+
+                      {/* Status History Timeline */}
+                      <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+                        <div className="flex items-center gap-2">
+                          <History className="w-4 h-4 text-emerald-700" />
+                          <h4 className="text-sm font-bold text-slate-800">আবেদনের টাইমলাইন</h4>
+                        </div>
+                        <div className="space-y-2 border-l-2 border-slate-200 ml-2 pl-3 text-xs">
+                          {inspectingApp.statusHistory && inspectingApp.statusHistory.length > 0 ? (
+                            inspectingApp.statusHistory.map((h, i) => (
+                              <div key={i} className="relative pb-2 last:pb-0">
+                                <div className="absolute -left-[19px] top-1 w-2.5 h-2.5 rounded-full bg-emerald-600 border-2 border-white" />
+                                <div className="font-semibold text-slate-900">{h.notes || h.status}</div>
+                                <div className="text-[10px] text-slate-400 font-mono">
+                                  {new Date(h.date).toLocaleString('bn-BD')} {h.updatedBy ? `• ${h.updatedBy}` : ''}
+                                </div>
+                              </div>
+                            ))
+                          ) : (
+                            <div className="text-slate-400">কোনো হিস্টোরি সংরক্ষিত নেই।</div>
+                          )}
+                        </div>
+                      </div>
                     </div>
                   </div>
-
                 </div>
 
-                {/* Drawer Footer Actions */}
-                <div className="p-4 border-t border-slate-200 bg-slate-50 sticky bottom-0 z-10 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
+                {/* Modal Footer */}
+                <div className="px-4 sm:px-6 py-3.5 border-t border-slate-200 bg-white flex flex-wrap items-center justify-between gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2">
                     {inspectingApp.status === 'pending_payment' && (
                       <>
                         <button
                           type="button"
-                          onClick={() => {
+                          onClick={async () => {
+                            const ok = await showConfirm('এই আবেদনের পেমেন্ট অনুমোদন করতে চান?');
+                            if (!ok) return;
                             handleApprovePayment(inspectingApp.id);
                             setInspectingApp(null);
                           }}
-                          className="px-3 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition-colors shadow-2xs cursor-pointer"
+                          className="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
                         >
                           পেমেন্ট অনুমোদন
                         </button>
@@ -4296,7 +4204,7 @@ function AdminContent() {
                             handleRejectPayment(inspectingApp.id);
                             setInspectingApp(null);
                           }}
-                          className="px-3 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                          className="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold transition-colors cursor-pointer"
                         >
                           বাতিল করুন
                         </button>
@@ -4304,36 +4212,30 @@ function AdminContent() {
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    {/* 1-Click WhatsApp Dispatcher */}
+                  <div className="flex flex-wrap items-center gap-2 ml-auto">
                     <a
                       href={`https://wa.me/88${inspectingApp.candidatePhone ? inspectingApp.candidatePhone.replace(/\D/g, '') : ''}?text=${encodeURIComponent(
                         `আসসালামু আলাইকুম ${inspectingApp.candidateName}, চাকরি সেবা থেকে জানানো যাচ্ছে যে আপনার "${inspectingApp.jobTitle}" আবেদন সম্পন্ন হয়েছে।\n\n` +
-                        (drawerTrackingId ? `• ইউজার আইডি (User ID): ${drawerTrackingId}\n` : '') +
-                        (drawerPassword ? `• পাসওয়ার্ড (Password): ${drawerPassword}\n` : '') +
-                        (drawerPdfUrl ? `• অফিশিয়াল স্লিপ ডাউনলোড: ${drawerPdfUrl}\n` : '') +
+                        (drawerTrackingId ? `• ইউজার আইডি: ${drawerTrackingId}\n` : '') +
+                        (drawerPassword ? `• পাসওয়ার্ড: ${drawerPassword}\n` : '') +
+                        (drawerPdfUrl ? `• অফিশিয়াল স্লিপ: ${drawerPdfUrl}\n` : '') +
                         `\nধন্যবাদ, চাকরি সেবা টিম।`
                       )}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-colors shadow-2xs flex items-center gap-1"
-                      title="প্রার্থীর হোয়াটসঅ্যাপে ইউজার আইডি ও পাসওয়ার্ড পাঠান"
+                      className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-colors inline-flex items-center gap-1.5"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
                       <span>WhatsApp পাঠান</span>
                     </a>
-
-                    {/* Print Office Receipt */}
                     <button
                       type="button"
                       onClick={() => setPrintableReceiptApp(inspectingApp)}
-                      className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs"
-                      title="অফিসিয়াল ক্যাশ মানি রিসিট ও কনফার্মেশন স্লিপ প্রিন্ট করুন"
+                      className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 rounded-xl text-xs font-bold transition-colors inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Printer className="w-3.5 h-3.5 text-slate-700" />
                       <span>অফিসিয়াল রসিদ প্রিন্ট</span>
                     </button>
-
                     <button
                       type="button"
                       onClick={() => setInspectingApp(null)}
@@ -4343,7 +4245,6 @@ function AdminContent() {
                     </button>
                   </div>
                 </div>
-
               </div>
             </div>
           )}
@@ -5922,9 +5823,13 @@ function AdminContent() {
                 <div className="p-4 rounded-xl bg-purple-50 border border-purple-200 flex flex-col justify-between">
                   <span className="text-xs font-bold text-purple-800">জাতীয় পরিচয়পত্র (NID)</span>
                   <div className="text-sm font-black font-mono text-purple-900 mt-1">
-                    {profileModalCandidate.nid || '19952692518000214'}
+                    {profileModalCandidate.nid || 'উল্লেখ নেই'}
                   </div>
-                  <span className="text-[10px] text-purple-700 font-bold mt-1 inline-flex items-center gap-1"><Check className="w-3 h-3" /> ডিজিটাল ভেরিফাইড</span>
+                  {profileModalCandidate.nid ? (
+                            <span className="text-[10px] text-purple-700 font-bold mt-1 inline-flex items-center gap-1"><Check className="w-3 h-3" /> NID সংযুক্ত</span>
+                          ) : (
+                            <span className="text-[10px] text-slate-400 font-semibold mt-1 inline-flex items-center gap-1">NID তথ্য নেই</span>
+                          )}
                 </div>
               </div>
 
@@ -5939,16 +5844,16 @@ function AdminContent() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <span className="text-slate-500 font-bold block">পিতার নাম (English & বাংলা):</span>
-                      <span className="font-bold text-slate-900">{profileModalCandidate.fatherName || 'MD. ABDUR RAHMAN'}</span>
-                      <span className="text-slate-500 block text-[11px] font-sans">({profileModalCandidate.fatherNameBn || 'মোঃ আব্দুর রহমান'})</span>
-                      <span className="text-[10px] font-mono text-slate-500 mt-0.5 block">NID: {profileModalCandidate.fatherNid || '19702692518000101'}</span>
+                      <span className="font-bold text-slate-900">{profileModalCandidate.fatherName || 'উল্লেখ নেই'}</span>
+                      <span className="text-slate-500 block text-[11px] font-sans">({profileModalCandidate.fatherNameBn || 'উল্লেখ নেই'})</span>
+                      <span className="text-[10px] font-mono text-slate-500 mt-0.5 block">NID: {profileModalCandidate.fatherNid || 'উল্লেখ নেই'}</span>
                     </div>
 
                     <div>
                       <span className="text-slate-500 font-bold block">মাতার নাম (English & বাংলা):</span>
-                      <span className="font-bold text-slate-900">{profileModalCandidate.motherName || 'FATEMA BEGUM'}</span>
-                      <span className="text-slate-500 block text-[11px] font-sans">({profileModalCandidate.motherNameBn || 'মোসাঃ ফাতেমা বেগম'})</span>
-                      <span className="text-[10px] font-mono text-slate-500 mt-0.5 block">NID: {profileModalCandidate.motherNid || '19752692518000202'}</span>
+                      <span className="font-bold text-slate-900">{profileModalCandidate.motherName || 'উল্লেখ নেই'}</span>
+                      <span className="text-slate-500 block text-[11px] font-sans">({profileModalCandidate.motherNameBn || 'উল্লেখ নেই'})</span>
+                      <span className="text-[10px] font-mono text-slate-500 mt-0.5 block">NID: {profileModalCandidate.motherNid || 'উল্লেখ নেই'}</span>
                     </div>
                   </div>
                 </div>

@@ -103,11 +103,15 @@ export default function CvBuilderPage() {
   const dobStr = (profile as any)?.dateOfBirth || profile.dob || '';
   const calculateAge = () => {
     if (!dobStr) return '';
-    const birthYear = new Date(dobStr).getFullYear();
-    if (!isNaN(birthYear) && birthYear > 1950) {
-      return `${toBanglaNumber(new Date().getFullYear() - birthYear)} বছর`;
+    const birthDate = new Date(dobStr);
+    if (Number.isNaN(birthDate.getTime()) || birthDate.getFullYear() <= 1950) return '';
+    const today = new Date();
+    let age = today.getFullYear() - birthDate.getFullYear();
+    const m = today.getMonth() - birthDate.getMonth();
+    if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+      age--;
     }
-    return '';
+    return age >= 0 ? `${toBanglaNumber(age)} বছর` : '';
   };
   const formatMaritalStatus = (status?: string) => {
     if (!status) return 'অবিবাহিত';

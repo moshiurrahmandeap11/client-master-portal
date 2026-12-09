@@ -108,7 +108,7 @@ export default function RecommendedJobsPage() {
       storage.replaceSavedJobIds(data.savedJobs);
       setSavedJobIds(data.savedJobs);
     } catch (error) {
-      setFeedbackSuccess(error instanceof Error ? error.message : 'সংরক্ষণ ব্যর্থ হয়েছে');
+      showError(error instanceof Error ? error.message : 'সংরক্ষণ ব্যর্থ হয়েছে');
     }
   };
 
@@ -514,7 +514,10 @@ export default function RecommendedJobsPage() {
 
       {selectedJobForModal && (
         <MatchBreakdownModal
-          recommendation={selectedJobForModal}
+          recommendation={{
+            ...selectedJobForModal,
+            isSaved: savedJobIds.includes(selectedJobForModal.job.id),
+          }}
           onClose={() => setSelectedJobForModal(null)}
           onFeedback={handleFeedback}
           onToggleSave={handleToggleSave}

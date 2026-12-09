@@ -4,6 +4,8 @@ import React, { useState, useEffect } from 'react';
 import { Briefcase, Bell, Check, Save, MessageSquare, Mail, Phone, MapPin, Sparkles, AlertCircle, RefreshCw } from 'lucide-react';
 import { storage } from '@/lib/store';
 import { fetchWithAuth } from '@/lib/axios';
+import { CustomSelect } from '@/components/ui/Select';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 
 export default function JobAlertsPage() {
   const [categories, setCategories] = useState<string[]>([
@@ -47,7 +49,7 @@ export default function JobAlertsPage() {
           const data = await res.json();
           if (data.success && data.alertPreferences && isMounted) {
             const prefs = data.alertPreferences;
-            if (Array.isArray(prefs.categories) && prefs.categories.length > 0) {
+            if (Array.isArray(prefs.categories)) {
               setCategories(prefs.categories);
             }
             if (Array.isArray(prefs.districts) && prefs.districts[0]) {
@@ -192,8 +194,11 @@ export default function JobAlertsPage() {
         {/* Categories */}
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <label className="text-xs font-bold text-slate-800 block">যেসব ক্যাটাগরির চাকরির অ্যালার্ট চান:</label>
-            <span className="text-[11px] font-bold text-slate-800">নির্বাচিত: {categories.length} টি</span>
+            <label className="text-xs font-bold text-slate-800 flex items-center gap-2">
+              <span>যেসব ক্যাটাগরির চাকরির অ্যালার্ট চান:</span>
+              {isLoading && <RefreshCw className="w-3.5 h-3.5 text-slate-400 animate-spin" />}
+            </label>
+            <span className="text-[11px] font-bold text-emerald-700">নির্বাচিত: {toBanglaNumber(categories.length)} টি</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -206,11 +211,11 @@ export default function JobAlertsPage() {
                   data-testid={`category-btn-${idx}`}
                   onClick={() => toggleCategory(cat)}
                   className={`p-3 rounded-xl border text-xs font-semibold cursor-pointer transition-all flex items-center justify-between text-left ${
-                    isChecked ? 'bg-slate-100 border-slate-200 text-slate-900 font-bold shadow-2xs' : 'bg-slate-50/70 border-slate-200 text-slate-600 hover:bg-slate-100'
+                    isChecked ? 'bg-emerald-50 border-emerald-500 text-emerald-900 font-bold shadow-2xs' : 'bg-slate-50/70 border-slate-200 text-slate-600 hover:bg-slate-100'
                   }`}
                 >
                   <span>{cat}</span>
-                  {isChecked && <Check className="w-4 h-4 text-slate-700 shrink-0 ml-2" />}
+                  {isChecked && <Check className="w-4 h-4 text-emerald-600 shrink-0 ml-2" />}
                 </button>
               );
             })}
@@ -255,16 +260,16 @@ export default function JobAlertsPage() {
               <Bell className="w-4 h-4 text-slate-800" />
               <span>অ্যালার্ট পাঠানোর ফ্রিকোয়েন্সি:</span>
             </label>
-            <select
-              data-testid="frequency-select"
+            <CustomSelect
               value={frequency}
-              onChange={(e) => setFrequency(e.target.value)}
-              className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-slate-400 focus:bg-white transition-all text-xs font-medium text-slate-800 cursor-pointer"
-            >
-              <option value="instant">সার্কুলার প্রকাশের সাথে সাথে সরাসরি ইনস্ট্যান্ট অ্যালার্ট (Instant)</option>
-              <option value="daily">প্রতিদিন রাত ৮টায় সমন্বিত সার্কুলার ডাইজেস্ট (Daily)</option>
-              <option value="weekly">সাপ্তাহিক চাকরির খবর ও ডেডলাইন রিমাইন্ডার (Weekly)</option>
-            </select>
+              onChange={(val) => setFrequency(val)}
+              buttonClassName="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium text-slate-800"
+              options={[
+                { value: 'instant', label: 'সার্কুলার প্রকাশের সাথে সাথে সরাসরি ইনস্ট্যান্ট অ্যালার্ট (Instant)' },
+                { value: 'daily', label: 'প্রতিদিন রাত ৮টায় সমন্বিত সার্কুলার ডাইজেস্ট (Daily)' },
+                { value: 'weekly', label: 'সাপ্তাহিক চাকরির খবর ও ডেডলাইন রিমাইন্ডার (Weekly)' },
+              ]}
+            />
             <p className="text-[11px] text-slate-400">
               {frequency === 'instant' ? 'নতুন সার্কুলার অনুমোদিত হওয়ামাত্রই তাৎক্ষণিক নোটিফিকেশন যাবে।' :
                frequency === 'daily' ? 'সারাদিনের সেরা সার্কুলারগুলো নিয়ে প্রতিদিন ১টি কনসোলিডেটেড মেসেজ যাবে।' :
@@ -279,7 +284,7 @@ export default function JobAlertsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
             {/* WhatsApp */}
             <label className={`p-3 rounded-2xl border flex items-start gap-3 cursor-pointer transition-all ${
-              whatsappAlert ? 'bg-slate-100 border-slate-200 text-slate-900' : 'bg-slate-50 border-slate-200 text-slate-500'
+              whatsappAlert ? 'bg-emerald-50/50 border-emerald-400 text-slate-900' : 'bg-slate-50 border-slate-200 text-slate-500'
             }`}>
               <input
                 type="checkbox"
@@ -299,7 +304,7 @@ export default function JobAlertsPage() {
 
             {/* SMS */}
             <label className={`p-3 rounded-2xl border flex items-start gap-3 cursor-pointer transition-all ${
-              smsAlert ? 'bg-slate-100 border-slate-200 text-slate-900' : 'bg-slate-50 border-slate-200 text-slate-500'
+              smsAlert ? 'bg-emerald-50/50 border-emerald-400 text-slate-900' : 'bg-slate-50 border-slate-200 text-slate-500'
             }`}>
               <input
                 type="checkbox"
@@ -319,7 +324,7 @@ export default function JobAlertsPage() {
 
             {/* Email */}
             <label className={`p-3 rounded-2xl border flex items-start gap-3 cursor-pointer transition-all ${
-              emailAlert ? 'bg-slate-100 border-slate-200 text-slate-900' : 'bg-slate-50 border-slate-200 text-slate-500'
+              emailAlert ? 'bg-emerald-50/50 border-emerald-400 text-slate-900' : 'bg-slate-50 border-slate-200 text-slate-500'
             }`}>
               <input
                 type="checkbox"

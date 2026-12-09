@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { storage } from '@/lib/store';
 import { fetchWithAuth } from '@/lib/axios';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 import { ApplicationRequest, JobCircular } from '@/types';
 import { fetchPublicJobs } from '@/services/jobs.service';
 import { useCandidateCalendar } from '@/hooks/usePlatformQueries';
@@ -49,6 +50,26 @@ export default function ExamCalendarPage() {
   const [jobs, setJobs] = useState<JobCircular[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedCalendarDate, setSelectedCalendarDate] = useState<string | null>(null);
+  const [calendarYear, setCalendarYear] = useState<number>(() => new Date().getFullYear());
+  const [calendarMonth, setCalendarMonth] = useState<number>(() => new Date().getMonth());
+
+  const handlePrevMonth = () => {
+    if (calendarMonth === 0) {
+      setCalendarYear(y => y - 1);
+      setCalendarMonth(11);
+    } else {
+      setCalendarMonth(m => m - 1);
+    }
+  };
+
+  const handleNextMonth = () => {
+    if (calendarMonth === 11) {
+      setCalendarYear(y => y + 1);
+      setCalendarMonth(0);
+    } else {
+      setCalendarMonth(m => m + 1);
+    }
+  };
 
   // Bengali Days and Months
   const banglaDays = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
@@ -92,20 +113,30 @@ export default function ExamCalendarPage() {
     return () => { isMounted = false; };
   }, []);
 
-  const safeDate = (input: any, fallbackDays = 21): Date => {
-    if (input instanceof Date && !isNaN(input.getTime())) return input;
-    if (typeof input === 'string' || typeof input === 'number') {
+  const parseLocalDate = (input: any): Date | null => {
+    if (input instanceof Date) return isNaN(input.getTime()) ? null : input;
+    if (typeof input === 'string') {
+      const m = input.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (m) {
+        const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+        return isNaN(d.getTime()) ? null : d;
+      }
       const d = new Date(input);
-      if (!isNaN(d.getTime())) return d;
+      return isNaN(d.getTime()) ? null : d;
     }
-    return new Date(Date.now() + fallbackDays * 24 * 60 * 60 * 1000);
+    if (typeof input === 'number') {
+      const d = new Date(input);
+      return isNaN(d.getTime()) ? null : d;
+    }
+    return null;
   };
 
   const safeDateKey = (date: Date): string => {
-    if (!date || isNaN(date.getTime())) {
-      return new Date().toISOString().split('T')[0];
-    }
-    return date.toISOString().split('T')[0];
+    const target = !date || isNaN(date.getTime()) ? new Date() : date;
+    const y = target.getFullYear();
+    const m = String(target.getMonth() + 1).padStart(2, '0');
+    const d = String(target.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
   };
 
   // Compute Calendar Events from REAL DB exam notices, viva notices, and job deadlines (zero fabricated dates)
@@ -115,8 +146,8 @@ export default function ExamCalendarPage() {
     // 1. Real official exam & viva notices from PostgreSQL (/api/exams/calendar)
     const serverEvents = Array.isArray(liveCalendar?.events) ? liveCalendar.events : [];
     serverEvents.forEach((ev: any) => {
-      const eventDate = new Date(ev.date);
-      if (isNaN(eventDate.getTime())) return;
+      const eventDate = parseLocalDate(ev.date);
+      if (!eventDate) return;
       const dayName = banglaDays[eventDate.getDay()];
       const dayNum = eventDate.getDate();
       const monthName = banglaMonths[eventDate.getMonth()];
@@ -145,7 +176,8 @@ export default function ExamCalendarPage() {
     activeJobs.forEach(job => {
       const deadlineId = `deadline-${job.id}`;
       if (existingIds.has(deadlineId) || existingIds.has(`deadline-app-${job.id}`)) return;
-      const deadlineDate = safeDate(job.deadline, 7);
+      const deadlineDate = parseLocalDate(job.deadline);
+      if (!deadlineDate) return;
 
       const dayName = banglaDays[deadlineDate.getDay()];
       const dayNum = deadlineDate.getDate();
@@ -203,9 +235,8 @@ export default function ExamCalendarPage() {
   }, [events, activeTab, selectedCalendarDate]);
 
   // Calendar Month Grid Generator
-  const today = new Date();
-  const currentYear = today.getFullYear();
-  const currentMonth = today.getMonth();
+  const currentYear = calendarYear;
+  const currentMonth = calendarMonth;
   const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
   const firstDayOfWeek = new Date(currentYear, currentMonth, 1).getDay();
 
@@ -281,15 +312,15 @@ export default function ExamCalendarPage() {
       <div className="grid grid-cols-3 gap-3 sm:gap-4">
         <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
           <p className="text-xs font-semibold text-slate-500">মোট শিডিউলড ইভেন্ট</p>
-          <p className="text-xl sm:text-2xl font-black text-slate-900 mt-1">{events.length} টি</p>
+          <p className="text-xl sm:text-2xl font-black text-slate-900 mt-1">{toBanglaNumber(events.length)} টি</p>
         </div>
         <div className="bg-slate-100 p-4 rounded-2xl border border-slate-200 shadow-xs">
           <p className="text-xs font-semibold text-slate-800">আসন্ন পরীক্ষা (Exam)</p>
-          <p className="text-xl sm:text-2xl font-black text-slate-800 mt-1">{events.filter(e => e.type === 'exam').length} টি</p>
+          <p className="text-xl sm:text-2xl font-black text-slate-800 mt-1">{toBanglaNumber(events.filter(e => e.type === 'exam').length)} টি</p>
         </div>
         <div className="bg-rose-50/60 p-4 rounded-2xl border border-rose-200 shadow-xs">
           <p className="text-xs font-semibold text-rose-800">জরুরি ডেডলাইন (Deadlines)</p>
-          <p className="text-xl sm:text-2xl font-black text-rose-800 mt-1">{events.filter(e => e.type === 'deadline').length} টি</p>
+          <p className="text-xl sm:text-2xl font-black text-rose-800 mt-1">{toBanglaNumber(events.filter(e => e.type === 'deadline').length)} টি</p>
         </div>
       </div>
 
@@ -304,7 +335,7 @@ export default function ExamCalendarPage() {
               activeTab === 'all' && !selectedCalendarDate ? 'bg-slate-900 text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
-            সকল ইভেন্ট ({events.length})
+            সকল ইভেন্ট ({toBanglaNumber(events.length)})
           </button>
           <button
             data-testid="tab-exam"
@@ -314,7 +345,7 @@ export default function ExamCalendarPage() {
               activeTab === 'exam' ? 'bg-slate-900 text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
-            পরীক্ষা ({events.filter(e => e.type === 'exam').length})
+            পরীক্ষা ({toBanglaNumber(events.filter(e => e.type === 'exam').length)})
           </button>
           <button
             data-testid="tab-deadline"
@@ -324,7 +355,7 @@ export default function ExamCalendarPage() {
               activeTab === 'deadline' ? 'bg-rose-600 text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-100'
             }`}
           >
-            ডেডলাইন ({events.filter(e => e.type === 'deadline').length})
+            ডেডলাইন ({toBanglaNumber(events.filter(e => e.type === 'deadline').length)})
           </button>
         </div>
 
@@ -354,10 +385,28 @@ export default function ExamCalendarPage() {
          ===================================================================== */}
       {viewMode === 'grid' && (
         <div data-testid="month-calendar-grid" className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
-          <div className="flex items-center justify-between pb-2 border-b">
-            <h3 className="font-black text-base text-slate-900">
-              {banglaMonths[currentMonth]} {currentYear}
-            </h3>
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handlePrevMonth}
+                className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700 cursor-pointer"
+                title="পূর্ববর্তী মাস"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <h3 className="font-black text-base text-slate-900 min-w-[140px] text-center">
+                {banglaMonths[currentMonth]} {toBanglaNumber(currentYear)}
+              </h3>
+              <button
+                type="button"
+                onClick={handleNextMonth}
+                className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700 cursor-pointer"
+                title="পরবর্তী মাস"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
             <div className="flex items-center gap-4 text-xs font-semibold">
               <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-slate-900"></span> পরীক্ষা (Exam)</span>
               <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-rose-500"></span> ডেডলাইন (Deadline)</span>
@@ -394,7 +443,7 @@ export default function ExamCalendarPage() {
                   }`}
                 >
                   <span className={`text-xs font-bold leading-none ${isSelected ? 'text-slate-800' : 'text-slate-800'}`}>
-                    {item.dayNumber}
+                    {toBanglaNumber(item.dayNumber)}
                   </span>
 
                   {hasEvents && (
@@ -426,7 +475,7 @@ export default function ExamCalendarPage() {
           <h3 className="font-bold text-sm text-slate-800">
             {selectedCalendarDate ? `তারিখ: ${selectedCalendarDate}-এর শিডিউল` : 'আসন্ন তারিখসমূহের তালিকা'}
           </h3>
-          <span className="text-xs font-bold text-slate-500">মোট {filteredEvents.length} টি</span>
+          <span className="text-xs font-bold text-slate-500">মোট {toBanglaNumber(filteredEvents.length)} টি</span>
         </div>
 
         {filteredEvents.length === 0 ? (
@@ -462,7 +511,7 @@ export default function ExamCalendarPage() {
                       isExam ? 'bg-slate-100 border-slate-200 text-slate-800' : 'bg-rose-50 border-rose-200 text-rose-800'
                     }`}>
                       <span className="block text-[11px] font-bold opacity-80">{ev.dayBn}</span>
-                      <span className="block text-2xl font-black leading-tight">{dateNumber}</span>
+                      <span className="block text-2xl font-black leading-tight">{toBanglaNumber(dateNumber)}</span>
                       <span className="block text-[11px] font-bold opacity-80">{monthName}</span>
                     </div>
 

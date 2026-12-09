@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { showAlert, showConfirm } from '@/lib/sweetalert';
+import { showAlert, showConfirm, toast } from '@/lib/sweetalert';
 import { 
   Settings, 
   Lock, 
@@ -41,21 +42,25 @@ export default function SettingsPage() {
   const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
 
   // Load user profile
   useEffect(() => {
-    // 1. Initial local profile
     const localUser = storage.getUser();
     if (localUser) {
       setProfile(localUser);
     }
 
-    // 2. Fetch from auth me via axiosInstance (automatically uses httpOnly cookies + silent refresh)
     const fetchMe = async () => {
       try {
-        const res = await axiosInstance.get('/api/auth/me');
-        if (res.data?.isLoggedIn && res.data?.user) {
-          setProfile(res.data.user);
+        const [meRes, profRes] = await Promise.allSettled([
+          axiosInstance.get('/api/auth/me'),
+          axiosInstance.get('/api/profile')
+        ]);
+        const meUser = meRes.status === 'fulfilled' && meRes.value.data?.isLoggedIn ? meRes.value.data.user : null;
+        const profUser = profRes.status === 'fulfilled' ? profRes.value.data?.profile : null;
+        if (meUser || profUser) {
+          setProfile((prev) => ({ ...(prev || {}), ...(meUser || {}), ...(profUser || {}) } as CandidateProfile));
         }
       } catch (err) {
         console.warn('Auth fetch skipped', err);
@@ -122,6 +127,7 @@ export default function SettingsPage() {
   };
 
   const handleExportData = async () => {
+    setIsExporting(true);
     try {
       const [userRes, docRes, appRes, savedRes] = await Promise.all([
         axiosInstance.get('/api/profile'),
@@ -144,8 +150,11 @@ export default function SettingsPage() {
       a.download = `chakrisheba-my-data-${profile?.phone || 'profile'}.json`;
       a.click();
       URL.revokeObjectURL(url);
+      toast.fire({ icon: 'success', title: 'আপনার ব্যক্তিগত ডেটা ব্যাকআপ ডাউনলোড হয়েছে!' });
     } catch (error) {
       showAlert(error instanceof Error ? error.message : 'তথ্য এক্সপোর্ট করা যায়নি');
+    } finally {
+      setIsExporting(false);
     }
   };
 
@@ -198,13 +207,20 @@ export default function SettingsPage() {
                 </>
               )}
             </div>
-            <span className="text-[10px] text-slate-500">
-              {profile?.isVerified
-                ? 'ভল্ট ডকুমেন্ট সুরক্ষিত'
-                : profile?.nid
-                  ? 'ডকুমেন্ট ভল্ট থেকে যাচাই সম্পন্ন করুন'
-                  : 'এনআইডি ও ডকুমেন্ট যোগ করুন'}
-            </span>
+            <div className="flex items-center justify-between gap-2 pt-0.5">
+              <span className="text-[10px] text-slate-500">
+                {profile?.isVerified
+                  ? 'ভল্ট ডকুমেন্ট সুরক্ষিত'
+                  : profile?.nid
+                    ? 'ডকুমেন্ট ভল্ট থেকে যাচাই সম্পন্ন করুন'
+                    : 'এনআইডি ও ডকুমেন্ট যোগ করুন'}
+              </span>
+              {!profile?.isVerified && (
+                <Link href={profile?.nid ? '/dashboard/vault' : '/dashboard/profile'} className="text-[10px] font-bold text-emerald-700 hover:underline shrink-0">
+                  যাচাই করুন →
+                </Link>
+              )}
+            </div>
           </div>
 
           <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-1">
@@ -213,7 +229,7 @@ export default function SettingsPage() {
               <Phone className="w-3.5 h-3.5 text-slate-500" />
               <span className="font-black font-mono text-slate-900 text-xs">{profile?.phone || 'যুক্ত করা হয়নি'}</span>
             </div>
-            <span className="text-[10px] text-slate-500">ইউজার আইডি: {profile?.id || 'USR-AUTO'}</span>
+            <span className="text-[10px] text-slate-500">ইউজার আইডি: {profile?.id ? `#${String(profile.id).slice(0, 8).toUpperCase()}` : 'USR-AUTO'}</span>
           </div>
         </div>
       </div>
@@ -338,7 +354,11 @@ export default function SettingsPage() {
 
           <div className="text-right sm:self-center">
             <span className="text-[10px] text-slate-400 block">অথেনটিকেটেড সেশন</span>
-            <span className="text-[10px] text-emerald-700 font-semibold block">সুরক্ষিত কানেকশন (HTTPS)</span>
+            <span className="text-[10px] text-emerald-700 font-semibold block">
+              {typeof window !== 'undefined' && window.location.protocol === 'https:'
+                ? 'সুরক্ষিত কানেকশন (HTTPS)'
+                : 'লোকাল সেশন (HTTP)'}
+            </span>
           </div>
         </div>
       </div>
@@ -357,10 +377,11 @@ export default function SettingsPage() {
             type="button"
             data-testid="export-data-btn"
             onClick={handleExportData}
-            className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 active:scale-[0.99] text-slate-800 rounded-xl font-bold flex items-center gap-2 transition-colors cursor-pointer"
+            disabled={isExporting}
+            className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 active:scale-[0.99] text-slate-800 rounded-xl font-bold flex items-center gap-2 transition-colors cursor-pointer"
           >
-            <Download className="w-4 h-4 text-slate-800" />
-            <span>আমার সমস্ত ডেটা ডাউনলোড করুন (JSON Format)</span>
+            {isExporting ? <RefreshCw className="w-4 h-4 animate-spin text-slate-700" /> : <Download className="w-4 h-4 text-slate-800" />}
+            <span>{isExporting ? 'ডেটা প্রস্তুত হচ্ছে...' : 'আমার সমস্ত ডেটা ডাউনলোড করুন (JSON Format)'}</span>
           </button>
         </div>
       </div>

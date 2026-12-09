@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { 
   FileText, 
@@ -24,14 +24,20 @@ import {
   ArrowRight
 } from 'lucide-react';
 import { useCandidateData } from '@/components/shared/CandidateDataProvider';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 
 export default function CvBuilderPage() {
-  const { profile, documents, loading, refresh } = useCandidateData();
+  const { profile, documents, loading } = useCandidateData();
   const [template, setTemplate] = useState<'modern' | 'classic'>('modern');
   const [copied, setCopied] = useState(false);
+  const [photoError, setPhotoError] = useState(false);
+  const [signatureError, setSignatureError] = useState(false);
 
   const photoUrl = profile?.photoUrl || documents.find(d => d.type === 'photo')?.fileUrl;
   const signatureUrl = profile?.signatureUrl || documents.find(d => d.type === 'signature')?.fileUrl;
+
+  useEffect(() => { setPhotoError(false); }, [photoUrl]);
+  useEffect(() => { setSignatureError(false); }, [signatureUrl]);
 
   const handlePrint = () => {
     window.print();
@@ -99,7 +105,7 @@ export default function CvBuilderPage() {
     if (!dobStr) return '';
     const birthYear = new Date(dobStr).getFullYear();
     if (!isNaN(birthYear) && birthYear > 1950) {
-      return `${new Date().getFullYear() - birthYear} বছর`;
+      return `${toBanglaNumber(new Date().getFullYear() - birthYear)} বছর`;
     }
     return '';
   };
@@ -136,26 +142,28 @@ export default function CvBuilderPage() {
           <div className="inline-flex bg-slate-100 p-1 rounded-2xl border border-slate-200">
             <button
               data-testid="template-btn-modern"
+              type="button"
               onClick={() => setTemplate('modern')}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5 ${
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5 cursor-pointer ${
                 template === 'modern'
-                  ? 'bg-white text-slate-800 shadow-sm'
+                  ? 'bg-slate-900 text-white shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <Sparkles className="w-3.5 h-3.5 text-slate-700" />
+              <Sparkles className={`w-3.5 h-3.5 ${template === 'modern' ? 'text-emerald-400' : 'text-slate-700'}`} />
               <span>মডার্ন প্রফেশনাল</span>
             </button>
             <button
               data-testid="template-btn-classic"
+              type="button"
               onClick={() => setTemplate('classic')}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5 ${
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1.5 cursor-pointer ${
                 template === 'classic'
-                  ? 'bg-white text-slate-800 shadow-sm'
+                  ? 'bg-slate-900 text-white shadow-sm'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              <Building2 className="w-3.5 h-3.5 text-slate-700" />
+              <Building2 className={`w-3.5 h-3.5 ${template === 'classic' ? 'text-emerald-400' : 'text-slate-700'}`} />
               <span>ক্লাসিক বিডি সরকারি</span>
             </button>
           </div>
@@ -206,34 +214,43 @@ export default function CvBuilderPage() {
                 <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
                   {profile.name}
                 </h2>
-                {profile.nameBn && (
+                {profile.nameBn && profile.nameBn.trim().toLowerCase() !== (profile.name || '').trim().toLowerCase() && (
                   <p className="text-base font-bold text-slate-600">
                     {profile.nameBn}
                   </p>
                 )}
                 <p className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                  {profile.education?.[0]?.degree || 'প্রার্থী'} — {profile.district}, বাংলাদেশ
+                  {profile.education?.[0]?.degree || 'প্রার্থী'} — {profile.district ? `${profile.district}, বাংলাদেশ` : 'বাংলাদেশ'}
                 </p>
 
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 pt-1">
-                  <span className="flex items-center gap-1.5">
-                    <Phone className="w-3.5 h-3.5 text-slate-700" />
-                    <strong>{profile.phone}</strong>
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <Mail className="w-3.5 h-3.5 text-slate-700" />
-                    {profile.email}
-                  </span>
+                  {profile.phone && (
+                    <span className="flex items-center gap-1.5">
+                      <Phone className="w-3.5 h-3.5 text-slate-700" />
+                      <strong>{profile.phone}</strong>
+                    </span>
+                  )}
+                  {profile.email && (
+                    <span className="flex items-center gap-1.5">
+                      <Mail className="w-3.5 h-3.5 text-slate-700" />
+                      {profile.email}
+                    </span>
+                  )}
                   <span className="flex items-center gap-1.5">
                     <MapPin className="w-3.5 h-3.5 text-slate-700" />
-                    {profile.district}, বাংলাদেশ
+                    {profile.district ? `${profile.district}, বাংলাদেশ` : 'বাংলাদেশ'}
                   </span>
                 </div>
               </div>
 
-              {photoUrl ? (
+              {photoUrl && !photoError ? (
                 <div className="shrink-0 w-28 h-28 rounded-2xl overflow-hidden border-2 border-slate-300 p-1 bg-white shadow-md">
-                  <img src={photoUrl} alt={profile.name} className="w-full h-full object-cover rounded-xl" />
+                  <img
+                    src={photoUrl}
+                    alt={profile.name}
+                    onError={() => setPhotoError(true)}
+                    className="w-full h-full object-cover rounded-xl"
+                  />
                 </div>
               ) : (
                 <div className="shrink-0 w-28 h-28 rounded-2xl border-2 border-dashed border-slate-300 flex flex-col items-center justify-center text-slate-400 text-center p-2">
@@ -256,11 +273,11 @@ export default function CvBuilderPage() {
                   <div className="space-y-2 text-slate-700">
                     <div>
                       <span className="text-slate-400 block text-[10px] uppercase font-bold">পিতার নাম</span>
-                      <span className="font-semibold">{profile.fatherName}</span>
+                      <span className="font-semibold">{profile.fatherName || 'উল্লেখ নেই'}</span>
                     </div>
                     <div>
                       <span className="text-slate-400 block text-[10px] uppercase font-bold">মাতার নাম</span>
-                      <span className="font-semibold">{profile.motherName}</span>
+                      <span className="font-semibold">{profile.motherName || 'উল্লেখ নেই'}</span>
                     </div>
                     <div>
                       <span className="text-slate-400 block text-[10px] uppercase font-bold">জন্ম তারিখ ও বয়স</span>
@@ -274,7 +291,7 @@ export default function CvBuilderPage() {
                     </div>
                     <div>
                       <span className="text-slate-400 block text-[10px] uppercase font-bold">স্থায়ী ঠিকানা</span>
-                      <span className="font-semibold">{profile.permanentAddress || profile.address || `${profile.district}, বাংলাদেশ`}</span>
+                      <span className="font-semibold">{profile.permanentAddress || profile.address || (profile.district ? `${profile.district}, বাংলাদেশ` : 'উল্লেখ নেই')}</span>
                     </div>
                     <div>
                       <span className="text-slate-400 block text-[10px] uppercase font-bold">ধর্ম ও জাতীয়তা</span>
@@ -335,7 +352,7 @@ export default function CvBuilderPage() {
                     <span>ক্যারিয়ার উদ্দেশ্য (Career Objective)</span>
                   </h3>
                   <p className="text-xs text-slate-700 leading-relaxed text-justify bg-slate-50/60 p-3.5 rounded-2xl border border-slate-100">
-                    {(profile as any).about || (profile as any).careerPreferences?.careerObjective || (profile as any).careerPreferences?.objective || 'একজন উদ্যমী এবং দায়িত্বশীল স্নাতক হিসেবে বাংলাদেশের সম্মানিত সরকারি/স্বায়ত্তশাসিত বা স্বনামধন্য প্রতিষ্ঠানে সততা ও নিষ্ঠার সাথে দায়িত্ব পালন করে দেশ ও প্রতিষ্ঠানের সার্বিক অগ্রগতিতে অবদান রাখতে আগ্রহী।'}
+                    {profile.careerObjective || (profile as any).about || (profile as any).careerPreferences?.careerObjective || (profile as any).careerPreferences?.objective || 'একজন উদ্যমী এবং দায়িত্বশীল স্নাতক হিসেবে বাংলাদেশের সম্মানিত সরকারি/স্বায়ত্তশাসিত বা স্বনামধন্য প্রতিষ্ঠানে সততা ও নিষ্ঠার সাথে দায়িত্ব পালন করে দেশ ও প্রতিষ্ঠানের সার্বিক অগ্রগতিতে অবদান রাখতে আগ্রহী।'}
                   </p>
                 </div>
 
@@ -388,7 +405,9 @@ export default function CvBuilderPage() {
                             </span>
                           </div>
                           <p className="text-xs text-slate-800 font-semibold">{exp.company || exp.organization}</p>
-                          {exp.description && <p className="text-[11px] text-slate-600 leading-relaxed mt-1">{exp.description}</p>}
+                          {(exp.responsibilities || exp.description) && (
+                            <p className="text-[11px] text-slate-600 leading-relaxed mt-1">{exp.responsibilities || exp.description}</p>
+                          )}
                         </div>
                       ))}
                     </div>
@@ -403,13 +422,13 @@ export default function CvBuilderPage() {
                 <div className="pt-4 border-t border-slate-100 flex items-end justify-between gap-4">
                   <div className="text-[11px] text-slate-400 space-y-1">
                     <p>তারিখ: {new Date().toLocaleDateString('bn-BD')}</p>
-                    <p>স্থান: {profile.district || 'ঢাকা'}, বাংলাদেশ</p>
+                    <p>স্থান: {profile.district ? `${profile.district}, বাংলাদেশ` : 'বাংলাদেশ'}</p>
                   </div>
 
                   <div className="text-center space-y-1">
-                    {signatureUrl ? (
+                    {signatureUrl && !signatureError ? (
                       <div className="w-32 h-10 mx-auto">
-                        <img src={signatureUrl} alt="Signature" className="h-full object-contain mx-auto" />
+                        <img src={signatureUrl} alt="Signature" onError={() => setSignatureError(true)} className="h-full object-contain mx-auto" />
                       </div>
                     ) : (
                       <div className="h-8 border-b border-dashed border-slate-400 w-32 mx-auto"></div>
@@ -439,8 +458,8 @@ export default function CvBuilderPage() {
 
               {/* Photo Box Top-Right */}
               <div className="absolute right-0 top-0 w-24 h-28 border-2 border-slate-800 p-0.5 bg-white text-center flex items-center justify-center">
-                {photoUrl ? (
-                  <img src={photoUrl} alt="" className="w-full h-full object-cover" />
+                {photoUrl && !photoError ? (
+                  <img src={photoUrl} alt={profile.name} onError={() => setPhotoError(true)} className="w-full h-full object-cover" />
                 ) : (
                   <span className="text-[10px] text-slate-400 font-sans">পাসপোর্ট সাইজ ছবি</span>
                 )}
@@ -451,32 +470,34 @@ export default function CvBuilderPage() {
             <div className="space-y-2 text-xs sm:text-sm text-slate-900 leading-relaxed pt-2">
               <div className="grid grid-cols-12 gap-2 py-0.5">
                 <span className="col-span-4 font-bold">১. প্রার্থীর পুরো নাম (Name):</span>
-                <span className="col-span-8 font-semibold">{profile.name} {profile.nameBn ? `(${profile.nameBn})` : ''}</span>
+                <span className="col-span-8 font-semibold">
+                  {profile.name} {profile.nameBn && profile.nameBn.trim().toLowerCase() !== (profile.name || '').trim().toLowerCase() ? `(${profile.nameBn})` : ''}
+                </span>
               </div>
 
               <div className="grid grid-cols-12 gap-2 py-0.5">
                 <span className="col-span-4 font-bold">২. পিতার নাম (Father's Name):</span>
-                <span className="col-span-8">{profile.fatherName}</span>
+                <span className="col-span-8">{profile.fatherName || 'উল্লেখ নেই'}</span>
               </div>
 
               <div className="grid grid-cols-12 gap-2 py-0.5">
                 <span className="col-span-4 font-bold">৩. মাতার নাম (Mother's Name):</span>
-                <span className="col-span-8">{profile.motherName}</span>
+                <span className="col-span-8">{profile.motherName || 'উল্লেখ নেই'}</span>
               </div>
 
               <div className="grid grid-cols-12 gap-2 py-0.5">
                 <span className="col-span-4 font-bold">৪. বর্তমান ঠিকানা (Present Address):</span>
-                <span className="col-span-8">{profile.address || profile.permanentAddress || `${profile.district}, বাংলাদেশ`}</span>
+                <span className="col-span-8">{profile.address || profile.permanentAddress || (profile.district ? `${profile.district}, বাংলাদেশ` : 'উল্লেখ নেই')}</span>
               </div>
 
               <div className="grid grid-cols-12 gap-2 py-0.5">
                 <span className="col-span-4 font-bold">৫. স্থায়ী ঠিকানা (Permanent Address):</span>
-                <span className="col-span-8">{profile.permanentAddress || profile.address || `${profile.district}, বাংলাদেশ`}</span>
+                <span className="col-span-8">{profile.permanentAddress || profile.address || (profile.district ? `${profile.district}, বাংলাদেশ` : 'উল্লেখ নেই')}</span>
               </div>
 
               <div className="grid grid-cols-12 gap-2 py-0.5">
                 <span className="col-span-4 font-bold">৬. নিজ জেলা (Home District):</span>
-                <span className="col-span-8 font-bold">{profile.district || 'ঢাকা'}</span>
+                <span className="col-span-8 font-bold">{profile.district || 'উল্লেখ নেই'}</span>
               </div>
 
               <div className="grid grid-cols-12 gap-2 py-0.5">
@@ -503,7 +524,7 @@ export default function CvBuilderPage() {
 
               <div className="grid grid-cols-12 gap-2 py-0.5">
                 <span className="col-span-4 font-bold">১১. মোবাইল ও ইমেইল (Contact):</span>
-                <span className="col-span-8">{profile.phone} | {profile.email}</span>
+                <span className="col-span-8">{[profile.phone, profile.email].filter(Boolean).join(' | ') || 'উল্লেখ নেই'}</span>
               </div>
             </div>
 
@@ -528,11 +549,11 @@ export default function CvBuilderPage() {
                     {profile.education && profile.education.length > 0 ? (
                       profile.education.map((edu, idx) => (
                         <tr key={idx} className="border-b border-slate-300">
-                          <td className="p-2 border-r border-slate-800 text-center font-bold">{idx + 1}</td>
+                          <td className="p-2 border-r border-slate-800 text-center font-bold">{toBanglaNumber(idx + 1)}</td>
                           <td className="p-2 border-r border-slate-800 font-semibold">{edu.degree}</td>
                           <td className="p-2 border-r border-slate-800">{edu.majorSubject || 'সাধারণ'}</td>
                           <td className="p-2 border-r border-slate-800">{edu.boardOrUni}</td>
-                          <td className="p-2 border-r border-slate-800 text-center font-mono">{edu.year}</td>
+                          <td className="p-2 border-r border-slate-800 text-center font-mono">{toBanglaNumber(edu.year)}</td>
                           <td className="p-2 text-center font-mono font-bold">{edu.result}</td>
                         </tr>
                       ))
@@ -586,13 +607,13 @@ export default function CvBuilderPage() {
               <div className="flex items-end justify-between pt-4">
                 <div className="text-xs text-slate-700 space-y-1">
                   <p>তারিখ: ....................................</p>
-                  <p>স্থান: {profile.district || 'ঢাকা'}</p>
+                  <p>স্থান: {profile.district || 'বাংলাদেশ'}</p>
                 </div>
 
                 <div className="text-center space-y-1">
-                  {signatureUrl ? (
+                  {signatureUrl && !signatureError ? (
                     <div className="w-32 h-10 mx-auto">
-                      <img src={signatureUrl} alt="Signature" className="h-full object-contain mx-auto" />
+                      <img src={signatureUrl} alt="Signature" onError={() => setSignatureError(true)} className="h-full object-contain mx-auto" />
                     </div>
                   ) : (
                     <div className="h-8 border-b border-dotted border-slate-600 w-32 mx-auto"></div>

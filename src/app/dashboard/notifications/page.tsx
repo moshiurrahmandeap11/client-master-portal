@@ -18,6 +18,22 @@ import {
 } from 'lucide-react';
 import { NotificationItem } from '@/types';
 import { storage } from '@/lib/store';
+import { fetchWithAuth } from '@/lib/axios';
+import { showError } from '@/lib/sweetalert';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+
+function formatNotifDateBn(raw?: string): string {
+  if (!raw) return 'সাম্প্রতিক';
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return 'সাম্প্রতিক';
+  return parsed.toLocaleDateString('bn-BD', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
 
 export default function NotificationsPage() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -32,7 +48,7 @@ export default function NotificationsPage() {
       const headers: Record<string, string> = {};
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
-      const res = await fetch('/api/candidate/notifications', { headers, credentials: 'include' });
+      const res = await fetchWithAuth('/api/candidate/notifications', { headers, credentials: 'include' });
       if (res.ok) {
         const data = await res.json();
         if (data.success && Array.isArray(data.notifications)) {
@@ -76,14 +92,17 @@ export default function NotificationsPage() {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
-      await fetch('/api/candidate/notifications', {
+      const res = await fetchWithAuth('/api/candidate/notifications', {
         method: 'PATCH',
         headers,
         credentials: 'include',
         body: JSON.stringify({ id })
       });
+      if (!res.ok) {
+        showError('নোটিফিকেশন স্ট্যাটাস আপডেট করা যায়নি।');
+      }
     } catch {
-      // State is already updated
+      showError('নেটওয়ার্ক ত্রুটির কারণে নোটিফিকেশন আপডেট ব্যর্থ হয়েছে।');
     }
   };
 
@@ -98,13 +117,16 @@ export default function NotificationsPage() {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
-      await fetch('/api/candidate/notifications', {
+      const res = await fetchWithAuth('/api/candidate/notifications', {
         method: 'PATCH',
         headers,
         body: JSON.stringify({ all: true })
       });
+      if (!res.ok) {
+        showError('সবগুলো পড়া হিসেবে চিহ্নিত করা যায়নি।');
+      }
     } catch {
-      // Handled
+      showError('নেটওয়ার্ক ত্রুটির কারণে আপডেট ব্যর্থ হয়েছে।');
     }
   };
 
@@ -121,21 +143,33 @@ export default function NotificationsPage() {
       const headers: Record<string, string> = {};
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
-      await fetch(`/api/candidate/notifications?id=${encodeURIComponent(id)}`, {
+      const res = await fetchWithAuth(`/api/candidate/notifications?id=${encodeURIComponent(id)}`, {
         method: 'DELETE',
         headers
       });
+      if (!res.ok) {
+        showError('নোটিফিকেশন মুছে ফেলা যায়নি।');
+      }
     } catch {
-      // Handled
+      showError('নেটওয়ার্ক ত্রুটির কারণে নোটিফিকেশন মোছা যায়নি।');
     }
+  };
+
+  const getNotifCategory = (n: NotificationItem): 'deadline' | 'application' | 'system' => {
+    const t = String(n.type || '').toLowerCase();
+    const text = `${n.title || ''} ${n.message || ''}`;
+    if (t === 'deadline' || t === 'warning' || /(ডেডলাইন|শেষ\s*সময়|শেষ\s*দিন|জরুরি\s*অ্যালার্ট|মেয়াদ|expired)/i.test(text)) {
+      return 'deadline';
+    }
+    if (t === 'application' || t === 'admit' || t === 'exam' || /(আবেদন|প্রবেশপত্র|পরীক্ষা|টেলিটক|admit|trxid)/i.test(text)) {
+      return 'application';
+    }
+    return 'system';
   };
 
   const filteredNotifications = notifications.filter(n => {
     if (activeTab === 'all') return true;
-    if (activeTab === 'deadline') return n.type === 'deadline';
-    if (activeTab === 'application') return n.type === 'application' || n.type === 'admit' || n.type === 'exam';
-    if (activeTab === 'system') return n.type === 'system' || (!['deadline', 'application', 'admit', 'exam'].includes(n.type));
-    return true;
+    return getNotifCategory(n) === activeTab;
   });
 
   return (
@@ -147,7 +181,7 @@ export default function NotificationsPage() {
             <span>নোটিফিকেশন ও অ্যালার্ট সেন্টার</span>
             {unreadCount > 0 && (
               <span data-testid="unread-badge-counter" className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-600 text-white">
-                {unreadCount}টি নতুন
+                {toBanglaNumber(unreadCount)}টি নতুন
               </span>
             )}
           </h1>
@@ -188,7 +222,7 @@ export default function NotificationsPage() {
               : 'text-slate-600 hover:bg-slate-100'
           }`}
         >
-          সব নোটিফিকেশন ({notifications.length})
+          সব নোটিফিকেশন ({toBanglaNumber(notifications.length)})
         </button>
         <button
           data-testid="tab-deadline"
@@ -199,7 +233,7 @@ export default function NotificationsPage() {
               : 'text-slate-600 hover:bg-slate-100'
           }`}
         >
-          ডেডলাইন ও জরুরি অ্যালার্ট ({notifications.filter(n => n.type === 'deadline').length})
+          ডেডলাইন ও জরুরি অ্যালার্ট ({toBanglaNumber(notifications.filter(n => getNotifCategory(n) === 'deadline').length)})
         </button>
         <button
           data-testid="tab-application"
@@ -210,7 +244,7 @@ export default function NotificationsPage() {
               : 'text-slate-600 hover:bg-slate-100'
           }`}
         >
-          আবেদন ও পরীক্ষা ({notifications.filter(n => n.type === 'application' || n.type === 'admit' || n.type === 'exam').length})
+          আবেদন ও পরীক্ষা ({toBanglaNumber(notifications.filter(n => getNotifCategory(n) === 'application').length)})
         </button>
         <button
           data-testid="tab-system"
@@ -221,7 +255,7 @@ export default function NotificationsPage() {
               : 'text-slate-600 hover:bg-slate-100'
           }`}
         >
-          সিস্টেম নোটিশ ({notifications.filter(n => n.type === 'system' || (!['deadline', 'application', 'admit', 'exam'].includes(n.type))).length})
+          সিস্টেম নোটিশ ({toBanglaNumber(notifications.filter(n => getNotifCategory(n) === 'system').length)})
         </button>
       </div>
 
@@ -235,7 +269,7 @@ export default function NotificationsPage() {
               className={`p-5 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
                 n.read 
                   ? 'bg-white border-slate-200 shadow-xs' 
-                  : 'bg-slate-100 border-slate-200 shadow-sm'
+                  : 'bg-emerald-50/40 border-emerald-200 shadow-sm'
               }`}
             >
               <div className="space-y-1.5 max-w-2xl">
@@ -254,7 +288,7 @@ export default function NotificationsPage() {
                 </div>
                 <p className="text-xs text-slate-600 leading-relaxed">{n.message}</p>
                 <div className="text-[11px] text-slate-400 flex items-center gap-2">
-                  <span>{new Date(n.date).toLocaleDateString('bn-BD', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
+                  <span>{formatNotifDateBn(n.date)}</span>
                 </div>
               </div>
 
@@ -289,6 +323,21 @@ export default function NotificationsPage() {
             </div>
           ))}
         </div>
+      ) : notifications.length > 0 ? (
+        <div className="bg-white rounded-3xl border border-slate-200 p-10 text-center space-y-3">
+          <Bell className="w-9 h-9 text-slate-300 mx-auto" />
+          <h3 className="font-bold text-slate-800">এই ক্যাটাগরিতে কোনো নোটিফিকেশন নেই</h3>
+          <p className="text-xs text-slate-500 max-w-sm mx-auto">
+            অন্যান্য নোটিফিকেশন দেখতে উপরের "সব নোটিফিকেশন" ট্যাব নির্বাচন করুন।
+          </p>
+          <button
+            type="button"
+            onClick={() => setActiveTab('all')}
+            className="inline-block px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold mt-2 cursor-pointer"
+          >
+            সব নোটিফিকেশন দেখুন
+          </button>
+        </div>
       ) : (
         <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center space-y-3">
           <Bell className="w-10 h-10 text-slate-300 mx-auto" />
@@ -298,7 +347,7 @@ export default function NotificationsPage() {
           </p>
           <Link
             href="/jobs"
-            className="inline-block px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold mt-2 hover:bg-slate-800 cursor-pointer"
+            className="inline-block px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold mt-2 cursor-pointer"
           >
             সার্কুলার ব্রাউজ করুন
           </Link>

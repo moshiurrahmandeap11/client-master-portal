@@ -10,6 +10,7 @@ import {
   FileCheck,
   ArrowRight,
   Award,
+  AlertCircle,
 } from 'lucide-react';
 import { useCandidatePerformance } from '@/hooks/usePlatformQueries';
 
@@ -17,7 +18,7 @@ const toBn = (n: number | string) =>
   String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)]);
 
 export default function PerformanceAnalyticsPage() {
-  const { data, isLoading } = useCandidatePerformance();
+  const { data, isLoading, isError, refetch } = useCandidatePerformance();
 
   const summary = data?.summary || {
     totalAttempts: 0,
@@ -90,7 +91,26 @@ export default function PerformanceAnalyticsPage() {
         </h2>
 
         {isLoading ? (
-          <div className="py-10 text-center text-xs text-slate-500">পারফরম্যান্স ডাটা লোড হচ্ছে...</div>
+          <div className="space-y-3 animate-pulse">
+            {[1, 2].map((i) => (
+              <div key={i} className="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-2">
+                <div className="h-4 w-1/2 bg-slate-200 rounded" />
+                <div className="h-3 w-1/3 bg-slate-100 rounded" />
+              </div>
+            ))}
+          </div>
+        ) : isError ? (
+          <div className="py-10 text-center space-y-3 bg-rose-50/60 rounded-2xl border border-rose-200">
+            <AlertCircle className="w-8 h-8 text-rose-600 mx-auto" />
+            <p className="text-xs font-bold text-rose-800">পারফরম্যান্স ডাটা লোড করতে সমস্যা হয়েছে।</p>
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer"
+            >
+              আবার চেষ্টা করুন
+            </button>
+          </div>
         ) : attempts.length > 0 ? (
           <div className="space-y-3">
             {attempts.map((a: any) => {
@@ -105,7 +125,7 @@ export default function PerformanceAnalyticsPage() {
                       {a.modelTest?.title || a.category || 'মডেল টেস্ট'}
                     </h3>
                     <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
-                      <span>তারিখ: {new Date(a.createdAt).toLocaleDateString('bn-BD')}</span>
+                      <span>তারিখ: {a.createdAt && !Number.isNaN(new Date(a.createdAt).getTime()) ? new Date(a.createdAt).toLocaleDateString('bn-BD') : 'সাম্প্রতিক'}</span>
                       <span>সঠিক: {toBn(a.correctCount)}</span>
                       <span>ভুল: {toBn(a.wrongCount)}</span>
                       <span>নির্ভুলতা: {toBn(a.accuracy)}%</span>

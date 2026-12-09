@@ -24,6 +24,7 @@ import { fetchWithAuth } from '@/lib/axios';
 import { CandidateProfile, WalletTransaction } from '@/types';
 import { useCandidateData } from '@/components/shared/CandidateDataProvider';
 import { usePlatformSettings, getPlatformContacts } from '@/hooks/usePlatformQueries';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 
 export default function WalletPage() {
   const candidateData = useCandidateData();
@@ -43,7 +44,9 @@ export default function WalletPage() {
   const selectedRawNumber = method === 'bKash'
     ? (contacts.bkashNumber || contacts.supportPhone)
     : (contacts.nagadNumber || contacts.bkashNumber || contacts.supportPhone);
-  const officialNumber = selectedRawNumber.replace(/[^0-9+]/g, '');
+  const officialNumber = selectedRawNumber
+    .replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)))
+    .replace(/[^0-9+]/g, '');
   const displayOfficialNumber = selectedRawNumber || 'অ্যাডমিন প্যানেল থেকে নম্বর নির্ধারিত হয়নি';
 
   const getAuthHeaders = (): Record<string, string> => {
@@ -119,8 +122,8 @@ export default function WalletPage() {
   const handleRecharge = async (e: React.FormEvent) => {
     e.preventDefault();
     const add = parseInt(amount, 10) || 0;
-    if (add <= 0) {
-      setErrorMessage('অনুগ্রহ করে সঠিক টাকার পরিমাণ দিন।');
+    if (add < 50) {
+      setErrorMessage('ন্যূনতম রিচার্জের পরিমাণ ৫০ টাকা।');
       return;
     }
     if (!trxId.trim() || trxId.trim().length < 4) {
@@ -200,7 +203,7 @@ export default function WalletPage() {
       <div className="bg-slate-900 text-white p-6 sm:p-8 rounded-3xl border border-slate-800 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-6">
         <div className="space-y-1">
           <span className="text-xs font-semibold text-slate-300">বর্তমান ওয়ালেট ব্যালেন্স</span>
-          <div className="text-4xl font-black text-slate-400">৳{profile.walletBalance || 0}</div>
+          <div className="text-4xl font-black text-white">৳{toBanglaNumber(profile.walletBalance || 0)}</div>
           <div className="text-xs text-slate-400 pt-1 flex items-center gap-1.5">
             <ShieldCheck className="w-3.5 h-3.5 text-slate-400" />
             <span>যাচাইকৃত ব্যালেন্স দিয়ে আবেদন ফি তাৎক্ষণিক পরিশোধযোগ্য</span>
@@ -309,7 +312,7 @@ export default function WalletPage() {
         {rechargeSuccess && (
           <div className="p-3.5 bg-slate-100 text-slate-900 rounded-2xl text-xs font-bold border border-slate-200 flex items-center gap-2 animate-fade-in">
             <CheckCircle2 className="w-4 h-4 text-slate-700 shrink-0" />
-            <span>রিচার্জ আবেদন জমা হয়েছে। অ্যাডমিন যাচাইয়ের পর ব্যালেন্স যুক্ত হবে। বর্তমান ব্যালেন্স: ৳{profile.walletBalance}</span>
+            <span>রিচার্জ আবেদন জমা হয়েছে। অ্যাডমিন যাচাইয়ের পর ব্যালেন্স যুক্ত হবে। বর্তমান ব্যালেন্স: ৳{toBanglaNumber(profile.walletBalance || 0)}</span>
           </div>
         )}
 
@@ -359,7 +362,7 @@ export default function WalletPage() {
                     amount === val ? 'bg-slate-100 border-slate-300 text-slate-800 font-black shadow-2xs' : 'bg-slate-50 hover:bg-slate-100 text-slate-700'
                   }`}
                 >
-                  ৳{val}
+                  ৳{toBanglaNumber(val)}
                 </button>
               ))}
             </div>
@@ -401,7 +404,7 @@ export default function WalletPage() {
                 <span>রিচার্জ প্রসেস হচ্ছে...</span>
               </>
             ) : (
-              <span>{method === 'bKash' ? 'বিকাশ' : 'নগদ'} রিচার্জ যাচাইয়ের আবেদন করুন (৳{amount})</span>
+              <span>{method === 'bKash' ? 'বিকাশ' : 'নগদ'} রিচার্জ যাচাইয়ের আবেদন করুন (৳{toBanglaNumber(amount || 0)})</span>
             )}
           </button>
         </form>
@@ -413,7 +416,7 @@ export default function WalletPage() {
           <div className="flex items-center justify-between">
             <h2 className="text-base font-black text-slate-900 flex items-center gap-2">
               <History className="w-4 h-4 text-slate-800" />
-              <span>সাম্প্রতিক ওয়ালেট লেনদেন ও স্ট্যাটাস ({transactions.length} টি)</span>
+              <span>সাম্প্রতিক ওয়ালেট লেনদেন ও স্ট্যাটাস ({toBanglaNumber(transactions.length)} টি)</span>
             </h2>
             <Link href="/dashboard/transactions" className="text-xs font-bold text-slate-800 hover:underline">
               সম্পূর্ণ হিস্ট্রি ও রিসিপ্ট দেখুন →

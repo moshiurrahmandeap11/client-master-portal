@@ -23,7 +23,17 @@ import {
 } from 'lucide-react';
 import { storage } from '@/lib/store';
 import { fetchWithAuth } from '@/lib/axios';
+import { CustomSelect } from '@/components/ui/Select';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 import { WalletTransaction, CandidateProfile } from '@/types';
+
+const normalizeTx = (t: any): WalletTransaction => ({
+  ...t,
+  date: t.date || t.createdAt || new Date().toISOString(),
+  amount: Number(t.amount || 0),
+  status: typeof t.status === 'string' ? t.status.toLowerCase() : 'completed',
+  type: typeof t.type === 'string' ? t.type.toLowerCase() : 'recharge',
+});
 
 export default function TransactionsPage() {
   const [txs, setTxs] = useState<WalletTransaction[]>([]);
@@ -35,7 +45,7 @@ export default function TransactionsPage() {
   const [selectedReceipt, setSelectedReceipt] = useState<WalletTransaction | null>(null);
 
   const loadTransactions = useCallback(() => {
-    const local = storage.getTransactions();
+    const local = storage.getTransactions().map(normalizeTx);
     setTxs(local);
     setProfile(storage.getUser());
 
@@ -47,7 +57,10 @@ export default function TransactionsPage() {
         if (Array.isArray(data?.transactions)) {
           const map = new Map<string, WalletTransaction>();
           local.forEach(t => map.set(t.id, t));
-          data.transactions.forEach((t: WalletTransaction) => map.set(t.id, t));
+          data.transactions.forEach((raw: any) => {
+            const t = normalizeTx(raw);
+            map.set(t.id, t);
+          });
           const merged = Array.from(map.values()).sort((a, b) => {
             const timeA = new Date(a.date).getTime() || 0;
             const timeB = new Date(b.date).getTime() || 0;
@@ -166,25 +179,25 @@ export default function TransactionsPage() {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="p-4 bg-white border border-slate-200 rounded-2xl shadow-xs space-y-1">
           <span className="text-[11px] font-semibold text-slate-500 block">উপলব্ধ ওয়ালেট ব্যালেন্স</span>
-          <div className="text-xl sm:text-2xl font-black text-slate-800">৳{profile.walletBalance || 0}</div>
+          <div className="text-xl sm:text-2xl font-black text-slate-800">৳{toBanglaNumber(profile.walletBalance || 0)}</div>
           <span className="text-[10px] text-slate-400">লাইভ ব্যালেন্স</span>
         </div>
 
         <div className="p-4 bg-white border border-slate-200 rounded-2xl shadow-xs space-y-1">
           <span className="text-[11px] font-semibold text-slate-500 block">মোট রিচার্জ (অনুমোদিত)</span>
-          <div className="text-xl sm:text-2xl font-black text-blue-700">৳{metrics.totalRecharge}</div>
+          <div className="text-xl sm:text-2xl font-black text-blue-700">৳{toBanglaNumber(metrics.totalRecharge)}</div>
           <span className="text-[10px] text-slate-400">মোট ক্রেডিট</span>
         </div>
 
         <div className="p-4 bg-white border border-slate-200 rounded-2xl shadow-xs space-y-1">
           <span className="text-[11px] font-semibold text-slate-500 block">মোট আবেদন ফি পরিশোধ</span>
-          <div className="text-xl sm:text-2xl font-black text-slate-900">৳{metrics.totalSpent}</div>
+          <div className="text-xl sm:text-2xl font-black text-slate-900">৳{toBanglaNumber(metrics.totalSpent)}</div>
           <span className="text-[10px] text-slate-400">মোট ডেবিট</span>
         </div>
 
         <div className="p-4 bg-white border border-slate-200 rounded-2xl shadow-xs space-y-1">
           <span className="text-[11px] font-semibold text-slate-500 block">পেন্ডিং রিকোয়েস্ট</span>
-          <div className="text-xl sm:text-2xl font-black text-amber-700">৳{metrics.totalPending}</div>
+          <div className="text-xl sm:text-2xl font-black text-amber-700">৳{toBanglaNumber(metrics.totalPending)}</div>
           <span className="text-[10px] text-slate-400">যাচাইয়ের অপেক্ষায়</span>
         </div>
       </div>
@@ -228,16 +241,19 @@ export default function TransactionsPage() {
           </div>
 
           {/* Status Filter Dropdown */}
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as any)}
-            className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 outline-none focus:border-slate-400 cursor-pointer"
-          >
-            <option value="all">সব স্ট্যাটাস</option>
-            <option value="completed">অনুমোদিত / সফল</option>
-            <option value="pending">অপেক্ষমাণ</option>
-            <option value="failed">বাতিল</option>
-          </select>
+          <div className="w-full sm:w-44">
+            <CustomSelect
+              value={statusFilter}
+              onChange={(val) => setStatusFilter(val as any)}
+              buttonClassName="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-700"
+              options={[
+                { value: 'all', label: 'সব স্ট্যাটাস' },
+                { value: 'completed', label: 'অনুমোদিত / সফল' },
+                { value: 'pending', label: 'অপেক্ষমাণ' },
+                { value: 'failed', label: 'বাতিল' },
+              ]}
+            />
+          </div>
         </div>
       </div>
 

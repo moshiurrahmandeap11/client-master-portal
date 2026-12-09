@@ -70,9 +70,10 @@ export default function AdmitCardsPage() {
     setTimeout(() => setCopiedField(null), 2000);
   };
 
-  const validApplications = applications.filter(
-    app => app.status === 'completed' || app.status === 'fee_paid' || app.status === 'processing' || app.status === 'submitted' || app.status === 'admit_issued'
-  );
+  const validApplications = applications.filter((app) => {
+    const s = String(app.status || '').toLowerCase();
+    return s === 'completed' || s === 'fee_paid' || s === 'processing' || s === 'payment_completed' || s === 'submitted' || s === 'admit_issued';
+  });
 
   return (
     <div className="space-y-6 w-full pb-16" data-testid="admit-cards-page">
@@ -131,7 +132,7 @@ export default function AdmitCardsPage() {
                 <code className="px-2 py-1 bg-amber-100 font-mono font-bold text-slate-900 rounded block my-1">
                   [প্রতিষ্ঠান কোড] &lt;space&gt; HELP &lt;space&gt; PIN &lt;space&gt; [পিন নম্বর]
                 </code>
-                এবং পাঠিয়ে দিন <strong className="text-amber-900 font-bold">16222</strong> নম্বরে।
+                এবং পাঠিয়ে দিন <strong className="text-amber-900 font-bold">১৬২২২</strong> নম্বরে।
               </p>
             </div>
 
@@ -144,20 +145,30 @@ export default function AdmitCardsPage() {
                 <code className="px-2 py-1 bg-amber-100 font-mono font-bold text-slate-900 rounded block my-1">
                   [প্রতিষ্ঠান কোড] &lt;space&gt; HELP &lt;space&gt; USER &lt;space&gt; [ইউজার আইডি]
                 </code>
-                এবং পাঠিয়ে দিন <strong className="text-amber-900 font-bold">16222</strong> নম্বরে।
+                এবং পাঠিয়ে দিন <strong className="text-amber-900 font-bold">১৬২২২</strong> নম্বরে।
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 text-xs text-slate-600 pt-1">
             <PhoneCall className="w-3.5 h-3.5 text-amber-700" />
-            <span>জরুরি প্রয়োজনে টেলিটক হেল্পলাইন <strong>121</strong> অথবা চাকরি সেবা হটলাইনে যোগাযোগ করুন।</span>
+            <span>জরুরি প্রয়োজনে টেলিটক হেল্পলাইন <strong>১২১</strong> অথবা চাকরি সেবা হটলাইনে যোগাযোগ করুন।</span>
           </div>
         </div>
       )}
 
       {/* Main List */}
-      {validApplications.length === 0 ? (
+      {isLoading && validApplications.length === 0 ? (
+        <div className="space-y-4 animate-pulse">
+          {[1, 2].map((i) => (
+            <div key={i} className="bg-white p-6 rounded-3xl border border-slate-200 space-y-3">
+              <div className="h-4 w-36 bg-slate-200 rounded" />
+              <div className="h-5 w-2/3 bg-slate-200 rounded" />
+              <div className="h-4 w-1/2 bg-slate-100 rounded" />
+            </div>
+          ))}
+        </div>
+      ) : validApplications.length === 0 ? (
         <div className="bg-white p-12 rounded-3xl border border-slate-200 text-center space-y-4 shadow-sm">
           <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto text-slate-800">
             <Award className="w-8 h-8" />
@@ -179,7 +190,9 @@ export default function AdmitCardsPage() {
       ) : (
         <div className="space-y-4">
           {validApplications.map((item) => {
-            const isCompleted = item.status === 'completed' || item.status === 'admit_issued' || item.status === 'fee_paid';
+            const st = String(item.status || '').toLowerCase();
+            const isCompleted = st === 'completed' || st === 'admit_issued' || st === 'fee_paid' || st === 'submitted';
+            const displayTitle = item.jobTitle || (item as any).job?.title || (item as any).job?.titleBn || 'সরকারি চাকরির আবেদন';
             const userId = item.teleTalkUserId || item.teleTalkTrackingId || item.id;
             const password = item.teleTalkPassword || 'SMS-এ প্রেরিত';
             const pdfUrl = item.applicantCopyPdfUrl
@@ -187,7 +200,7 @@ export default function AdmitCardsPage() {
                   ? item.applicantCopyPdfUrl
                   : `/api/download?file=${encodeURIComponent(item.applicantCopyPdfUrl)}`)
               : '';
-            const rawAdmitUrl = item.admitCardUrl || item.applicantCopyPdfUrl || '';
+            const rawAdmitUrl = item.admitCardUrl || '';
             const admitCardUrl = rawAdmitUrl
               ? (rawAdmitUrl.startsWith('http') || rawAdmitUrl.startsWith('/api/')
                   ? rawAdmitUrl
@@ -217,7 +230,7 @@ export default function AdmitCardsPage() {
 
                   <div>
                     <h3 className="font-black text-base text-slate-900 leading-snug">
-                      {item.jobTitle}
+                      {displayTitle}
                     </h3>
                     <p className="text-xs font-bold text-slate-800 mt-0.5">
                       পদ: {item.postName || (item as any).positionName || 'নির্ধারিত পদ'}
@@ -280,7 +293,7 @@ export default function AdmitCardsPage() {
                     </span>
                     <span className="flex items-center gap-1.5 font-medium">
                       <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                      <span>কেন্দ্র: {item.candidateDistrict || 'ঢাকা'} মহানগরী</span>
+                      <span>কেন্দ্র: {item.candidateDistrict ? `${item.candidateDistrict} মহানগরী` : 'নির্ধারিত কেন্দ্র (এসএমএস অনুযায়ী)'}</span>
                     </span>
                   </div>
                 </div>

@@ -11,6 +11,7 @@ import {
 import { CustomSelect } from '@/components/ui/Select';
 import { storage } from '@/lib/store';
 import { fetchWithAuth } from '@/lib/axios';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 import { CandidateProfile, JobCircular, CandidateDocument } from '@/types';
 
 const NON_CIRCULAR_NOTICE_REGEX =
@@ -106,17 +107,22 @@ export default function ApplicationCheckPage() {
 
     // 4. Education minimum requirement
     const hasEdu = Array.isArray(profile.education) && profile.education.length > 0;
-    const hasHonours = hasEdu && profile.education.some(e => 
-      e.level.includes('স্নাতক') || e.level.includes('Honours') || e.level.includes('বিএসসি') || e.level.includes('Degree')
+    const minEduReq = String(selectedJob?.minEducation || '');
+    const requiresHigherEdu = /(স্নাতক|অনার্স|ডিগ্রি|মাস্টার্স|কামিল|ফাজিল|honours|bachelor|degree|master|bsc|bba|ba|bcom)/i.test(minEduReq);
+    const hasHigherEdu = hasEdu && profile.education.some(e =>
+      /(স্নাতক|অনার্স|ডিগ্রি|মাস্টার্স|কামিল|ফাজিল|honours|bachelor|degree|master|bsc|bba|ba|bcom|বিএসসি|এমএসসি)/i.test(String(e.level || '') + ' ' + String(e.degree || ''))
     );
+    const eduMeets = requiresHigherEdu ? hasHigherEdu : hasEdu;
     list.push({
       id: 'education',
       title: `শিক্ষাগত যোগ্যতা (${selectedJob?.minEducation || 'স্নাতক'})`,
-      passed: hasHonours || hasEdu,
-      status: (hasHonours || hasEdu) ? 'OK' : 'WARNING',
-      message: (hasHonours || hasEdu) 
-        ? 'প্রার্থীর শিক্ষাগত ডিগ্রির তথ্য রয়েছে যা বিজ্ঞপ্তির শর্ত পূরণ করে।' 
-        : 'বিজ্ঞপ্তি অনুযায়ী প্রয়োজনীয় শিক্ষাগত সনদের তথ্য পাওয়া যায়নি।',
+      passed: eduMeets,
+      status: eduMeets ? 'OK' : 'WARNING',
+      message: eduMeets
+        ? 'প্রার্থীর শিক্ষাগত ডিগ্রির তথ্য রয়েছে যা বিজ্ঞপ্তির শর্ত পূরণ করে।'
+        : hasEdu
+          ? 'প্রোফাইলে যুক্ত শিক্ষাগত যোগ্যতা এই সার্কুলারের সর্বনিম্ন চাহিদার সাথে মিলছে না।'
+          : 'বিজ্ঞপ্তি অনুযায়ী প্রয়োজনীয় শিক্ষাগত সনদের তথ্য পাওয়া যায়নি।',
       actionUrl: '/dashboard/profile'
     });
 
@@ -142,33 +148,41 @@ export default function ApplicationCheckPage() {
     const ageMeets = currentAge !== null && currentAge >= minAge && currentAge <= maxAge;
     list.push({
       id: 'age',
-      title: `বয়সসীমা যাচাই (${minAge}-${maxAge} বছর)`,
+      title: `বয়সসীমা যাচাই (${toBanglaNumber(minAge)}-${toBanglaNumber(maxAge)} বছর)`,
       passed: ageMeets,
       status: ageMeets ? 'OK' : 'WARNING',
       message: currentAge === null
         ? 'প্রোফাইলে জন্ম তারিখ যুক্ত করুন যেন বয়সসীমা সঠিকভাবে যাচাই করা যায়।'
         : ageMeets
-          ? `প্রার্থীর হিসাবকৃত বয়স ${currentAge} বছর যা নির্ধারিত বয়সসীমার (${minAge}-${maxAge}) মধ্যে রয়েছে।`
-          : `প্রার্থীর বয়স ${currentAge} বছর যা নির্ধারিত বয়সসীমার (${minAge}-${maxAge}) বাইরে।`,
+          ? `প্রার্থীর হিসাবকৃত বয়স ${toBanglaNumber(currentAge)} বছর যা নির্ধারিত বয়সসীমার (${toBanglaNumber(minAge)}-${toBanglaNumber(maxAge)}) মধ্যে রয়েছে।`
+          : `প্রার্থীর বয়স ${toBanglaNumber(currentAge)} বছর যা নির্ধারিত বয়সসীমার (${toBanglaNumber(minAge)}-${toBanglaNumber(maxAge)}) বাইরে।`,
       actionUrl: '/dashboard/profile'
     });
 
     // 6. District quota
     const rawDist = (selectedJob as any)?.eligibleDistricts || selectedJob?.districts || (selectedJob as any)?.eligibility?.districts || '';
     const distStr = Array.isArray(rawDist) ? rawDist.join(' ') : String(rawDist);
-    const districtOk = !distStr.trim() ||
-      /(সকল|সব|all)/i.test(distStr) ||
+    const isAllDistricts = !distStr.trim() || /(সকল|সব|all)/i.test(distStr);
+    const districtOk = isAllDistricts ||
       (Boolean(profile.district) && distStr.toLowerCase().includes(profile.district.trim().toLowerCase()));
     list.push({
       id: 'district',
       title: 'জেলা কোটা যাচাই',
       passed: districtOk,
       status: districtOk ? 'OK' : 'WARNING',
-      message: districtOk ? `প্রার্থীর নিজ জেলা (${profile.district || 'ঢাকা'}) এই সার্কুলারে আবেদনের যোগ্য।` : 'জেলা কোটায় বিধিনিষেধ থাকতে পারে।'
+      message: isAllDistricts
+        ? 'সকল জেলার প্রার্থী এই সার্কুলারে আবেদন করতে পারবেন।'
+        : districtOk
+          ? `প্রার্থীর নিজ জেলা (${profile.district}) এই সার্কুলারে আবেদনের যোগ্য।`
+          : profile.district
+            ? `আপনার নিজ জেলা (${profile.district}) এই সার্কুলারের জেলা তালিকায় নাও থাকতে পারে।`
+            : 'জেলা কোটা যাচাইয়ের জন্য প্রোফাইলে নিজ জেলা যুক্ত করুন।',
+      actionUrl: '/dashboard/profile'
     });
 
     // 7. National ID / Birth Reg Card
-    const hasNidDoc = Boolean(profile.nid) || vaultDocs.some(d => d.type === 'nid' || d.type === 'birth_cert');
+    const hasNidDoc = Boolean(profile.nid || (profile as any).nidFrontUrl || (profile as any).birthCertificateUrl) ||
+      vaultDocs.some(d => ['nid', 'nid_front', 'nid_back', 'birth_cert', 'birth_certificate'].includes(d.type) && Boolean(d.fileUrl || d.dataUrl));
     list.push({
       id: 'nid',
       title: 'জাতীয় পরিচয়পত্র / জন্ম নিবন্ধন সনদ',
@@ -229,7 +243,7 @@ export default function ApplicationCheckPage() {
       >
         <div className="text-2xl font-black text-slate-900 flex items-center gap-2">
           <span data-testid="readiness-count" suppressHydrationWarning>
-            {isMounted ? passedCount : checks.length} / {checks.length} টি শর্ত পূরণ হয়েছে
+            {toBanglaNumber(isMounted ? passedCount : checks.length)} / {toBanglaNumber(checks.length)} টি শর্ত পূরণ হয়েছে
           </span>
           {isReady && <span className="text-xs px-2 py-0.5 rounded-full bg-slate-900 text-white font-bold">১০০% প্রস্তুত</span>}
         </div>
@@ -254,13 +268,18 @@ export default function ApplicationCheckPage() {
             data-testid={`check-item-${item.id}`}
             className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3"
           >
-            <div className="flex items-center gap-3">
+            <div className="flex items-start gap-3">
               {item.passed ? (
-                <CheckCircle2 className="w-5 h-5 text-slate-700 flex-shrink-0" />
+                <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
               ) : (
-                <AlertTriangle className="w-5 h-5 text-amber-500 flex-shrink-0" />
+                <AlertTriangle className="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5" />
               )}
-              <div className="font-bold text-xs sm:text-sm text-slate-800">{item.title}</div>
+              <div className="space-y-0.5">
+                <div className="font-bold text-xs sm:text-sm text-slate-800">{item.title}</div>
+                {item.message && (
+                  <p className="text-[11px] sm:text-xs text-slate-500">{item.message}</p>
+                )}
+              </div>
             </div>
 
             {item.actionUrl && !item.passed && (

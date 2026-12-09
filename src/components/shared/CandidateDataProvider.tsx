@@ -98,11 +98,8 @@ export function CandidateDataProvider({ children }: { children: React.ReactNode 
   }, [profileQuery.data]);
 
   useEffect(() => {
-    if (documentsQuery.data && documentsQuery.data.length > 0) {
+    if (Array.isArray(documentsQuery.data)) {
       storage.replaceDocuments(documentsQuery.data);
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new Event('cs_docs_changed'));
-      }
     }
   }, [documentsQuery.data]);
 
@@ -112,11 +109,9 @@ export function CandidateDataProvider({ children }: { children: React.ReactNode 
   const cachedDocs = cachedAuth.isLoggedIn ? storage.getDocuments() : [];
 
   const profile = profileQuery.data ?? (profileQuery.isLoading ? cachedUser : null);
-  const documents = (documentsQuery.data && documentsQuery.data.length > 0) 
-    ? documentsQuery.data 
-    : (Array.isArray((profileQuery.data as any)?.documents) && (profileQuery.data as any)?.documents.length > 0)
-      ? (profileQuery.data as any).documents
-      : (documentsQuery.isLoading ? cachedDocs : []);
+  const documents = documentsQuery.data !== undefined
+    ? documentsQuery.data
+    : (documentsQuery.isLoading ? cachedDocs : []);
 
   const loading = profileQuery.isLoading && !cachedUser;
 
@@ -125,11 +120,7 @@ export function CandidateDataProvider({ children }: { children: React.ReactNode 
       queryClient.invalidateQueries({ queryKey: ['candidate'] }),
       queryClient.invalidateQueries({ queryKey: ['auth', 'me'] }),
     ]);
-    await Promise.all([
-      profileQuery.refetch(),
-      documentsQuery.refetch(),
-    ]);
-  }, [queryClient, profileQuery, documentsQuery]);
+  }, [queryClient]);
 
   const value = useMemo(
     () => ({ profile, documents, loading, refresh }),

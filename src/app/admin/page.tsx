@@ -99,7 +99,7 @@ import AdminDashboardOverview, { toBanglaNumber } from '@/components/admin_compo
 import SubHubNavBar from '@/components/admin_components/layout/SubHubNavBar';
 import CertificateVerificationQueue from '@/components/admin_components/CertificateVerificationQueue';
 import { CustomSelect } from '@/components/ui/Select';
-import { getAdminHeaders, ADMIN_REQ_HEADERS } from '@/lib/axios';
+import { getAdminHeaders } from '@/lib/axios';
 
 
 import { ApplicationRequest, JobCircular, JobSource, CircularDraft, CompanyProfile } from '@/types';
@@ -346,7 +346,7 @@ function AdminContent() {
     try {
       const res = await fetch('/api/admin/jobs', {
         method: 'PUT',
-        headers: ADMIN_REQ_HEADERS,
+        headers: getAdminHeaders(),
         body: JSON.stringify({
           ...corrigendumJob,
           id: corrigendumJob.id,
@@ -424,7 +424,7 @@ function AdminContent() {
     try {
       const res = await fetch('/api/admin/jobs', {
         method: 'DELETE',
-        headers: ADMIN_REQ_HEADERS,
+        headers: getAdminHeaders(),
         body: JSON.stringify({ jobIds: selectedJobIds })
       });
       const data = await res.json();
@@ -448,7 +448,7 @@ function AdminContent() {
     try {
       const res = await fetch('/api/admin/jobs', {
         method: 'PATCH',
-        headers: ADMIN_REQ_HEADERS,
+        headers: getAdminHeaders(),
         body: JSON.stringify({ jobIds: selectedJobIds, status })
       });
       const data = await res.json();
@@ -470,7 +470,7 @@ function AdminContent() {
     try {
       const res = await fetch(`/api/admin/jobs/${jobId}`, {
         method: 'DELETE',
-        headers: ADMIN_REQ_HEADERS
+        headers: getAdminHeaders()
       });
       const data = await res.json();
       if (data.success) {
@@ -524,12 +524,14 @@ function AdminContent() {
     try {
       const res = await fetch(`/api/admin/jobs/${job.id}`, {
         method: 'PUT',
-        headers: ADMIN_REQ_HEADERS,
+        headers: getAdminHeaders(),
         body: JSON.stringify({ ...job, status: nextStatus, daysRemaining: nextDays })
       });
       const data = await res.json();
       if (data.success) {
         setJobs(prev => prev.map(j => j.id === job.id ? data.job : j));
+      } else {
+        alert(data.error || data.message || 'স্ট্যাটাস পরিবর্তন ব্যর্থ হয়েছে।');
       }
     } catch {
       alert('স্ট্যাটাস পরিবর্তন ব্যর্থ হয়েছে।');
@@ -595,7 +597,7 @@ function AdminContent() {
     try {
       const res = await fetch(`/api/admin/jobs/${editingJob.id}`, {
         method: 'PUT',
-        headers: ADMIN_REQ_HEADERS,
+        headers: getAdminHeaders(),
         body: JSON.stringify(editingJob)
       });
       const data = await res.json();
@@ -868,7 +870,7 @@ function AdminContent() {
         try {
           const res = await fetch(`/api/applications/${appId}`, {
             method: 'PATCH',
-            headers: ADMIN_REQ_HEADERS,
+            headers: getAdminHeaders(),
             body: JSON.stringify({
               applicationId: appId,
               status: 'processing',
@@ -898,7 +900,7 @@ function AdminContent() {
     try {
       const res = await fetch(`/api/applications/${appId}`, {
         method: 'PATCH',
-        headers: ADMIN_REQ_HEADERS,
+        headers: getAdminHeaders(),
         body: JSON.stringify({
           applicationId: appId,
           status: 'processing',
@@ -923,7 +925,7 @@ function AdminContent() {
     try {
       const res = await fetch(`/api/applications/${appId}`, {
         method: 'PATCH',
-        headers: ADMIN_REQ_HEADERS,
+        headers: getAdminHeaders(),
         body: JSON.stringify({
           applicationId: appId,
           status: 'rejected',
@@ -933,6 +935,9 @@ function AdminContent() {
       if (res.ok) {
         alert('আবেদন বাতিল করা হয়েছে।');
         fetchAllAdminData();
+      } else {
+        const d = await res.json().catch(() => ({}));
+        alert(d.error || d.message || 'আবেদন বাতিল ব্যর্থ হয়েছে');
       }
     } catch {
       alert('ব্যর্থ হয়েছে');
@@ -945,7 +950,7 @@ function AdminContent() {
     try {
       const res = await fetch(`/api/applications/${appId}`, {
         method: 'PATCH',
-        headers: ADMIN_REQ_HEADERS,
+        headers: getAdminHeaders(),
         body: JSON.stringify({
           applicationId: appId,
           teleTalkTrackingId: tracking,
@@ -956,6 +961,9 @@ function AdminContent() {
       if (res.ok) {
         alert('ট্র্যাকিং আইডি সফলভাবে সংরক্ষিত হয়েছে!');
         fetchAllAdminData();
+      } else {
+        const d = await res.json().catch(() => ({}));
+        alert(d.error || d.message || 'ট্র্যাকিং আইডি সংরক্ষণ ব্যর্থ হয়েছে');
       }
     } catch {
       alert('ব্যর্থ হয়েছে');
@@ -967,7 +975,7 @@ function AdminContent() {
     try {
       const res = await fetch(`/api/applications/${appId}`, {
         method: 'PATCH',
-        headers: ADMIN_REQ_HEADERS,
+        headers: getAdminHeaders(),
         body: JSON.stringify({
           applicationId: appId,
           status: 'processing',
@@ -992,7 +1000,7 @@ function AdminContent() {
     try {
       const res = await fetch(`/api/applications/${appId}`, {
         method: 'PATCH',
-        headers: ADMIN_REQ_HEADERS,
+        headers: getAdminHeaders(),
         body: JSON.stringify({
           applicationId: appId,
           applicantCopyPdfUrl: pdfUrl,
@@ -1003,6 +1011,9 @@ function AdminContent() {
       if (res.ok) {
         alert('অ্যাপ্লিক্যান্ট কপি যুক্ত ও আবেদন সফলভাবে সম্পন্ন করা হয়েছে!');
         fetchAllAdminData();
+      } else {
+        const d = await res.json().catch(() => ({}));
+        alert(d.error || d.message || 'অ্যাপ্লিক্যান্ট কপি সংযুক্ত করা যায়নি');
       }
     } catch {
       alert('ব্যর্থ হয়েছে');
@@ -1019,7 +1030,7 @@ function AdminContent() {
     try {
       const res = await fetch('/api/admin/jobs', {
         method: 'POST',
-        headers: ADMIN_REQ_HEADERS,
+        headers: getAdminHeaders(),
         body: JSON.stringify({
           title: newTitle.trim(),
           organization: newOrg.trim(),
@@ -1100,7 +1111,7 @@ function AdminContent() {
     try {
       const res = await fetch('/api/admin/ai/generate-job-content', {
         method: 'POST',
-        headers: ADMIN_REQ_HEADERS,
+        headers: getAdminHeaders(),
         body: JSON.stringify({ draftId: draft.id, draft })
       });
       const data = await res.json();
@@ -1135,7 +1146,7 @@ function AdminContent() {
     try {
       const res = await fetch('/api/admin/sources/drafts', {
         method: 'POST',
-        headers: ADMIN_REQ_HEADERS,
+        headers: getAdminHeaders(),
         body: JSON.stringify({ 
           action: 'approve', 
           draftId: draft.id,
@@ -1162,7 +1173,7 @@ function AdminContent() {
     try {
       const res = await fetch('/api/admin/sources/drafts', {
         method: 'POST',
-        headers: ADMIN_REQ_HEADERS,
+        headers: getAdminHeaders(),
         body: JSON.stringify({ action: 'reject', draftId: draft.id })
       });
       if (res.ok) {
@@ -1181,12 +1192,15 @@ function AdminContent() {
     try {
       const res = await fetch('/api/admin/companies', {
         method: 'PATCH',
-        headers: ADMIN_REQ_HEADERS,
-        body: JSON.stringify({ companyId: compId, verified: !currentStatus })
+        headers: getAdminHeaders(),
+        body: JSON.stringify({ id: compId, companyId: compId, verified: !currentStatus })
       });
       if (res.ok) {
         alert('কোম্পানির ভেরিফিকেশন স্ট্যাটাস হালনাগাদ করা হয়েছে!');
         fetchAllAdminData();
+      } else {
+        const d = await res.json().catch(() => ({}));
+        alert(d.error || d.message || 'ভেরিফিকেশন আপডেট ব্যর্থ হয়েছে');
       }
     } catch {
       alert('ব্যর্থ হয়েছে');
@@ -1259,8 +1273,11 @@ function AdminContent() {
     formData.append('appId', quickUploadAppId);
 
     try {
+      const authHeaders = getAdminHeaders();
+      const uploadHeaders: Record<string, string> = authHeaders.Authorization ? { Authorization: authHeaders.Authorization } : {};
       const res = await fetch('/api/admin/upload-applicant-copy', {
         method: 'POST',
+        headers: uploadHeaders,
         credentials: 'include',
         body: formData
       });
@@ -1269,7 +1286,7 @@ function AdminContent() {
         if (quickUploadTrackingId.trim()) {
           await fetch(`/api/applications/${quickUploadAppId}`, {
             method: 'PATCH',
-            headers: ADMIN_REQ_HEADERS,
+            headers: getAdminHeaders(),
             credentials: 'include',
             body: JSON.stringify({
               applicationId: quickUploadAppId,
@@ -1304,7 +1321,7 @@ function AdminContent() {
     try {
       const res = await fetch(`/api/applications/${appId}`, {
         method: 'PATCH',
-        headers: ADMIN_REQ_HEADERS,
+        headers: getAdminHeaders(),
         body: JSON.stringify({
           applicationId: appId,
           applicantCopyPdfUrl: '',
@@ -1363,8 +1380,11 @@ function AdminContent() {
     formData.append('appId', inspectingApp.id);
 
     try {
+      const authHeaders = getAdminHeaders();
+      const uploadHeaders: Record<string, string> = authHeaders.Authorization ? { Authorization: authHeaders.Authorization } : {};
       const res = await fetch('/api/admin/upload-applicant-copy', {
         method: 'POST',
+        headers: uploadHeaders,
         credentials: 'include',
         body: formData
       });
@@ -1563,9 +1583,7 @@ function AdminContent() {
     try {
       const res = await fetch(`/api/applications/${inspectingApp.id}`, {
         method: 'PATCH',
-        headers: { 
-          'Content-Type': 'application/json',
-          },
+        headers: getAdminHeaders(),
         body: JSON.stringify({
           applicationId: inspectingApp.id,
           status: 'completed',

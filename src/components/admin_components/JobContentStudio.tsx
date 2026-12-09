@@ -73,8 +73,8 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
   const [newPostTitle, setNewPostTitle] = useState<string>('');
   const [newPostOrg, setNewPostOrg] = useState<string>('');
   const [newPostCategory, setNewPostCategory] = useState<string>('govt');
-  const [newPostVacancies, setNewPostVacancies] = useState<string>('১');
-  const [newPostDeadline, setNewPostDeadline] = useState<string>('২০২৬-১২-৩১');
+  const [newPostVacancies, setNewPostVacancies] = useState<string>('1');
+  const [newPostDeadline, setNewPostDeadline] = useState<string>('2026-12-31');
   const [isCreatingPost, setIsCreatingPost] = useState<boolean>(false);
 
   // Load queue on mount
@@ -146,9 +146,11 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
       });
       const data = await res.json();
       const nextState = data.state || data.draft;
-      if (data.success && nextState) {
+      if (res.ok && data.success && nextState) {
         setStudioState(nextState);
         setSaveStatusText('সকল পরিবর্তন সংরক্ষিত');
+      } else {
+        setSaveStatusText(data.error || 'সংরক্ষণ ব্যর্থ');
       }
     } catch (err) {
       setSaveStatusText('সংরক্ষণ ব্যর্থ');
@@ -166,6 +168,10 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
     }
 
     try {
+      const normalizedVacancies = Number(
+        String(newPostVacancies || '1').replace(/[০-৯]/g, d => String('০১২৩৪৫৬৭৮৯'.indexOf(d)))
+      ) || 1;
+      const normalizedDeadline = String(newPostDeadline || '').replace(/[০-৯]/g, d => String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
       setIsCreatingPost(true);
       const res = await fetch('/api/admin/content-studio/generate', {
         method: 'POST',
@@ -174,8 +180,8 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
           title: newPostTitle.trim(),
           organization: newPostOrg.trim(),
           category: newPostCategory,
-          vacancies: Number(newPostVacancies) || 1,
-          deadline: newPostDeadline
+          vacancies: normalizedVacancies,
+          deadline: normalizedDeadline
         })
       });
 
@@ -1048,22 +1054,22 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
                     {selectedBlock.type === 'heading' && (
                       <div>
                         <label className="font-bold text-slate-700 block mb-1">হেডিং লেভেল</label>
-                        <select
+                        <CustomSelect
                           value={selectedBlock.settings?.headingLevel || 'h2'}
-                          onChange={(e) => {
+                          onChange={(val) => {
                             if (!studioState) return;
                             const updated = studioState.blocks.map(b => b.id === selectedBlock.id ? {
                               ...b,
-                              settings: { ...b.settings, headingLevel: e.target.value as any }
+                              settings: { ...b.settings, headingLevel: val as any }
                             } : b);
                             setStudioState({ ...studioState, blocks: updated });
                           }}
-                          className="w-full p-2 rounded-lg border border-slate-200"
-                        >
-                          <option value="h1">H1 (মূল শিরোনাম - একটাই প্রযোজ্য)</option>
-                          <option value="h2">H2 (প্রধান বিভাগ)</option>
-                          <option value="h3">H3 (উপ-বিভাগ)</option>
-                        </select>
+                          options={[
+                            { value: 'h1', label: 'H1 (মূল শিরোনাম - একটাই প্রযোজ্য)' },
+                            { value: 'h2', label: 'H2 (প্রধান বিভাগ)' },
+                            { value: 'h3', label: 'H3 (উপ-বিভাগ)' },
+                          ]}
+                        />
                       </div>
                     )}
 

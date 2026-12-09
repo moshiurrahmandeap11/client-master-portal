@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/axios';
+import { CustomSelect } from '@/components/ui/Select';
 
 const api = {
   get: async <T = any>(url: string): Promise<T> => (await apiClient.get(url)).data,
@@ -457,17 +458,14 @@ export default function DynamicContentManager() {
                       {f.label} {f.required && <span className="text-rose-600">*</span>}
                     </label>
                     {f.type === 'select' ? (
-                      <select
-                        value={formState[f.name] ?? ''}
-                        onChange={(e) => setFormState((p) => ({ ...p, [f.name]: e.target.value }))}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white focus:border-emerald-500 outline-none"
-                      >
-                        {(f.options || []).map((opt) => (
-                          <option key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </option>
-                        ))}
-                      </select>
+                      <CustomSelect
+                        value={String(formState[f.name] ?? '')}
+                        onChange={(val) => setFormState((p) => ({ ...p, [f.name]: val }))}
+                        options={(f.options || []).map((opt) => ({
+                          value: opt.value,
+                          label: opt.label
+                        }))}
+                      />
                     ) : f.type === 'textarea' || f.type === 'json' ? (
                       <textarea
                         rows={f.type === 'json' ? 5 : 3}

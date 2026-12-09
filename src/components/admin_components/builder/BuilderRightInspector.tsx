@@ -24,6 +24,7 @@ import {
   X
 } from 'lucide-react';
 import { PageSection } from '@/types';
+import { CustomSelect } from '@/components/ui/Select';
 
 interface BuilderRightInspectorProps {
   activeSection: PageSection | null;
@@ -335,17 +336,17 @@ export default function BuilderRightInspector({
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <span className="text-[10px] text-slate-500">ক্যাটাগরি</span>
-                    <select
+                    <CustomSelect
                       value={content.category || 'all'}
-                      onChange={(e) => updateContent('category', e.target.value)}
-                      className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs"
-                    >
-                      <option value="all">সকল ক্যাটাগরি</option>
-                      <option value="government">সরকারি চাকরি</option>
-                      <option value="bank">ব্যাংক ও আর্থিক</option>
-                      <option value="defense">প্রতিরক্ষা ও পুলিশ</option>
-                      <option value="railway">রেলওয়ে</option>
-                    </select>
+                      onChange={(val) => updateContent('category', val)}
+                      options={[
+                        { value: 'all', label: 'সকল ক্যাটাগরি' },
+                        { value: 'government', label: 'সরকারি চাকরি' },
+                        { value: 'bank', label: 'ব্যাংক ও আর্থিক' },
+                        { value: 'defense', label: 'প্রতিরক্ষা ও পুলিশ' },
+                        { value: 'railway', label: 'রেলওয়ে' },
+                      ]}
+                    />
                   </div>
                   <div>
                     <span className="text-[10px] text-slate-500">সর্বোচ্চ সংখ্যা</span>
@@ -428,17 +429,17 @@ export default function BuilderRightInspector({
               <label className="text-xs font-bold text-slate-700 block mb-1">
                 শিরোনাম ফন্ট সাইজ
               </label>
-              <select
+              <CustomSelect
                 value={style.titleFontSize || '3xl'}
-                onChange={(e) => updateStyle('titleFontSize', e.target.value)}
-                className="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold"
-              >
-                <option value="xl">XL (ছোট)</option>
-                <option value="2xl">2XL (মাঝারি)</option>
-                <option value="3xl">3XL (স্ট্যান্ডার্ড)</option>
-                <option value="4xl">4XL (বড়)</option>
-                <option value="5xl">5xl (খুব বড়)</option>
-              </select>
+                onChange={(val) => updateStyle('titleFontSize', val)}
+                options={[
+                  { value: 'xl', label: 'XL (ছোট)' },
+                  { value: '2xl', label: '2XL (মাঝারি)' },
+                  { value: '3xl', label: '3XL (স্ট্যান্ডার্ড)' },
+                  { value: '4xl', label: '4XL (বড়)' },
+                  { value: '5xl', label: '5xl (খুব বড়)' },
+                ]}
+              />
             </div>
 
             {/* Text Alignment */}
@@ -533,16 +534,16 @@ export default function BuilderRightInspector({
               <label className="text-xs font-bold text-slate-700 block mb-1">
                 সেকশন প্যাডিং (উচ্চতা)
               </label>
-              <select
+              <CustomSelect
                 value={style.paddingY || 'lg'}
-                onChange={(e) => updateStyle('paddingY', e.target.value)}
-                className="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs"
-              >
-                <option value="sm">কম (Small - 1rem)</option>
-                <option value="md">মাঝারি (Medium - 2rem)</option>
-                <option value="lg">স্ট্যান্ডার্ড (Large - 3rem)</option>
-                <option value="xl">অতিরিক্ত (Extra Large - 4rem)</option>
-              </select>
+                onChange={(val) => updateStyle('paddingY', val)}
+                options={[
+                  { value: 'sm', label: 'কম (Small - 1rem)' },
+                  { value: 'md', label: 'মাঝারি (Medium - 2rem)' },
+                  { value: 'lg', label: 'স্ট্যান্ডার্ড (Large - 3rem)' },
+                  { value: 'xl', label: 'অতিরিক্ত (Extra Large - 4rem)' },
+                ]}
+              />
             </div>
 
             {/* Max Width */}
@@ -550,16 +551,16 @@ export default function BuilderRightInspector({
               <label className="text-xs font-bold text-slate-700 block mb-1">
                 কন্টেইনার প্রস্থ (Max Width)
               </label>
-              <select
+              <CustomSelect
                 value={style.maxWidth || 'lg'}
-                onChange={(e) => updateStyle('maxWidth', e.target.value)}
-                className="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs"
-              >
-                <option value="sm">সংকীর্ণ (Small)</option>
-                <option value="md">মাঝারি (Medium - 3xl)</option>
-                <option value="lg">প্রশস্ত (Large - 7xl)</option>
-                <option value="full">সম্পূর্ণ স্ক্রিন (Full Width)</option>
-              </select>
+                onChange={(val) => updateStyle('maxWidth', val)}
+                options={[
+                  { value: 'sm', label: 'সংকীর্ণ (Small)' },
+                  { value: 'md', label: 'মাঝারি (Medium - 3xl)' },
+                  { value: 'lg', label: 'প্রশস্ত (Large - 7xl)' },
+                  { value: 'full', label: 'সম্পূর্ণ স্ক্রিন (Full Width)' },
+                ]}
+              />
             </div>
           </div>
         )}
@@ -606,16 +607,16 @@ export default function BuilderRightInspector({
               <label className="text-xs font-bold text-slate-700 block mb-1">
                 বর্ডার ব্যাসার্ধ (Border Radius)
               </label>
-              <select
+              <CustomSelect
                 value={style.borderRadius || 'none'}
-                onChange={(e) => updateStyle('borderRadius', e.target.value)}
-                className="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs"
-              >
-                <option value="none">ধারহীন (None)</option>
-                <option value="md">হালকা গোল (Rounded MD)</option>
-                <option value="xl">মাঝারি গোল (Rounded XL)</option>
-                <option value="2xl">বেশি গোল (Rounded 2XL)</option>
-              </select>
+                onChange={(val) => updateStyle('borderRadius', val)}
+                options={[
+                  { value: 'none', label: 'ধারহীন (None)' },
+                  { value: 'md', label: 'হালকা গোল (Rounded MD)' },
+                  { value: 'xl', label: 'মাঝারি গোল (Rounded XL)' },
+                  { value: '2xl', label: 'বেশি গোল (Rounded 2XL)' },
+                ]}
+              />
             </div>
           </div>
         )}

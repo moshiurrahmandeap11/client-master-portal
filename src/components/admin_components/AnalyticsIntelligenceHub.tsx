@@ -19,7 +19,8 @@ import {
   ArrowUpRight,
   TrendingUp,
   Sliders,
-  Sparkles
+  Sparkles,
+  AlertTriangle
 } from 'lucide-react';
 import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 import FluidTabBar from './layout/FluidTabBar';
@@ -48,7 +49,6 @@ export default function AnalyticsIntelligenceHub({
   const [currentSubTab, setCurrentSubTab] = useState<string>(activeTab || 'analytics-center');
   const [timeframe, setTimeframe] = useState<string>('গত ৩০ দিন');
   const [timeframeOpen, setTimeframeOpen] = useState(false);
-  const [isAuditing, setIsAuditing] = useState(false);
   const [actionSuccessMsg, setActionSuccessMsg] = useState<string | null>(null);
 
   // Report Builder State
@@ -117,10 +117,14 @@ export default function AnalyticsIntelligenceHub({
       { label: '২৬-৩০ দিন', views: 0, count: 0 }
     ];
 
-    jobs.forEach((job, idx) => {
-      const bIdx = idx % 6;
+    const nowMs = Date.now();
+    jobs.forEach((job) => {
+      const rawDate = job.createdAt || job.publishedAt || job.updatedAt;
+      const t = rawDate ? new Date(rawDate).getTime() : nowMs;
+      const ageDays = isNaN(t) ? 0 : Math.max(0, Math.floor((nowMs - t) / 86400000));
+      const bIdx = Math.min(5, Math.floor(ageDays / 5));
       buckets[bIdx].count += 1;
-      buckets[bIdx].views += (job.viewsCount || 10);
+      buckets[bIdx].views += (job.viewsCount || 0);
     });
 
     return buckets;
@@ -219,58 +223,84 @@ export default function AnalyticsIntelligenceHub({
   // Real Data Quality Evaluation
   const qualityReport = useMemo(() => {
     let completeFields = 0;
-    let totalChecks = jobs.length * 5; // title, org, deadline, fee, positions
+    const totalChecks = jobs.length * 5; // title, org, deadline, fee, positions
+    let validDeadlines = 0;
+    let invalidDeadlines = 0;
+    let encodingIssues = 0;
+    const seenKeys = new Set<string>();
+    let duplicateCount = 0;
 
-    jobs.forEach(job => {
-      if (job.title || job.titleBn) completeFields++;
-      if (job.organization) completeFields++;
-      if (job.deadline) completeFields++;
-      if (job.officialFee) completeFields++;
-      if (job.totalPositions) completeFields++;
+    const perJobAudit = jobs.map((job) => {
+      const issues: string[] = [];
+      const hasTitle = Boolean(job.title || job.titleBn);
+      const hasOrg = Boolean(job.organization);
+      const hasDeadline = Boolean(job.deadline) && !isNaN(new Date(job.deadline).getTime());
+      const hasFee =
+        (job.officialFee !== undefined && job.officialFee !== null && job.officialFee !== '') ||
+        (job.govtFee !== undefined && job.govtFee !== null && job.govtFee !== '');
+      const hasPositions =
+        Number(job.totalPositions ?? job.totalPosts ?? 0) > 0 ||
+        (Array.isArray(job.positions) && job.positions.length > 0);
+
+      if (hasTitle) completeFields++;
+      else issues.push('শিরোনাম নেই');
+
+      if (hasOrg) completeFields++;
+      else issues.push('প্রতিষ্ঠান নেই');
+
+      if (hasDeadline) {
+        completeFields++;
+        validDeadlines++;
+      } else {
+        invalidDeadlines++;
+        issues.push('ডেডলাইন অসম্পূর্ণ');
+      }
+
+      if (hasFee) completeFields++;
+      else issues.push('ফি নির্ধারিত নয়');
+
+      if (hasPositions) completeFields++;
+      else issues.push('পদসংখ্যা নেই');
+
+      const combinedText = `${job.title || ''} ${job.titleBn || ''} ${job.organization || ''}`;
+      if (/\uFFFD|\?{3,}/.test(combinedText)) {
+        encodingIssues++;
+        issues.push('এনকোডিং ত্রুটি');
+      }
+
+      const dupKey = `${String(job.titleBn || job.title || '').trim().toLowerCase()}::${String(job.organization || '').trim().toLowerCase()}`;
+      if (dupKey !== '::' && seenKeys.has(dupKey)) {
+        duplicateCount++;
+        issues.push('সম্ভাব্য ডুপ্লিকেট');
+      } else if (dupKey !== '::') {
+        seenKeys.add(dupKey);
+      }
+
+      return { job, issues };
     });
 
-    const score = totalChecks > 0 ? Math.round((completeFields / totalChecks) * 100) : 100;
+    const completenessPct = totalChecks > 0 ? Math.round((completeFields / totalChecks) * 100) : 100;
+    const deadlinePct = jobs.length > 0 ? Math.round((validDeadlines / jobs.length) * 100) : 100;
+    const missingFields = Math.max(0, totalChecks - completeFields);
 
     return {
-      integrityScore: score,
+      integrityScore: completenessPct,
+      completenessPct,
+      deadlinePct,
+      missingFields,
+      invalidDeadlines,
+      encodingIssues,
       totalRecords: jobs.length + candidates.length + sources.length,
-      verifiedJobs: jobs.length,
-      conflicts: 0,
-      brokenLinks: 0,
-      encodingCheck: 'UTF-8 বাংলা স্ট্যান্ডার্ড ভ্যালিড'
+      verifiedJobs: perJobAudit.filter((item) => item.issues.length === 0).length,
+      conflicts: duplicateCount,
+      perJobAudit,
     };
   }, [jobs, candidates, sources]);
 
-  const handleRunAudit = () => {
-    setIsAuditing(true);
-    setTimeout(() => {
-      setIsAuditing(false);
-      showFeedback('ডাটাবেজ ও সার্কুলার ফিল্ড অডিট সফলভাবে সম্পন্ন হয়েছে — কোনো অমিল বা সমস্যা পাওয়া যায়নি।');
-    }, 600);
-  };
-
   return (
     <div className="space-y-6 w-full font-solaiman">
-      {/* 1. Sub-Tab Navigation Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200/80">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-            {currentSubTab === 'report-builder'
-              ? 'রিপোর্ট এক্সপোর্ট ও বিল্ডার'
-              : currentSubTab === 'data-quality-inspector'
-              ? 'ডাটা কোয়ালিটি ও অডিট'
-              : 'প্ল্যাটফর্ম অ্যানালিটিক্স ও বিআই'}
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            {currentSubTab === 'report-builder'
-              ? 'অফিসিয়াল সার্কুলার ও প্রার্থী ডাটাবেজ এক্সপোর্ট সেন্টার'
-              : currentSubTab === 'data-quality-inspector'
-              ? 'ডাটাবেজ নির্ভুলতা ও ফিল্ড অখণ্ডতার সার্বিক পর্যবেক্ষণ'
-              : 'সার্কুলার পারফরম্যান্স ও ভিজিটর এনগেজমেন্ট বিশ্লেষণ'}
-          </p>
-        </div>
-
-        {/* Sub-Tab Navigation Switcher */}
+      {/* 1. Compact Sub-Tab Switcher */}
+      <div className="flex items-center justify-end pb-2 border-b border-slate-200/80">
         <FluidTabBar
           tabs={[
             { id: 'analytics-center', label: 'অ্যানালিটিক্স ও BI' },
@@ -596,96 +626,93 @@ export default function AnalyticsIntelligenceHub({
       {/* ========================================================= */}
       {currentSubTab === 'data-quality-inspector' && (
         <div className="space-y-6">
-          {/* Top Score Card */}
-          <div className="bg-white p-5 rounded-xl border border-slate-200/90 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <ShieldCheck className="w-5 h-5 text-emerald-600" />
-                <h2 className="text-base font-bold text-slate-900">
-                  ডাটাবেজ নির্ভুলতা ও প্ল্যাটফর্ম ইন্টিগ্রিটি
-                </h2>
-              </div>
-              <p className="text-xs text-slate-500">
-                সকল সার্কুলারের ডেডলাইন, সরকারি ফি, ক্যাটাগরি ও ফিল্ডের যাচাইকৃত স্কোর
-              </p>
-            </div>
-
-            <div className="flex items-center gap-4">
-              <div className="text-right">
-                <div className="text-2xl font-bold text-emerald-600 tracking-tight">
-                  {toBanglaNumber(qualityReport.integrityScore)}%
-                </div>
-                <div className="text-2xs text-slate-400">সামগ্রিক নির্ভুলতা</div>
-              </div>
-              <button
-                type="button"
-                onClick={handleRunAudit}
-                disabled={isAuditing}
-                className="flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${isAuditing ? 'animate-spin' : ''}`} />
-                <span>{isAuditing ? 'অডিট চলছে...' : 'সম্পূর্ণ অডিট চালান'}</span>
-              </button>
-            </div>
-          </div>
-
           {/* 4 Integrity Verification Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
             <div className="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs">
               <div className="text-xs font-medium text-slate-500 mb-1.5">ফিল্ড সম্পূর্ণতা</div>
-              <div className="text-xl font-bold text-slate-900">১০০% ভ্যালিড</div>
-              <div className="text-2xs text-emerald-600 mt-1">কোনো খালি বা মিসিং ফিল্ড নেই</div>
+              <div className="text-xl font-bold text-slate-900">{toBanglaNumber(qualityReport.completenessPct)}% ভ্যালিড</div>
+              <div className={`text-2xs mt-1 ${qualityReport.missingFields === 0 ? 'text-emerald-600' : 'text-amber-600'}`}>
+                {qualityReport.missingFields === 0
+                  ? 'কোনো খালি বা মিসিং ফিল্ড নেই'
+                  : `${toBanglaNumber(qualityReport.missingFields)}টি ফিল্ড অসম্পূর্ণ`}
+              </div>
             </div>
 
             <div className="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs">
               <div className="text-xs font-medium text-slate-500 mb-1.5">ডুপ্লিকেট সনাক্তকরণ</div>
-              <div className="text-xl font-bold text-slate-900">০টি ডুপ্লিকেট</div>
-              <div className="text-2xs text-emerald-600 mt-1">সব সার্কুলার স্বতন্ত্র</div>
+              <div className="text-xl font-bold text-slate-900">{toBanglaNumber(qualityReport.conflicts)}টি ডুপ্লিকেট</div>
+              <div className={`text-2xs mt-1 ${qualityReport.conflicts === 0 ? 'text-emerald-600' : 'text-amber-600'}`}>
+                {qualityReport.conflicts === 0 ? 'সব সার্কুলার স্বতন্ত্র' : 'সম্ভাব্য ডুপ্লিকেট পাওয়া গেছে'}
+              </div>
             </div>
 
             <div className="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs">
               <div className="text-xs font-medium text-slate-500 mb-1.5">ডেডলাইন ভ্যালিডেশন</div>
-              <div className="text-xl font-bold text-slate-900">১০০% নির্ভুল</div>
-              <div className="text-2xs text-emerald-600 mt-1">স্ট্যান্ডার্ড ISO ফরম্যাট</div>
+              <div className="text-xl font-bold text-slate-900">{toBanglaNumber(qualityReport.deadlinePct)}% নির্ভুল</div>
+              <div className={`text-2xs mt-1 ${qualityReport.invalidDeadlines === 0 ? 'text-emerald-600' : 'text-amber-600'}`}>
+                {qualityReport.invalidDeadlines === 0
+                  ? 'স্ট্যান্ডার্ড ISO ফরম্যাট'
+                  : `${toBanglaNumber(qualityReport.invalidDeadlines)}টি অবৈধ ডেডলাইন`}
+              </div>
             </div>
 
             <div className="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs">
               <div className="text-xs font-medium text-slate-500 mb-1.5">বাংলা এনকোডিং</div>
-              <div className="text-xl font-bold text-slate-900">UTF-8 পাস</div>
-              <div className="text-2xs text-emerald-600 mt-1">প্রামাণিক বাংলা ফন্ট</div>
+              <div className="text-xl font-bold text-slate-900">
+                {qualityReport.encodingIssues === 0 ? 'UTF-8 পাস' : `${toBanglaNumber(qualityReport.encodingIssues)}টি ত্রুটি`}
+              </div>
+              <div className={`text-2xs mt-1 ${qualityReport.encodingIssues === 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                {qualityReport.encodingIssues === 0 ? 'প্রামাণিক বাংলা ফন্ট' : 'ভাঙা ক্যারেক্টার সনাক্ত হয়েছে'}
+              </div>
             </div>
           </div>
 
           {/* Real Circulars Integrity Check List */}
           <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-slate-100">
+            <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
               <h3 className="text-sm font-bold text-slate-900">
                 ডাটাবেজ রেকর্ড অডিট লগ (সর্বশেষ যাচাইকৃত সার্কুলার)
               </h3>
+              <span className="text-2xs text-slate-400">
+                মোট: {toBanglaNumber(jobs.length)}টি
+              </span>
             </div>
 
-            <div className="divide-y divide-slate-100">
-              {jobs.map((job, idx) => (
-                <div key={job.id || idx} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/50 transition-colors">
-                  <div className="space-y-0.5">
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-slate-900 text-xs">{job.titleBn || job.title}</span>
-                      <span className="text-2xs text-slate-400 font-mono">({toBanglaNumber(job.totalPositions || 1)} পদ)</span>
+            {qualityReport.perJobAudit.length === 0 ? (
+              <div className="py-10 px-6 text-center text-xs text-slate-400">
+                অডিট করার জন্য কোনো সার্কুলার পাওয়া যায়নি।
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {qualityReport.perJobAudit.map(({ job, issues }, idx) => (
+                  <div key={job.id || idx} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/50 transition-colors">
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-slate-900 text-xs">{job.titleBn || job.title}</span>
+                        <span className="text-2xs text-slate-400 font-mono">({toBanglaNumber(job.totalPositions ?? job.totalPosts ?? 1)} পদ)</span>
+                      </div>
+                      <p className="text-2xs text-slate-500">
+                        প্রতিষ্ঠান: {job.organization || 'অনির্ধারিত'} • সরকারি ফি: ৳{toBanglaNumber(job.officialFee ?? job.govtFee ?? 0)} • আবেদনের শেষ সময়: {job.deadline ? toBanglaNumber(String(job.deadline).split('T')[0]) : 'চলমান'}
+                      </p>
                     </div>
-                    <p className="text-2xs text-slate-500">
-                      প্রতিষ্ঠান: {job.organization || 'বাংলাদেশ সরকার'} • সরকারি ফি: ৳{job.officialFee || 200} • আবেদনের শেষ সময়: {job.deadline ? String(job.deadline).split('T')[0] : 'চলমান'}
-                    </p>
-                  </div>
 
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 text-2xs font-semibold border border-emerald-200/60">
-                      <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                      <span>ভেরিফাইড ও নির্ভুল</span>
-                    </span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {issues.length === 0 ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 text-2xs font-semibold border border-emerald-200/60">
+                          <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                          <span>ভেরিফাইড ও নির্ভুল</span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-50 text-amber-800 text-2xs font-semibold border border-amber-200/70">
+                          <AlertTriangle className="w-3 h-3 text-amber-600" />
+                          <span>{issues.join(' • ')}</span>
+                        </span>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}

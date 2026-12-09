@@ -95,7 +95,7 @@ import AnalyticsIntelligenceHub from '@/components/admin_components/AnalyticsInt
 import TestingSpiderHub from '@/components/admin_components/TestingSpiderHub';
 import GeminiBrowserSpiderHub from '@/components/admin_components/GeminiBrowserSpiderHub';
 import AdminLayout from '@/components/admin_components/layout/AdminLayout';
-import AdminDashboardOverview from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import AdminDashboardOverview, { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 import SubHubNavBar from '@/components/admin_components/layout/SubHubNavBar';
 import CertificateVerificationQueue from '@/components/admin_components/CertificateVerificationQueue';
 import { getAdminHeaders, ADMIN_REQ_HEADERS } from '@/lib/axios';
@@ -738,7 +738,7 @@ function AdminContent() {
 
       // 3. Fetch remaining modules concurrently without blocking each other
       await Promise.allSettled([
-        fetch('/api/admin/applications', { headers: adminHeaders, credentials: 'include' }).then(async r => {
+        fetch('/api/admin/applications?limit=500', { headers: adminHeaders, credentials: 'include' }).then(async r => {
           if (r.ok) {
             const data = await r.json();
             const raw = Array.isArray(data) ? data : (data.applications || data.data || []);
@@ -2127,7 +2127,7 @@ function AdminContent() {
 
 
           {/* 2.5 SUB-HUB NAVIGATION PILL BAR (Fluid Animated Green Pill) */}
-          {activeTab !== 'dashboard' && activeHub && activeHub.subTabs && activeHub.subTabs.length > 1 && (
+          {!['dashboard', 'data-quality-inspector', 'analytics-center', 'report-builder'].includes(activeTab) && activeHub && activeHub.subTabs && activeHub.subTabs.length > 1 && (
             <SubHubNavBar
               subTabs={activeHub.subTabs}
               activeTab={activeTab}
@@ -2337,77 +2337,85 @@ function AdminContent() {
               {/* STEP 2.2: PAYMENT VERIFICATION QUEUE TOOLBAR & METRICS */}
               {activeTab === 'payment-verification' && (
                 <div className="space-y-3 pt-1 pb-1">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-amber-50/60 rounded-2xl border border-amber-200">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-slate-50/80 rounded-xl border border-slate-200/90">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-bold text-slate-700 mr-1">গেটওয়ে ফিল্টার:</span>
-                      
+                      <span className="text-xs font-bold text-slate-600 mr-1">গেটওয়ে ফিল্টার:</span>
+
                       <button
                         type="button"
                         onClick={() => setPaymentGatewayFilter('all')}
-                        className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                           paymentGatewayFilter === 'all'
-                            ? 'bg-amber-700 text-white shadow-2xs'
+                            ? 'bg-emerald-700 text-white shadow-2xs'
                             : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
                         }`}
                       >
-                        সব পেন্ডিং ({applications.filter(a => a.status === 'pending_payment').length})
+                        <span>সব পেন্ডিং</span>
+                        <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                          paymentGatewayFilter === 'all' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
+                        }`}>
+                          {toBanglaNumber(applications.filter(a => normalizeAppStatus(a.status) === 'pending_payment').length)}
+                        </span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => setPaymentGatewayFilter('bKash')}
-                        className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                           paymentGatewayFilter === 'bKash'
-                            ? 'bg-pink-600 text-white shadow-2xs'
-                            : 'bg-white text-pink-700 hover:bg-pink-50 border border-pink-200'
+                            ? 'bg-emerald-700 text-white shadow-2xs'
+                            : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
                         }`}
                       >
-                        <span className="inline-flex items-center gap-1"><Smartphone className="w-3.5 h-3.5" /> বিকাশ</span>
-                        <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                          paymentGatewayFilter === 'bKash' ? 'bg-white/25 text-white' : 'bg-pink-100 text-pink-800'
+                        <Smartphone className="w-3.5 h-3.5" />
+                        <span>বিকাশ</span>
+                        <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                          paymentGatewayFilter === 'bKash' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
                         }`}>
-                          {applications.filter(a => a.status === 'pending_payment' && normalizePaymentMethod(a.paymentMethod) === 'bKash').length}
+                          {toBanglaNumber(applications.filter(a => normalizeAppStatus(a.status) === 'pending_payment' && normalizePaymentMethod(a.paymentMethod) === 'bKash').length)}
                         </span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => setPaymentGatewayFilter('Nagad')}
-                        className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                           paymentGatewayFilter === 'Nagad'
-                            ? 'bg-orange-600 text-white shadow-2xs'
-                            : 'bg-white text-orange-700 hover:bg-orange-50 border border-orange-200'
+                            ? 'bg-emerald-700 text-white shadow-2xs'
+                            : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
                         }`}
                       >
-                        <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-orange-500 inline-block" /> নগদ</span>
-                        <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                          paymentGatewayFilter === 'Nagad' ? 'bg-white/25 text-white' : 'bg-orange-100 text-orange-800'
+                        <Smartphone className="w-3.5 h-3.5" />
+                        <span>নগদ</span>
+                        <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                          paymentGatewayFilter === 'Nagad' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
                         }`}>
-                          {applications.filter(a => a.status === 'pending_payment' && normalizePaymentMethod(a.paymentMethod) === 'Nagad').length}
+                          {toBanglaNumber(applications.filter(a => normalizeAppStatus(a.status) === 'pending_payment' && normalizePaymentMethod(a.paymentMethod) === 'Nagad').length)}
                         </span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => setPaymentGatewayFilter('Wallet')}
-                        className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                           paymentGatewayFilter === 'Wallet'
                             ? 'bg-emerald-700 text-white shadow-2xs'
-                            : 'bg-white text-emerald-800 hover:bg-emerald-50 border border-emerald-200'
+                            : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
                         }`}
                       >
-                        <span className="inline-flex items-center gap-1"><Wallet className="w-3.5 h-3.5" /> ওয়ালেট</span>
-                        <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                          paymentGatewayFilter === 'Wallet' ? 'bg-white/25 text-white' : 'bg-emerald-100 text-emerald-800'
+                        <Wallet className="w-3.5 h-3.5" />
+                        <span>ওয়ালেট</span>
+                        <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                          paymentGatewayFilter === 'Wallet' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
                         }`}>
-                          {applications.filter(a => a.status === 'pending_payment' && normalizePaymentMethod(a.paymentMethod) === 'Wallet').length}
+                          {toBanglaNumber(applications.filter(a => normalizeAppStatus(a.status) === 'pending_payment' && normalizePaymentMethod(a.paymentMethod) === 'Wallet').length)}
                         </span>
                       </button>
                     </div>
 
                     <div className="flex items-center gap-3">
                       <div className="text-xs text-slate-600">
-                        অপেক্ষমাণ মোট রাজস্ব: <strong className="text-amber-800 font-mono text-sm">৳{applications.filter(a => a.status === 'pending_payment').reduce((acc, curr) => acc + (curr.totalAmount || 0), 0)}</strong>
+                        অপেক্ষমাণ মোট রাজস্ব: <strong className="text-slate-900 font-mono text-sm">৳{toBanglaNumber(applications.filter(a => normalizeAppStatus(a.status) === 'pending_payment').reduce((acc, curr) => acc + (curr.totalAmount || 0), 0))}</strong>
                       </div>
                     </div>
                   </div>
@@ -2700,80 +2708,97 @@ function AdminContent() {
                 </div>
               )}
 
-              {/* Status Filter Quick Pills (Only in all-applications tab) */}
+              {/* Status Filter Quick Buttons (Only in all-applications tab) */}
               {activeTab === 'all-applications' && (
                 <div className="flex flex-wrap items-center gap-2 pt-1 pb-1">
                   <span className="text-xs font-bold text-slate-500 mr-1">ফিল্টার:</span>
-                  
+
                   <button
                     type="button"
                     onClick={() => setAppStatusFilter('all')}
-                    className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                       appStatusFilter === 'all'
-                        ? 'bg-slate-900 text-white shadow-2xs'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                        ? 'bg-emerald-700 text-white shadow-2xs'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200/80'
                     }`}
                   >
-                    সবগুলো ({applications.length})
+                    <span>সবগুলো</span>
+                    <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                      appStatusFilter === 'all' ? 'bg-white/20 text-white' : 'bg-white text-slate-700'
+                    }`}>
+                      {toBanglaNumber(applications.length)}
+                    </span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setAppStatusFilter('pending_payment')}
-                    className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                       appStatusFilter === 'pending_payment'
-                        ? 'bg-amber-600 text-white shadow-2xs'
-                        : 'bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200/60'
+                        ? 'bg-emerald-700 text-white shadow-2xs'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200/80'
                     }`}
                   >
-                    <span className="inline-flex items-center gap-1"><Clock className="w-3 h-3" /> অপেক্ষমাণ পেমেন্ট</span>
-                    <span className="px-1.5 py-0.2 bg-amber-200/50 rounded-full text-[10px]">
-                      {applications.filter(a => normalizeAppStatus(a.status) === 'pending_payment').length}
+                    <Clock className="w-3.5 h-3.5" />
+                    <span>অপেক্ষমাণ পেমেন্ট</span>
+                    <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                      appStatusFilter === 'pending_payment' ? 'bg-white/20 text-white' : 'bg-white text-slate-700'
+                    }`}>
+                      {toBanglaNumber(applications.filter(a => normalizeAppStatus(a.status) === 'pending_payment').length)}
                     </span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setAppStatusFilter('processing')}
-                    className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                       appStatusFilter === 'processing'
-                        ? 'bg-blue-600 text-white shadow-2xs'
-                        : 'bg-blue-50 text-blue-800 hover:bg-blue-100 border border-blue-200/60'
+                        ? 'bg-emerald-700 text-white shadow-2xs'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200/80'
                     }`}
                   >
-                    <span className="inline-flex items-center gap-1"><RefreshCw className="w-3 h-3" /> প্রসেসিং কিউ</span>
-                    <span className="px-1.5 py-0.2 bg-blue-200/50 rounded-full text-[10px]">
-                      {applications.filter(a => normalizeAppStatus(a.status) === 'processing').length}
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    <span>প্রসেসিং কিউ</span>
+                    <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                      appStatusFilter === 'processing' ? 'bg-white/20 text-white' : 'bg-white text-slate-700'
+                    }`}>
+                      {toBanglaNumber(applications.filter(a => normalizeAppStatus(a.status) === 'processing').length)}
                     </span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setAppStatusFilter('completed')}
-                    className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                       appStatusFilter === 'completed'
                         ? 'bg-emerald-700 text-white shadow-2xs'
-                        : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200/60'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200/80'
                     }`}
                   >
-                    <span className="inline-flex items-center gap-1"><Check className="w-3 h-3" /> সম্পন্ন</span>
-                    <span className="px-1.5 py-0.2 bg-emerald-200/50 rounded-full text-[10px]">
-                      {applications.filter(a => normalizeAppStatus(a.status) === 'completed').length}
+                    <Check className="w-3.5 h-3.5" />
+                    <span>সম্পন্ন</span>
+                    <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                      appStatusFilter === 'completed' ? 'bg-white/20 text-white' : 'bg-white text-slate-700'
+                    }`}>
+                      {toBanglaNumber(applications.filter(a => normalizeAppStatus(a.status) === 'completed').length)}
                     </span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setAppStatusFilter('rejected')}
-                    className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
                       appStatusFilter === 'rejected'
-                        ? 'bg-rose-700 text-white shadow-2xs'
-                        : 'bg-rose-50 text-rose-800 hover:bg-rose-100 border border-rose-200/60'
+                        ? 'bg-emerald-700 text-white shadow-2xs'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200/80'
                     }`}
                   >
-                    <span className="inline-flex items-center gap-1"><X className="w-3 h-3" /> বাতিল</span>
-                    <span className="px-1.5 py-0.2 bg-rose-200/50 rounded-full text-[10px]">
-                      {applications.filter(a => normalizeAppStatus(a.status) === 'rejected').length}
+                    <X className="w-3.5 h-3.5" />
+                    <span>বাতিল</span>
+                    <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold ${
+                      appStatusFilter === 'rejected' ? 'bg-white/20 text-white' : 'bg-white text-slate-700'
+                    }`}>
+                      {toBanglaNumber(applications.filter(a => normalizeAppStatus(a.status) === 'rejected').length)}
                     </span>
                   </button>
                 </div>
@@ -2812,7 +2837,7 @@ function AdminContent() {
                   <tbody className="divide-y divide-slate-100 font-medium">
                     {filteredApplications.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="py-12 text-center text-slate-400 font-bold">
+                        <td colSpan={activeTab === 'payment-verification' ? 7 : 6} className="py-12 text-center text-slate-400 font-bold">
                           কোনো আবেদন খুঁজে পাওয়া যায়নি।
                         </td>
                       </tr>

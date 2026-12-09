@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Briefcase,
   Users,
@@ -80,62 +80,91 @@ export default function AdminDashboardOverview({
   const [timeRange, setTimeRange] = useState('গত ৩০ দিন');
   const [timeRangeOpen, setTimeRangeOpen] = useState(false);
   const [isRefreshingHealth, setIsRefreshingHealth] = useState(false);
-  const [lastCheckedTime, setLastCheckedTime] = useState(formatCurrentBnDate);
+  const [lastCheckedTime, setLastCheckedTime] = useState('');
+  const [apiHealthy, setApiHealthy] = useState<boolean>(true);
+  const [dbHealthy, setDbHealthy] = useState<boolean>(true);
 
-  // Professional System Health Status
-  const [systemPulse, setSystemPulse] = useState({
-    apiServer: { name: 'এপিআই সার্ভার', status: 'online', label: 'সক্রিয়', dotClass: 'bg-emerald-500', textClass: 'text-emerald-700' },
-    database: { name: 'ডাটাবেজ কানেকশন', status: 'healthy', label: 'সংযুক্ত', dotClass: 'bg-emerald-500', textClass: 'text-emerald-700' },
-    gemini: { name: 'জেমিনি ক্লাউড এআই', status: 'connected', label: 'সক্রিয়', dotClass: 'bg-emerald-500', textClass: 'text-emerald-700' },
-    scraper: { name: 'সরকারি পোর্টাল স্ক্র্যাপার', status: 'active', label: 'প্রস্তুত', dotClass: 'bg-emerald-500', textClass: 'text-emerald-700' },
-    webApp: { name: 'ওয়েব অ্যাপ্লিকেশন', status: 'live', label: 'লাইভ', dotClass: 'bg-emerald-500', textClass: 'text-emerald-700' }
-  });
+  useEffect(() => {
+    setLastCheckedTime(formatCurrentBnDate());
+  }, []);
 
   // Real live data counts (prefer exact DB-wide stats from /api/admin/stats)
   const totalJobsCount = stats?.totalJobs ?? jobs.length ?? 0;
   const totalCandidatesCount = stats?.totalCandidates ?? candidates.length ?? 0;
-  const pendingReviewCount = stats?.draftJobs ?? stats?.pendingDrafts ?? stats?.pendingVerification ?? (
+  const pendingReviewCount = stats?.draftJobs ?? stats?.pendingDrafts ?? (
     jobs.filter(j => j.status === 'draft' || j.status === 'DRAFT' || j.status === 'review' || j.status === 'pending_review').length
   );
-  const activeScrapersCount = stats?.activeSpiders ?? 1;
+  const activeScrapersCount = stats?.activeSpiders ?? 0;
   const totalViewsCount = (stats?.totalViews != null)
     ? stats.totalViews
     : jobs.reduce((sum, j) => sum + (j.viewsCount || j.viewCount || 0), 0);
 
-  // Real status breakdown (synced across full DB when stats provides them)
+  const systemPulse = useMemo(() => ({
+    apiServer: apiHealthy
+      ? { name: 'এপিআই সার্ভার', label: 'সক্রিয়', dotClass: 'bg-emerald-500', textClass: 'text-emerald-700' }
+      : { name: 'এপিআই সার্ভার', label: 'ত্রুটি', dotClass: 'bg-rose-500', textClass: 'text-rose-700' },
+    database: dbHealthy
+      ? { name: 'ডাটাবেজ কানেকশন', label: 'সংযুক্ত', dotClass: 'bg-emerald-500', textClass: 'text-emerald-700' }
+      : { name: 'ডাটাবেজ কানেকশন', label: 'বিচ্ছিন্ন', dotClass: 'bg-rose-500', textClass: 'text-rose-700' },
+    gemini: { name: 'জেমিনি ক্লাউড এআই', label: apiHealthy ? 'সক্রিয়' : 'অজানা', dotClass: apiHealthy ? 'bg-emerald-500' : 'bg-slate-400', textClass: apiHealthy ? 'text-emerald-700' : 'text-slate-600' },
+    scraper: activeScrapersCount > 0
+      ? { name: 'সরকারি পোর্টাল স্ক্র্যাপার', label: `সক্রিয় (${toBanglaNumber(activeScrapersCount)}টি)`, dotClass: 'bg-emerald-500', textClass: 'text-emerald-700' }
+      : { name: 'সরকারি পোর্টাল স্ক্র্যাপার', label: 'বন্ধ (০টি সক্রিয়)', dotClass: 'bg-amber-500', textClass: 'text-amber-700' },
+    webApp: { name: 'ওয়েব অ্যাপ্লিকেশন', label: 'লাইভ', dotClass: 'bg-emerald-500', textClass: 'text-emerald-700' }
+  }), [apiHealthy, dbHealthy, activeScrapersCount]);
+
+  // Real status breakdown (avoid double-counting expired published jobs)
+  const expiredCount =
+    stats?.expiredJobs ??
+    jobs.filter(j => {
+      if (j.status === 'expired' || j.status === 'EXPIRED' || j.status === 'ARCHIVED') return true;
+      if (!j.deadline) return false;
+      const d = new Date(j.deadline);
+      return !isNaN(d.getTime()) && d < new Date();
+    }).length;
   const publishedCount =
+    stats?.activeJobs ??
     stats?.publishedJobs ??
     jobs.filter(j => j.status === 'published' || j.status === 'PUBLISHED' || j.status === 'OPEN').length;
   const draftCount =
     stats?.draftJobs ??
     jobs.filter(j => j.status === 'draft' || j.status === 'DRAFT').length;
   const reviewCount =
-    stats?.pendingVerification ??
-    jobs.filter(j => j.status === 'review' || j.status === 'pending_review').length;
-  const expiredCount =
-    stats?.expiredJobs ??
-    jobs.filter(j => {
-      if (j.status === 'expired' || j.status === 'ARCHIVED') return true;
-      if (!j.deadline) return false;
-      const d = new Date(j.deadline);
-      return !isNaN(d.getTime()) && d < new Date();
-    }).length;
+    jobs.filter(j => j.status === 'review' || j.status === 'pending_review' || j.publicationStatus === 'PENDING_REVIEW').length;
 
   const totalCalculated = publishedCount + draftCount + reviewCount + expiredCount || (totalJobsCount > 0 ? totalJobsCount : 1);
-  const publishedPct = totalJobsCount > 0 ? ((publishedCount / totalCalculated) * 100).toFixed(0) : '০';
-  const draftPct = totalJobsCount > 0 ? ((draftCount / totalCalculated) * 100).toFixed(0) : '০';
-  const reviewPct = totalJobsCount > 0 ? ((reviewCount / totalCalculated) * 100).toFixed(0) : '০';
-  const expiredPct = totalJobsCount > 0 ? ((expiredCount / totalCalculated) * 100).toFixed(0) : '০';
+  const pNum = totalJobsCount > 0 ? Math.round((publishedCount / totalCalculated) * 100) : 0;
+  const dNum = totalJobsCount > 0 ? Math.round((draftCount / totalCalculated) * 100) : 0;
+  const rNum = totalJobsCount > 0 ? Math.round((reviewCount / totalCalculated) * 100) : 0;
+  const eNum = totalJobsCount > 0 ? Math.max(0, 100 - pNum - dNum - rNum) : 0;
 
-  const pNum = parseFloat(publishedPct) || 0;
-  const dNum = parseFloat(draftPct) || 0;
-  const rNum = parseFloat(reviewPct) || 0;
-  const eNum = parseFloat(expiredPct) || 0;
+  // Filter jobs by selected timeRange
+  const filteredJobsByTime = useMemo(() => {
+    if (timeRange === 'সব সময়') return jobs;
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    let cutoffMs = 0;
+    if (timeRange === 'আজকের দিন') {
+      cutoffMs = startOfToday;
+    } else if (timeRange === 'গত ৭ দিন') {
+      cutoffMs = now.getTime() - 7 * 86400000;
+    } else if (timeRange === 'এই মাস') {
+      cutoffMs = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    } else {
+      cutoffMs = now.getTime() - 30 * 86400000;
+    }
+    return jobs.filter((job) => {
+      const rawDate = job.createdAt || job.publishedAt || job.updatedAt;
+      if (!rawDate) return true;
+      const t = new Date(rawDate).getTime();
+      return isNaN(t) ? true : t >= cutoffMs;
+    });
+  }, [jobs, timeRange]);
 
   // Real recent jobs
-  const displayJobs: JobItem[] = jobs.slice(0, 6);
+  const displayJobs: JobItem[] = filteredJobsByTime.slice(0, 6);
 
-  // Trend data grouped into chronological windows
+  // Trend data grouped by actual job creation age
   const trendData = useMemo(() => {
     const buckets = [
       { label: '১-৫ দিন', published: 0, draft: 0 },
@@ -146,9 +175,13 @@ export default function AdminDashboardOverview({
       { label: '২৬-৩০ দিন', published: 0, draft: 0 }
     ];
 
-    jobs.forEach((job, idx) => {
-      const bucketIdx = idx % 6;
-      if (job.status === 'draft' || job.status === 'DRAFT' || job.status === 'review') {
+    const nowMs = Date.now();
+    filteredJobsByTime.forEach((job) => {
+      const rawDate = job.createdAt || job.publishedAt || job.updatedAt;
+      const t = rawDate ? new Date(rawDate).getTime() : nowMs;
+      const ageDays = isNaN(t) ? 0 : Math.max(0, Math.floor((nowMs - t) / 86400000));
+      const bucketIdx = Math.min(5, Math.floor(ageDays / 5));
+      if (job.status === 'draft' || job.status === 'DRAFT' || job.status === 'review' || job.status === 'pending_review') {
         buckets[bucketIdx].draft += 1;
       } else {
         buckets[bucketIdx].published += 1;
@@ -156,7 +189,7 @@ export default function AdminDashboardOverview({
     });
 
     return buckets;
-  }, [jobs]);
+  }, [filteredJobsByTime]);
 
   const maxTrendVal = useMemo(() => {
     return Math.max(...trendData.map(d => Math.max(d.published, d.draft)), 4);
@@ -166,19 +199,20 @@ export default function AdminDashboardOverview({
   const handleRefreshHealth = async () => {
     setIsRefreshingHealth(true);
     try {
-      const res = await fetch('/api/admin/stats', { headers: getAdminHeaders() });
+      const res = await fetch('/api/admin/stats', { headers: getAdminHeaders(), cache: 'no-store' });
       if (res.ok) {
-        setSystemPulse({
-          apiServer: { name: 'এপিআই সার্ভার', status: 'online', label: 'সক্রিয়', dotClass: 'bg-emerald-500', textClass: 'text-emerald-700' },
-          database: { name: 'ডাটাবেজ কানেকশন', status: 'healthy', label: 'সংযুক্ত', dotClass: 'bg-emerald-500', textClass: 'text-emerald-700' },
-          gemini: { name: 'জেমিনি ক্লাউড এআই', status: 'connected', label: 'সক্রিয়', dotClass: 'bg-emerald-500', textClass: 'text-emerald-700' },
-          scraper: { name: 'সরকারি পোর্টাল স্ক্র্যাপার', status: 'active', label: 'প্রস্তুত', dotClass: 'bg-emerald-500', textClass: 'text-emerald-700' },
-          webApp: { name: 'ওয়েব অ্যাপ্লিকেশন', status: 'live', label: 'লাইভ', dotClass: 'bg-emerald-500', textClass: 'text-emerald-700' }
-        });
+        const data = await res.json().catch(() => null);
+        setApiHealthy(true);
+        setDbHealthy(Boolean(data?.success !== false));
+      } else {
+        setApiHealthy(false);
+        setDbHealthy(false);
       }
       setLastCheckedTime(formatCurrentBnDate());
     } catch {
-      // keep current state gracefully
+      setApiHealthy(false);
+      setDbHealthy(false);
+      setLastCheckedTime(formatCurrentBnDate());
     } finally {
       setTimeout(() => setIsRefreshingHealth(false), 300);
     }
@@ -305,11 +339,13 @@ export default function AdminDashboardOverview({
         {/* Metric 1: Total Jobs */}
         <div
           onClick={() => onNavigate('circulars')}
-          className="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs hover:border-slate-300 transition-all cursor-pointer group"
+          className="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs hover:border-emerald-300/80 hover:shadow-sm transition-all cursor-pointer group"
         >
           <div className="flex items-center justify-between text-slate-500 mb-2">
             <span className="text-xs font-medium">মোট সার্কুলার</span>
-            <Briefcase className="w-4 h-4 text-slate-400 group-hover:text-slate-700 transition-colors" />
+            <span className="p-1.5 rounded-lg bg-slate-50 group-hover:bg-emerald-50 transition-colors">
+              <Briefcase className="w-4 h-4 text-slate-400 group-hover:text-emerald-700 transition-colors" />
+            </span>
           </div>
           <div className="text-2xl font-bold text-slate-900 tracking-tight">
             {toBanglaNumber(totalJobsCount)}
@@ -322,11 +358,13 @@ export default function AdminDashboardOverview({
         {/* Metric 2: Registered Candidates */}
         <div
           onClick={() => onNavigate('candidate-directory')}
-          className="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs hover:border-slate-300 transition-all cursor-pointer group"
+          className="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs hover:border-emerald-300/80 hover:shadow-sm transition-all cursor-pointer group"
         >
           <div className="flex items-center justify-between text-slate-500 mb-2">
             <span className="text-xs font-medium">প্রার্থী তালিকা</span>
-            <Users className="w-4 h-4 text-slate-400 group-hover:text-slate-700 transition-colors" />
+            <span className="p-1.5 rounded-lg bg-slate-50 group-hover:bg-emerald-50 transition-colors">
+              <Users className="w-4 h-4 text-slate-400 group-hover:text-emerald-700 transition-colors" />
+            </span>
           </div>
           <div className="text-2xl font-bold text-slate-900 tracking-tight">
             {toBanglaNumber(totalCandidatesCount)}
@@ -339,11 +377,13 @@ export default function AdminDashboardOverview({
         {/* Metric 3: Pending Review */}
         <div
           onClick={() => onNavigate('imported-drafts')}
-          className="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs hover:border-slate-300 transition-all cursor-pointer group"
+          className="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs hover:border-emerald-300/80 hover:shadow-sm transition-all cursor-pointer group"
         >
           <div className="flex items-center justify-between text-slate-500 mb-2">
             <span className="text-xs font-medium">অপেক্ষমাণ খসড়া</span>
-            <Clock className="w-4 h-4 text-slate-400 group-hover:text-slate-700 transition-colors" />
+            <span className="p-1.5 rounded-lg bg-slate-50 group-hover:bg-emerald-50 transition-colors">
+              <Clock className="w-4 h-4 text-slate-400 group-hover:text-emerald-700 transition-colors" />
+            </span>
           </div>
           <div className="text-2xl font-bold text-slate-900 tracking-tight">
             {toBanglaNumber(pendingReviewCount)}
@@ -356,11 +396,13 @@ export default function AdminDashboardOverview({
         {/* Metric 4: Active Spiders */}
         <div
           onClick={() => onNavigate('gemini-browser-spider')}
-          className="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs hover:border-slate-300 transition-all cursor-pointer group"
+          className="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs hover:border-emerald-300/80 hover:shadow-sm transition-all cursor-pointer group"
         >
           <div className="flex items-center justify-between text-slate-500 mb-2">
             <span className="text-xs font-medium">অটোমেশন সোর্স</span>
-            <Bot className="w-4 h-4 text-slate-400 group-hover:text-slate-700 transition-colors" />
+            <span className="p-1.5 rounded-lg bg-slate-50 group-hover:bg-emerald-50 transition-colors">
+              <Bot className="w-4 h-4 text-slate-400 group-hover:text-emerald-700 transition-colors" />
+            </span>
           </div>
           <div className="text-2xl font-bold text-slate-900 tracking-tight">
             {toBanglaNumber(activeScrapersCount)}
@@ -373,11 +415,13 @@ export default function AdminDashboardOverview({
         {/* Metric 5: Total Views */}
         <div
           onClick={() => onNavigate('analytics-center')}
-          className="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs hover:border-slate-300 transition-all cursor-pointer group col-span-2 sm:col-span-1"
+          className="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs hover:border-emerald-300/80 hover:shadow-sm transition-all cursor-pointer group col-span-2 sm:col-span-1"
         >
           <div className="flex items-center justify-between text-slate-500 mb-2">
             <span className="text-xs font-medium">মোট পেজভিউ</span>
-            <Eye className="w-4 h-4 text-slate-400 group-hover:text-slate-700 transition-colors" />
+            <span className="p-1.5 rounded-lg bg-slate-50 group-hover:bg-emerald-50 transition-colors">
+              <Eye className="w-4 h-4 text-slate-400 group-hover:text-emerald-700 transition-colors" />
+            </span>
           </div>
           <div className="text-2xl font-bold text-slate-900 tracking-tight">
             {toBanglaNumber(totalViewsCount)}
@@ -410,7 +454,22 @@ export default function AdminDashboardOverview({
             </div>
 
             {/* Minimal Bar Chart */}
-            <div className="h-48 w-full flex items-end gap-3 sm:gap-6 pt-4 pb-2 border-b border-slate-100">
+            <div className="relative h-48 w-full flex items-end gap-3 sm:gap-6 pt-4 pb-2 pl-6 border-b border-slate-100">
+              {/* Subtle Y-axis guides */}
+              <div aria-hidden="true" className="pointer-events-none absolute inset-0 top-4 bottom-2 flex flex-col justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] text-slate-300 w-4 text-right">{toBanglaNumber(maxTrendVal)}</span>
+                  <div className="flex-1 border-t border-dashed border-slate-100" />
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] text-slate-300 w-4 text-right">{toBanglaNumber(Math.ceil(maxTrendVal / 2))}</span>
+                  <div className="flex-1 border-t border-dashed border-slate-100" />
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] text-slate-300 w-4 text-right">০</span>
+                  <div className="flex-1" />
+                </div>
+              </div>
               {trendData.map((item, idx) => {
                 const publishedH = maxTrendVal > 0 ? (item.published / maxTrendVal) * 100 : 0;
                 const draftH = maxTrendVal > 0 ? (item.draft / maxTrendVal) * 100 : 0;
@@ -448,7 +507,7 @@ export default function AdminDashboardOverview({
 
           <div className="flex items-center justify-between text-2xs text-slate-400 mt-2">
             <span>সময়কাল: {timeRange}</span>
-            <span>মোট সার্কুলার রেকর্ড: {toBanglaNumber(totalJobsCount)}টি</span>
+            <span>মোট সার্কুলার রেকর্ড: {toBanglaNumber(filteredJobsByTime.length)}টি</span>
           </div>
         </div>
 
@@ -474,7 +533,7 @@ export default function AdminDashboardOverview({
                     className="text-emerald-600"
                     strokeDasharray={`${pNum}, 100`}
                     strokeWidth="3.5"
-                    strokeLinecap="round"
+                    strokeLinecap={pNum >= 99 ? 'butt' : 'round'}
                     stroke="currentColor"
                     fill="none"
                     d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
@@ -486,7 +545,7 @@ export default function AdminDashboardOverview({
                     strokeDasharray={`${dNum}, 100`}
                     strokeDashoffset={`-${pNum}`}
                     strokeWidth="3.5"
-                    strokeLinecap="round"
+                    strokeLinecap={dNum >= 99 ? 'butt' : 'round'}
                     stroke="currentColor"
                     fill="none"
                     d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
@@ -498,7 +557,19 @@ export default function AdminDashboardOverview({
                     strokeDasharray={`${rNum}, 100`}
                     strokeDashoffset={`-${pNum + dNum}`}
                     strokeWidth="3.5"
-                    strokeLinecap="round"
+                    strokeLinecap={rNum >= 99 ? 'butt' : 'round'}
+                    stroke="currentColor"
+                    fill="none"
+                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                  />
+                )}
+                {eNum > 0 && (
+                  <path
+                    className="text-slate-300"
+                    strokeDasharray={`${eNum}, 100`}
+                    strokeDashoffset={`-${pNum + dNum + rNum}`}
+                    strokeWidth="3.5"
+                    strokeLinecap={eNum >= 99 ? 'butt' : 'round'}
                     stroke="currentColor"
                     fill="none"
                     d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
@@ -614,7 +685,7 @@ export default function AdminDashboardOverview({
                             {job.organization || 'সরকারি প্রতিষ্ঠান'}
                           </td>
                           <td className="py-2.5 px-4 text-slate-500 text-2xs">
-                            {job.deadline ? String(job.deadline).split('T')[0] : 'চলমান'}
+                            {job.deadline ? toBanglaNumber(String(job.deadline).split('T')[0]) : 'চলমান'}
                           </td>
                           <td className="py-2.5 px-4">
                             {isPublished ? (
@@ -687,7 +758,7 @@ export default function AdminDashboardOverview({
           </div>
 
           <div className="pt-3 border-t border-slate-100 text-2xs text-slate-400">
-            সর্বশেষ যাচাই: {lastCheckedTime}
+            সর্বশেষ যাচাই: {lastCheckedTime || '—'}
           </div>
         </div>
       </div>

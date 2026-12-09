@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 import FluidTabBar from './layout/FluidTabBar';
+import { CustomSelect } from '@/components/ui/Select';
 
 interface AnalyticsIntelligenceHubProps {
   activeTab: string;
@@ -153,7 +154,7 @@ export default function AnalyticsIntelligenceHub({
         phone: c.phone || c.mobile || '০১৭xxxxxxxx',
         email: c.email || 'user@example.com',
         district: c.district || 'ঢাকা',
-        date: c.createdAt ? String(c.createdAt).split('T')[0] : '২০২৬-১১-১৬'
+        date: c.createdAt ? String(c.createdAt).split('T')[0] : 'তারিখ নেই'
       }));
     } else {
       return applications.map((a, idx) => ({
@@ -162,7 +163,7 @@ export default function AnalyticsIntelligenceHub({
         job: a.jobTitle || 'সরকারি পদ',
         status: a.status || 'পেন্ডিং',
         fee: `৳${a.totalAmount || 250}`,
-        date: a.createdAt ? String(a.createdAt).split('T')[0] : '২০২৬-১১-১৬'
+        date: a.createdAt ? String(a.createdAt).split('T')[0] : 'তারিখ নেই'
       }));
     }
   }, [reportType, jobs, candidates, applications]);
@@ -471,29 +472,29 @@ export default function AnalyticsIntelligenceHub({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1.5">রিপোর্টের ধরন</label>
-                <select
+                <CustomSelect
                   value={reportType}
-                  onChange={(e) => setReportType(e.target.value)}
-                  className="w-full text-xs p-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                >
-                  <option value="circulars">সকল সরকারি সার্কুলার রিপোর্ট</option>
-                  <option value="candidates">নিবন্ধিত চাকরিপ্রার্থী ডিরেক্টরি</option>
-                  <option value="applications">আবেদন ও ট্রানজেকশন সামারি</option>
-                </select>
+                  onChange={(val) => setReportType(val)}
+                  options={[
+                    { value: 'circulars', label: 'সকল সরকারি সার্কুলার রিপোর্ট' },
+                    { value: 'candidates', label: 'নিবন্ধিত চাকরিপ্রার্থী ডিরেক্টরি' },
+                    { value: 'applications', label: 'আবেদন ও ট্রানজেকশন সামারি' },
+                  ]}
+                />
               </div>
 
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1.5">সময়সীমা</label>
-                <select
+                <CustomSelect
                   value={timeframe}
-                  onChange={(e) => setTimeframe(e.target.value)}
-                  className="w-full text-xs p-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                >
-                  <option value="আজকের দিন">আজকের দিন</option>
-                  <option value="গত ৭ দিন">গত ৭ দিন</option>
-                  <option value="গত ৩০ দিন">গত ৩০ দিন</option>
-                  <option value="সব সময়">সব সময়</option>
-                </select>
+                  onChange={(val) => setTimeframe(val)}
+                  options={[
+                    { value: 'আজকের দিন', label: 'আজকের দিন' },
+                    { value: 'গত ৭ দিন', label: 'গত ৭ দিন' },
+                    { value: 'গত ৩০ দিন', label: 'গত ৩০ দিন' },
+                    { value: 'সব সময়', label: 'সব সময়' },
+                  ]}
+                />
               </div>
 
               <div className="flex items-end gap-2.5">

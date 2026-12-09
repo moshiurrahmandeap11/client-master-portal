@@ -221,6 +221,60 @@ function AdminContent() {
   const [profileModalApps, setProfileModalApps] = useState<ApplicationRequest[]>([]);
   const [printableReceiptApp, setPrintableReceiptApp] = useState<ApplicationRequest | null>(null);
   const [copiedFieldKey, setCopiedFieldKey] = useState<string | null>(null);
+  const [isSendingEmail, setIsSendingEmail] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (printableReceiptApp) {
+        setPrintableReceiptApp(null);
+      } else if (inspectingApp) {
+        setInspectingApp(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [printableReceiptApp, inspectingApp]);
+
+  const handleEmailCandidate = async (app: ApplicationRequest, cand?: any) => {
+    if (isSendingEmail) return;
+    const matchedCand =
+      cand ||
+      candidates.find(
+        (c) =>
+          c.id === (app as any).candidateId ||
+          (c.phone && app.candidatePhone && c.phone.replace(/\D/g, '') === app.candidatePhone.replace(/\D/g, ''))
+      );
+    const email = matchedCand?.email || (app as any).candidateEmail || '';
+    if (!email) {
+      showAlert('প্রার্থীর প্রোফাইলে কোনো ইমেইল ঠিকানা যুক্ত নেই।', 'warning');
+      return;
+    }
+
+    setIsSendingEmail(true);
+    try {
+      const res = await fetch(`/api/admin/applications/${app.id}/send-email`, {
+        method: 'POST',
+        headers: getAdminHeaders(),
+        body: JSON.stringify({
+          email,
+          trackingId: app.teleTalkTrackingId || app.corporateTrackingId || drawerTrackingId || '',
+          password: drawerPassword || '',
+          pdfUrl: app.applicantCopyPdfUrl || drawerPdfUrl || '',
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        showAlert(data.message || `প্রার্থীর ইমেইলে (${email}) তথ্য সফলভাবে পাঠানো হয়েছে!`, 'success');
+      } else {
+        showAlert(data.error || data.message || 'ইমেইল পাঠানো সম্ভব হয়নি।', 'error');
+      }
+    } catch {
+      showAlert('সার্ভারের সাথে সংযোগ ব্যর্থ হয়েছে।', 'error');
+    } finally {
+      setIsSendingEmail(false);
+    }
+  };
 
   // Step 2.2 Payment Verification States
   const [selectedPaymentIds, setSelectedPaymentIds] = useState<string[]>([]);
@@ -3561,6 +3615,33 @@ function AdminContent() {
                             </div>
                           </div>
 
+                          {/* Candidate Email & Phone */}
+                          <div className="p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div className="flex items-center justify-between gap-2 min-w-0">
+                              <div className="min-w-0">
+                                <span className="text-slate-500 font-semibold block">ইমেইল ঠিকানা</span>
+                                <span className="font-medium text-slate-900 truncate block">
+                                  {inspectingCandidate?.email || (inspectingApp as any).candidateEmail || 'উল্লেখ নেই'}
+                                </span>
+                              </div>
+                              {(inspectingCandidate?.email || (inspectingApp as any).candidateEmail) && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopyField(inspectingCandidate?.email || (inspectingApp as any).candidateEmail, 'ইমেইল')}
+                                  className="px-2 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] cursor-pointer shrink-0"
+                                >
+                                  কপি
+                                </button>
+                              )}
+                            </div>
+                            <div className="sm:text-right">
+                              <span className="text-slate-500 font-semibold block">মোবাইল নম্বর</span>
+                              <span className="font-mono font-semibold text-slate-900">
+                                {inspectingApp.candidatePhone || inspectingCandidate?.phone || 'উল্লেখ নেই'}
+                              </span>
+                            </div>
+                          </div>
+
                           {/* Candidate NID & Quota */}
                           <div className="p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div className="flex items-center justify-between gap-2">
@@ -4228,6 +4309,19 @@ function AdminContent() {
                       <MessageCircle className="w-3.5 h-3.5" />
                       <span>WhatsApp পাঠান</span>
                     </a>
+                    <button
+                      type="button"
+                      disabled={isSendingEmail}
+                      onClick={() => handleEmailCandidate(inspectingApp, inspectingCandidate)}
+                      className="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white rounded-xl text-xs font-bold transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      {isSendingEmail ? (
+                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Mail className="w-3.5 h-3.5" />
+                      )}
+                      <span>{isSendingEmail ? 'পাঠানো হচ্ছে...' : 'ইমেইল পাঠান'}</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => setPrintableReceiptApp(inspectingApp)}
@@ -6667,36 +6761,59 @@ function AdminContent() {
       )}
 
       {printableReceiptApp && (
-        <div id="official-printable-receipt-modal" className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn">
-          <div className="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col my-8">
-            
-            {/* Top Toolbar (Non-printable) */}
-            <div className="p-4 bg-slate-900 text-white flex items-center justify-between no-print">
+        <div
+          id="official-printable-receipt-modal"
+          className="fixed inset-0 z-[60] bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPrintableReceiptApp(null);
+          }}
+        >
+          <div
+            className="bg-white rounded-2xl max-w-3xl w-full max-h-[92vh] shadow-2xl border border-slate-200 overflow-hidden flex flex-col"
+            role="dialog"
+            aria-modal="true"
+            aria-label="অফিসিয়াল মানি রিসিট"
+          >
+            {/* Top Toolbar (Non-printable, pinned) */}
+            <div className="px-4 py-3 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2 no-print shrink-0">
               <div className="flex items-center gap-2">
-                <Printer className="w-5 h-5 text-emerald-400" />
-                <span className="font-bold text-sm">অফিসিয়াল মানি রিসিট ও ভাউচার প্রিন্ট প্রিভিউ</span>
+                <Printer className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span className="font-bold text-xs sm:text-sm">অফিসিয়াল মানি রিসিট ও ভাউচার</span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={isSendingEmail}
+                  onClick={() => handleEmailCandidate(printableReceiptApp)}
+                  className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
+                >
+                  {isSendingEmail ? (
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Mail className="w-3.5 h-3.5" />
+                  )}
+                  <span>{isSendingEmail ? 'পাঠানো হচ্ছে...' : 'ইমেইল পাঠান'}</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
+                  className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Printer className="w-4 h-4" />
+                  <Printer className="w-3.5 h-3.5" />
                   <span>প্রিন্ট করুন</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setPrintableReceiptApp(null)}
-                  className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1"
+                  className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-white rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1"
                 >
                   <X className="w-3.5 h-3.5" /> বন্ধ করুন
                 </button>
               </div>
             </div>
 
-            {/* Printable Paper Area (A4 Clean Receipt) */}
-            <div id="official-printable-receipt" className="p-8 sm:p-10 space-y-6 bg-white text-slate-900 font-sans">
+            {/* Printable Paper Area (Scrollable inside modal) */}
+            <div id="official-printable-receipt" className="p-5 sm:p-8 space-y-6 bg-white text-slate-900 font-sans overflow-y-auto flex-1">
               
               {/* Header with Official Logo & Contact */}
               <div className="flex items-start justify-between border-b-2 border-emerald-800 pb-5">

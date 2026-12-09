@@ -34,7 +34,7 @@ import {
 } from 'lucide-react';
 import { JobCircular, JobPosition } from '@/types';
 import { inferPositionGradeAndSalary } from '@/lib/pay-scale';
-import { ADMIN_REQ_HEADERS } from '@/lib/axios';
+import { getAdminHeaders } from '@/lib/axios';
 import FluidTabBar from './layout/FluidTabBar';
 
 export interface UniversalJobWorkspaceProps {
@@ -434,9 +434,7 @@ export default function UniversalJobWorkspace({
 
       const res = await fetch('/api/admin/gemini/parse-circular', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: getAdminHeaders(),
         credentials: 'include',
         body: JSON.stringify(payload)
       });
@@ -613,7 +611,7 @@ export default function UniversalJobWorkspace({
 
       const res = await fetch(url, {
         method,
-        headers: ADMIN_REQ_HEADERS,
+        headers: getAdminHeaders(),
         body: JSON.stringify(payload)
       });
 

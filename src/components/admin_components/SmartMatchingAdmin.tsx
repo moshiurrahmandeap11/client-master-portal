@@ -125,6 +125,9 @@ export default function SmartMatchingAdmin() {
         setSaveSuccess('ম্যাচিং ইঞ্জিন কনফিগারেশন সফলভাবে আপডেট হয়েছে!');
         setTimeout(() => setSaveSuccess(null), 4000);
         fetchData();
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        alert(errData.error || 'কনফিগারেশন সংরক্ষণ ব্যর্থ হয়েছে।');
       }
     } catch (err) {
       console.error('Save config failed:', err);

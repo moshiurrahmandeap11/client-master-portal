@@ -80,6 +80,8 @@ export default function NotificationsPage() {
   }, []);
 
   const handleMarkRead = async (id: string) => {
+    const prevNotifications = notifications;
+    const prevUnread = unreadCount;
     // 1. Optimistic local update
     setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
     setUnreadCount(prev => Math.max(0, prev - 1));
@@ -99,14 +101,20 @@ export default function NotificationsPage() {
         body: JSON.stringify({ id })
       });
       if (!res.ok) {
+        setNotifications(prevNotifications);
+        setUnreadCount(prevUnread);
         showError('নোটিফিকেশন স্ট্যাটাস আপডেট করা যায়নি।');
       }
     } catch {
+      setNotifications(prevNotifications);
+      setUnreadCount(prevUnread);
       showError('নেটওয়ার্ক ত্রুটির কারণে নোটিফিকেশন আপডেট ব্যর্থ হয়েছে।');
     }
   };
 
   const handleMarkAllRead = async () => {
+    const prevNotifications = notifications;
+    const prevUnread = unreadCount;
     setNotifications(prev => prev.map(n => ({ ...n, read: true })));
     setUnreadCount(0);
     storage.getNotifications().forEach(n => storage.markNotificationRead(n.id));
@@ -123,19 +131,25 @@ export default function NotificationsPage() {
         body: JSON.stringify({ all: true })
       });
       if (!res.ok) {
+        setNotifications(prevNotifications);
+        setUnreadCount(prevUnread);
         showError('সবগুলো পড়া হিসেবে চিহ্নিত করা যায়নি।');
       }
     } catch {
+      setNotifications(prevNotifications);
+      setUnreadCount(prevUnread);
       showError('নেটওয়ার্ক ত্রুটির কারণে আপডেট ব্যর্থ হয়েছে।');
     }
   };
 
   const handleDelete = async (id: string) => {
+    const prevNotifications = notifications;
+    const prevUnread = unreadCount;
+    const deleted = notifications.find(n => n.id === id);
     setNotifications(prev => prev.filter(n => n.id !== id));
-    setUnreadCount(prev => {
-      const deleted = notifications.find(n => n.id === id);
-      return deleted && !deleted.read ? Math.max(0, prev - 1) : prev;
-    });
+    if (deleted && !deleted.read) {
+      setUnreadCount(prev => Math.max(0, prev - 1));
+    }
     window.dispatchEvent(new Event('cs_notifications_changed'));
 
     try {
@@ -148,9 +162,13 @@ export default function NotificationsPage() {
         headers
       });
       if (!res.ok) {
+        setNotifications(prevNotifications);
+        setUnreadCount(prevUnread);
         showError('নোটিফিকেশন মুছে ফেলা যায়নি।');
       }
     } catch {
+      setNotifications(prevNotifications);
+      setUnreadCount(prevUnread);
       showError('নেটওয়ার্ক ত্রুটির কারণে নোটিফিকেশন মোছা যায়নি।');
     }
   };

@@ -139,9 +139,9 @@ export default function ProfilePage() {
       let lvl = 'স্নাতক (অনার্স)';
       const rawLvl = (e.level || '').toLowerCase();
       if (rawLvl.includes('ssc') || rawLvl.includes('secondary') || rawLvl.includes('dakhil')) {
-        lvl = 'মাধ্যমিক (এসএসসি / সমমান)';
+        lvl = 'মাধ্যমিক (SSC)';
       } else if (rawLvl.includes('hsc') || rawLvl.includes('higher') || rawLvl.includes('alim') || rawLvl.includes('diploma')) {
-        lvl = 'উচ্চ মাধ্যমিক (এইচএসসি / সমমান)';
+        lvl = 'উচ্চ মাধ্যমিক (HSC)';
       } else if (rawLvl.includes('master') || rawLvl.includes('post') || rawLvl.includes('mba') || rawLvl.includes('m.sc')) {
         lvl = 'স্নাতকোত্তর (মাস্টার্স)';
       }
@@ -149,7 +149,7 @@ export default function ProfilePage() {
       return {
         id: 'EDU-' + Date.now().toString(36) + '-' + idx,
         level: lvl,
-        degree: e.examTitle || e.degree || (lvl === 'মাধ্যমিক (এসএসসি / সমমান)' ? 'এসএসসি' : 'এইচএসসি'),
+        degree: e.examTitle || e.degree || (lvl === 'মাধ্যমিক (SSC)' ? 'এসএসসি' : 'এইচএসসি'),
         boardOrUni: e.boardUniversity || e.institute || 'ঢাকা',
         roll: e.rollNumber || 'N/A',
         reg: e.regNumber || 'N/A',
@@ -776,6 +776,19 @@ export default function ProfilePage() {
     }
   };
 
+
+  const handleQuotaSelect = async (quotaValue: string, clearDetails: boolean = false) => {
+    setCustomQuotaMode(false);
+    const updatedProfile: CandidateProfile = {
+      ...profile,
+      quota: quotaValue as any,
+      ...(clearDetails ? { quotaDetails: '' } : {}),
+    };
+    const ok = await syncProfileToServer(updatedProfile);
+    if (ok) {
+      toast.fire({ icon: 'success', title: 'কোটা তথ্য সংরক্ষিত হয়েছে!' });
+    }
+  };
 
   if (!isLoaded) {
     return (
@@ -1949,16 +1962,12 @@ export default function ProfilePage() {
           </div>
 
           <div className="space-y-2.5 text-xs">
-            <label className="flex items-center gap-3 p-3.5 border rounded-2xl cursor-pointer hover:bg-slate-50 transition-colors">
+            <label className="flex items-center gap-3 p-3.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition-colors">
               <input
                 type="radio"
                 name="quota"
                 checked={!profile.quota || profile.quota === 'none'}
-                onChange={() => {
-                  setCustomQuotaMode(false);
-                  const u = { ...profile, quota: 'none' as any, quotaDetails: '' };
-                  syncProfileToServer(u);
-                }}
+                onChange={() => handleQuotaSelect('none', true)}
                 className="accent-slate-800 text-slate-800"
               />
               <div>
@@ -1972,11 +1981,7 @@ export default function ProfilePage() {
                 type="radio"
                 name="quota"
                 checked={profile.quota === 'freedom_fighter'}
-                onChange={() => {
-                  setCustomQuotaMode(false);
-                  const u = { ...profile, quota: 'freedom_fighter' as any };
-                  syncProfileToServer(u);
-                }}
+                onChange={() => handleQuotaSelect('freedom_fighter')}
                 className="accent-slate-800 text-slate-800"
               />
               <div>
@@ -1990,11 +1995,7 @@ export default function ProfilePage() {
                 type="radio"
                 name="quota"
                 checked={profile.quota === 'disabled'}
-                onChange={() => {
-                  setCustomQuotaMode(false);
-                  const u = { ...profile, quota: 'disabled' as any };
-                  syncProfileToServer(u);
-                }}
+                onChange={() => handleQuotaSelect('disabled')}
                 className="accent-slate-800 text-slate-800"
               />
               <div>
@@ -2008,11 +2009,7 @@ export default function ProfilePage() {
                 type="radio"
                 name="quota"
                 checked={(profile.quota as any) === 'tribal'}
-                onChange={() => {
-                  setCustomQuotaMode(false);
-                  const u = { ...profile, quota: 'tribal' as any };
-                  syncProfileToServer(u);
-                }}
+                onChange={() => handleQuotaSelect('tribal')}
                 className="accent-slate-800 text-slate-800"
               />
               <div>
@@ -2026,11 +2023,7 @@ export default function ProfilePage() {
                 type="radio"
                 name="quota"
                 checked={(profile.quota as any) === 'ansar'}
-                onChange={() => {
-                  setCustomQuotaMode(false);
-                  const u = { ...profile, quota: 'ansar' as any };
-                  syncProfileToServer(u);
-                }}
+                onChange={() => handleQuotaSelect('ansar')}
                 className="accent-slate-800 text-slate-800"
               />
               <div>
@@ -2207,7 +2200,7 @@ export default function ProfilePage() {
 
           {/* Current Skills List */}
           <div className="space-y-3">
-            <h4 className="text-xs font-bold text-slate-800">সংরক্ষিত দক্ষতা তালিকা ({(profile.skills || []).length} টি)</h4>
+            <h4 className="text-xs font-bold text-slate-800">সংরক্ষিত দক্ষতা তালিকা ({toBanglaNumber((profile.skills || []).length)} টি)</h4>
             {(profile.skills || []).length === 0 ? (
               <div className="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-xs text-slate-500">
                 এখনও কোনো স্কিল যোগ করা হয়নি। উপরের ফরম থেকে আপনার দক্ষতা যোগ করুন।
@@ -2234,6 +2227,7 @@ export default function ProfilePage() {
                         </span>
                       </div>
                       <button
+                        type="button"
                         onClick={() => handleDeleteSkill(sId)}
                         title="মুছুন"
                         className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"

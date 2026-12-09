@@ -32,6 +32,8 @@ import { CandidateDocument } from '@/types';
 import { useCandidateData } from '@/components/shared/CandidateDataProvider';
 import { UiIcon } from '@/components/shared/UiIcon';
 import ImageCropperModal from '@/components/shared/ImageCropperModal';
+import { CustomSelect } from '@/components/ui/Select';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 
 export default function DocumentVaultPage() {
   const candidateData = useCandidateData();
@@ -111,6 +113,10 @@ export default function DocumentVaultPage() {
       showAlert('দয়া করে একটি ফাইল (PDF বা ছবি) নির্বাচন করুন।');
       return;
     }
+    if (customDocFile.size > 10 * 1024 * 1024) {
+      showAlert('ফাইলের সাইজ সর্বোচ্চ ১০ MB হতে পারবে। অনুগ্রহ করে ছোট ফাইল নির্বাচন করুন।');
+      return;
+    }
     if (!customDocTitle.trim()) {
       showAlert('দয়া করে ডকুমেন্টের নাম বা শিরোনাম লিখুন।');
       return;
@@ -173,6 +179,11 @@ export default function DocumentVaultPage() {
   const handleUploadOfficialDoc = async (e: React.ChangeEvent<HTMLInputElement>, docType: string, docTitle: string) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      showAlert('ফাইলের সাইজ সর্বোচ্চ ১০ MB হতে পারবে। অনুগ্রহ করে ছোট ফাইল নির্বাচন করুন।');
+      e.target.value = '';
+      return;
+    }
 
     setUploadingDocType(docType);
     try {
@@ -239,6 +250,9 @@ export default function DocumentVaultPage() {
             await candidateData.refresh();
             setDocUploadToast(`${docTitle} সফলভাবে মুছে ফেলা হয়েছে।`);
             setTimeout(() => setDocUploadToast(null), 4000);
+          } else {
+            const errData = await parseJsonSafe(res).catch(() => ({}));
+            showAlert(errData.error || 'মুছে ফেলা ব্যর্থ হয়েছে');
           }
         } catch {
           showAlert('মুছে ফেলা ব্যর্থ হয়েছে');
@@ -509,7 +523,7 @@ export default function DocumentVaultPage() {
             return (
               <div
                 key={item.type}
-                className={`p-4 rounded-2xl border transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)] flex flex-col justify-between space-y-3 ${
+                className={`p-4 rounded-2xl border transition-all duration-200 ease-[cubic-bezier(0.2,0,0,1)] flex flex-col justify-between space-y-3 lg:last:col-span-3 ${
                   resolvedUrl
                     ? 'bg-slate-50/80 border-slate-300 shadow-xs ring-1 ring-slate-900/[0.03]'
                     : 'bg-white/80 border-slate-200/80 hover:border-slate-300 hover:shadow-xs'
@@ -1125,23 +1139,24 @@ export default function DocumentVaultPage() {
                 <label className="block text-xs font-semibold text-slate-800 mb-1">
                   ডকুমেন্টের ক্যাটাগরি / ধরন
                 </label>
-                <select
+                <CustomSelect
                   value={customDocCategory}
-                  onChange={(e) => setCustomDocCategory(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-slate-500 focus:ring-2 focus:ring-slate-400/20 text-xs text-slate-900 font-medium bg-white"
-                >
-                  <option value="training">কম্পিউটার ও প্রযুক্তিগত প্রশিক্ষণ (Training)</option>
-                  <option value="certificate">শিক্ষাগত মূল বা সাময়িক সনদ (Academic Certificate)</option>
-                  <option value="experience">কর্ম অভিজ্ঞতা ও প্রশংসাপত্র (Work Experience)</option>
-                  <option value="license">ড্রাইভিং বা পেশাদার লাইসেন্স (Driving License)</option>
-                  <option value="language">ভাষা দক্ষতা / IELTS স্কোরকার্ড (Language Test)</option>
-                  <option value="other">অন্যান্য প্রয়োজনীয় সরকারি/বেসরকারি প্রমাণপত্র</option>
-                </select>
+                  onChange={(val) => setCustomDocCategory(val)}
+                  buttonClassName="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 font-medium bg-white"
+                  options={[
+                    { value: 'training', label: 'কম্পিউটার ও প্রযুক্তিগত প্রশিক্ষণ (Training)' },
+                    { value: 'certificate', label: 'শিক্ষাগত মূল বা সাময়িক সনদ (Academic Certificate)' },
+                    { value: 'experience', label: 'কর্ম অভিজ্ঞতা ও প্রশংসাপত্র (Work Experience)' },
+                    { value: 'license', label: 'ড্রাইভিং বা পেশাদার লাইসেন্স (Driving License)' },
+                    { value: 'language', label: 'ভাষা দক্ষতা / IELTS স্কোরকার্ড (Language Test)' },
+                    { value: 'other', label: 'অন্যান্য প্রয়োজনীয় সরকারি/বেসরকারি প্রমাণপত্র' },
+                  ]}
+                />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-800 mb-1">
-                  ফাইল নির্বাচন করুন (PDF, JPG, PNG - সর্বোচ্চ 10MB) <span className="text-rose-600">*</span>
+                  ফাইল নির্বাচন করুন (PDF, JPG, PNG - সর্বোচ্চ ১০ MB) <span className="text-rose-600">*</span>
                 </label>
                 <input
                   type="file"
@@ -1153,7 +1168,7 @@ export default function DocumentVaultPage() {
                 />
                 {customDocFile && (
                   <p className="text-[11px] text-slate-700 font-medium mt-1">
-                    নির্বাচিত: {customDocFile.name} ({Math.round(customDocFile.size / 1024)} KB)
+                    নির্বাচিত: {customDocFile.name} ({toBanglaNumber(Math.round(customDocFile.size / 1024))} KB)
                   </p>
                 )}
               </div>

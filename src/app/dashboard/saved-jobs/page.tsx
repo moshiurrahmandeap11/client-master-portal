@@ -19,7 +19,12 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { storage } from '@/lib/store';
+import { fetchWithAuth } from '@/lib/axios';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 import { JobCircular } from '@/types';
+
+const getDaysRemaining = (job: JobCircular): number =>
+  job.daysRemaining !== undefined ? job.daysRemaining : 10;
 
 export default function SavedJobsPage() {
   const [isMounted, setIsMounted] = useState<boolean>(false);
@@ -46,7 +51,7 @@ export default function SavedJobsPage() {
         if (token) headers['Authorization'] = `Bearer ${token}`;
 
         // Fetch server saved jobs
-        const res = await fetch('/api/candidate/saved-jobs', { headers });
+        const res = await fetchWithAuth('/api/candidate/saved-jobs', { headers });
         if (res.ok) {
           const data = await res.json();
           if (data.success && Array.isArray(data.savedJobs)) {
@@ -76,7 +81,7 @@ export default function SavedJobsPage() {
         const headers: Record<string, string> = {};
         if (token) headers['Authorization'] = `Bearer ${token}`;
 
-        const rRes = await fetch('/api/candidate/job-reminders', { headers });
+        const rRes = await fetchWithAuth('/api/candidate/job-reminders', { headers });
         if (rRes.ok) {
           const rData = await rRes.json();
           if (rData.success && Array.isArray(rData.reminders)) {
@@ -99,7 +104,7 @@ export default function SavedJobsPage() {
 
   const filteredSavedJobs = useMemo(() => {
     return savedJobs.filter(job => {
-      const days = job.daysRemaining !== undefined ? job.daysRemaining : 10;
+      const days = getDaysRemaining(job);
       if (activeUrgencyFilter === 'closing_today') return days === 0;
       if (activeUrgencyFilter === 'closing_soon') return days > 0 && days <= 3;
       if (activeUrgencyFilter === 'active') return days >= 0;
@@ -116,7 +121,7 @@ export default function SavedJobsPage() {
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
       if (isSubscribed) {
-        const res = await fetch(`/api/candidate/job-reminders?jobId=${encodeURIComponent(jobId)}`, {
+        const res = await fetchWithAuth(`/api/candidate/job-reminders?jobId=${encodeURIComponent(jobId)}`, {
           method: 'DELETE',
           headers
         });
@@ -128,9 +133,13 @@ export default function SavedJobsPage() {
           });
           setReminderToast(`"${jobTitle}" এর রিমাইন্ডার বন্ধ করা হয়েছে`);
           setTimeout(() => setReminderToast(null), 3000);
+        } else {
+          const errData = await res.json().catch(() => ({}));
+          setReminderToast(errData.error || 'রিমাইন্ডার বন্ধ করা যায়নি');
+          setTimeout(() => setReminderToast(null), 3000);
         }
       } else {
-        const res = await fetch('/api/candidate/job-reminders', {
+        const res = await fetchWithAuth('/api/candidate/job-reminders', {
           method: 'POST',
           headers,
           body: JSON.stringify({
@@ -142,6 +151,10 @@ export default function SavedJobsPage() {
         if (res.ok) {
           setActiveReminderJobIds(prev => new Set(prev).add(jobId));
           setReminderToast(`"${jobTitle}" এর জন্য ডেডলাইন অ্যালার্ট সক্রিয় করা হয়েছে`);
+          setTimeout(() => setReminderToast(null), 3000);
+        } else {
+          const errData = await res.json().catch(() => ({}));
+          setReminderToast(errData.error || 'রিমাইন্ডার চালু করা যায়নি');
           setTimeout(() => setReminderToast(null), 3000);
         }
       }
@@ -157,7 +170,7 @@ export default function SavedJobsPage() {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
-      const response = await fetch('/api/candidate/saved-jobs', {
+      const response = await fetchWithAuth('/api/candidate/saved-jobs', {
         method: 'POST',
         headers,
         body: JSON.stringify({ jobId: id, action: 'unsave' })
@@ -178,7 +191,7 @@ export default function SavedJobsPage() {
         <div>
           <h1 className="text-2xl font-black text-slate-900 flex items-center gap-2">
             <Bookmark className="w-6 h-6 text-slate-800" />
-            <span>সংরক্ষিত সার্কুলার ({isMounted ? savedJobs.length : 0} টি)</span>
+            <span>সংরক্ষিত সার্কুলার ({toBanglaNumber(isMounted ? savedJobs.length : 0)} টি)</span>
             {isSyncing && (
               <RefreshCw className="w-4 h-4 text-slate-400 animate-spin ml-2" />
             )}
@@ -208,7 +221,7 @@ export default function SavedJobsPage() {
                 : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
             }`}
           >
-            সকল সংরক্ষিত ({savedJobs.length})
+            সকল সংরক্ষিত ({toBanglaNumber(savedJobs.length)})
           </button>
           <button
             data-testid="urgency-filter-closing-today"
@@ -219,7 +232,7 @@ export default function SavedJobsPage() {
                 : 'bg-white text-rose-700 hover:bg-rose-50 border border-rose-200'
             }`}
           >
-            আজই শেষ ({savedJobs.filter(j => j.daysRemaining === 0).length})
+            আজই শেষ ({toBanglaNumber(savedJobs.filter(j => getDaysRemaining(j) === 0).length)})
           </button>
           <button
             data-testid="urgency-filter-closing-soon"
@@ -230,7 +243,7 @@ export default function SavedJobsPage() {
                 : 'bg-white text-amber-700 hover:bg-amber-50 border border-amber-200'
             }`}
           >
-            শীঘ্রই শেষ ({savedJobs.filter(j => (j.daysRemaining || 0) > 0 && (j.daysRemaining || 0) <= 3).length})
+            শীঘ্রই শেষ ({toBanglaNumber(savedJobs.filter(j => getDaysRemaining(j) > 0 && getDaysRemaining(j) <= 3).length)})
           </button>
           <button
             data-testid="urgency-filter-active"
@@ -241,7 +254,7 @@ export default function SavedJobsPage() {
                 : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
             }`}
           >
-            চলমান ({savedJobs.filter(j => (j.daysRemaining || 0) >= 0).length})
+            চলমান ({toBanglaNumber(savedJobs.filter(j => getDaysRemaining(j) >= 0).length)})
           </button>
           <button
             data-testid="urgency-filter-expired"
@@ -252,7 +265,7 @@ export default function SavedJobsPage() {
                 : 'bg-white text-slate-500 hover:bg-slate-100 border border-slate-200'
             }`}
           >
-            মেয়াদোত্তীর্ণ ({savedJobs.filter(j => (j.daysRemaining || 0) < 0).length})
+            মেয়াদোত্তীর্ণ ({toBanglaNumber(savedJobs.filter(j => getDaysRemaining(j) < 0).length)})
           </button>
         </div>
       )}
@@ -281,7 +294,7 @@ export default function SavedJobsPage() {
                   <div className="text-xs text-slate-500 flex flex-wrap items-center gap-3">
                     <span>{job.organization}</span>
                     <span>•</span>
-                    <span>পদসংখ্যা: {job.totalPosts} টি</span>
+                    <span>পদসংখ্যা: {toBanglaNumber(job.totalPosts ?? 0)} টি</span>
                     <span>•</span>
                     <DeadlineCountdown jobId={job.id} deadlineText={job.deadline} initialDaysRemaining={job.daysRemaining} compact={true} />
                   </div>
@@ -310,7 +323,7 @@ export default function SavedJobsPage() {
                   </button>
                   <Link
                     data-testid="apply-now-btn"
-                    href={`/jobs/${job.id}`}
+                    href={`/apply/${job.id}`}
                     className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold shadow-sm transition-colors cursor-pointer"
                   >
                     ১-ক্লিক আবেদন
@@ -319,6 +332,21 @@ export default function SavedJobsPage() {
               </div>
             );
           })}
+        </div>
+      ) : savedJobs.length > 0 ? (
+        <div className="bg-white rounded-3xl border border-slate-200 p-10 text-center space-y-3">
+          <Bookmark className="w-9 h-9 text-slate-300 mx-auto" />
+          <h3 className="font-bold text-slate-800">এই ফিল্টারে কোনো সংরক্ষিত চাকরি নেই</h3>
+          <p className="text-xs text-slate-500 max-w-sm mx-auto">
+            আপনার অন্যান্য সংরক্ষিত সার্কুলার দেখতে ফিল্টার পরিবর্তন করুন।
+          </p>
+          <button
+            type="button"
+            onClick={() => setActiveUrgencyFilter('all')}
+            className="inline-block px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold mt-2 cursor-pointer"
+          >
+            সবগুলো দেখুন
+          </button>
         </div>
       ) : (
         <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center space-y-3">
@@ -329,7 +357,7 @@ export default function SavedJobsPage() {
           </p>
           <Link
             href="/jobs"
-            className="inline-block px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold mt-2 hover:bg-slate-800 cursor-pointer"
+            className="inline-block px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold mt-2 cursor-pointer"
           >
             সার্কুলার ব্রাউজ করুন
           </Link>

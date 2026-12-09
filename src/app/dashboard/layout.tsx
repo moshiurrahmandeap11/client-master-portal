@@ -37,7 +37,7 @@ import {
 } from 'lucide-react';
 import { storage } from '@/lib/store';
 import axiosInstance, { fetchWithAuth } from '@/lib/axios';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuthSession } from '@/hooks/useAuthSession';
 import { CandidateProfile } from '@/types';
 import { emptyCandidateProfile as mockUserProfile } from '@/data/candidateDefaults';
@@ -76,7 +76,7 @@ function getNavSections(unreadCount: number): { sectionTitle: string; items: Sid
         { 
           title: 'নোটিফিকেশন সেন্টার', 
           href: '/dashboard/notifications', 
-          badge: unreadCount > 0 ? `${unreadCount} নতুন` : undefined, 
+          badge: unreadCount > 0 ? `${toBanglaNumber(unreadCount)} নতুন` : undefined, 
           badgeColor: 'bg-rose-50 text-rose-700 border border-rose-200' 
         },
         { title: 'ব্যক্তিগত জব অ্যালার্ট', href: '/dashboard/alerts' }
@@ -113,6 +113,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [impersonatingName, setImpersonatingName] = useState<string | null>(null);
 
   const navSections = useMemo(() => getNavSections(unreadNotifsCount), [unreadNotifsCount]);
+  const queryClient = useQueryClient();
   const { session, isLoading: isAuthLoading } = useAuthSession();
 
   // Live unread notifications sync cached via TanStack Query
@@ -209,29 +210,37 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     };
 
     window.addEventListener('cs_user_changed', handleUserChange);
+    window.addEventListener('cs_docs_changed', handleDocsChange);
     window.addEventListener('cs_documents_changed', handleDocsChange);
     window.addEventListener('cs_notifications_changed', handleNotifsChange);
 
     return () => {
       window.removeEventListener('cs_user_changed', handleUserChange);
+      window.removeEventListener('cs_docs_changed', handleDocsChange);
       window.removeEventListener('cs_documents_changed', handleDocsChange);
       window.removeEventListener('cs_notifications_changed', handleNotifsChange);
     };
-  }, [router, pathname]);
+  }, [router]);
 
   const handleLogout = async () => {
     if (!(await showConfirm('আপনি কি নিশ্চিত যে আপনার অ্যাকাউন্ট থেকে লগআউট করতে চান?'))) return;
-    try {
-      await axiosInstance.post('/api/auth/logout');
-    } catch {}
-    storage.logout();
+    queryClient.setQueryData(['auth', 'me'], { isLoggedIn: false });
+    queryClient.removeQueries({ queryKey: ['candidate'] });
+    await storage.logout();
     router.refresh();
   };
 
   const handleExitImpersonation = async () => {
     try {
-      await fetch('/api/admin/impersonate', { method: 'DELETE' });
-    } catch {}
+      const res = await fetchWithAuth('/api/admin/impersonate', { method: 'DELETE' });
+      if (!res.ok) {
+        showAlert('অ্যাডমিন সেশনে ফিরে যেতে সমস্যা হয়েছে। অনুগ্রহ করে পুনরায় চেষ্টা করুন।');
+        return;
+      }
+    } catch {
+      showAlert('নেটওয়ার্ক ত্রুটির কারণে অ্যাডমিন সেশনে ফেরা যায়নি।');
+      return;
+    }
     if (typeof window !== 'undefined') {
       document.cookie = 'cs_impersonating=; path=/; max-age=0; SameSite=Lax';
       document.cookie = 'cs_impersonating_id=; path=/; max-age=0; SameSite=Lax';
@@ -243,9 +252,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     const file = e.target.files?.[0];
     if (!file) return;
     const formData = new FormData();
-    formData.append('file', file);
     formData.append('docType', 'photo');
     formData.append('docTitle', 'প্রার্থীর ছবি');
+    formData.append('file', file);
     try {
       const headers: Record<string, string> = {};
       if (typeof window !== 'undefined') {

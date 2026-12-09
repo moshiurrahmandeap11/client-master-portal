@@ -100,7 +100,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const pubStatus = (job as any)?.publicationStatus;
   if (
     !job ||
-    job.id.startsWith('draft-') ||
+    job.id?.startsWith('draft-') ||
     (job as any).status === 'UNPUBLISHED' ||
     (job as any).status === 'DRAFT' ||
     (job as any).status === 'ARCHIVED' ||
@@ -139,11 +139,14 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     ? job.seoDescription
     : `${job.organization}-এ ${job.title} পদে নতুন নিয়োগ বিজ্ঞপ্তি। মোট পদ: ${resolvedTotalPosts}টি, আবেদনের শেষ সময়: ${job.deadline}। শিক্ষাগত যোগ্যতা: ${job.minEducation}। সরকারি ফি: ৳${job.govtFee}। সহজে অনলাইনে আবেদনের নিয়ম দেখুন।`;
 
-  const resolvedOgImage =
+  const rawOgImage =
     (job as any).bannerUrl ||
     job.circularImage ||
     (job.logo && String(job.logo).startsWith('http') ? job.logo : undefined) ||
     `${siteUrl}/og-image.png`;
+  const resolvedOgImage = String(rawOgImage).startsWith('/')
+    ? `${siteUrl}${rawOgImage}`
+    : rawOgImage;
 
   const defaultKeywords = [
     job.title,
@@ -205,7 +208,7 @@ export default async function SingleJobPage(props: Props) {
   // 3. Strict public visibility guard (0% leakage of drafts/unapproved/scheduled)
   if (
     !job ||
-    job.id.startsWith('draft-') ||
+    job.id?.startsWith('draft-') ||
     (job as any).status === 'UNPUBLISHED' ||
     (job as any).status === 'DRAFT' ||
     (job as any).status === 'ARCHIVED' ||
@@ -420,19 +423,19 @@ export default async function SingleJobPage(props: Props) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jobPostingSchema) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jobPostingSchema).replace(/</g, '\\u003c') }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema).replace(/</g, '\\u003c') }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(speakableSchema) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(speakableSchema).replace(/</g, '\\u003c') }}
       />
       <JobDetailClient job={job} relatedJobs={relatedJobs} />
     </>

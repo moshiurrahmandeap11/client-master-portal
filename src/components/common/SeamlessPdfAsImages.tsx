@@ -90,7 +90,20 @@ export default function SeamlessPdfAsImages({ src, alt = 'নিয়োগ বি
   }
 
   if (failed || pageImages.length === 0) {
-    return null;
+    if (!src) return null;
+    return (
+      <div className="my-3 p-4 rounded-xl border border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
+        <span className="text-xs font-semibold text-slate-700">{alt || 'সার্কুলার PDF ডকুমেন্ট'}</span>
+        <a
+          href={src}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition-colors"
+        >
+          PDF দেখুন / ডাউনলোড
+        </a>
+      </div>
+    );
   }
 
   return (

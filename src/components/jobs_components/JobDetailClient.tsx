@@ -3,6 +3,7 @@ import { CentralDeadlineEngine } from '@/lib/deadlines/engine';
 
 
 import DeadlineCountdown from '@/components/shared/deadlines/DeadlineCountdown';
+import DOMPurify from 'isomorphic-dompurify';
 import ReportJobModal from '@/components/jobs_components/ReportJobModal';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import Link from 'next/link';
@@ -83,11 +84,19 @@ function EditorialContentRenderer({ content }: { content: string }) {
         blockHtml.match(/data-pdf-url=["']([^"']+)["']/i) ||
         blockHtml.match(/href=["']([^"']+)["']/i);
       const nameMatch = blockHtml.match(/data-pdf-name=["']([^"']+)["']/i);
+      const decodeEntities = (s: string) =>
+        s
+          .replace(/&amp;/g, '&')
+          .replace(/&quot;/g, '"')
+          .replace(/&#39;/g, "'")
+          .replace(/&lt;/g, '<')
+          .replace(/&gt;/g, '>');
+
       if (urlMatch?.[1]) {
         segments.push({
           type: 'pdf',
-          url: urlMatch[1],
-          name: nameMatch?.[1] || 'সার্কুলার PDF ডকুমেন্ট',
+          url: decodeEntities(urlMatch[1]),
+          name: nameMatch?.[1] ? decodeEntities(nameMatch[1]) : 'সার্কুলার PDF ডকুমেন্ট',
         });
       }
       lastIndex = pdfBlockRegex.lastIndex;
@@ -110,7 +119,9 @@ function EditorialContentRenderer({ content }: { content: string }) {
             <div
               key={idx}
               className={htmlClassName}
-              dangerouslySetInnerHTML={{ __html: seg.html || '' }}
+              dangerouslySetInnerHTML={{
+                __html: DOMPurify.sanitize(seg.html || '', { ADD_ATTR: ['target', 'rel'] }),
+              }}
             />
           )
         )}

@@ -1590,9 +1590,13 @@ export default function UniversalUserWorkspace({
                   <div className="flex justify-end pt-1">
                     <button
                       type="button"
-                      disabled={isAdjustingBalance || !adjAmount || !adjReason.trim()}
+                      disabled={isAdjustingBalance || !adjAmount || Number(adjAmount) <= 0 || !adjReason.trim()}
                       onClick={async () => {
-                        if (!candidateId || !adjAmount || !adjReason.trim()) return;
+                        const parsedAdj = Number(adjAmount);
+                        if (!candidateId || !Number.isFinite(parsedAdj) || parsedAdj <= 0 || !adjReason.trim()) {
+                          setSaveError('সঠিক পরিমাণ (০-এর বেশি) এবং কারণ প্রদান করুন।');
+                          return;
+                        }
                         setIsAdjustingBalance(true);
                         try {
                           const res = await fetch(`/api/admin/candidates/${candidateId}`, {

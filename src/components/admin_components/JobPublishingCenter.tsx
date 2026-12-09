@@ -426,7 +426,7 @@ export default function JobPublishingCenter() {
                     { value: 'PUBLISHED', label: 'সক্রিয় প্রকাশিত (PUBLISHED)' },
                     { value: 'EXPIRED', label: 'মেয়াদোত্তীর্ণ (EXPIRED)' },
                     { value: 'ARCHIVED', label: 'আর্কাইভকৃত (ARCHIVED)' },
-                    { value: 'UNPUBLISHED', label: 'অপ্রকাশিত (UNPUBLISHED)' },
+                    { value: 'DRAFT', label: 'অপ্রকাশিত (DRAFT)' },
                   ]}
                   placeholder="সকল স্ট্যাটাস"
                 />

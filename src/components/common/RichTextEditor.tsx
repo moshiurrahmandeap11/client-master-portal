@@ -22,13 +22,22 @@ const ReactQuillBase = dynamic(
         static className = 'chakri-pdf-embed';
 
         static create(value: { url: string; name?: string } | string) {
+          const escapeHtml = (s: string) =>
+            s
+              .replace(/&/g, '&amp;')
+              .replace(/</g, '&lt;')
+              .replace(/>/g, '&gt;')
+              .replace(/"/g, '&quot;')
+              .replace(/'/g, '&#39;');
           const node = super.create() as HTMLElement;
           const url = typeof value === 'string' ? value : value?.url || '';
           const name = typeof value === 'string' ? 'সার্কুলার PDF ডকুমেন্ট' : value?.name || 'সার্কুলার PDF ডকুমেন্ট';
+          const safeUrl = /^https?:\/\/|^\//i.test(url.trim()) ? escapeHtml(url.trim()) : '#';
+          const safeName = escapeHtml(name);
           node.setAttribute('contenteditable', 'false');
           node.setAttribute('data-pdf-url', url);
           node.setAttribute('data-pdf-name', name);
-          node.innerHTML = `<a href="${url}" target="_blank" rel="noopener noreferrer" class="chakri-pdf-link">📄 <strong>${name}</strong> <span>(PDF দেখুন / ডাউনলোড)</span></a>`;
+          node.innerHTML = `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="chakri-pdf-link">📄 <strong>${safeName}</strong> <span>(PDF দেখুন / ডাউনলোড)</span></a>`;
           return node;
         }
 

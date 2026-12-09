@@ -791,6 +791,15 @@ export default function JobEditorWorkspace({ job, isNew = false }: JobEditorWork
                               value: o.slug,
                               label: o.nameBn && o.nameBn !== o.name ? `${o.nameBn} (${o.name})` : o.nameBn || o.name,
                             })),
+                            ...(organization &&
+                            !organizationSlug &&
+                            !organizationsList.some(
+                              (o) =>
+                                o.name.toLowerCase() === organization.trim().toLowerCase() ||
+                                (o.nameBn && o.nameBn.trim() === organization.trim())
+                            )
+                              ? [{ value: '__CUSTOM__', label: organization }]
+                              : []),
                             { value: '__NEW__', label: '+ নতুন প্রতিষ্ঠান যুক্ত করুন...' },
                           ]}
                           placeholder="প্রতিষ্ঠান নির্বাচন করুন বা নতুন লিখুন"

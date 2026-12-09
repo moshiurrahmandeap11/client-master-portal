@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchWithAuth } from '@/lib/axios';
 import { storage } from '@/lib/store';
@@ -46,6 +47,20 @@ export function useAuthSession() {
     gcTime: 15 * 60 * 1000,
     retry: 1,
   });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleAuthChange = () => {
+      const auth = storage.getAuth();
+      if (!auth.isLoggedIn) {
+        queryClient.setQueryData(['auth', 'me'], { isLoggedIn: false });
+      } else {
+        queryClient.invalidateQueries({ queryKey: ['auth', 'me'] });
+      }
+    };
+    window.addEventListener('cs_auth_changed', handleAuthChange);
+    return () => window.removeEventListener('cs_auth_changed', handleAuthChange);
+  }, [queryClient]);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['auth'] });
 

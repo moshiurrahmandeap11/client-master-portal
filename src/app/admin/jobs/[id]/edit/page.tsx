@@ -6,7 +6,7 @@ import { useParams } from 'next/navigation';
 import { ArrowLeft, AlertCircle, Loader2 } from 'lucide-react';
 import JobEditorWorkspace from '@/components/admin_components/JobEditorWorkspace';
 import { JobCircular } from '@/types';
-import { ADMIN_REQ_HEADERS } from '@/lib/axios';
+import { getAdminHeaders } from '@/lib/axios';
 
 export default function AdminEditJobPage() {
   const params = useParams<{ id: string }>();
@@ -25,7 +25,7 @@ export default function AdminEditJobPage() {
       setError(null);
       try {
         const res = await fetch(`/api/admin/jobs/${encodeURIComponent(jobId)}`, {
-          headers: ADMIN_REQ_HEADERS,
+          headers: getAdminHeaders(),
           credentials: 'include',
         });
         const data = await res.json();

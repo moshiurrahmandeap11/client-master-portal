@@ -95,8 +95,10 @@ export default function MediaLibraryManager() {
         body: JSON.stringify({
           originalName: uploadOriginalName.trim(),
           filename: uploadOriginalName.trim().replace(/\s+/g, '_'),
+          fileUrl: uploadUrl.trim(),
           url: uploadUrl.trim(),
           mimeType: uploadMime,
+          fileSize: 154000,
           size: 154000,
           altText: uploadAltText.trim() || uploadOriginalName.trim(),
           caption: uploadCaption.trim()
@@ -184,14 +186,16 @@ export default function MediaLibraryManager() {
   const filteredMedia = useMemo(() => {
     return mediaItems.filter(m => {
       const q = searchQuery.toLowerCase();
+      const origName = String(m.originalName || '');
+      const mime = String(m.mimeType || '');
       const matchesSearch = !q ||
-        m.originalName.toLowerCase().includes(q) ||
-        (m.altText && m.altText.toLowerCase().includes(q)) ||
-        (m.caption && m.caption.toLowerCase().includes(q));
+        origName.toLowerCase().includes(q) ||
+        (m.altText && String(m.altText).toLowerCase().includes(q)) ||
+        (m.caption && String(m.caption).toLowerCase().includes(q));
 
       const matchesType = typeFilter === 'all' ||
-        (typeFilter === 'image' && m.mimeType.startsWith('image/')) ||
-        (typeFilter === 'document' && (m.mimeType.includes('pdf') || m.mimeType.includes('doc')));
+        (typeFilter === 'image' && mime.startsWith('image/')) ||
+        (typeFilter === 'document' && (mime.includes('pdf') || mime.includes('doc')));
 
       return matchesSearch && matchesType;
     });
@@ -295,10 +299,10 @@ export default function MediaLibraryManager() {
             >
               {/* Media Thumbnail Container */}
               <div className="relative aspect-video bg-slate-100 flex items-center justify-center overflow-hidden border-b border-slate-100">
-                {item.mimeType.startsWith('image/') ? (
+                {String(item.mimeType || '').startsWith('image/') ? (
                   <img
-                    src={item.url}
-                    alt={item.altText || item.originalName}
+                    src={(item as any).fileUrl || item.url}
+                    alt={item.altText || item.originalName || 'মিডিয়া'}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     loading="lazy"
                   />
@@ -311,7 +315,7 @@ export default function MediaLibraryManager() {
 
                 <div className="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5 p-2">
                   <a
-                    href={item.url}
+                    href={(item as any).fileUrl || item.url}
                     target="_blank"
                     rel="noreferrer"
                     className="p-1.5 rounded-lg bg-white/90 text-slate-800 hover:bg-white transition-colors"
@@ -360,7 +364,7 @@ export default function MediaLibraryManager() {
                   })()}</span>
                   <button
                     type="button"
-                    onClick={() => copyToClipboard(item.url, item.id)}
+                    onClick={() => copyToClipboard((item as any).fileUrl || item.url, item.id)}
                     className="text-purple-700 hover:text-purple-900 font-bold flex items-center gap-1"
                     title="URL কপি করুন"
                   >

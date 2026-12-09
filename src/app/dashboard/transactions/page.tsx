@@ -55,18 +55,14 @@ export default function TransactionsPage() {
       .then(res => res.ok ? res.json() : null)
       .then(data => {
         if (Array.isArray(data?.transactions)) {
-          const map = new Map<string, WalletTransaction>();
-          local.forEach(t => map.set(t.id, t));
-          data.transactions.forEach((raw: any) => {
-            const t = normalizeTx(raw);
-            map.set(t.id, t);
-          });
-          const merged = Array.from(map.values()).sort((a, b) => {
-            const timeA = new Date(a.date).getTime() || 0;
-            const timeB = new Date(b.date).getTime() || 0;
-            return timeB - timeA;
-          });
-          setTxs(merged);
+          const sortedServer = data.transactions
+            .map((raw: any) => normalizeTx(raw))
+            .sort((a: WalletTransaction, b: WalletTransaction) => {
+              const timeA = new Date(a.date).getTime() || 0;
+              const timeB = new Date(b.date).getTime() || 0;
+              return timeB - timeA;
+            });
+          setTxs(sortedServer);
         }
         if (typeof data?.walletBalance === 'number') {
           setProfile(prev => ({ ...prev, walletBalance: data.walletBalance }));

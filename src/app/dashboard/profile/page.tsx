@@ -50,6 +50,14 @@ export default function ProfilePage() {
   const [tabPillStyle, setTabPillStyle] = useState<{ left: number; width: number }>({ left: 0, width: 0 });
 
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const tabParam = new URLSearchParams(window.location.search).get('tab');
+    if (tabParam && ['personal', 'education', 'skills', 'experience', 'preferences', 'quota'].includes(tabParam)) {
+      setActiveTab(tabParam as any);
+    }
+  }, []);
+
+  useEffect(() => {
     const el = tabButtonRefs.current[activeTab];
     if (el) {
       setTabPillStyle({ left: el.offsetLeft, width: el.offsetWidth });
@@ -489,6 +497,7 @@ export default function ProfilePage() {
   };
 
   const syncProfileToServer = async (profileToSave: CandidateProfile): Promise<boolean> => {
+    const previousProfile = profile;
     try {
       // Optimistically update local state & dispatch change event immediately
       setProfile(profileToSave);
@@ -523,6 +532,11 @@ export default function ProfilePage() {
       refreshCandidateData().catch(() => {});
       return true;
     } catch (error) {
+      setProfile(previousProfile);
+      storage.updateUser(previousProfile);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('cs_user_changed'));
+      }
       showError(error instanceof Error ? error.message : 'প্রোফাইল সংরক্ষণ ব্যর্থ হয়েছে', 'সংরক্ষণ ব্যর্থ');
       return false;
     }
@@ -545,8 +559,8 @@ export default function ProfilePage() {
 
     const updatedProfile: CandidateProfile = {
       ...profile,
-      division: presentDivision,
-      district: presentDistrict,
+      division: (profile.division || '').trim() || presentDivision,
+      district: (profile.district || '').trim() || presentDistrict,
       address: combinedPresent,
       permanentAddress: combinedPerm,
       sameAsPresentAddress: sameAsPresent,
@@ -2087,12 +2101,24 @@ export default function ProfilePage() {
                   <div className="mt-2">
                     <Input
                       type="text"
-                      value={customQuotaTitle || (profile as any).customQuotaName || ''}
+                      value={customQuotaTitle || (profile as any).careerPreferences?.customQuotaName || (profile as any).customQuotaName || ''}
                       onChange={(e) => {
-                        const val = e.target.value;
-                        setCustomQuotaTitle(val);
-                        const u = { ...profile, quota: 'custom' as any, customQuotaName: val };
-                        syncProfileToServer(u);
+                        setCustomQuotaTitle(e.target.value);
+                      }}
+                      onBlur={async () => {
+                        const val = customQuotaTitle.trim();
+                        const u: any = {
+                          ...profile,
+                          quota: 'custom',
+                          careerPreferences: {
+                            ...((profile as any).careerPreferences || {}),
+                            customQuotaName: val,
+                          },
+                        };
+                        const ok = await syncProfileToServer(u);
+                        if (ok && val) {
+                          toast.fire({ icon: 'success', title: 'কাস্টম কোটার নাম সংরক্ষিত হয়েছে!' });
+                        }
                       }}
                       placeholder="কাস্টম কোটার নাম লিখুন (যেমন: ক্রীড়াবিদ কোটা, রেলওয়ে পোষ্য কোটা...)"
                       className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg font-semibold text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-400"

@@ -40,6 +40,7 @@ import {
 import { FaLandmarkFlag } from 'react-icons/fa6';
 import { storage } from '@/lib/store';
 import { fetchWithAuth } from '@/lib/axios';
+import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 import { ApplicationRequest } from '@/types';
 
 export default function ApplicationsPage() {
@@ -212,7 +213,7 @@ export default function ApplicationsPage() {
     setDisputeSuccessMessage(null);
 
     try {
-      const res = await fetch(`/api/applications/${selectedApp.id}`, {
+      const res = await fetchWithAuth(`/api/applications/${selectedApp.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -341,7 +342,7 @@ export default function ApplicationsPage() {
             <span>সর্বমোট আবেদন</span>
             <Layers className="w-4 h-4 text-slate-400" />
           </div>
-          <div className="text-2xl font-black text-slate-900 mt-1 font-mono">{stats.total}</div>
+          <div className="text-2xl font-black text-slate-900 mt-1 font-mono">{toBanglaNumber(stats.total)}</div>
           <div className="text-[10px] text-slate-500 mt-0.5">সবগুলো আবেদন ট্র্যাক করুন</div>
         </div>
 
@@ -355,9 +356,9 @@ export default function ApplicationsPage() {
         >
           <div className="text-[11px] font-bold text-blue-700 uppercase tracking-wider flex items-center justify-between">
             <span>টিম প্রসেসিং</span>
-            <Clock className="w-4 h-4 text-blue-600 animate-spin" />
+            <Clock className={`w-4 h-4 text-blue-600 ${stats.processing > 0 ? 'animate-spin' : ''}`} />
           </div>
-          <div className="text-2xl font-black text-blue-900 mt-1 font-mono">{stats.processing}</div>
+          <div className="text-2xl font-black text-blue-900 mt-1 font-mono">{toBanglaNumber(stats.processing)}</div>
           <div className="text-[10px] text-blue-600 mt-0.5">ফরম পূরণ চলমান</div>
         </div>
 
@@ -373,7 +374,7 @@ export default function ApplicationsPage() {
             <span>সম্পন্ন ও স্লিপ রেডি</span>
             <CheckCircle2 className="w-4 h-4 text-slate-700" />
           </div>
-          <div className="text-2xl font-black text-slate-900 mt-1 font-mono">{stats.completed}</div>
+          <div className="text-2xl font-black text-slate-900 mt-1 font-mono">{toBanglaNumber(stats.completed)}</div>
           <div className="text-[10px] text-slate-700 mt-0.5">স্লিপ ডাউনলোড করুন</div>
         </div>
 
@@ -389,7 +390,7 @@ export default function ApplicationsPage() {
             <span>পেন্ডিং পেমেন্ট</span>
             <AlertCircle className="w-4 h-4 text-amber-600" />
           </div>
-          <div className="text-2xl font-black text-amber-900 mt-1 font-mono">{stats.pendingPayment}</div>
+          <div className="text-2xl font-black text-amber-900 mt-1 font-mono">{toBanglaNumber(stats.pendingPayment)}</div>
           <div className="text-[10px] text-amber-600 mt-0.5">TrxID যাচাইাধীন</div>
         </div>
       </div>
@@ -410,7 +411,7 @@ export default function ApplicationsPage() {
                   : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
               }`}
             >
-              সকল ({stats.total})
+              সকল ({toBanglaNumber(stats.total)})
             </button>
             <button
               type="button"
@@ -422,7 +423,7 @@ export default function ApplicationsPage() {
                   : 'bg-blue-50 text-blue-700 hover:bg-blue-100'
               }`}
             >
-              প্রসেসিং ({stats.processing})
+              প্রসেসিং ({toBanglaNumber(stats.processing)})
             </button>
             <button
               type="button"
@@ -434,7 +435,7 @@ export default function ApplicationsPage() {
                   : 'bg-slate-100 text-slate-800 hover:bg-slate-200/80'
               }`}
             >
-              সম্পন্ন ({stats.completed})
+              সম্পন্ন ({toBanglaNumber(stats.completed)})
             </button>
             <button
               type="button"
@@ -446,7 +447,7 @@ export default function ApplicationsPage() {
                   : 'bg-amber-50 text-amber-800 hover:bg-amber-100'
               }`}
             >
-              পেন্ডিং ({stats.pendingPayment})
+              পেন্ডিং ({toBanglaNumber(stats.pendingPayment)})
             </button>
             {stats.rejected > 0 && (
               <button
@@ -459,7 +460,7 @@ export default function ApplicationsPage() {
                     : 'bg-rose-50 text-rose-800 hover:bg-rose-100'
                 }`}
               >
-                সংশোধন ({stats.rejected})
+                সংশোধন ({toBanglaNumber(stats.rejected)})
               </button>
             )}
           </div>
@@ -491,7 +492,7 @@ export default function ApplicationsPage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         
         {/* Left: Applications List */}
-        <div className="md:col-span-2 space-y-3" data-testid="applications-list">
+        <div className={`${selectedApp ? 'md:col-span-2' : 'md:col-span-3'} space-y-3`} data-testid="applications-list">
           {filteredApps.map((app) => {
             const st = normalizeAppStatus(app.status);
             const isCompleted = st === 'completed';

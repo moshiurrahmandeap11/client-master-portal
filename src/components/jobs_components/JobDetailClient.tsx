@@ -47,7 +47,8 @@ import {
   BadgeCheck,
   ArrowUpRight,
   Calculator,
-  Image as ImageIcon
+  Image as ImageIcon,
+  Share2
 } from 'lucide-react';
 import { FaLandmarkFlag } from 'react-icons/fa6';
 
@@ -252,6 +253,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
   const [noticeZoom, setNoticeZoom] = useState(1);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isReportModalOpen, setIsReportModalOpen] = useState(false);
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
 
   // Auto-scroll active circular page pill into center view (only horizontally inside tab bar)
   const pageTabsContainerRef = useRef<HTMLDivElement>(null);
@@ -664,39 +666,25 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
           </div>
 
           {/* Right Column with Top Share Strip + Quick Apply CTA Box */}
-          <div className="w-full lg:w-[360px] xl:w-[385px] flex-shrink-0 flex flex-col justify-between gap-2.5">
+          <div className="w-full lg:w-[360px] xl:w-[385px] flex-shrink-0 flex flex-col justify-start gap-2.5">
             
-            {/* Small Sleek Social Share Bar on One Line */}
-            <div className="flex flex-nowrap items-center gap-1 sm:gap-1.5 w-full justify-between lg:justify-end pb-1 sm:pb-0 overflow-x-auto no-scrollbar">
-              <span className="text-[11px] sm:text-xs font-bold text-slate-500 whitespace-nowrap shrink-0">শেয়ার:</span>
-              
-              <div className="flex flex-nowrap items-center gap-1 sm:gap-1.5 justify-end shrink-0">
-                <a
-                  href={`https://facebook.com/sharer/sharer.php?u=${encodeURIComponent(`https://job-portal.moshiur.pro/jobs/${job.id}`)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="py-1.5 px-2 xl:px-2.5 bg-white hover:bg-blue-50 text-slate-700 hover:text-[#1877F2] font-bold text-[11px] xl:text-xs rounded-xl transition-all flex items-center justify-center gap-1 border border-slate-200 hover:border-blue-300 shadow-2xs whitespace-nowrap shrink-0"
-                  title="ফেসবুকে শেয়ার করুন"
+            {/* Compact Top Action Bar: Share Modal Trigger + Save + Copy */}
+            <div className="flex flex-nowrap items-center gap-1.5 w-full justify-between lg:justify-end">
+              <div className="flex flex-nowrap items-center gap-1.5 justify-end shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setIsShareModalOpen(true)}
+                  className="py-1.5 px-3 bg-white hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5 border border-slate-200 hover:border-emerald-300 shadow-2xs whitespace-nowrap shrink-0 cursor-pointer"
+                  title="সার্কুলারটি শেয়ার করুন"
                 >
-                  <Facebook className="w-3.5 h-3.5 text-[#1877F2] shrink-0" />
-                  <span>Facebook</span>
-                </a>
-
-                <a
-                  href={`https://wa.me/?text=${encodeURIComponent(job.title + " - বিস্তারিত দেখুন: https://job-portal.moshiur.pro/jobs/" + job.id)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="py-1.5 px-2 xl:px-2.5 bg-white hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 font-bold text-[11px] xl:text-xs rounded-xl transition-all flex items-center justify-center gap-1 border border-slate-200 hover:border-emerald-300 shadow-2xs whitespace-nowrap shrink-0"
-                  title="হোয়াটসঅ্যাপে শেয়ার করুন"
-                >
-                  <Send className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span>WhatsApp</span>
-                </a>
+                  <Share2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  <span>শেয়ার</span>
+                </button>
 
                 <button
                   type="button"
                   onClick={handleToggleSave}
-                  className={`py-1.5 px-2 xl:px-2.5 font-bold text-[11px] xl:text-xs rounded-xl transition-all flex items-center justify-center gap-1 border shadow-2xs whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`py-1.5 px-2.5 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1 border shadow-2xs whitespace-nowrap shrink-0 cursor-pointer ${
                     isSaved
                       ? "bg-amber-50 text-amber-700 border-amber-300"
                       : "bg-white hover:bg-slate-50 text-slate-700 border-slate-200"
@@ -706,10 +694,11 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                   <Bookmark className={`w-3.5 h-3.5 ${isSaved ? "fill-amber-500 text-amber-600" : "text-slate-400"} shrink-0`} />
                   <span>{isSaved ? "সংরক্ষিত" : "সেভ"}</span>
                 </button>
+
                 <button
                   type="button"
                   onClick={handleCopy}
-                  className={`py-1.5 px-2 xl:px-2.5 font-bold text-[11px] xl:text-xs rounded-xl transition-all flex items-center justify-center gap-1 border shadow-2xs whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`py-1.5 px-2.5 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1 border shadow-2xs whitespace-nowrap shrink-0 cursor-pointer ${
                     copiedLink
                       ? "bg-emerald-50 text-emerald-700 border-emerald-300"
                       : "bg-white hover:bg-slate-50 text-slate-700 border-slate-200"
@@ -796,13 +785,13 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                 )}
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-col gap-2">
                 {isExpired ? (
                   <button
                     type="button"
                     disabled
                     aria-disabled="true"
-                    className="flex-1 py-2.5 px-2.5 bg-slate-100 text-slate-400 font-bold text-xs rounded-xl border border-slate-300 flex items-center justify-center gap-1.5 cursor-not-allowed select-none whitespace-nowrap"
+                    className="w-full py-2.5 px-3 bg-slate-100 text-slate-400 font-bold text-xs rounded-xl border border-slate-300 flex items-center justify-center gap-1.5 cursor-not-allowed select-none whitespace-nowrap"
                   >
                     <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                     <span>আবেদনের সময় শেষ</span>
@@ -810,7 +799,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                 ) : (
                   <Link
                     href={applyHref}
-                    className="flex-1 py-2.5 px-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs rounded-xl shadow-xs flex items-center justify-center gap-1 transition-all whitespace-nowrap"
+                    className="w-full py-2.5 px-3 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs rounded-xl shadow-xs flex items-center justify-center gap-1.5 transition-all whitespace-nowrap"
                   >
                     <span>আমাদের মাধ্যমে আবেদন করুন</span>
                     <ArrowRight className="w-3.5 h-3.5 shrink-0" />
@@ -821,7 +810,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                   href={resolvedOfficialLink || '#official-gazette-notice'}
                   target={resolvedOfficialLink ? '_blank' : undefined}
                   rel={resolvedOfficialLink ? 'noopener noreferrer' : undefined}
-                  className="py-2.5 px-3 bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs rounded-xl border border-slate-300 shadow-2xs flex items-center justify-center gap-1 transition-all whitespace-nowrap shrink-0"
+                  className="text-xs font-semibold text-slate-600 hover:text-emerald-700 hover:underline inline-flex items-center justify-center gap-1 py-1 transition-colors whitespace-nowrap"
                   title={resolvedOfficialLink ? 'অফিশিয়াল ওয়েবসাইটে আবেদন করুন' : 'মূল সার্কুলার নোটিশ দেখুন'}
                 >
                   <span>অফিশিয়াল সাইট</span>
@@ -2129,6 +2118,98 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
               >
                 বন্ধ করুন
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {isShareModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setIsShareModalOpen(false);
+          }}
+        >
+          <div
+            className="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-label="সার্কুলার শেয়ার করুন"
+          >
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Share2 className="w-4 h-4 text-emerald-700" />
+                <h3 className="text-sm font-bold text-slate-900">সার্কুলার শেয়ার করুন</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsShareModalOpen(false)}
+                className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
+                aria-label="বন্ধ করুন"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4">
+              <p className="text-xs font-semibold text-slate-700 line-clamp-2">{job.title}</p>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <a
+                  href={`https://facebook.com/sharer/sharer.php?u=${encodeURIComponent(`https://job-portal.moshiur.pro/jobs/${job.id}`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="py-2.5 px-3 bg-blue-50 hover:bg-blue-100 text-[#1877F2] font-bold text-xs rounded-xl border border-blue-200 flex items-center justify-center gap-2 transition-colors"
+                >
+                  <Facebook className="w-4 h-4 shrink-0" />
+                  <span>Facebook</span>
+                </a>
+
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(job.title + " - বিস্তারিত দেখুন: https://job-portal.moshiur.pro/jobs/" + job.id)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="py-2.5 px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs rounded-xl border border-emerald-200 flex items-center justify-center gap-2 transition-colors"
+                >
+                  <Send className="w-4 h-4 shrink-0" />
+                  <span>WhatsApp</span>
+                </a>
+
+                <a
+                  href={`https://t.me/share/url?url=${encodeURIComponent(`https://job-portal.moshiur.pro/jobs/${job.id}`)}&text=${encodeURIComponent(job.title)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="py-2.5 px-3 bg-sky-50 hover:bg-sky-100 text-sky-700 font-bold text-xs rounded-xl border border-sky-200 flex items-center justify-center gap-2 transition-colors"
+                >
+                  <Send className="w-4 h-4 shrink-0" />
+                  <span>Telegram</span>
+                </a>
+
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-xl border border-slate-200 flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  {copiedLink ? <Check className="w-4 h-4 text-emerald-600 shrink-0" /> : <Copy className="w-4 h-4 text-slate-600 shrink-0" />}
+                  <span>{copiedLink ? 'লিংক কপি হয়েছে' : 'লিংক কপি করুন'}</span>
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+                <input
+                  type="text"
+                  readOnly
+                  value={`https://job-portal.moshiur.pro/jobs/${job.id}`}
+                  className="flex-1 bg-transparent text-[11px] font-mono text-slate-600 focus:outline-none truncate"
+                />
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="text-[11px] font-bold text-emerald-700 hover:underline shrink-0 cursor-pointer"
+                >
+                  {copiedLink ? 'কপিড' : 'কপি'}
+                </button>
+              </div>
             </div>
           </div>
         </div>

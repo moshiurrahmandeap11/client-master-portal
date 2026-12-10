@@ -26,12 +26,13 @@ import {
   Eye,
   AlertCircle,
   FileText,
-  Clock
+  Clock,
+  Upload
 } from 'lucide-react';
 import { CompanyProfile, JobCircular } from '@/types';
 
 
-import { fetchAdmin } from '@/lib/axios';
+import { fetchAdmin, getAdminHeaders } from '@/lib/axios';
 import { CustomSelect } from '@/components/ui/Select';
 import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 
@@ -93,6 +94,37 @@ export default function OrganizationManagementHub({ onRefreshData, activeTab }: 
   const [formVerified, setFormVerified] = useState(true);
   const [formStatus, setFormStatus] = useState<'active' | 'suspended'>('active');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isUploadingLogo, setIsUploadingLogo] = useState(false);
+
+  const handleLogoFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsUploadingLogo(true);
+    setFormError(null);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const authHeaders = getAdminHeaders();
+      const res = await fetch('/api/admin/media', {
+        method: 'POST',
+        credentials: 'include',
+        headers: authHeaders.Authorization ? { Authorization: authHeaders.Authorization } : undefined,
+        body: formData,
+      });
+      const data = await res.json().catch(() => ({}));
+      const url = data?.item?.fileUrl || data?.data?.fileUrl || data?.fileUrl;
+      if (res.ok && url) {
+        setFormLogo(url);
+      } else {
+        setFormError(data?.error || data?.message || 'লোগো আপলোড ব্যর্থ হয়েছে।');
+      }
+    } catch {
+      setFormError('লোগো আপলোড করার সময় নেটওয়ার্ক সমস্যা হয়েছে।');
+    } finally {
+      setIsUploadingLogo(false);
+      e.target.value = '';
+    }
+  };
   const [formError, setFormError] = useState<string | null>(null);
 
   // Action Feedback
@@ -1121,7 +1153,28 @@ export default function OrganizationManagementHub({ onRefreshData, activeTab }: 
               </div>
 
               <div>
-                <label className="font-bold text-slate-700 block mb-1">লোগো / মনোগ্রাম URL</label>
+                <label className="font-bold text-slate-700 block mb-1">লোগো / মনোগ্রাম (আপলোড বা URL)</label>
+                <div className="flex items-center gap-2 mb-1.5">
+                  {formLogo && (
+                    <img
+                      src={formLogo}
+                      alt="Logo preview"
+                      className="w-10 h-10 rounded-xl border border-slate-200 object-cover bg-white shrink-0"
+                    />
+                  )}
+                  <label className="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-xs cursor-pointer inline-flex items-center gap-1.5 shrink-0">
+                    {isUploadingLogo ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+                    <span>{isUploadingLogo ? 'আপলোড হচ্ছে...' : 'ইমেজ আপলোড করুন'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleLogoFileUpload}
+                      disabled={isUploadingLogo}
+                      className="hidden"
+                    />
+                  </label>
+                  <span className="text-[11px] text-slate-400">অথবা নিচে সরাসরি URL লিখুন</span>
+                </div>
                 <input
                   type="text"
                   placeholder="https://... বা /icons/..."

@@ -129,6 +129,36 @@ export default function JobEditorWorkspace({ job, isNew = false }: JobEditorWork
   const [smsPrefix, setSmsPrefix] = useState('');
   const [smsFormat, setSmsFormat] = useState('');
   const [logo, setLogo] = useState('');
+  const [isUploadingLogo, setIsUploadingLogo] = useState(false);
+
+  const handleLogoFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsUploadingLogo(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const authHeaders = getAdminHeaders();
+      const res = await fetch('/api/admin/media', {
+        method: 'POST',
+        credentials: 'include',
+        headers: authHeaders.Authorization ? { Authorization: authHeaders.Authorization } : undefined,
+        body: formData,
+      });
+      const data = await res.json().catch(() => ({}));
+      const url = data?.item?.fileUrl || data?.data?.fileUrl || data?.fileUrl;
+      if (res.ok && url) {
+        setLogo(url);
+      } else {
+        setFormError(data?.error || data?.message || 'লোগো আপলোড ব্যর্থ হয়েছে।');
+      }
+    } catch {
+      setFormError('লোগো আপলোড করার সময় নেটওয়ার্ক সমস্যা হয়েছে।');
+    } finally {
+      setIsUploadingLogo(false);
+      e.target.value = '';
+    }
+  };
 
   // Rich Editorial & Details
   const [bengaliDescription, setBengaliDescription] = useState('');
@@ -786,6 +816,10 @@ export default function JobEditorWorkspace({ job, isNew = false }: JobEditorWork
                             if (matched) {
                               setOrganization(matched.nameBn || matched.name);
                               setOrganizationSlug(matched.slug);
+                              const matchedLogo = (matched as any).logo || (matched as any).logoUrl || '';
+                              if (matchedLogo && !logo) {
+                                setLogo(matchedLogo);
+                              }
                             }
                           }}
                           options={[
@@ -818,6 +852,37 @@ export default function JobEditorWorkspace({ job, isNew = false }: JobEditorWork
                           className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 font-semibold"
                         />
                       )}
+
+                      <div className="pt-1.5 space-y-1">
+                        <label className="text-[11px] font-bold text-slate-600 block">প্রতিষ্ঠানের লোগো (আপলোড বা URL)</label>
+                        <div className="flex items-center gap-2">
+                          {logo && (
+                            <img
+                              src={logo}
+                              alt="Org Logo"
+                              className="w-9 h-9 rounded-lg border border-slate-200 object-cover bg-white shrink-0"
+                            />
+                          )}
+                          <input
+                            type="text"
+                            value={logo}
+                            onChange={(e) => setLogo(e.target.value)}
+                            placeholder="https://... বা /uploads/..."
+                            className="flex-1 px-3 py-2 text-xs font-mono rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                          />
+                          <label className="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-xs cursor-pointer inline-flex items-center gap-1.5 shrink-0">
+                            <Upload className="w-3.5 h-3.5" />
+                            <span>{isUploadingLogo ? 'আপলোড হচ্ছে...' : 'লোগো আপলোড'}</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={handleLogoFileUpload}
+                              disabled={isUploadingLogo}
+                              className="hidden"
+                            />
+                          </label>
+                        </div>
+                      </div>
                       {organization && !isCustomOrg && organizationsList.length > 0 && (
                         <p className="text-[10px] text-slate-500">
                           নির্বাচিত: <span className="font-bold text-slate-700">{organization}</span>

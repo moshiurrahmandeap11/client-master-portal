@@ -39,6 +39,8 @@ export default function DeadlineCountdown({
   const [days, setDays] = useState<number>(initialDaysRemaining ?? 0);
   const [hours, setHours] = useState<number | null>(null);
   const [minutes, setMinutes] = useState<number | null>(null);
+  const [seconds, setSeconds] = useState<number>(0);
+  const [targetMs, setTargetMs] = useState<number | null>(null);
   const [status, setStatus] = useState<string>('OPEN');
   const [labelBn, setLabelBn] = useState<string>('');
   const [badgeColor, setBadgeColor] = useState<string>('bg-emerald-50 text-emerald-800 border-emerald-200');
@@ -58,6 +60,18 @@ export default function DeadlineCountdown({
         setDays(ev.daysRemaining);
         setHours(ev.hoursRemaining ?? null);
         setMinutes(ev.minutesRemaining ?? null);
+        const sec = ev.secondsRemaining ?? 59;
+        setSeconds(sec);
+        if (ev.hasExactTime && ev.hoursRemaining !== null && ev.hoursRemaining !== undefined) {
+          const totalSecs =
+            Math.max(0, ev.daysRemaining) * 86400 +
+            Math.max(0, ev.hoursRemaining ?? 0) * 3600 +
+            Math.max(0, ev.minutesRemaining ?? 0) * 60 +
+            Math.max(0, sec);
+          setTargetMs(Date.now() + totalSecs * 1000);
+        } else {
+          setTargetMs(null);
+        }
         setStatus(ev.status);
         setLabelBn(ev.labelBn);
         setBadgeColor(ev.badgeColor);
@@ -89,6 +103,20 @@ export default function DeadlineCountdown({
 
     return () => { isMounted = false; };
   }, [jobId, deadlineText, initialDaysRemaining]);
+
+  useEffect(() => {
+    if (!targetMs) return;
+    const tick = () => {
+      const diffSec = Math.max(0, Math.floor((targetMs - Date.now()) / 1000));
+      setDays(Math.floor(diffSec / 86400));
+      setHours(Math.floor((diffSec % 86400) / 3600));
+      setMinutes(Math.floor((diffSec % 3600) / 60));
+      setSeconds(diffSec % 60);
+    };
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [targetMs]);
 
   const handleToggleReminder = async () => {
     setIsTogglingReminder(true);
@@ -138,24 +166,38 @@ export default function DeadlineCountdown({
   // Simple Single-Line Countdown Strip for Job Detail Pages
   return (
     <div className={`border-t border-b border-slate-200/90 py-3 flex flex-wrap items-center justify-between gap-2.5 ${className}`}>
-      <h4 className="text-xs sm:text-sm font-bold text-slate-700">
-        আবেদনের সময়সীমা ও ডেডলাইন
+      <h4 className="text-xs sm:text-sm font-bold text-slate-700 flex items-center gap-2">
+        {hasExactTime && status !== 'CANCELLED' && status !== 'SUSPENDED' && status !== 'CLOSED' && (
+          <span className="relative flex h-2 w-2 shrink-0">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75" />
+            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600" />
+          </span>
+        )}
+        <span>আবেদনের সময়সীমা ও ডেডলাইন</span>
       </h4>
 
       {status !== 'CANCELLED' && status !== 'SUSPENDED' && status !== 'CLOSED' && status !== 'UNKNOWN' ? (
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-bold text-slate-900">
           {hasExactTime && hours !== null ? (
-            <div className="flex items-center gap-1.5 font-mono">
-              <span className="bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-lg">
-                {toBn(days)} <span className="font-sans font-normal text-slate-600">দিন</span>
+            <div className="flex flex-wrap items-center gap-1 sm:gap-1.5 font-mono tabular-nums">
+              <span className="bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-lg shadow-2xs transition-transform duration-200">
+                {toBn(days)} <span className="font-sans font-medium text-slate-600 text-[11px] sm:text-xs">দিন</span>
               </span>
-              <span className="text-slate-400">:</span>
-              <span className="bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-lg">
-                {toBn(hours)} <span className="font-sans font-normal text-slate-600">ঘণ্টা</span>
+              <span className="text-slate-400 animate-pulse">:</span>
+              <span className="bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-lg shadow-2xs transition-transform duration-200">
+                {toBn(String(hours).padStart(2, '0'))} <span className="font-sans font-medium text-slate-600 text-[11px] sm:text-xs">ঘণ্টা</span>
               </span>
-              <span className="text-slate-400">:</span>
-              <span className="bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-lg">
-                {toBn(minutes ?? 0)} <span className="font-sans font-normal text-slate-600">মিনিট</span>
+              <span className="text-slate-400 animate-pulse">:</span>
+              <span className="bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-lg shadow-2xs transition-transform duration-200">
+                {toBn(String(minutes ?? 0).padStart(2, '0'))} <span className="font-sans font-medium text-slate-600 text-[11px] sm:text-xs">মিনিট</span>
+              </span>
+              <span className="text-emerald-500 animate-pulse">:</span>
+              <span
+                key={seconds}
+                className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-2.5 py-1 rounded-lg shadow-2xs inline-flex items-center gap-1 animate-in fade-in duration-150"
+              >
+                <span>{toBn(String(seconds).padStart(2, '0'))}</span>
+                <span className="font-sans font-semibold text-emerald-700 text-[11px] sm:text-xs">সেকেন্ড</span>
               </span>
             </div>
           ) : (

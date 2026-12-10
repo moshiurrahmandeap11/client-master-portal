@@ -107,7 +107,7 @@ export default async function OrganizationDetailPage({ params }: PageProps) {
   }> = [];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 text-slate-800">
+    <div className="w-full px-4 sm:px-6 lg:px-0 py-6 space-y-6 text-slate-800">
       
       {/* 1. Breadcrumb */}
       <nav className="flex items-center gap-2 text-xs font-semibold text-slate-500">
@@ -126,43 +126,38 @@ export default async function OrganizationDetailPage({ params }: PageProps) {
       </nav>
 
       {/* 2. Organization Header Card */}
-      <div className="bg-slate-900 text-white rounded-3xl p-6 sm:p-10 shadow-sm border border-slate-800 relative overflow-hidden">
-        
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
-          <div className="flex items-start sm:items-center gap-5">
-            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-white p-2 border border-slate-200 shadow-sm shrink-0 flex items-center justify-center overflow-hidden">
-              <JobLogo logo={logoUrl} organization={orgName} size="lg" className="w-full h-full object-contain" />
-            </div>
+      <div className="bg-white rounded-2xl p-5 sm:p-7 border border-slate-200 shadow-xs">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div className="flex items-start sm:items-center gap-4">
+            <JobLogo logo={logoUrl} organization={orgName} size="lg" />
 
-            <div className="space-y-2 min-w-0">
+            <div className="space-y-1.5 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="bg-emerald-800 text-white text-xs font-bold px-3 py-0.5 rounded-full inline-flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
-                  <span>ভেরিফাইড প্রতিষ্ঠান</span>
+                <span className="bg-slate-100 text-slate-700 text-xs font-medium px-2.5 py-0.5 rounded-md border border-slate-200">
+                  ভেরিফাইড প্রতিষ্ঠান
                 </span>
-                <span className="bg-slate-800 text-slate-300 text-xs font-semibold px-2.5 py-0.5 rounded-full border border-slate-700">
+                <span className="bg-slate-100 text-slate-600 text-xs font-medium px-2.5 py-0.5 rounded-md border border-slate-200">
                   {orgType}
                 </span>
               </div>
 
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight leading-tight">
+              <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-tight">
                 {orgName}
               </h1>
 
-              <p className="text-xs sm:text-sm text-slate-300 flex items-center gap-2">
-                <Building2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>গণপ্রজাতন্ত্রী বাংলাদেশ সরকার অনুমোদিত নিয়োগকারী কর্তৃপক্ষ</span>
+              <p className="text-xs sm:text-sm text-slate-500">
+                গণপ্রজাতন্ত্রী বাংলাদেশ সরকার অনুমোদিত নিয়োগকারী কর্তৃপক্ষ
               </p>
             </div>
           </div>
 
           {officialWebsite && (
-            <div className="shrink-0 pt-2 sm:pt-0">
+            <div className="shrink-0">
               <a
                 href={officialWebsite}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs sm:text-sm font-bold shadow-lg transition-all"
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs sm:text-sm font-bold transition-colors"
               >
                 <span>অফিসিয়াল ওয়েবসাইট</span>
                 <ExternalLink className="w-4 h-4" />
@@ -172,48 +167,43 @@ export default async function OrganizationDetailPage({ params }: PageProps) {
         </div>
 
         {/* Aggregate Metrics Bar */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-6 mt-6 border-t border-slate-800/80 text-center sm:text-left">
-          <div className="bg-slate-900/80 p-3.5 rounded-2xl border border-slate-800">
-            <span className="text-[11px] font-semibold text-slate-400 block mb-0.5">চলমান সার্কুলার</span>
-            <span className="text-lg font-black text-emerald-400 flex items-center justify-center sm:justify-start gap-1.5">
-              <Briefcase className="w-4 h-4 text-emerald-500" />
-              <span>{toBn(matchingJobs.length)} টি বিজ্ঞপ্তি</span>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-5 mt-5 border-t border-slate-100">
+          <div className="bg-slate-50 px-3.5 py-3 rounded-xl border border-slate-200/80">
+            <span className="text-[11px] font-medium text-slate-500 block">চলমান সার্কুলার</span>
+            <span className="text-base sm:text-lg font-bold text-slate-900 mt-0.5 block">
+              {toBn(matchingJobs.length)} টি বিজ্ঞপ্তি
             </span>
           </div>
 
-          <div className="bg-slate-900/80 p-3.5 rounded-2xl border border-slate-800">
-            <span className="text-[11px] font-semibold text-slate-400 block mb-0.5">মোট শূন্যপদ</span>
-            <span className="text-lg font-black text-blue-400 flex items-center justify-center sm:justify-start gap-1.5">
-              <Users className="w-4 h-4 text-blue-500" />
-              <span>{toBn(totalVacancies)} জন</span>
+          <div className="bg-slate-50 px-3.5 py-3 rounded-xl border border-slate-200/80">
+            <span className="text-[11px] font-medium text-slate-500 block">মোট শূন্যপদ</span>
+            <span className="text-base sm:text-lg font-bold text-slate-900 mt-0.5 block">
+              {toBn(totalVacancies)} জন
             </span>
           </div>
 
-          <div className="bg-slate-900/80 p-3.5 rounded-2xl border border-slate-800">
-            <span className="text-[11px] font-semibold text-slate-400 block mb-0.5">বিগত নিয়োগ রেকর্ড</span>
-            <span className="text-lg font-black text-amber-300 flex items-center justify-center sm:justify-start gap-1.5">
-              <History className="w-4 h-4 text-amber-400" />
-              <span>{toBn(pastRecruitmentHistory.length)} টি সার্কুলার</span>
+          <div className="bg-slate-50 px-3.5 py-3 rounded-xl border border-slate-200/80">
+            <span className="text-[11px] font-medium text-slate-500 block">বিগত নিয়োগ রেকর্ড</span>
+            <span className="text-base sm:text-lg font-bold text-slate-900 mt-0.5 block">
+              {toBn(pastRecruitmentHistory.length)} টি সার্কুলার
             </span>
           </div>
 
-          <div className="bg-slate-900/80 p-3.5 rounded-2xl border border-slate-800">
-            <span className="text-[11px] font-semibold text-slate-400 block mb-0.5">নিয়োগ পদ্ধতি</span>
-            <span className="text-xs font-black text-emerald-300 flex items-center justify-center sm:justify-start gap-1 mt-1">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              <span>অনলাইন / টেলিটক</span>
+          <div className="bg-slate-50 px-3.5 py-3 rounded-xl border border-slate-200/80">
+            <span className="text-[11px] font-medium text-slate-500 block">নিয়োগ পদ্ধতি</span>
+            <span className="text-sm sm:text-base font-bold text-slate-900 mt-0.5 block">
+              অনলাইন / টেলিটক
             </span>
           </div>
         </div>
       </div>
 
       {/* 3. Live Circulars Section */}
-      <div className="space-y-6">
+      <div className="space-y-5">
         <div className="flex items-center justify-between pb-3 border-b border-slate-200">
           <div>
-            <h2 className="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-emerald-600" />
-              <span>চলমান সকল নিয়োগ সার্কুলার ({toBn(matchingJobs.length)})</span>
+            <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
+              চলমান সকল নিয়োগ সার্কুলার ({toBn(matchingJobs.length)})
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
               এই প্রতিষ্ঠানের সকল ক্যাডার ও নন-ক্যাডার পদের পূর্ণাঙ্গ বিবরণী ও আবেদনের লিংক
@@ -232,28 +222,26 @@ export default async function OrganizationDetailPage({ params }: PageProps) {
               return (
                 <div 
                   key={job.id}
-                  className="bg-white rounded-3xl border border-slate-200/90 shadow-sm hover:shadow-xl hover:border-emerald-500 transition-all p-5 sm:p-6 flex flex-col justify-between space-y-4 group"
+                  className="bg-white rounded-2xl border border-slate-200 shadow-xs hover:border-emerald-500 transition-all p-5 sm:p-6 flex flex-col justify-between space-y-4 group"
                 >
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold px-2.5 py-0.5 rounded-full">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="bg-slate-100 text-slate-700 border border-slate-200 text-[11px] sm:text-xs font-medium px-2.5 py-0.5 rounded-md">
                           {job.categoryLabel || 'সরকারি চাকরি'}
                         </span>
-                        <span className="bg-slate-100 text-slate-700 text-xs font-bold px-2 py-0.5 rounded-full">
+                        <span className="bg-slate-100 text-slate-700 border border-slate-200 text-[11px] sm:text-xs font-medium px-2.5 py-0.5 rounded-md">
                           {job.grade || '৯ম গ্রেড'}
                         </span>
                         {hasPositions && (
-                          <span className="bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
-                            <Layers className="w-3 h-3 text-amber-600" />
-                            <span>{toBn(positionsCount)} টি ভিন্ন পদ</span>
+                          <span className="bg-slate-100 text-slate-700 border border-slate-200 text-[11px] sm:text-xs font-medium px-2.5 py-0.5 rounded-md">
+                            {toBn(positionsCount)} টি ভিন্ন পদ
                           </span>
                         )}
                       </div>
 
-                      <div className="bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-xl text-xs font-black shrink-0 flex items-center gap-1">
-                        <Calendar className="w-3.5 h-3.5 text-rose-600" />
-                        <span>বাকি {toBn(job.daysRemaining ?? 15)} দিন</span>
+                      <div className="bg-slate-100 text-slate-700 border border-slate-200 px-2.5 py-0.5 rounded-md text-xs font-semibold shrink-0">
+                        বাকি {toBn(job.daysRemaining ?? 15)} দিন
                       </div>
                     </div>
 

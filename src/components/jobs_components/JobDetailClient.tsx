@@ -641,15 +641,16 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
             </h1>
 
             {/* Organization info */}
-            <div className="text-emerald-800 font-bold text-base sm:text-lg">
-              <div>
+            <div className="text-emerald-800 font-bold text-base sm:text-lg flex items-center gap-3">
+              <JobLogo logo={job.logo} organization={job.organization} size="lg" />
+              <div className="min-w-0">
                 <Link 
                   href={`/organizations/${encodeURIComponent(job.organization)}`}
                   className="hover:text-emerald-950 hover:underline inline-flex items-center gap-1.5 transition-colors"
                   title="এই প্রতিষ্ঠানের সকল সার্কুলার দেখুন"
                 >
                   <span>{job.organization}</span>
-                  <ExternalLink className="w-3.5 h-3.5 opacity-60" />
+                  <ExternalLink className="w-3.5 h-3.5 opacity-60 shrink-0" />
                 </Link>
                 <div className="text-xs font-normal text-slate-500">গণপ্রজাতন্ত্রী বাংলাদেশ সরকার অনুমোদিত নিয়োগ বিজ্ঞপ্তি</div>
               </div>

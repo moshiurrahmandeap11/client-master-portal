@@ -25,11 +25,18 @@ export default function SeamlessPdfAsImages({ src, alt = 'নিয়োগ বি
 
         // Fetch via neutral binary stream endpoint so browser download managers (IDM) never hijack inline PDF rendering
         const encoded = btoa(unescape(encodeURIComponent(src)));
-        const streamRes = await fetch(`/api/jobs/media-stream?b=${encodeURIComponent(encoded)}`, {
+        let streamRes = await fetch(`/api/jobs/media-stream?b=${encodeURIComponent(encoded)}`, {
           credentials: 'include',
         });
+        if (!streamRes.ok && src.startsWith('/')) {
+          streamRes = await fetch(src, { credentials: 'include' });
+        }
         if (!streamRes.ok) {
-          throw new Error('Failed to load document binary');
+          console.warn('SeamlessPdfAsImages: PDF stream unavailable', streamRes.status);
+          if (!cancelled) {
+            setFailed(true);
+          }
+          return;
         }
         const pdfBytes = await streamRes.arrayBuffer();
 
@@ -64,7 +71,7 @@ export default function SeamlessPdfAsImages({ src, alt = 'নিয়োগ বি
           setPageImages(rendered);
         }
       } catch (err) {
-        console.error('SeamlessPdfAsImages render error:', err);
+        console.warn('SeamlessPdfAsImages render fallback:', err);
         if (!cancelled) {
           setFailed(true);
         }

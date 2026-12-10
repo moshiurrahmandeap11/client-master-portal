@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { cache } from 'react';
 import { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { serverApi } from '@/lib/server-api';
@@ -85,13 +85,13 @@ async function fetchJobFromBackend(idOrSlug: string): Promise<JobCircular | null
   return await serverApi.getJobByIdOrSlug(idOrSlug);
 }
 
-async function resolveJob(idOrSlug: string): Promise<JobCircular | null> {
+const resolveJob = cache(async (idOrSlug: string): Promise<JobCircular | null> => {
   let decoded = idOrSlug;
   try {
     decoded = decodeURIComponent(idOrSlug);
   } catch {}
   return await serverApi.getJobByIdOrSlug(decoded);
-}
+});
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const params = await props.params;

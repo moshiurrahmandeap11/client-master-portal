@@ -1,7 +1,14 @@
 import { JobCircular, PageRecord } from '@/types';
 
+let preferredBaseUrl: string | null = null;
+const responseCache = new Map<string, { expiresAt: number; data: any }>();
+const inFlightRequests = new Map<string, Promise<any | null>>();
+
 const getCandidateBackendUrls = (): string[] => {
   const urls: string[] = [];
+  if (preferredBaseUrl) {
+    urls.push(preferredBaseUrl);
+  }
   const candidates = [
     process.env.INTERNAL_BACKEND_URL,
     process.env.NEXT_PUBLIC_API_BASE_URL,
@@ -21,22 +28,58 @@ const getCandidateBackendUrls = (): string[] => {
 };
 
 async function fetchBackendJson(path: string, revalidateSeconds = 30): Promise<any | null> {
-  for (const base of getCandidateBackendUrls()) {
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 8000);
-      const res = await fetch(`${base}${path}`, {
-        next: revalidateSeconds === 0 ? { revalidate: 0 } : { revalidate: revalidateSeconds },
-        headers: { Accept: 'application/json' },
-        signal: controller.signal,
-      });
-      clearTimeout(timeout);
-      if (res.ok) return await res.json();
-    } catch {
-      // Try next candidate backend URL
+  if (revalidateSeconds > 0) {
+    const cached = responseCache.get(path);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.data;
+    }
+    const existing = inFlightRequests.get(path);
+    if (existing) {
+      return existing;
     }
   }
-  return null;
+
+  const requestPromise = (async () => {
+    for (const base of getCandidateBackendUrls()) {
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 4000);
+        const res = await fetch(`${base}${path}`, {
+          next: revalidateSeconds === 0 ? { revalidate: 0 } : { revalidate: revalidateSeconds },
+          headers: { Accept: 'application/json' },
+          signal: controller.signal,
+        });
+        clearTimeout(timeout);
+        if (res.ok) {
+          preferredBaseUrl = base;
+          const json = await res.json();
+          if (revalidateSeconds > 0) {
+            if (responseCache.size > 500) {
+              const firstKey = responseCache.keys().next().value;
+              if (firstKey) responseCache.delete(firstKey);
+            }
+            responseCache.set(path, {
+              expiresAt: Date.now() + revalidateSeconds * 1000,
+              data: json,
+            });
+          }
+          return json;
+        }
+      } catch {
+        // Try next candidate backend URL
+      }
+    }
+    return null;
+  })();
+
+  if (revalidateSeconds > 0) {
+    inFlightRequests.set(path, requestPromise);
+  }
+  try {
+    return await requestPromise;
+  } finally {
+    inFlightRequests.delete(path);
+  }
 }
 
 const DEFAULT_SETTINGS_SHAPE = {

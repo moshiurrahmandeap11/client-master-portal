@@ -21,6 +21,7 @@ export default function LanguageSwitcher({ className = '' }: LanguageSwitcherPro
   const switchTo = (nextLocale: 'bn' | 'en') => {
     if (nextLocale === locale || isPending) return;
     document.cookie = `NEXT_LOCALE=${nextLocale}; path=/; max-age=31536000; SameSite=Lax`;
+    window.dispatchEvent(new CustomEvent('chakri-locale-change', { detail: nextLocale }));
     startTransition(() => {
       router.refresh();
     });

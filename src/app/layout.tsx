@@ -4,8 +4,7 @@ import ConditionalLayout from '@/components/shared/layout/ConditionalLayout';
 import SweetAlertInitializer from '@/components/shared/SweetAlertInitializer';
 import { QueryProvider } from '@/providers/QueryProvider';
 import { serverApi } from '@/lib/server-api';
-import { NextIntlClientProvider } from 'next-intl';
-import { getLocale, getMessages } from 'next-intl/server';
+import IntlClientWrapper from '@/components/shared/IntlClientWrapper';
 
 export const revalidate = 60;
 
@@ -102,12 +101,9 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [settings, homePage, initialJobs, locale, messages] = await Promise.all([
+  const [settings, homePage] = await Promise.all([
     serverApi.getPlatformSettings(),
     serverApi.getCmsPageBySlug('home'),
-    serverApi.getPublicJobs(50),
-    getLocale(),
-    getMessages(),
   ]);
   const initialHomeHero = (homePage as any)?.sections?.find((s: any) => s.type === 'hero' && s.isVisible !== false) || null;
   const initialHomeSections = (homePage as any)?.sections || [];
@@ -163,7 +159,7 @@ export default async function RootLayout({
   };
 
   return (
-    <html lang={locale} translate="no" className="overflow-x-clip max-w-full notranslate" suppressHydrationWarning>
+    <html lang="bn" translate="no" className="overflow-x-clip max-w-full notranslate" suppressHydrationWarning>
       <head>
         <meta name="google" content="notranslate" />
         <script
@@ -176,9 +172,6 @@ export default async function RootLayout({
         />
         <link rel="preload" href="/fonts/solaimanlipi-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <link rel="preload" href="/fonts/solaimanlipi-bold.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet" />
         {gaId && (
           <>
             <script async src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} />
@@ -195,19 +188,19 @@ export default async function RootLayout({
         suppressHydrationWarning
       >
         <SweetAlertInitializer />
-        <NextIntlClientProvider locale={locale} messages={messages}>
+        <IntlClientWrapper>
           <QueryProvider>
             <ConditionalLayout 
               initialSettings={settings} 
               initialHomeHero={initialHomeHero}
               initialHomeSections={initialHomeSections}
-              initialJobs={initialJobs}
+              initialJobs={[]}
               siteContainerClass={PUBLIC_SITE_CONTAINER}
             >
               {children}
             </ConditionalLayout>
           </QueryProvider>
-        </NextIntlClientProvider>
+        </IntlClientWrapper>
       </body>
     </html>
   );

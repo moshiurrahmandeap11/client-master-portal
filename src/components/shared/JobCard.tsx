@@ -25,9 +25,19 @@ export default function JobCard({ job }: JobCardProps) {
     (job.deadline && (job.deadline.includes('সমাপ্ত') || job.deadline.includes('শেষ')))
   );
   const isUrgent = !isExpired && job.daysRemaining <= 3;
+  const cleanFeeRange = job.feeRange
+    ? String(job.feeRange).replace(/\u00A0/g, ' ').trim()
+    : '';
+  const feeDisplay = cleanFeeRange
+    ? cleanFeeRange.includes('মোট') ||
+      cleanFeeRange.includes('সার্ভিস চার্জ') ||
+      cleanFeeRange.includes('+')
+      ? cleanFeeRange
+      : `${cleanFeeRange} + ৳${job.serviceFee || 50}`
+    : `৳${job.govtFee || (job as any).officialFee || 200} + ৳${job.serviceFee || 50}`;
 
   return (
-    <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 hover:border-emerald-500 transition-colors p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden">
+    <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 hover:border-emerald-500 transition-colors p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden min-w-0 w-full">
       {/* Top Badge */}
       {job.featured && (
         <div className="absolute top-0 right-0 bg-emerald-700 text-white text-xs font-normal px-3 py-0.5 rounded-bl-xl shadow-xs flex items-center gap-1">
@@ -36,7 +46,7 @@ export default function JobCard({ job }: JobCardProps) {
         </div>
       )}
 
-      <div className="space-y-3.5 sm:space-y-4">
+      <div className="space-y-3.5 sm:space-y-4 min-w-0">
         {/* Badges Bar */}
         <div className="flex flex-wrap items-center justify-between gap-1.5">
           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
@@ -79,7 +89,7 @@ export default function JobCard({ job }: JobCardProps) {
         </div>
 
         {/* Summary Card */}
-        <div className="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-2 text-xs sm:text-sm text-slate-700">
+        <div className="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-2 text-xs sm:text-sm text-slate-700 min-w-0">
           <div className="flex items-start gap-2">
             <GraduationCap className="w-3.5 h-3.5 text-slate-500 mt-0.5 flex-shrink-0" />
             <div className="min-w-0 break-words">
@@ -87,23 +97,26 @@ export default function JobCard({ job }: JobCardProps) {
               <span className="text-slate-600">{job.minEducation || (job as any).eligibility?.education || job.positions?.[0]?.minEducation || 'বিজ্ঞপ্তি অনুসারে'}</span>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Banknote className="w-3.5 h-3.5 text-slate-500 flex-shrink-0" />
-            <div className="min-w-0 truncate">
+          <div className="flex items-start gap-2">
+            <Banknote className="w-3.5 h-3.5 text-slate-500 mt-0.5 flex-shrink-0" />
+            <div className="min-w-0 break-words">
               <span className="font-bold text-slate-800">বেতন: </span>
               <span className="text-slate-600">{job.salary || job.positions?.[0]?.salary || 'জাতীয় পে স্কেল অনুযায়ী'}</span>
             </div>
           </div>
-          <div className="pt-2 border-t border-slate-200 text-xs sm:text-[13px] flex items-center justify-between gap-1.5 flex-wrap">
-            <span className="text-slate-500 whitespace-nowrap">শেষ তারিখ: <strong className="text-slate-800 font-bold">{(job as any).deadlineFormatted || (job.deadline ? new Date(job.deadline).toISOString().split('T')[0] : job.deadline)}</strong></span>
-            <span className="text-slate-500 whitespace-nowrap">
-              ফি:{' '}
+          <div className="pt-2 border-t border-slate-200 text-xs sm:text-[13px] flex flex-col items-start gap-1.5 sm:flex-row sm:items-start sm:justify-between min-w-0">
+            <div className="text-slate-500 w-full sm:w-auto sm:shrink-0 min-w-0 whitespace-normal break-words">
+              শেষ তারিখ:{' '}
               <strong className="text-slate-800 font-bold">
-                {job.feeRange
-                  ? `${job.feeRange} + ৳${job.serviceFee || 50}`
-                  : `৳${job.govtFee || (job as any).officialFee || 200} + ৳${job.serviceFee || 50}`}
+                {(job as any).deadlineFormatted || (job.deadline ? new Date(job.deadline).toISOString().split('T')[0] : job.deadline)}
               </strong>
-            </span>
+            </div>
+            <div className="text-slate-500 w-full sm:w-auto min-w-0 pr-2 sm:pr-0 whitespace-normal break-words [overflow-wrap:anywhere] leading-snug sm:text-right">
+              ফি:{' '}
+              <strong className="text-slate-800 font-bold whitespace-normal break-words [overflow-wrap:anywhere]">
+                {feeDisplay}
+              </strong>
+            </div>
           </div>
         </div>
       </div>

@@ -787,7 +787,7 @@ export default function HomePage() {
                     </div>
 
                     {/* Summary Card */}
-                    <div className="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-2 text-xs sm:text-sm text-slate-700">
+                    <div className="bg-slate-50 rounded-2xl p-3 border border-slate-200 space-y-2 text-xs sm:text-sm text-slate-700 min-w-0">
                       <div className="flex items-start gap-2">
                         <GraduationCap className="w-3.5 h-3.5 text-slate-500 mt-0.5 flex-shrink-0" />
                         <div className="min-w-0 break-words">
@@ -795,23 +795,38 @@ export default function HomePage() {
                           <span className="text-slate-600">{job.minEducation || (job as any).eligibility?.education || job.positions?.[0]?.minEducation || 'বিজ্ঞপ্তি অনুসারে'}</span>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <Banknote className="w-3.5 h-3.5 text-slate-500 flex-shrink-0" />
-                        <div className="min-w-0 truncate">
+                      <div className="flex items-start gap-2">
+                        <Banknote className="w-3.5 h-3.5 text-slate-500 mt-0.5 flex-shrink-0" />
+                        <div className="min-w-0 break-words">
                           <span className="font-bold text-slate-800">বেতন: </span>
                           <span className="text-slate-600">{job.salary || job.positions?.[0]?.salary || 'জাতীয় পে স্কেল অনুযায়ী'}</span>
                         </div>
                       </div>
-                      <div className="pt-2 border-t border-slate-200 text-xs sm:text-[13px] flex items-center justify-between gap-1.5 flex-wrap">
-                        <span className="text-slate-500 whitespace-nowrap">শেষ তারিখ: <strong className="text-slate-800 font-bold">{(job as any).deadlineFormatted || (job.deadline ? new Date(job.deadline).toISOString().split('T')[0] : job.deadline)}</strong></span>
-                        <span className="text-slate-500 whitespace-nowrap">
-                          ফি:{' '}
+                      <div className="pt-2 border-t border-slate-200 text-xs sm:text-[13px] flex flex-col items-start gap-1.5 sm:flex-row sm:items-start sm:justify-between min-w-0">
+                        <div className="text-slate-500 w-full sm:w-auto sm:shrink-0 min-w-0 whitespace-normal break-words">
+                          শেষ তারিখ:{' '}
                           <strong className="text-slate-800 font-bold">
-                            {job.feeRange
-                              ? `${job.feeRange} + ৳${job.serviceFee || 50}`
-                              : `৳${job.govtFee || (job as any).officialFee || 200} + ৳${job.serviceFee || 50}`}
+                            {(job as any).deadlineFormatted || (job.deadline ? new Date(job.deadline).toISOString().split('T')[0] : job.deadline)}
                           </strong>
-                        </span>
+                        </div>
+                        <div className="text-slate-500 w-full sm:w-auto min-w-0 pr-2 sm:pr-0 whitespace-normal break-words [overflow-wrap:anywhere] leading-snug sm:text-right">
+                          ফি:{' '}
+                          <strong className="text-slate-800 font-bold whitespace-normal break-words [overflow-wrap:anywhere]">
+                            {(() => {
+                              const cleanFeeRange = job.feeRange
+                                ? String(job.feeRange).replace(/\u00A0/g, ' ').trim()
+                                : '';
+                              if (!cleanFeeRange) {
+                                return `৳${job.govtFee || (job as any).officialFee || 200} + ৳${job.serviceFee || 50}`;
+                              }
+                              return cleanFeeRange.includes('মোট') ||
+                                cleanFeeRange.includes('সার্ভিস চার্জ') ||
+                                cleanFeeRange.includes('+')
+                                ? cleanFeeRange
+                                : `${cleanFeeRange} + ৳${job.serviceFee || 50}`;
+                            })()}
+                          </strong>
+                        </div>
                       </div>
                     </div>
 

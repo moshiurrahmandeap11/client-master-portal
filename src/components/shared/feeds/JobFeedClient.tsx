@@ -22,7 +22,8 @@ import { FeedType, FeedResult } from '@/types/feeds.types';
 import JobCard from '@/components/shared/JobCard';
 
 // Bengali numeral converter
-const toBn = (n: number | string) => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[+d]);
+const toBn = (n: number | string | null | undefined) =>
+  String(n ?? 0).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[+d]);
 
 interface Props {
   feedType: FeedType;
@@ -114,74 +115,65 @@ export default function JobFeedClient({
 
   const hasActiveFilters = query || selectedCategory !== 'all' || selectedDivision !== 'all' || selectedEducation !== 'all' || selectedStatus !== 'all';
 
+  const totalCount =
+    typeof result?.total === 'number'
+      ? result.total
+      : typeof (result as any)?.pagination?.total === 'number'
+        ? (result as any).pagination.total
+        : Array.isArray(result?.jobs)
+          ? result.jobs.length
+          : 0;
+
   return (
     <div className="space-y-6">
-      {/* Feed Page Header */}
-      <div className="bg-slate-900 text-white rounded-2xl sm:rounded-3xl p-6 sm:p-8 lg:p-10 shadow-xs border border-slate-800 relative overflow-hidden">
-        <div className="relative z-10 max-w-4xl">
-          <div className="flex flex-wrap items-center gap-2.5 mb-3">
-            <span className="inline-flex items-center gap-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[13px] font-bold px-3 py-1 rounded-full shadow-xs">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>{toBn(result.total)}টি বিজ্ঞপ্তি উপলব্ধ</span>
-            </span>
-            {dateBn && (
-              <span className="inline-flex items-center gap-1 bg-white/10 text-slate-200 border border-white/20 text-[13px] font-medium px-3 py-1 rounded-full">
-                <Calendar className="w-3.5 h-3.5 text-amber-300" />
-                <span>{dateBn}</span>
-              </span>
-            )}
-            {feedType === 'closing_soon' && (
-              <span className="inline-flex items-center gap-1 bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[13px] font-bold px-3 py-1 rounded-full">
-                <Flame className="w-3.5 h-3.5 text-rose-400" />
-                <span>শীঘ্রই শেষ</span>
-              </span>
-            )}
-            {feedType === 'featured' && (
-              <span className="inline-flex items-center gap-1 bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[13px] font-bold px-3 py-1 rounded-full">
-                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                <span>বিশেষ সার্কুলার</span>
-              </span>
-            )}
+      {/* Clean Minimal Header */}
+      <div className="space-y-2 pt-1 pb-3 border-b border-slate-200">
+        {dateBn && (
+          <div className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+            <Calendar className="w-3.5 h-3.5" />
+            <span>{dateBn}</span>
           </div>
+        )}
 
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight leading-tight">
-            {title}
-          </h1>
-          <p className="text-slate-300 text-[15px] sm:text-[16px] mt-2.5 leading-relaxed max-w-3xl">
+        <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-900 tracking-tight leading-snug">
+          {title}
+        </h1>
+        {subtitle && (
+          <p className="text-slate-600 text-xs sm:text-sm leading-relaxed max-w-3xl">
             {subtitle}
           </p>
+        )}
 
-          {/* Calendar Day Navigator if daily archive */}
-          {navigation && (
-            <div className="flex flex-wrap items-center gap-3 mt-5 pt-4 border-t border-white/10">
-              {navigation.prevDate && (
-                <Link
-                  href={`/daily-jobs/${navigation.prevDate}`}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 text-sm font-semibold transition-all border border-white/15"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                  <span>পূর্ববর্তী দিন ({navigation.prevDateBn})</span>
-                </Link>
-              )}
-              {navigation.nextDate && (
-                <Link
-                  href={`/daily-jobs/${navigation.nextDate}`}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 text-sm font-semibold transition-all border border-white/15"
-                >
-                  <span>পরবর্তী দিন ({navigation.nextDateBn})</span>
-                  <ChevronRight className="w-4 h-4" />
-                </Link>
-              )}
+        {/* Calendar Day Navigator if daily archive */}
+        {navigation && (
+          <div className="flex flex-wrap items-center gap-2 pt-2">
+            {navigation.prevDate && (
               <Link
-                href="/daily-jobs"
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-sm font-semibold transition-all ml-auto"
+                href={`/daily-jobs/${navigation.prevDate}`}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition-all border border-slate-200"
               >
-                <Calendar className="w-3.5 h-3.5" />
-                <span>সকল আর্কাইভ ক্যালেন্ডার</span>
+                <ChevronLeft className="w-4 h-4" />
+                <span>পূর্ববর্তী দিন ({navigation.prevDateBn})</span>
               </Link>
-            </div>
-          )}
-        </div>
+            )}
+            {navigation.nextDate && (
+              <Link
+                href={`/daily-jobs/${navigation.nextDate}`}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition-all border border-slate-200"
+              >
+                <span>পরবর্তী দিন ({navigation.nextDateBn})</span>
+                <ChevronRight className="w-4 h-4" />
+              </Link>
+            )}
+            <Link
+              href="/daily-jobs"
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs sm:text-sm font-semibold transition-all sm:ml-auto"
+            >
+              <Calendar className="w-3.5 h-3.5" />
+              <span>সকল আর্কাইভ ক্যালেন্ডার</span>
+            </Link>
+          </div>
+        )}
       </div>
 
       {/* Main Layout: Filter Sidebar + Job Grid */}
@@ -294,7 +286,7 @@ export default function JobFeedClient({
           <div className="flex items-center justify-between bg-white rounded-xl p-3 sm:p-4 border border-slate-200/80 shadow-xs">
             <div className="text-sm text-slate-700 font-medium">
               <span>মোট </span>
-              <span className="font-bold text-emerald-800">{toBn(result.total)}</span>
+              <span className="font-bold text-emerald-800">{toBn(totalCount)}</span>
               <span>টি সার্কুলার পাওয়া গেছে</span>
               {isLoading && <span className="ml-2 text-xs text-slate-400">লোড হচ্ছে...</span>}
             </div>

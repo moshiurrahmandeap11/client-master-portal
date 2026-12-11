@@ -770,6 +770,22 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
 
           {/* Mobile Menu Toggle Button */}
           <div className="flex lg:hidden items-center gap-2">
+            {isMounted && (
+              <Link
+                href={auth.isLoggedIn && auth.role === 'candidate' ? '/dashboard/saved-jobs' : '/saved-jobs'}
+                className="sm:hidden relative p-2 rounded-[7px] border border-slate-200 hover:bg-slate-50 text-slate-700 transition-all"
+                title="সংরক্ষিত / প্রিয় চাকরি"
+                aria-label="সংরক্ষিত চাকরি"
+              >
+                <Bookmark className="w-4 h-4 text-slate-600" />
+                {savedJobsCount > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 bg-emerald-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center ring-2 ring-white">
+                    {savedJobsCount > 9 ? '9+' : savedJobsCount}
+                  </span>
+                )}
+              </Link>
+            )}
+
             {!isMounted ? (
               <div className="w-14 h-8 rounded-xl bg-slate-100 animate-pulse" />
             ) : !auth.isLoggedIn ? (

@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, LayoutGrid, Bell, FileText, User } from 'lucide-react';
+import { Home, Bell, FileText, User } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import axiosInstance from '@/lib/axios';
 import { storage, AuthState } from '@/lib/store';
@@ -86,12 +86,6 @@ export default function MobileBottomNav() {
       isActive: pathname === '/',
     },
     {
-      label: 'ক্যাটাগরি',
-      href: '/categories',
-      icon: LayoutGrid,
-      isActive: pathname?.startsWith('/categories') || pathname === '/job-categories',
-    },
-    {
       label: 'নোটিফিকেশন',
       href: isCandidate ? '/dashboard/notifications' : '/notifications',
       icon: Bell,
@@ -120,7 +114,7 @@ export default function MobileBottomNav() {
       aria-label="মোবাইল ন্যাভিগেশন"
       className="fixed bottom-0 inset-x-0 z-40 md:hidden bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_20px_rgba(15,23,42,0.08)] pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="grid grid-cols-5 h-16 max-w-lg mx-auto">
+      <div className="grid grid-cols-4 h-16 max-w-lg mx-auto">
         {items.map((item) => {
           const Icon = item.icon;
           return (

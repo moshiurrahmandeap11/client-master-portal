@@ -4,7 +4,6 @@ import ConditionalLayout from '@/components/shared/layout/ConditionalLayout';
 import SweetAlertInitializer from '@/components/shared/SweetAlertInitializer';
 import { QueryProvider } from '@/providers/QueryProvider';
 import { serverApi } from '@/lib/server-api';
-import IntlClientWrapper from '@/components/shared/IntlClientWrapper';
 
 export const revalidate = 60;
 
@@ -188,19 +187,17 @@ export default async function RootLayout({
         suppressHydrationWarning
       >
         <SweetAlertInitializer />
-        <IntlClientWrapper>
-          <QueryProvider>
-            <ConditionalLayout 
-              initialSettings={settings} 
-              initialHomeHero={initialHomeHero}
-              initialHomeSections={initialHomeSections}
-              initialJobs={[]}
-              siteContainerClass={PUBLIC_SITE_CONTAINER}
-            >
-              {children}
-            </ConditionalLayout>
-          </QueryProvider>
-        </IntlClientWrapper>
+        <QueryProvider>
+          <ConditionalLayout 
+            initialSettings={settings} 
+            initialHomeHero={initialHomeHero}
+            initialHomeSections={initialHomeSections}
+            initialJobs={[]}
+            siteContainerClass={PUBLIC_SITE_CONTAINER}
+          >
+            {children}
+          </ConditionalLayout>
+        </QueryProvider>
       </body>
     </html>
   );

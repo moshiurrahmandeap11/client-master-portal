@@ -10,7 +10,6 @@ import {
   Users,
 } from 'lucide-react';
 import { usePlatformContext } from '@/components/shared/layout/ConditionalLayout';
-import { useTranslations } from 'next-intl';
 
 export interface HeroFeatureItem {
   title: string;
@@ -70,7 +69,6 @@ const DEFAULT_BOTTOM_FEATURES: HeroFeatureItem[] = [
 ];
 
 export default function HeroSection({ initialData }: { initialData?: HeroCmsData | null } = {}) {
-  const t = useTranslations('hero');
   const { homeHero } = usePlatformContext();
   const effectiveInitial = initialData || homeHero || null;
   const [cmsData, setCmsData] = useState<HeroCmsData | null>(effectiveInitial);
@@ -92,21 +90,21 @@ export default function HeroSection({ initialData }: { initialData?: HeroCmsData
   }, [isVideoModalOpen]);
 
   const hasCmsHero = Boolean(cmsData);
-  const titleLine1 = hasCmsHero ? (cmsData?.title ?? '') : t('titleLine1');
+  const titleLine1 = hasCmsHero ? (cmsData?.title ?? '') : 'চাকরির খবর';
   const titleLine2Prefix = hasCmsHero
     ? (cmsData?.content?.titleLine2Prefix ?? '')
-    : t('titleLine2Prefix');
+    : 'জানুন';
   const titleHighlight = hasCmsHero
     ? (cmsData?.content?.titleHighlight ?? '')
-    : t('titleHighlight');
+    : 'সবার আগে';
 
   const heroSubtitle = hasCmsHero
     ? (cmsData?.subtitle ?? '')
-    : t('subtitle');
+    : 'সরকারি ও বেসরকারি চাকরির সর্বশেষ বিজ্ঞপ্তি, আবেদন প্রক্রিয়া ও ক্যারিয়ার গাইড।';
 
-  const cta1Text = cmsData?.content?.ctaText || t('ctaPrimary');
+  const cta1Text = cmsData?.content?.ctaText || 'চাকরির বিজ্ঞপ্তি দেখুন';
   const cta1Url = cmsData?.content?.ctaUrl || '#circulars-section';
-  const cta2Text = cmsData?.content?.secondaryCtaText || t('ctaSecondary');
+  const cta2Text = cmsData?.content?.secondaryCtaText || 'ভিডিও দেখুন';
   const embedVideoUrl = toYouTubeEmbedUrl(
     cmsData?.content?.videoUrl || cmsData?.content?.secondaryCtaUrl
   );
@@ -114,10 +112,10 @@ export default function HeroSection({ initialData }: { initialData?: HeroCmsData
   const bgImageUrl = cmsData?.content?.imageUrl || '/images/hero-bg.jpg';
 
   const localizedDefaultFeatures: HeroFeatureItem[] = [
-    { title: t('reliableInfo'), desc: t('reliableInfoDesc') },
-    { title: t('fastUpdates'), desc: t('fastUpdatesDesc') },
-    { title: t('expertGuide'), desc: t('expertGuideDesc') },
-    { title: t('forEveryone'), desc: t('forEveryoneDesc') },
+    { title: 'নির্ভরযোগ্য তথ্য', desc: 'সঠিকতার পূর্ণ নিশ্চয়তা' },
+    { title: 'দ্রুত আপডেট', desc: 'সর্বশেষ চাকরির খবর' },
+    { title: 'বিশেষজ্ঞ গাইড', desc: 'ক্যারিয়ার পরামর্শ' },
+    { title: 'সবার জন্য', desc: 'সমান সুযোগ' },
   ];
 
   const bottomFeatures =

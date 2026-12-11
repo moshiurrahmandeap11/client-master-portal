@@ -2,7 +2,6 @@
 import React from 'react';
 import { usePathname } from 'next/navigation';
 import { usePlatformSettings, getPlatformContacts } from '@/hooks/usePlatformQueries';
-import { useTranslations } from 'next-intl';
 
 import Link from 'next/link';
 import { Briefcase, Phone, MessageSquare, Send, ShieldCheck, CheckCircle2 } from 'lucide-react';
@@ -108,7 +107,6 @@ export default function Footer({ initialSettings }: { initialSettings?: any } = 
   const hasFloatingBookingBar = Boolean(
     jobSlugMatch && !STATIC_JOB_LISTING_SLUGS.has(jobSlugMatch[1])
   );
-  const tFooter = useTranslations('footer');
   const { data: settings } = usePlatformSettings(initialSettings);
   const contacts = getPlatformContacts(settings);
   const phone = contacts.supportPhone;
@@ -161,17 +159,10 @@ export default function Footer({ initialSettings }: { initialSettings?: any } = 
 
           {/* Dynamic Footer Link Columns (Col 2, 3, 4) */}
           {footerCols.map((col, idx) => {
-            const colTitleKeyMap: Record<string, string> = {
-              'col-jobs': 'colJobs',
-              'col-education': 'colEducation',
-              'col-guides': 'colGuides',
-              'col-policies': 'colPolicies',
-            };
-            const translatedTitle = colTitleKeyMap[col.id] ? tFooter(colTitleKeyMap[col.id]) : col.title;
             return (
             <div key={col.id || idx}>
               <h4 className="text-white font-bold text-sm sm:text-base mb-3 sm:mb-3.5 border-b border-slate-800 pb-2">
-                {translatedTitle}
+                {col.title}
               </h4>
               <ul className="space-y-2 text-[13px] sm:text-[14px] text-slate-400">
                 {(col.links || []).map((link, lIdx) => (

@@ -24,8 +24,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import axiosInstance from '@/lib/axios';
 import { usePlatformSettings } from '@/hooks/usePlatformQueries';
 import { usePlatformContext } from '@/components/shared/layout/ConditionalLayout';
-import { useLocale, useTranslations } from 'next-intl';
-import LanguageSwitcher from '@/components/shared/LanguageSwitcher';
+
 
 interface DropdownItem {
   label: string;
@@ -132,8 +131,6 @@ const DEFAULT_NAV_ITEMS: NavMenuItem[] = [
 ];
 
 export default function Navbar({ initialSettings }: { initialSettings?: any } = {}) {
-  const t = useTranslations('nav');
-  const locale = useLocale();
   const pathname = usePathname();
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -353,32 +350,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
   const resolvedCustomMenu = customMenuCandidates.find(
     (arr) => Array.isArray(arr) && arr.length > 0
   );
-  const navLabelKeyMap: Record<string, string> = {
-    home: 'home',
-    'all-jobs': 'allJobs',
-    govt: 'govtJobs',
-    private: 'privateJobs',
-    categories: 'categories',
-    exam: 'examResults',
-    career: 'careerGuide',
-  };
-  const navHrefKeyMap: Record<string, string> = {
-    '/': 'home',
-    '/jobs': 'allJobs',
-    '/government-jobs': 'govtJobs',
-    '/private-jobs': 'privateJobs',
-    '/job-categories': 'categories',
-    '/exam-notices': 'examResults',
-    '/career-guides': 'careerGuide',
-  };
-  const baseNavItems: NavMenuItem[] = resolvedCustomMenu || DEFAULT_NAV_ITEMS;
-  const navItems: NavMenuItem[] = baseNavItems.map((item) => {
-    const key = navLabelKeyMap[item.id] || navHrefKeyMap[item.href];
-    return {
-      ...item,
-      label: key ? t(key) : item.label,
-    };
-  });
+  const navItems: NavMenuItem[] = resolvedCustomMenu || DEFAULT_NAV_ITEMS;
 
   // Dynamic visible count calculation based on calibrated typographical metrics and real DOM
   useEffect(() => {
@@ -470,7 +442,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
       if (resizeObserver) resizeObserver.disconnect();
       window.removeEventListener('resize', calculateVisibleItems);
     };
-  }, [navItems, auth.isLoggedIn, auth.role, isMounted, walletBalance, platformSettings, locale]);
+  }, [navItems, auth.isLoggedIn, auth.role, isMounted, walletBalance, platformSettings]);
 
   const userPhoto = (isMounted && !avatarError)
     ? (userProfile?.photoUrl || userProfile?.avatarUrl || (typeof window !== 'undefined' ? storage.getUser()?.photoUrl : ''))
@@ -613,9 +585,8 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
             )}
           </nav>
 
-          {/* Right Action Area: Language Switcher + Customizable Guest Buttons & User Widgets */}
+          {/* Right Action Area: Customizable Guest Buttons & User Widgets */}
           <div ref={rightAreaRef} className="hidden sm:flex items-center gap-2 flex-shrink-0 ml-auto z-10">
-            <LanguageSwitcher />
             
             {!isMounted ? (
               <div className="w-28 h-9 rounded-xl bg-slate-100/60 animate-pulse border border-slate-200" />
@@ -628,7 +599,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                     className="px-3 py-1.5 2xl:py-2 rounded-[7px] border border-slate-300 text-slate-800 bg-white hover:bg-slate-50 text-xs 2xl:text-sm font-semibold transition-all flex items-center gap-1.5 shadow-xs"
                   >
                     <LogIn className="w-3.5 h-3.5 text-slate-700" />
-                    <span>{platformSettings?.general?.guestButtons?.loginText || t('login')}</span>
+                    <span>{platformSettings?.general?.guestButtons?.loginText || 'লগইন'}</span>
                   </Link>
                 )}
 
@@ -638,7 +609,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                     className="px-3.5 py-1.5 2xl:py-2 rounded-[7px] bg-emerald-700 hover:bg-emerald-800 text-white text-xs 2xl:text-sm font-semibold shadow-xs transition-all flex items-center gap-1.5"
                   >
                     <UserCheck className="w-3.5 h-3.5 text-white" />
-                    <span>{platformSettings?.general?.guestButtons?.registerText || t('register')}</span>
+                    <span>{platformSettings?.general?.guestButtons?.registerText || 'ফ্রি রেজিস্ট্রেশন'}</span>
                   </Link>
                 )}
               </div>
@@ -682,7 +653,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                     className="flex items-center gap-1.5 bg-slate-900 text-white px-3 py-1.5 rounded-[7px] text-xs font-bold shadow"
                   >
                     <ShieldCheck className="w-3.5 h-3.5 text-slate-300" />
-                    <span>{t('admin')}</span>
+                    <span>অ্যাডমিন</span>
                   </Link>
                 )}
 
@@ -727,7 +698,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                           <div className="min-w-0 flex-1">
                             <div className="font-bold text-slate-800 truncate">{auth.name || 'ইউজার'}</div>
                             <div className="text-[10px] text-slate-500 font-medium">
-                              {auth.role === 'admin' ? 'Super Admin' : t('verifiedCandidate')}
+                              {auth.role === 'admin' ? 'Super Admin' : 'ভেরিফাইড প্রার্থী'}
                             </div>
                           </div>
                         </div>
@@ -740,7 +711,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                               className="flex items-center gap-2 px-4 py-2 hover:bg-slate-50 text-slate-700 font-medium text-xs transition-colors"
                             >
                               <UserCheck className="w-4 h-4 text-slate-500" />
-                              <span>{t('myProfile')}</span>
+                              <span>আমার প্রোফাইল</span>
                             </Link>
                             <Link
                               href="/dashboard/applications"
@@ -748,7 +719,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                               className="flex items-center gap-2 px-4 py-2 hover:bg-slate-50 text-slate-700 font-medium text-xs transition-colors"
                             >
                               <FileText className="w-4 h-4 text-slate-500" />
-                              <span>{t('myApplications')}</span>
+                              <span>আমার আবেদন ও ট্র্যাকিং</span>
                             </Link>
                             <Link
                               href="/dashboard/vault"
@@ -756,7 +727,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                               className="flex items-center gap-2 px-4 py-2 hover:bg-slate-50 text-slate-700 font-medium text-xs transition-colors"
                             >
                               <ShieldCheck className="w-4 h-4 text-slate-500" />
-                              <span>{t('docVault')}</span>
+                              <span>মাস্টার ডকুমেন্ট ভল্ট</span>
                             </Link>
                             <Link
                               href="/dashboard/wallet"
@@ -764,7 +735,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                               className="flex items-center gap-2 px-4 py-2 hover:bg-slate-50 text-slate-700 font-medium text-xs transition-colors"
                             >
                               <Wallet className="w-4 h-4 text-slate-500" />
-                              <span>{t('digitalWallet')}</span>
+                              <span>ডিজিটাল ওয়ালেট</span>
                             </Link>
                           </>
                         ) : (
@@ -774,7 +745,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                             className="flex items-center gap-2 px-4 py-2 hover:bg-slate-50 text-slate-700 font-medium transition-colors"
                           >
                             <ShieldCheck className="w-4 h-4 text-slate-500" />
-                            <span>{t('teamDashboard')}</span>
+                            <span>টিম ড্যাশবোর্ড</span>
                           </Link>
                         )}
 
@@ -786,7 +757,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                           className="w-full text-left flex items-center gap-2 px-4 py-2 text-rose-600 hover:bg-rose-50 font-medium transition-colors cursor-pointer"
                         >
                           <LogOut className="w-4 h-4" />
-                          <span>{t('logout')}</span>
+                          <span>লগআউট করুন</span>
                         </button>
                       </div>
                     )}
@@ -799,7 +770,6 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
 
           {/* Mobile Menu Toggle Button */}
           <div className="flex lg:hidden items-center gap-2">
-            <LanguageSwitcher className="sm:hidden" />
             {!isMounted ? (
               <div className="w-14 h-8 rounded-xl bg-slate-100 animate-pulse" />
             ) : !auth.isLoggedIn ? (
@@ -807,7 +777,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                 href="/login"
                 className="bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 rounded-[7px] text-xs font-semibold"
               >
-                {t('login')}
+                লগইন
               </Link>
             ) : (
               <Link 

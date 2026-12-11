@@ -159,12 +159,23 @@ export default function Footer({ initialSettings }: { initialSettings?: any } = 
 
           {/* Dynamic Footer Link Columns (Col 2, 3, 4) */}
           {footerCols.map((col, idx) => {
+            const isOddLastCol =
+              footerCols.length % 2 === 1 && idx === footerCols.length - 1;
             return (
-            <div key={col.id || idx}>
+            <div
+              key={col.id || idx}
+              className={isOddLastCol ? 'col-span-2 lg:col-span-1' : undefined}
+            >
               <h4 className="text-white font-bold text-sm sm:text-base mb-3 sm:mb-3.5 border-b border-slate-800 pb-2">
                 {col.title}
               </h4>
-              <ul className="space-y-2 text-[13px] sm:text-[14px] text-slate-400">
+              <ul
+                className={`text-[13px] sm:text-[14px] text-slate-400 ${
+                  isOddLastCol
+                    ? 'grid grid-cols-2 gap-x-4 gap-y-2 lg:block lg:space-y-2'
+                    : 'space-y-2'
+                }`}
+              >
                 {(col.links || []).map((link, lIdx) => (
                   <li key={lIdx}>
                     <Link href={link.url} className="hover:text-emerald-400 transition-colors flex items-start gap-1.5 leading-snug">

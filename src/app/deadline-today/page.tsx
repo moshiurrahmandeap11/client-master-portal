@@ -109,20 +109,14 @@ export default async function DeadlineTodayPage() {
           </Link>
         </div>
 
-        {/* Header Banner */}
-        <div className="bg-red-600 text-white rounded-3xl p-6 sm:p-8 lg:p-10 shadow-xs border border-red-700 relative overflow-hidden">
-          <div className="max-w-3xl space-y-3 relative z-10">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-300 text-xs font-bold animate-pulse">
-              <Clock className="w-4 h-4 text-rose-400" />
-              <span>আজকের জরুরি ডেডলাইন — {todayInfo.dateBn} ({todayInfo.dayBn})</span>
-            </div>
-            <h1 className="text-2xl sm:text-4xl font-black tracking-tight text-white">
-              আজকেই আবেদনের শেষ সময় ({CentralDeadlineEngine.toBn(todayJobs.length)}টি সার্কুলার)
-            </h1>
-            <p className="text-sm sm:text-base text-rose-100/90 leading-relaxed">
-              উক্ত সার্কুলারসমূহের অনলাইনে ফরম পূরণ ও এসএমএস ফি প্রদানের সময় আজ রাত ১১:৫৯ মিনিটে শেষ হবে। শেষ মুহূর্তের টেলিটক সার্ভার ট্রাফিক জ্যাম এড়াতে দ্রুত ১-ক্লিকে আবেদন সম্পন্ন করুন।
-            </p>
-          </div>
+        {/* Header */}
+        <div className="space-y-1.5 pt-1 pb-3 border-b border-slate-200">
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-slate-900 tracking-tight">
+            আজকেই আবেদনের শেষ সময় ({CentralDeadlineEngine.toBn(todayJobs.length)}টি সার্কুলার)
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-600">
+            আজকের ডেডলাইন — {todayInfo.dateBn} ({todayInfo.dayBn}) • রাত ১১:৫৯ মিনিট পর্যন্ত
+          </p>
         </div>
 
         {/* Jobs Grid */}

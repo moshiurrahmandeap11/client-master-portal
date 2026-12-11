@@ -1,5 +1,6 @@
 'use client';
 import { toBn, toEnDigits } from '@/lib/search-helper';
+import { formatDateBn, toBanglaNumber } from '@/lib/utils';
 import { jobsService, JobStatusCounts } from '@/services/jobs.service';
 import { useQuery } from '@tanstack/react-query';
 import { CentralDeadlineEngine } from '@/lib/deadlines/engine';
@@ -762,13 +763,13 @@ export default function HomePage() {
                       )}
                       <span className="bg-slate-100 text-slate-800 text-[11px] sm:text-xs font-normal px-2 py-0.5 rounded-md border border-slate-200 flex items-center gap-1 whitespace-nowrap">
                         <Users className="w-3 h-3 text-slate-600" />
-                        {(job as any).totalPositions || job.totalPosts || 1} টি পদ
+                        {toBanglaNumber((job as any).totalPositions || job.totalPosts || 1)} টি পদ
                       </span>
                       <span className={`sm:ml-auto text-[11px] sm:text-xs font-normal px-2 py-0.5 rounded-md flex items-center gap-1 whitespace-nowrap shrink-0 ${
                         isUrgent ? 'bg-emerald-50 text-emerald-800 border border-emerald-300' : 'bg-slate-100 text-slate-700 border border-slate-200'
                       }`}>
                         <Clock className="w-3 h-3" />
-                        {job.daysRemaining ?? Math.max(0, Math.ceil((new Date(job.deadline).getTime() - Date.now()) / (1000 * 60 * 60 * 24)))} দিন বাকি
+                        {toBanglaNumber(job.daysRemaining ?? Math.max(0, Math.ceil((new Date(job.deadline).getTime() - Date.now()) / (1000 * 60 * 60 * 24))))} দিন বাকি
                       </span>
                     </div>
 
@@ -804,7 +805,10 @@ export default function HomePage() {
                         <div className="text-slate-500 w-full sm:w-auto sm:shrink-0 min-w-0 whitespace-normal break-words">
                           শেষ তারিখ:{' '}
                           <strong className="text-slate-800 font-bold">
-                            {(job as any).deadlineFormatted || (job.deadline ? new Date(job.deadline).toISOString().split('T')[0] : job.deadline)}
+                            {(() => {
+                              const rawDeadline = (job as any).deadlineFormatted || job.deadline;
+                              return rawDeadline ? toBanglaNumber(formatDateBn(rawDeadline)) : 'চলমান';
+                            })()}
                           </strong>
                         </div>
                         <div className="text-slate-500 w-full sm:w-auto min-w-0 pr-2 sm:pr-0 whitespace-normal break-words [overflow-wrap:anywhere] leading-snug sm:text-right">

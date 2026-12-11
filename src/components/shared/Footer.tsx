@@ -1,10 +1,21 @@
 'use client';
 import React from 'react';
+import { usePathname } from 'next/navigation';
 import { usePlatformSettings, getPlatformContacts } from '@/hooks/usePlatformQueries';
 import { useTranslations } from 'next-intl';
 
 import Link from 'next/link';
 import { Briefcase, Phone, MessageSquare, Send, ShieldCheck, CheckCircle2 } from 'lucide-react';
+
+const STATIC_JOB_LISTING_SLUGS = new Set([
+  'jsc-pass',
+  'ssc-pass',
+  'hsc-pass',
+  'diploma-pass',
+  'bachelor-degree',
+  'masters-degree',
+  'no-experience',
+]);
 
 const Facebook = ({ className }: { className?: string }) => (
   <svg className={className} fill="currentColor" viewBox="0 0 24 24">
@@ -92,6 +103,11 @@ export const DEFAULT_FOOTER_COLUMNS: FooterColumnItem[] = [
 ];
 
 export default function Footer({ initialSettings }: { initialSettings?: any } = {}) {
+  const pathname = usePathname() || '';
+  const jobSlugMatch = pathname.match(/^\/jobs\/([^/]+)$/);
+  const hasFloatingBookingBar = Boolean(
+    jobSlugMatch && !STATIC_JOB_LISTING_SLUGS.has(jobSlugMatch[1])
+  );
   const tFooter = useTranslations('footer');
   const { data: settings } = usePlatformSettings(initialSettings);
   const contacts = getPlatformContacts(settings);
@@ -109,11 +125,17 @@ export default function Footer({ initialSettings }: { initialSettings?: any } = 
     : DEFAULT_FOOTER_COLUMNS;
   return (
     <footer className="w-full bg-slate-900 text-slate-300 border-t border-slate-800 text-sm mt-12 overflow-hidden">
-      <div className="w-full lg:w-10/12 mx-auto px-4 sm:px-6 lg:px-0 py-10 sm:py-12">
-        <div className={`grid grid-cols-1 sm:grid-cols-2 ${footerCols.length >= 4 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-8`}>
+      <div
+        className={`w-full lg:w-10/12 mx-auto px-4 sm:px-6 lg:px-0 pt-10 sm:pt-12 ${
+          hasFloatingBookingBar
+            ? 'pb-[calc(10rem+env(safe-area-inset-bottom))] md:pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-12'
+            : 'pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-12'
+        }`}
+      >
+        <div className={`grid grid-cols-2 ${footerCols.length >= 4 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-x-4 gap-y-7 sm:gap-8`}>
           
           {/* Col 1: About & Trust & Socials */}
-          <div className="space-y-4">
+          <div className="col-span-2 lg:col-span-1 space-y-4">
             <div className="flex items-center gap-2.5">
               {settings?.general?.logoUrl && settings.general.logoUrl !== '/icons/icon-192x192.png' && (
                 <img src={settings.general.logoUrl} alt={settings.general.siteName || 'চাকরি সেবা'} className="h-8 w-auto object-contain" />
@@ -148,14 +170,14 @@ export default function Footer({ initialSettings }: { initialSettings?: any } = 
             const translatedTitle = colTitleKeyMap[col.id] ? tFooter(colTitleKeyMap[col.id]) : col.title;
             return (
             <div key={col.id || idx}>
-              <h4 className="text-white font-bold text-base mb-3.5 border-b border-slate-800 pb-2">
+              <h4 className="text-white font-bold text-sm sm:text-base mb-3 sm:mb-3.5 border-b border-slate-800 pb-2">
                 {translatedTitle}
               </h4>
-              <ul className="space-y-2 text-[14px] text-slate-400">
+              <ul className="space-y-2 text-[13px] sm:text-[14px] text-slate-400">
                 {(col.links || []).map((link, lIdx) => (
                   <li key={lIdx}>
-                    <Link href={link.url} className="hover:text-emerald-400 transition-colors flex items-center gap-1.5">
-                      <span className="text-emerald-500">›</span>
+                    <Link href={link.url} className="hover:text-emerald-400 transition-colors flex items-start gap-1.5 leading-snug">
+                      <span className="text-emerald-500 shrink-0">›</span>
                       <span>{link.label}</span>
                     </Link>
                   </li>

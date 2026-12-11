@@ -954,13 +954,13 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
       </div>
 
       {/* 2.5. Keyword-rich Job Summary (Natural Editorial Snippet) */}
-      <section aria-label="নিয়োগ বিজ্ঞপ্তির সারসংক্ষেপ" className="job-summary-facts bg-slate-50 border border-slate-200 rounded-2xl sm:rounded-3xl p-3.5 sm:p-7 shadow-2xs space-y-3">
+      <section aria-label="নিয়োগ বিজ্ঞপ্তির সারসংক্ষেপ" className="job-summary-facts bg-slate-50 border border-slate-200 rounded-2xl sm:rounded-3xl px-2 py-3 sm:p-7 shadow-2xs space-y-3">
         <h2 className="text-lg sm:text-xl font-black text-slate-900 leading-snug">
           {job.organization} নিয়োগ বিজ্ঞপ্তি ২০২৬ — এক নজরে সারসংক্ষেপ (Job Overview)
         </h2>
 
         {job.bengaliDescription ? (
-          <div className="job-editorial-lead bg-slate-50/70 p-5 sm:p-6 rounded-2xl border border-slate-200/80">
+          <div className="job-editorial-lead p-0 border-0 bg-transparent sm:bg-slate-50/70 sm:p-6 sm:rounded-2xl sm:border sm:border-slate-200/80">
             <EditorialContentRenderer content={job.bengaliDescription} />
           </div>
         ) : (
@@ -1978,7 +1978,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
       )}
 
       {/* 11. Sticky Mobile & Tablet Floating Booking Bar */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 p-3 px-4 shadow-2xl lg:hidden flex items-center justify-between gap-3">
+      <div className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] md:bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/90 p-3 px-4 md:pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(15,23,42,0.08)] lg:hidden flex items-center justify-between gap-3">
         <div className="space-y-0.5 min-w-0">
           <div className="text-[11px] font-bold text-rose-600 flex items-center gap-1">
             <Clock className="w-3 h-3" />

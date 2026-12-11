@@ -96,7 +96,7 @@ export default function ConditionalLayout({
   return (
     <PlatformContext.Provider value={{ settings, homeHero, homeSections, initialJobs: initialJobs || [], siteContainerClass }}>
       <CandidateDataProvider>
-        <div className="min-h-screen flex flex-col pb-16 md:pb-0">
+        <div className="min-h-screen flex flex-col">
           <Navbar initialSettings={settings} />
           <div className={`${siteContainerClass} flex-grow flex flex-col`}>
             <main className="flex-grow">

@@ -746,27 +746,25 @@ export default function HomePage() {
 
                   <div className="space-y-3.5 sm:space-y-4">
                     {/* Badges Bar */}
-                    <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                        <span className="bg-slate-100 text-slate-800 text-[11px] sm:text-xs font-normal px-2 py-0.5 rounded-md border border-slate-200 whitespace-nowrap">
-                          {job.categoryLabel || (job as any).category?.titleBn || 'সরকারি'}
-                        </span>
-                        {job.positions && job.positions.length > 1 ? (
-                          <span className="bg-slate-100 text-slate-800 text-[11px] sm:text-xs font-normal px-2 py-0.5 rounded-md border border-slate-200 flex items-center gap-1 whitespace-nowrap">
-                            <Layers className="w-3 h-3 text-slate-600" />
-                            <span>{job.positions.length}টি ভিন্ন পদ {job.grade || job.positions?.[0]?.grade ? `(${job.grade || job.positions?.[0]?.grade})` : ''}</span>
-                          </span>
-                        ) : (
-                          <span className="bg-slate-100 text-slate-800 text-[11px] sm:text-xs font-normal px-2 py-0.5 rounded-md border border-slate-200 whitespace-nowrap">
-                            {job.grade || job.positions?.[0]?.grade || 'সরকারি গ্রেড'}
-                          </span>
-                        )}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="bg-slate-100 text-slate-800 text-[11px] sm:text-xs font-normal px-2 py-0.5 rounded-md border border-slate-200 whitespace-nowrap">
+                        {job.categoryLabel || (job as any).category?.titleBn || 'সরকারি'}
+                      </span>
+                      {job.positions && job.positions.length > 1 ? (
                         <span className="bg-slate-100 text-slate-800 text-[11px] sm:text-xs font-normal px-2 py-0.5 rounded-md border border-slate-200 flex items-center gap-1 whitespace-nowrap">
-                          <Users className="w-3 h-3 text-slate-600" />
-                          {(job as any).totalPositions || job.totalPosts || 1} টি পদ
+                          <Layers className="w-3 h-3 text-slate-600" />
+                          <span>{job.positions.length}টি ভিন্ন পদ {job.grade || job.positions?.[0]?.grade ? `(${job.grade || job.positions?.[0]?.grade})` : ''}</span>
                         </span>
-                      </div>
-                      <span className={`text-[11px] sm:text-xs font-normal px-2 py-0.5 rounded-md flex items-center gap-1 whitespace-nowrap shrink-0 ${
+                      ) : (
+                        <span className="bg-slate-100 text-slate-800 text-[11px] sm:text-xs font-normal px-2 py-0.5 rounded-md border border-slate-200 whitespace-nowrap">
+                          {job.grade || job.positions?.[0]?.grade || 'সরকারি গ্রেড'}
+                        </span>
+                      )}
+                      <span className="bg-slate-100 text-slate-800 text-[11px] sm:text-xs font-normal px-2 py-0.5 rounded-md border border-slate-200 flex items-center gap-1 whitespace-nowrap">
+                        <Users className="w-3 h-3 text-slate-600" />
+                        {(job as any).totalPositions || job.totalPosts || 1} টি পদ
+                      </span>
+                      <span className={`sm:ml-auto text-[11px] sm:text-xs font-normal px-2 py-0.5 rounded-md flex items-center gap-1 whitespace-nowrap shrink-0 ${
                         isUrgent ? 'bg-emerald-50 text-emerald-800 border border-emerald-300' : 'bg-slate-100 text-slate-700 border border-slate-200'
                       }`}>
                         <Clock className="w-3 h-3" />

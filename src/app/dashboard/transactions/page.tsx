@@ -27,27 +27,51 @@ import { CustomSelect } from '@/components/ui/Select';
 import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 import { WalletTransaction, CandidateProfile } from '@/types';
 
-const normalizeTx = (t: any): WalletTransaction => ({
+const normalizeTx = (t: any): WalletTransaction & { rollNumber?: string } => ({
   ...t,
   date: t.date || t.createdAt || new Date().toISOString(),
   amount: Number(t.amount || 0),
   status: typeof t.status === 'string' ? t.status.toLowerCase() : 'completed',
   type: typeof t.type === 'string' ? t.type.toLowerCase() : 'recharge',
+  rollNumber: t.rollNumber || t.rollNo || t.teletalkRollNumber || t.application?.rollNumber || t.metadata?.rollNumber || undefined,
 });
 
 export default function TransactionsPage() {
-  const [txs, setTxs] = useState<WalletTransaction[]>([]);
+  const [txs, setTxs] = useState<Array<WalletTransaction & { rollNumber?: string }>>([]);
+  const [appRollMap, setAppRollMap] = useState<Record<string, string>>({});
   const [profile, setProfile] = useState<CandidateProfile>(storage.getUser());
   const [isMounted, setIsMounted] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | 'recharge' | 'fee_deduction' | 'refund'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'completed' | 'pending' | 'failed'>('all');
-  const [selectedReceipt, setSelectedReceipt] = useState<WalletTransaction | null>(null);
+  const [selectedReceipt, setSelectedReceipt] = useState<(WalletTransaction & { rollNumber?: string }) | null>(null);
+
+  const buildRollMap = (apps: any[]): Record<string, string> => {
+    const map: Record<string, string> = {};
+    for (const app of apps) {
+      const roll = app?.rollNumber || app?.teletalkRollNumber || app?.rollNo;
+      if (!roll) continue;
+      if (app.id) map[String(app.id)] = String(roll);
+      if (app.trackingNumber) map[String(app.trackingNumber)] = String(roll);
+      if (app.transactionId) map[String(app.transactionId)] = String(roll);
+    }
+    return map;
+  };
 
   const loadTransactions = useCallback(() => {
     const local = storage.getTransactions().map(normalizeTx);
     setTxs(local);
     setProfile(storage.getUser());
+    setAppRollMap(buildRollMap(storage.getApplications()));
+
+    fetchWithAuth('/api/applications', { cache: 'no-store' })
+      .then(res => res.ok ? res.json() : null)
+      .then(data => {
+        if (Array.isArray(data?.applications)) {
+          setAppRollMap(buildRollMap(data.applications));
+        }
+      })
+      .catch(() => {});
 
     fetchWithAuth('/api/wallet/transactions', {
       cache: 'no-store' 
@@ -122,7 +146,9 @@ export default function TransactionsPage() {
         const matchDesc = (tx.description || '').toLowerCase().includes(q);
         const matchMethod = (tx.method || '').toLowerCase().includes(q);
         const matchAmount = String(tx.amount).includes(q);
-        if (!matchTrx && !matchDesc && !matchMethod && !matchAmount) return false;
+        const resolvedRoll = tx.rollNumber || appRollMap[String((tx as any).referenceId || '')] || appRollMap[String(tx.trxId || '')] || '';
+        const matchRoll = resolvedRoll.toLowerCase().includes(q);
+        if (!matchTrx && !matchDesc && !matchMethod && !matchAmount && !matchRoll) return false;
       }
 
       return true;
@@ -275,7 +301,9 @@ export default function TransactionsPage() {
             </div>
           </div>
         ) : (
-          filteredTxs.map((tx) => (
+          filteredTxs.map((tx) => {
+            const resolvedRoll = tx.rollNumber || appRollMap[String((tx as any).referenceId || '')] || appRollMap[String(tx.trxId || '')];
+            return (
             <div
               key={tx.id}
               className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all hover:border-slate-300"
@@ -290,6 +318,14 @@ export default function TransactionsPage() {
                   <h4 className="font-bold text-xs sm:text-sm text-slate-900">{tx.description}</h4>
                   <div className="text-[11px] text-slate-500 flex flex-wrap items-center gap-2">
                     <span className="font-mono font-bold text-slate-700">TrxID: {tx.trxId}</span>
+                    {resolvedRoll && (
+                      <>
+                        <span>•</span>
+                        <span className="font-mono font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">
+                          রোল: {resolvedRoll}
+                        </span>
+                      </>
+                    )}
                     <span>•</span>
                     <span>মাধ্যম: <strong>{tx.method || 'Wallet'}</strong></span>
                     <span>•</span>
@@ -324,7 +360,7 @@ export default function TransactionsPage() {
 
                 <button
                   type="button"
-                  onClick={() => setSelectedReceipt(tx)}
+                  onClick={() => setSelectedReceipt({ ...tx, rollNumber: resolvedRoll })}
                   className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl flex items-center gap-1 transition-colors cursor-pointer"
                   title="মানি রসিদ দেখুন"
                 >
@@ -333,7 +369,8 @@ export default function TransactionsPage() {
                 </button>
               </div>
             </div>
-          ))
+            );
+          })
         )}
       </div>
 
@@ -399,6 +436,12 @@ export default function TransactionsPage() {
                   <span className="text-slate-500">ট্রানজ্যাকশন আইডি (TrxID):</span>
                   <strong className="font-mono text-slate-800 font-bold">{selectedReceipt.trxId}</strong>
                 </div>
+                {selectedReceipt.rollNumber && (
+                  <div className="flex justify-between">
+                    <span className="text-slate-500">রোল নম্বর:</span>
+                    <strong className="font-mono text-emerald-700 font-bold">{selectedReceipt.rollNumber}</strong>
+                  </div>
+                )}
                 <div className="flex justify-between items-center pt-2 border-t border-slate-100">
                   <span className="text-slate-500">পেমেন্ট স্ট্যাটাস:</span>
                   <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${

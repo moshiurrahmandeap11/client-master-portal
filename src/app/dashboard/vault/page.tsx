@@ -104,7 +104,7 @@ export default function DocumentVaultPage() {
   // Filter custom documents from full list
   const customDocumentsList = documents.filter(d => 
     d.type === 'custom' || 
-    (!['photo', 'signature', 'nid_front', 'nid_back', 'father_nid', 'mother_nid', 'nagorik_certificate', 'birth_certificate', 'character_certificate', 'quota_certificate'].includes(d.type))
+    (!['photo', 'signature', 'nid_front', 'nid_back', 'father_nid', 'mother_nid', 'nagorik_certificate', 'birth_certificate', 'character_certificate', 'quota_certificate', 'noc_certificate', 'experience_certificate'].includes(d.type))
   );
 
   const handleUploadCustomDoc = async (e: React.FormEvent) => {
@@ -234,6 +234,8 @@ export default function DocumentVaultPage() {
         birth_certificate: 'birthCertificateUrl',
         character_certificate: 'characterCertificateUrl',
         quota_certificate: 'quotaCertificateUrl',
+        noc_certificate: 'nocCertificateUrl',
+        experience_certificate: 'experienceCertificateUrl',
       };
       const key = fieldMap[docType];
       if (key) {
@@ -487,6 +489,20 @@ export default function DocumentVaultPage() {
       desc: 'মুক্তিযোদ্ধা, ক্ষুদ্র নৃ-গোষ্ঠী বা প্রতিবন্ধী সনদ',
       url: userProfile?.quotaCertificateUrl,
       icon: 'sparkles'
+    },
+    {
+      type: 'noc_certificate',
+      title: 'বিভাগীয় অনাপত্তিপত্র (NOC)',
+      desc: 'বিভাগীয় প্রার্থীদের (৩৫ বছর বয়স কোটা) জন্য বর্তমান কর্মস্থলের অনাপত্তিপত্র',
+      url: (userProfile as any)?.nocCertificateUrl || (userProfile as any)?.nocUrl,
+      icon: 'govt'
+    },
+    {
+      type: 'experience_certificate',
+      title: 'অভিজ্ঞতা সনদপত্র (Experience Certificate)',
+      desc: 'পূর্ববর্তী বা বর্তমান চাকরির অভিজ্ঞতা সনদ (অভিজ্ঞতা ভিত্তিক পদের জন্য)',
+      url: (userProfile as any)?.experienceCertificateUrl || (userProfile as any)?.experienceUrl,
+      icon: 'certificate'
     }
   ];
 

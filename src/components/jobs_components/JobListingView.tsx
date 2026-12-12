@@ -31,7 +31,8 @@ import { JobCircular } from '@/types';
 import { storage } from '@/lib/store';
 import JobCard from '@/components/shared/JobCard';
 import { matchJobQuery, matchGradeComprehensive, matchDistrictComprehensive, normalizeBangla, parseSalaryRange, toBn } from '@/lib/search-helper';
-import { fetchPublicJobs } from '@/services/jobs.service';
+import { useQuery } from '@tanstack/react-query';
+import { fetchPublicJobs, jobsService } from '@/services/jobs.service';
 import { CentralDeadlineEngine } from '@/lib/deadlines/engine';
 
 interface BreadcrumbItem {
@@ -45,6 +46,7 @@ interface JobListingViewProps {
   badge?: string;
   breadcrumbs: BreadcrumbItem[];
   filterType?: string;
+  defaultDistrict?: string;
   seoDescription?: string;
   seoTextContent?: {
     heading: string;
@@ -62,6 +64,7 @@ function JobListingViewContent({
   badge = 'চলমান নিয়োগ',
   breadcrumbs,
   filterType = 'all',
+  defaultDistrict,
   seoDescription,
   seoTextContent,
   canonicalUrl
@@ -70,7 +73,7 @@ function JobListingViewContent({
   const initialQ = searchParams?.get('q') || searchParams?.get('search') || '';
   const initialCat = searchParams?.get('category') || 'all';
   const initialGrade = searchParams?.get('grade') || 'all';
-  const initialDistrict = searchParams?.get('district') || 'all';
+  const initialDistrict = searchParams?.get('district') || defaultDistrict || 'all';
   const initialSalary = searchParams?.get('salary') || 'all';
 
   const [jobs, setJobs] = useState<JobCircular[]>([]);
@@ -143,6 +146,34 @@ function JobListingViewContent({
       window.history.replaceState(null, '', nextUrl);
     }
   }, [searchQuery, selectedCategory, selectedGrade, selectedDistrict, selectedSalary]);
+
+  const { data: liveCategories = [] } = useQuery({
+    queryKey: ['job-categories'],
+    queryFn: () => jobsService.getCategories(),
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
+  const dynamicCategoryOptions = useMemo(() => {
+    const defaults = [
+      { value: 'govt', label: 'সরকারি চাকরি' },
+      { value: 'company', label: 'কোম্পানি ও স্বায়ত্তশাসিত' },
+      { value: 'defense', label: 'প্রতিরক্ষা ও পুলিশ' },
+      { value: 'bank', label: 'ব্যাংক ও আর্থিক' },
+      { value: 'health', label: 'স্বাস্থ্য ও চিকিৎসা' },
+      { value: 'engineer', label: 'প্রকৌশল ও টেকনিক্যাল' },
+      { value: 'teacher', label: 'শিক্ষক নিয়োগ' },
+      { value: 'railway', label: 'বাংলাদেশ রেলওয়ে' },
+    ];
+    const active = Array.isArray(liveCategories)
+      ? liveCategories.filter((c: any) => c.is_active !== false && c.isActive !== false)
+      : [];
+    if (active.length === 0) return defaults;
+    return active.map((c: any) => ({
+      value: c.slug,
+      label: c.name_bn || c.titleBn || c.name_en || c.slug,
+    }));
+  }, [liveCategories]);
 
   // Filter jobs based on filterType and active interactive selectors
   const filteredJobs = useMemo(() => {
@@ -591,14 +622,20 @@ function JobListingViewContent({
         const orgN = normalizeBangla(job.organization);
         const titleN = normalizeBangla(job.title);
         if (selectedCategory === 'govt' && !(cat === 'govt' || cat === 'railway' || catLbl.includes('সরকারি') || catLbl.includes('বিসিএস'))) return false;
-        if (selectedCategory === 'company' && !(cat === 'company' || cat === 'private' || catLbl.includes('কোম্পানি') || catLbl.includes('স্বায়ত্তশাসিত'))) return false;
-        if (selectedCategory === 'bank' && !(cat === 'bank' || catLbl.includes('ব্যাংক') || orgN.includes('ব্যাংক'))) return false;
-        if (selectedCategory === 'defense' && !(cat === 'defense' || catLbl.includes('প্রতিরক্ষা') || catLbl.includes('নিরাপত্তা') || catLbl.includes('পুলিশ'))) return false;
-        if (selectedCategory === 'health' && !(cat === 'health' || catLbl.includes('স্বাস্থ্য') || titleN.includes('নার্স') || titleN.includes('মেডিকেল'))) return false;
-        if (selectedCategory === 'railway' && !(cat === 'railway' || catLbl.includes(normalizeBangla('রেলওয়ে')) || orgN.includes(normalizeBangla('রেলওয়ে')))) return false;
-        if (selectedCategory === 'teacher' && !(cat === 'teacher' || catLbl.includes('শিক্ষক') || titleN.includes('শিক্ষক'))) return false;
-        if (selectedCategory === 'engineer' && !(cat === 'engineer' || titleN.includes('প্রকৌশলী') || titleN.includes(normalizeBangla('ইঞ্জিনিয়ার')))) return false;
-        if (selectedCategory === 'ngo' && !(cat === 'ngo' || catLbl.includes('এনজিও'))) return false;
+        else if (selectedCategory === 'company' && !(cat === 'company' || cat === 'private' || catLbl.includes('কোম্পানি') || catLbl.includes('স্বায়ত্তশাসিত'))) return false;
+        else if (selectedCategory === 'bank' && !(cat === 'bank' || catLbl.includes('ব্যাংক') || orgN.includes('ব্যাংক'))) return false;
+        else if (selectedCategory === 'defense' && !(cat === 'defense' || catLbl.includes('প্রতিরক্ষা') || catLbl.includes('নিরাপত্তা') || catLbl.includes('পুলিশ'))) return false;
+        else if (selectedCategory === 'health' && !(cat === 'health' || catLbl.includes('স্বাস্থ্য') || titleN.includes('নার্স') || titleN.includes('মেডিকেল'))) return false;
+        else if (selectedCategory === 'railway' && !(cat === 'railway' || catLbl.includes(normalizeBangla('রেলওয়ে')) || orgN.includes(normalizeBangla('রেলওয়ে')))) return false;
+        else if (selectedCategory === 'teacher' && !(cat === 'teacher' || catLbl.includes('শিক্ষক') || titleN.includes('শিক্ষক'))) return false;
+        else if (selectedCategory === 'engineer' && !(cat === 'engineer' || titleN.includes('প্রকৌশলী') || titleN.includes(normalizeBangla('ইঞ্জিনিয়ার')))) return false;
+        else if (selectedCategory === 'ngo' && !(cat === 'ngo' || catLbl.includes('এনজিও'))) return false;
+        else if (!['govt', 'company', 'bank', 'defense', 'health', 'railway', 'teacher', 'engineer', 'ngo'].includes(selectedCategory)) {
+          const selN = normalizeBangla(selectedCategory);
+          const matchedOpt = dynamicCategoryOptions.find((o) => o.value === selectedCategory);
+          const labelN = matchedOpt ? normalizeBangla(matchedOpt.label) : selN;
+          if (!(cat === selN || catLbl.includes(labelN) || catLbl.includes(selN) || titleN.includes(labelN))) return false;
+        }
       }
 
       // 3. Interactive Grade Filter
@@ -902,14 +939,11 @@ function JobListingViewContent({
               className="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-600/30 cursor-pointer text-xs"
             >
               <option value="all">সকল ক্যাটাগরি</option>
-              <option value="govt">সরকারি চাকরি</option>
-              <option value="company">কোম্পানি ও স্বায়ত্তশাসিত</option>
-              <option value="defense">প্রতিরক্ষা ও পুলিশ</option>
-              <option value="bank">ব্যাংক ও আর্থিক</option>
-              <option value="health">স্বাস্থ্য ও চিকিৎসা</option>
-              <option value="engineer">প্রকৌশল ও টেকনিক্যাল</option>
-              <option value="teacher">শিক্ষক নিয়োগ</option>
-              <option value="railway">বাংলাদেশ রেলওয়ে</option>
+              {dynamicCategoryOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
             </select>
           </div>
 

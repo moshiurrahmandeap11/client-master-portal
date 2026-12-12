@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { 
@@ -43,6 +43,8 @@ function ReportJobClient() {
   const [reporterEmail, setReporterEmail] = useState('');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [alreadyReported, setAlreadyReported] = useState(false);
+  const submitLockRef = useRef(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submittedData, setSubmittedData] = useState<{ trackingCode: string; message: string } | null>(null);
 
@@ -59,7 +61,15 @@ function ReportJobClient() {
     const paramUrl = searchParams.get('url');
 
     if (paramTitle) setJobTitle(paramTitle);
-    if (paramId) setJobId(paramId);
+    if (paramId) {
+      setJobId(paramId);
+      try {
+        const reported = JSON.parse(localStorage.getItem('cs_reported_jobs') || '[]');
+        if (Array.isArray(reported) && reported.includes(paramId)) {
+          setAlreadyReported(true);
+        }
+      } catch {}
+    }
     if (paramUrl) setJobUrl(paramUrl);
 
     // 2. Pre-fill reporter info if logged in
@@ -73,11 +83,13 @@ function ReportJobClient() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitLockRef.current || isSubmitting || alreadyReported) return;
     if (!jobTitle.trim() || !details.trim()) {
       setErrorMsg('বিজ্ঞপ্তির নাম এবং বিস্তারিত বিবরণ পূরণ করা আবশ্যক।');
       return;
     }
 
+    submitLockRef.current = true;
     setIsSubmitting(true);
     setErrorMsg(null);
 
@@ -101,8 +113,28 @@ function ReportJobClient() {
       });
 
       const data = await res.json();
+      if (res.status === 409) {
+        setAlreadyReported(true);
+        if (jobId) {
+          try {
+            const prev = JSON.parse(localStorage.getItem('cs_reported_jobs') || '[]');
+            const next = Array.isArray(prev) ? Array.from(new Set([...prev, jobId])) : [jobId];
+            localStorage.setItem('cs_reported_jobs', JSON.stringify(next));
+          } catch {}
+        }
+        throw new Error('আপনি এই জবে ইতিমধ্যে রিপোর্ট করেছেন।');
+      }
       if (!res.ok || !data.success) {
         throw new Error(data.message || data.error || 'অভিযোগ সাবমিট করা সম্ভব হয়নি।');
+      }
+
+      if (jobId) {
+        setAlreadyReported(true);
+        try {
+          const prev = JSON.parse(localStorage.getItem('cs_reported_jobs') || '[]');
+          const next = Array.isArray(prev) ? Array.from(new Set([...prev, jobId])) : [jobId];
+          localStorage.setItem('cs_reported_jobs', JSON.stringify(next));
+        } catch {}
       }
 
       setSubmittedData({
@@ -112,6 +144,7 @@ function ReportJobClient() {
     } catch (err: any) {
       setErrorMsg(err.message || 'সার্ভার যোগাযোগে ত্রুটি হয়েছে।');
     } finally {
+      submitLockRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -369,10 +402,12 @@ function ReportJobClient() {
               <button
                 type="submit"
                 data-testid="report-submit-btn"
-                disabled={isSubmitting}
-                className="w-full py-3.5 bg-rose-600 hover:bg-rose-700 disabled:bg-rose-400 text-white rounded-xl font-black text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
+                disabled={isSubmitting || alreadyReported}
+                className="w-full py-3.5 bg-rose-600 hover:bg-rose-700 disabled:bg-rose-400 disabled:cursor-not-allowed text-white rounded-xl font-black text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
-                {isSubmitting ? (
+                {alreadyReported ? (
+                  <span>আপনি এই জবে ইতিমধ্যে রিপোর্ট করেছেন</span>
+                ) : isSubmitting ? (
                   <>
                     <RefreshCw className="w-4 h-4 animate-spin" />
                     <span>অভিযোগ জমা নেওয়া হচ্ছে...</span>

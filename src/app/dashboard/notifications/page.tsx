@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { NotificationItem } from '@/types';
 import { storage } from '@/lib/store';
-import { fetchWithAuth } from '@/lib/axios';
+import { axiosInstance, fetchWithAuth } from '@/lib/axios';
 import { showError } from '@/lib/sweetalert';
 import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 
@@ -44,25 +44,31 @@ export default function NotificationsPage() {
   const fetchNotifications = async () => {
     setIsLoading(true);
     try {
-      const token = storage.getToken();
-      const headers: Record<string, string> = {};
-      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const res = await axiosInstance.get('/api/candidate/notifications');
+      const data = res.data;
+      const rawList = Array.isArray(data?.notifications)
+        ? data.notifications
+        : Array.isArray(data?.data)
+        ? data.data
+        : Array.isArray(data)
+        ? data
+        : null;
 
-      const res = await fetchWithAuth('/api/candidate/notifications', { headers, credentials: 'include' });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.success && Array.isArray(data.notifications)) {
-          const normalized = data.notifications.map((n: any) => ({
-            ...n,
-            read: n.read ?? n.isRead ?? false,
-            date: n.date || n.createdAt || new Date().toISOString(),
-            link: n.link || n.actionUrl,
-          }));
-          setNotifications(normalized);
-          setUnreadCount(typeof data.unreadCount === 'number' ? data.unreadCount : normalized.filter((n: any) => !n.read).length);
-          setIsLoading(false);
-          return;
-        }
+      if (rawList !== null) {
+        const normalized = rawList.map((n: any) => ({
+          ...n,
+          read: Boolean(n.read ?? n.isRead ?? false),
+          date: n.date || n.createdAt || new Date().toISOString(),
+          link: n.link || n.actionUrl,
+        }));
+        setNotifications(normalized);
+        setUnreadCount(
+          typeof data?.unreadCount === 'number'
+            ? data.unreadCount
+            : normalized.filter((n: any) => !n.read).length
+        );
+        setIsLoading(false);
+        return;
       }
     } catch {
       // Fallback to local storage if offline
@@ -76,7 +82,7 @@ export default function NotificationsPage() {
   };
 
   useEffect(() => {
-    fetchNotifications().finally(() => setIsLoading(false));
+    fetchNotifications();
   }, []);
 
   const handleMarkRead = async (id: string) => {

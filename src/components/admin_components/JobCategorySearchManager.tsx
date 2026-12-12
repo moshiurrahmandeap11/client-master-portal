@@ -77,7 +77,9 @@ export default function JobCategorySearchManager() {
     setCategoryError(null);
     try {
       const res = await fetch('/api/admin/categories', {
-        headers: getAdminHeaders()
+        headers: getAdminHeaders(),
+        credentials: 'include',
+        cache: 'no-store'
       });
       if (res.ok) {
         const data = await res.json();
@@ -98,7 +100,9 @@ export default function JobCategorySearchManager() {
   const fetchJobs = useCallback(async () => {
     try {
       const res = await fetch('/api/admin/jobs?limit=500', {
-        headers: getAdminHeaders()
+        headers: getAdminHeaders(),
+        credentials: 'include',
+        cache: 'no-store'
       });
       if (res.ok) {
         const data = await res.json();
@@ -116,7 +120,9 @@ export default function JobCategorySearchManager() {
     setIsLoadingAnalytics(true);
     try {
       const res = await fetch('/api/admin/search/analytics', {
-        headers: getAdminHeaders()
+        headers: getAdminHeaders(),
+        credentials: 'include',
+        cache: 'no-store'
       });
       if (res.ok) {
         const data = await res.json();

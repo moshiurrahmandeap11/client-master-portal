@@ -61,6 +61,7 @@ import JobLogo from '@/components/shared/JobLogo';
 import SeamlessPdfAsImages from '@/components/common/SeamlessPdfAsImages';
 import { useCandidateData } from '@/components/shared/CandidateDataProvider';
 import { storage, AuthState } from '@/lib/store';
+import { formatDateBn } from '@/lib/utils';
 import { JobCircular, JobPosition, CandidateProfile, EligibilityResult } from '@/types';
 
 function EditorialContentRenderer({ content }: { content: string }) {
@@ -140,9 +141,9 @@ function EditorialContentRenderer({ content }: { content: string }) {
 
         if (trimmed.startsWith('# ')) {
           return (
-            <h1 key={pIdx} className="text-xl sm:text-2xl font-black text-slate-900 mt-4 mb-2">
+            <h2 key={pIdx} className="text-xl sm:text-2xl font-black text-slate-900 mt-4 mb-2">
               {trimmed.replace(/^#\s+/, '')}
-            </h1>
+            </h2>
           );
         }
         if (trimmed.startsWith('## ')) {
@@ -584,7 +585,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
             স্মারক নং: {job.refNo || (job as any).memoNo || `CS/${job.id.replace(/^job-/, '').replace(/^alljobs-/, '').toUpperCase()}`}
           </span>
           <span className="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full text-[11px] sm:text-xs border border-slate-200 whitespace-nowrap font-medium inline-block shrink-0">
-            প্রকাশ: {job.publishedDate || (job.createdAt ? new Date(job.createdAt).toLocaleDateString('bn-BD') : 'চলমান')}
+            প্রকাশ: {job.publishedDate || (job.createdAt ? formatDateBn(job.createdAt) : 'চলমান')}
           </span>
         </div>
       </div>
@@ -637,7 +638,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
 
             {/* Title */}
             <h1 className="job-hero-headline text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 leading-tight">
-              {job.title}
+              {job.title || job.organization || 'চাকরির বিজ্ঞপ্তি'}
             </h1>
 
             {/* Organization info */}
@@ -1122,7 +1123,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                   </p>
                   <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
                     <span className="px-3 py-1 bg-slate-100 text-slate-700 font-semibold rounded-lg border border-slate-200 inline-flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 text-slate-500" /> প্রকাশ: {job.publishedDate || (job.createdAt ? new Date(job.createdAt).toLocaleDateString('bn-BD') : 'চলমান')}
+                      <Calendar className="w-3.5 h-3.5 text-slate-500" /> প্রকাশ: {job.publishedDate || (job.createdAt ? formatDateBn(job.createdAt) : 'চলমান')}
                     </span>
                     <span className="px-3 py-1 bg-slate-100 text-slate-700 font-semibold rounded-lg border border-slate-200 inline-flex items-center gap-1.5">
                       <Clock className="w-3.5 h-3.5 text-slate-500" /> আবেদনের শেষ সময়: {job.deadline}
@@ -1615,12 +1616,30 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
           </figcaption>
         </figure>
           </>
+        ) : officialPdfUrl ? (
+          <div className="space-y-4">
+            <SeamlessPdfAsImages
+              src={officialPdfUrl}
+              alt={`${job.organization || 'চাকরি সেবা'} মূল সার্কুলার গেজেট নোটিশ`}
+            />
+            {resolvedOfficialLink && (
+              <div className="text-center">
+                <a
+                  href={resolvedOfficialLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:underline"
+                >
+                  <span>অফিশিয়াল ওয়েবসাইটে বিজ্ঞপ্তি দেখুন</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+            )}
+          </div>
         ) : (
           <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:p-6 text-center space-y-3">
             <p className="text-xs sm:text-sm text-slate-600 font-medium">
-              {officialPdfUrl
-                ? 'এই সার্কুলারের মূল নথি PDF আকারে সংযুক্ত রয়েছে। উপরের "মূল সার্কুলার PDF ডাউনলোড" বাটনে ক্লিক করে সরাসরি ডাউনলোড করুন।'
-                : 'এই বিজ্ঞপ্তির মূল সার্কুলার ইমেজ বা PDF এখনো অ্যাডমিন প্যানেল থেকে আপলোড করা হয়নি।'}
+              এই বিজ্ঞপ্তির মূল সার্কুলার ইমেজ বা PDF এখনো অ্যাডমিন প্যানেল থেকে আপলোড করা হয়নি।
             </p>
             {resolvedOfficialLink && (
               <div>

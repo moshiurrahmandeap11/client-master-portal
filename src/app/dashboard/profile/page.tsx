@@ -1150,13 +1150,18 @@ export default function ProfilePage() {
             </div>
 
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
                 <label className="font-bold text-slate-700">জন্ম তারিখ</label>
-                {profile.dob && (
-                  <span className="text-[10px] font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200/80">
-                    বয়স: {calculateAge(profile.dob)}
+                <div className="flex items-center gap-1.5">
+                  <span data-testid="profile-min-age-badge" className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                    ন্যূনতম বয়স: ১৮ বছর
                   </span>
-                )}
+                  {profile.dob && (
+                    <span className="text-[10px] font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200/80">
+                      বয়স: {calculateAge(profile.dob)}
+                    </span>
+                  )}
+                </div>
               </div>
               <Input
                 type="date"
@@ -2068,6 +2073,29 @@ export default function ProfilePage() {
               <input
                 type="radio"
                 name="quota"
+                checked={(profile.quota as any) === 'departmental'}
+                onChange={() => {
+                  setCustomQuotaMode(false);
+                  const u = { ...profile, quota: 'departmental' as any };
+                  syncProfileToServer(u);
+                }}
+                className="accent-slate-800 text-slate-800"
+              />
+              <div className="flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <strong className="text-slate-800">বিভাগীয় প্রার্থী কোটা (Departmental Quota)</strong>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    সর্বোচ্চ ৩৫ বছর বয়সসীমা
+                  </span>
+                </div>
+                <span className="text-slate-500 block mt-0.5">সংশ্লিষ্ট সরকারি/স্বায়ত্তশাসিত প্রতিষ্ঠানে কর্মরত বিভাগীয় প্রার্থীদের জন্য বয়সসীমা ৩৫ বছর পর্যন্ত শিথিলযোগ্য (ভল্টে NOC/অভিজ্ঞতা সনদ যুক্ত করুন)।</span>
+              </div>
+            </label>
+
+            <label className="flex items-center gap-3 p-3.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition-colors">
+              <input
+                type="radio"
+                name="quota"
                 checked={(profile.quota as any) === 'ward'}
                 onChange={() => {
                   setCustomQuotaMode(false);
@@ -2077,7 +2105,7 @@ export default function ProfilePage() {
                 className="accent-slate-800 text-slate-800"
               />
               <div>
-                <strong className="text-slate-800 block">পোষ্য / বিভাগীয় প্রার্থী কোটা (Departmental / Ward Quota)</strong>
+                <strong className="text-slate-800 block">পোষ্য কোটা (Ward Quota)</strong>
                 <span className="text-slate-500">সংশ্লিষ্ট প্রতিষ্ঠান/মন্ত্রণালয়ে কর্মরত চাকরিজীবীদের সন্তানদের ক্ষেত্রে প্রযোজ্য।</span>
               </div>
             </label>

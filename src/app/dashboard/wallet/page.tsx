@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { 
   Wallet, 
@@ -120,8 +120,11 @@ export default function WalletPage() {
     if (candidateData.profile) setProfile(candidateData.profile);
   }, [candidateData.profile]);
 
+  const rechargeLockRef = useRef(false);
+
   const handleRecharge = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (rechargeLockRef.current || isRecharging) return;
     const add = parseInt(amount, 10) || 0;
     if (add < 50) {
       setErrorMessage('ন্যূনতম রিচার্জের পরিমাণ ৫০ টাকা।');
@@ -132,6 +135,7 @@ export default function WalletPage() {
       return;
     }
 
+    rechargeLockRef.current = true;
     setIsRecharging(true);
     setRechargeSuccess(false);
     setErrorMessage(null);
@@ -169,6 +173,7 @@ export default function WalletPage() {
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'রিচার্জ আবেদন ব্যর্থ হয়েছে');
     } finally {
+      rechargeLockRef.current = false;
       setIsRecharging(false);
     }
   };

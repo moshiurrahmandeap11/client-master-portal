@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePlatformSettings } from '@/hooks/usePlatformQueries';
 import { 
@@ -39,6 +39,7 @@ export default function ContactPage() {
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitLockRef = useRef(false);
   const [submitSuccess, setSubmitSuccess] = useState<{ ticketId: string; msg: string } | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
@@ -88,6 +89,7 @@ export default function ContactPage() {
 
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitLockRef.current || isSubmitting) return;
     setErrorMessage(null);
     setSubmitSuccess(null);
 
@@ -109,6 +111,7 @@ export default function ContactPage() {
       return;
     }
 
+    submitLockRef.current = true;
     setIsSubmitting(true);
     try {
       const res = await fetch('/api/contact', {
@@ -141,6 +144,7 @@ export default function ContactPage() {
     } catch (err: any) {
       setErrorMessage('নেটওয়ার্ক ত্রুটি: ' + err.message);
     } finally {
+      submitLockRef.current = false;
       setIsSubmitting(false);
     }
   };

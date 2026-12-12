@@ -139,6 +139,12 @@ export default function DashboardOverview() {
     return jobs.filter(j => storage.checkEligibility(profile, j, documents).status === 'eligible');
   }, [jobs, profile, documents]);
 
+  const validRecommendations = useMemo(() => {
+    return recommendations.filter((rec: any) => Boolean((rec?.job || rec)?.id));
+  }, [recommendations]);
+
+  const eligibleDisplayCount = validRecommendations.length > 0 ? validRecommendations.length : eligibleJobs.length;
+
   const savedJobs = useMemo(() => {
     return jobs.filter(j => savedIds.includes(j.id));
   }, [jobs, savedIds]);
@@ -217,7 +223,7 @@ export default function DashboardOverview() {
           className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs hover:border-slate-400 hover:shadow-md transition-all group"
         >
           <div className="text-xs font-semibold text-slate-500 mb-2">যোগ্য চাকরি</div>
-          <div className="text-2xl font-black text-slate-900">{toBanglaNumber(eligibleJobs.length)} টি</div>
+          <div className="text-2xl font-black text-slate-900">{toBanglaNumber(eligibleDisplayCount)} টি</div>
         </Link>
 
         {/* Metric 2: Saved Jobs */}
@@ -294,13 +300,13 @@ export default function DashboardOverview() {
               আপনার জন্য সাজেস্টেড যোগ্য চাকরি
             </h2>
             <Link href="/dashboard/recommended-jobs" className="text-xs font-semibold text-slate-800 hover:text-slate-950 flex items-center gap-1">
-              <span>সব দেখুন ({toBanglaNumber(eligibleJobs.length)})</span>
+              <span>সব দেখুন ({toBanglaNumber(eligibleDisplayCount)})</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
           <div className="space-y-3">
-            {isLoadingRecs && recommendations.length === 0 && eligibleJobs.length === 0 ? (
+            {isLoadingRecs && validRecommendations.length === 0 && eligibleJobs.length === 0 ? (
               <div className="space-y-3">
                 {[1, 2].map((i) => (
                   <div key={i} className="bg-white p-5 rounded-2xl border border-slate-200/90 animate-pulse space-y-3">
@@ -310,8 +316,8 @@ export default function DashboardOverview() {
                   </div>
                 ))}
               </div>
-            ) : recommendations.filter((rec: any) => Boolean((rec?.job || rec)?.id)).length > 0 ? (
-              recommendations.filter((rec: any) => Boolean((rec?.job || rec)?.id)).slice(0, 3).map((rec: any) => {
+            ) : validRecommendations.length > 0 ? (
+              validRecommendations.slice(0, 3).map((rec: any) => {
                 const job = rec?.job || rec;
                 const match = rec?.match || {};
                 const score = match?.overallScore ?? 85;
@@ -320,6 +326,15 @@ export default function DashboardOverview() {
                   : 'bg-slate-100 text-slate-700 border-slate-200';
                 const categoryText = (job.categoryLabel || job.category || '').trim();
                 const deadlineDisplay = job.deadline ? String(job.deadline).slice(0, 10) : '';
+                const minAge = Number(job.minAge ?? job.eligibility?.minAge ?? match?.minAge ?? 18);
+                const maxAge = Number(job.maxAge ?? job.eligibility?.maxAge ?? match?.maxAge ?? 30);
+                const eligiblePositions: any[] = Array.isArray(rec?.eligiblePositions)
+                  ? rec.eligiblePositions
+                  : Array.isArray(match?.eligiblePositions)
+                  ? match.eligiblePositions
+                  : Array.isArray(job?.eligiblePositions)
+                  ? job.eligiblePositions
+                  : [];
 
                 return (
                   <div 
@@ -336,6 +351,9 @@ export default function DashboardOverview() {
                             {categoryText}
                           </span>
                         )}
+                        <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">
+                          ন্যূনতম বয়স {toBanglaNumber(minAge)} বছর ({toBanglaNumber(minAge)}-{toBanglaNumber(maxAge)})
+                        </span>
                         {job.grade && (
                           <span className="text-xs text-slate-500 font-medium">{job.grade}</span>
                         )}
@@ -349,6 +367,24 @@ export default function DashboardOverview() {
                         {job.totalPosts && <span>পদসংখ্যা: {job.totalPosts} টি • </span>}
                         {deadlineDisplay && <span className="text-rose-600 font-semibold">শেষ সময়: {deadlineDisplay}</span>}
                       </div>
+                      {eligiblePositions.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                          <span className="text-[11px] font-bold text-emerald-800">যোগ্য পদ:</span>
+                          {eligiblePositions.slice(0, 3).map((ep: any, idx: number) => (
+                            <span
+                              key={idx}
+                              className="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-800"
+                            >
+                              {typeof ep === 'string' ? ep : ep?.title || ep?.name || `পদ ${idx + 1}`}
+                            </span>
+                          ))}
+                          {eligiblePositions.length > 3 && (
+                            <span className="text-[11px] text-emerald-700 font-semibold">
+                              +{toBanglaNumber(eligiblePositions.length - 3)}টি
+                            </span>
+                          )}
+                        </div>
+                      )}
                       {match?.matchReasonsBn?.[0] && (
                         <p className="text-[11px] text-slate-600 font-medium pt-0.5 line-clamp-1">
                           {match.matchReasonsBn[0]}

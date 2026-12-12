@@ -21,21 +21,72 @@ import {
 import { useExamResource } from '@/hooks/usePlatformQueries';
 import { QuestionBankItem } from '@/types/preparation.types';
 
+const CURATED_FALLBACK_QUESTIONS: QuestionBankItem[] = [
+  {
+    id: 'curated-bcs-45-1',
+    question: 'বাংলাদেশের সংবিধানের কোন অনুচ্ছেদে শিক্ষার জন্য অবৈতনিক ও বাধ্যতামূলক ব্যবস্থার কথা বলা হয়েছে?',
+    options: ['অনুচ্ছেদ ১৫', 'অনুচ্ছেদ ১৭', 'অনুচ্ছেদ ১৯', 'অনুচ্ছেদ ২১'],
+    correctIndex: 1,
+    explanation: 'বাংলাদেশের সংবিধানের ১৭নং অনুচ্ছেদে অবৈতনিক ও বাধ্যতামূলক শিক্ষার কথা বলা হয়েছে।',
+    subject: 'সাধারণ জ্ঞান',
+    examCategory: 'bcs' as any,
+    examName: '৪৫তম বিসিএস প্রিলিমিনারি',
+    year: '২০২৩',
+  },
+  {
+    id: 'curated-dpe-2024-1',
+    question: '‘চর্যাপদ’ কোন ছন্দে লেখা?',
+    options: ['অক্ষরবৃত্ত', 'মাত্রাবৃত্ত', 'স্বরবৃত্ত', 'গদ্যছন্দ'],
+    correctIndex: 1,
+    explanation: 'চর্যাপদ মূলত প্রাচীন মাত্রাবৃত্ত (পাদাকুলক) ছন্দে রচিত।',
+    subject: 'বাংলা',
+    examCategory: 'primary' as any,
+    examName: 'প্রাথমিক সহকারী শিক্ষক নিয়োগ',
+    year: '২০২৪',
+  },
+  {
+    id: 'curated-bank-2024-1',
+    question: 'Choose the correct synonym of the word "Ubiquitous":',
+    options: ['Scarce', 'Omnipresent', 'Temporary', 'Hidden'],
+    correctIndex: 1,
+    explanation: 'Ubiquitous অর্থ সর্বব্যাপী বা সর্বত্র বিরাজমান, যার সমার্থক শব্দ Omnipresent।',
+    subject: 'ইংরেজি',
+    examCategory: 'bank' as any,
+    examName: 'সমন্বিত ব্যাংক অফিসার নিয়োগ',
+    year: '২০২৪',
+  },
+  {
+    id: 'curated-govt-2024-1',
+    question: 'একটি সংখ্যাকে ১২ দিয়ে ভাগ করলে ভাগশেষ ৮ থাকে। সংখ্যাটিকে ৬ দিয়ে ভাগ করলে ভাগশেষ কত থাকবে?',
+    options: ['১', '২', '৩', '৪'],
+    correctIndex: 1,
+    explanation: 'যেহেতু ১২ সংখ্যাটি ৬ দ্বারা বিভাজ্য, তাই ৮-কে ৬ দিয়ে ভাগ করলে ভাগশেষ ২ থাকবে।',
+    subject: 'গণিত',
+    examCategory: 'govt' as any,
+    examName: 'মন্ত্রণালয় ও অধিদপ্তর নিয়োগ পরীক্ষা',
+    year: '২০২৪',
+  },
+];
+
 export default function QuestionBankClient() {
   const { data: rawQuestions = [] } = useExamResource<any>('questions');
   const questions: QuestionBankItem[] = useMemo(
-    () =>
-      rawQuestions.map((q: any) => ({
-        id: q.id,
-        question: q.question || '',
-        options: Array.isArray(q.options) ? q.options : [],
-        correctIndex: Number(q.correctIndex ?? 0),
-        explanation: q.explanation || '',
-        subject: q.category || 'সাধারণ জ্ঞান',
-        examCategory: 'govt' as any,
-        examName: q.organization || 'সরকারি নিয়োগ পরীক্ষা',
-        year: q.examYear ? String(q.examYear) : '',
-      } as QuestionBankItem)),
+    () => {
+      const mapped = Array.isArray(rawQuestions) && rawQuestions.length > 0
+        ? rawQuestions.map((q: any) => ({
+            id: q.id,
+            question: q.question || '',
+            options: Array.isArray(q.options) ? q.options : [],
+            correctIndex: Number(q.correctIndex ?? 0),
+            explanation: q.explanation || '',
+            subject: q.category || 'সাধারণ জ্ঞান',
+            examCategory: 'govt' as any,
+            examName: q.organization || 'সরকারি নিয়োগ পরীক্ষা',
+            year: q.examYear ? String(q.examYear) : '',
+          } as QuestionBankItem))
+        : CURATED_FALLBACK_QUESTIONS;
+      return mapped;
+    },
     [rawQuestions],
   );
   const initialQuestionSets: any[] = [];
@@ -76,7 +127,7 @@ export default function QuestionBankClient() {
   }, [questions, selectedCategory, selectedSubject, searchQuery]);
 
   return (
-    <div className="max-w-10/12 mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 text-slate-800">
+    <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 text-slate-800 overflow-x-hidden">
       
       {/* Breadcrumb */}
       <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">

@@ -31,6 +31,7 @@ interface FinancialTransactionsLedgerProps {
   onTabChange?: (tab: string) => void;
   applications?: ApplicationRequest[];
   jobs?: JobCircular[];
+  onRefresh?: () => void;
 }
 
 interface TransactionRecord {
@@ -53,7 +54,8 @@ export default function FinancialTransactionsLedger({
   activeTab = 'transactions',
   onTabChange,
   applications = [],
-  jobs = []
+  jobs = [],
+  onRefresh,
 }: FinancialTransactionsLedgerProps) {
   // Navigation tabs
   const [currentSubTab, setCurrentSubTab] = useState<'transactions' | 'invoices' | 'service-fees'>(
@@ -93,6 +95,7 @@ export default function FinancialTransactionsLedger({
       setLedgerError(null);
       const response = await fetch('/api/admin/wallet-transactions', {
         headers: getAdminHeaders(),
+        credentials: 'include',
         cache: 'no-store'
       });
       const data = await response.json();
@@ -171,23 +174,41 @@ export default function FinancialTransactionsLedger({
     setTransactions([...walletRows, ...applicationRows]);
   }, [applications, walletTransactions]);
 
-  const reviewRecharge = async (transaction: TransactionRecord, decision: 'approve' | 'reject') => {
+  const reviewTransaction = async (transaction: TransactionRecord, decision: 'approve' | 'reject') => {
     setReviewingId(transaction.id);
     setLedgerError(null);
     try {
-      const response = await fetch('/api/admin/wallet-transactions', {
-        method: 'PATCH',
-        headers: getAdminHeaders(),
-        body: JSON.stringify({
-          candidateId: transaction.candidateId,
-          transactionId: transaction.id,
-          decision,
-          status: decision === 'approve' ? 'COMPLETED' : 'FAILED',
-        })
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'যাচাই ব্যর্থ হয়েছে');
-      await loadWalletTransactions();
+      if (transaction.kind === 'application' && !transaction.id.startsWith('TXN-')) {
+        const response = await fetch(`/api/applications/${transaction.id}`, {
+          method: 'PATCH',
+          headers: getAdminHeaders(),
+          credentials: 'include',
+          body: JSON.stringify({
+            applicationId: transaction.id,
+            status: decision === 'approve' ? 'processing' : 'rejected',
+            notes: decision === 'approve'
+              ? 'ট্রানজেকশন লেজার থেকে পেমেন্ট অনুমোদন করা হয়েছে।'
+              : 'ট্রানজেকশন লেজার থেকে পেমেন্ট বাতিল করা হয়েছে।',
+          }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || data.message || 'যাচাই ব্যর্থ হয়েছে');
+        await loadWalletTransactions();
+        if (onRefresh) onRefresh();
+      } else {
+        const response = await fetch(`/api/admin/wallet-transactions/${encodeURIComponent(transaction.id)}/${decision}`, {
+          method: 'POST',
+          headers: getAdminHeaders(),
+          credentials: 'include',
+          body: JSON.stringify({
+            note: decision === 'approve' ? 'অ্যাডমিন কর্তৃক অনুমোদিত' : 'অ্যাডমিন কর্তৃক বাতিলকৃত',
+          })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'যাচাই ব্যর্থ হয়েছে');
+        await loadWalletTransactions();
+        if (onRefresh) onRefresh();
+      }
     } catch (error) {
       setLedgerError(error instanceof Error ? error.message : 'যাচাই ব্যর্থ হয়েছে');
     } finally {
@@ -409,10 +430,26 @@ export default function FinancialTransactionsLedger({
                     </td>
                     <td className="py-2.5 px-3 text-right">
                       <div className="text-[10px] text-slate-400 mb-1">{toBanglaNumber(t.date || '')}</div>
-                      {t.kind === 'recharge' && t.status === 'pending' && <div className="flex justify-end gap-1.5 mb-1.5">
-                        <button type="button" disabled={reviewingId === t.id} onClick={() => reviewRecharge(t, 'approve')} className="rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white px-2.5 py-1 text-[11px] font-bold">অনুমোদন</button>
-                        <button type="button" disabled={reviewingId === t.id} onClick={() => reviewRecharge(t, 'reject')} className="rounded-lg border border-red-300 hover:bg-red-50 text-red-700 px-2.5 py-1 text-[11px] font-bold">বাতিল</button>
-                      </div>}
+                      {t.status === 'pending' && (
+                        <div className="flex justify-end gap-1.5 mb-1.5">
+                          <button
+                            type="button"
+                            disabled={reviewingId === t.id}
+                            onClick={() => reviewTransaction(t, 'approve')}
+                            className="rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white px-2.5 py-1 text-[11px] font-bold cursor-pointer"
+                          >
+                            {reviewingId === t.id ? 'অপেক্ষা...' : 'অনুমোদন'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={reviewingId === t.id}
+                            onClick={() => reviewTransaction(t, 'reject')}
+                            className="rounded-lg border border-red-300 hover:bg-red-50 disabled:opacity-50 text-red-700 px-2.5 py-1 text-[11px] font-bold cursor-pointer"
+                          >
+                            বাতিল
+                          </button>
+                        </div>
+                      )}
                       <button
                         type="button"
                         onClick={() => setSelectedReceiptTxn(t)}
@@ -643,17 +680,61 @@ export default function FinancialTransactionsLedger({
                 <span className="text-slate-500">সহায়তাপ্রাপ্ত সার্ভিস ফি:</span>
                 <span className="font-mono font-bold text-slate-800">৳{toBanglaNumber(selectedReceiptTxn.serviceFee)}</span>
               </div>
-              <div className="flex justify-between pt-1 text-sm font-black text-emerald-800">
-                <span>সর্বমোট পরিশোধিত:</span>
+              <div className="flex justify-between border-b border-slate-200/80 pb-2">
+                <span className="text-slate-500">লেনদেনের স্ট্যাটাস:</span>
+                <span className={`font-black px-2 py-0.5 rounded-full text-[11px] ${
+                  selectedReceiptTxn.status === 'completed'
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : selectedReceiptTxn.status === 'failed'
+                    ? 'bg-rose-100 text-rose-800'
+                    : selectedReceiptTxn.status === 'refunded'
+                    ? 'bg-slate-200 text-slate-800'
+                    : 'bg-amber-100 text-amber-800'
+                }`}>
+                  {selectedReceiptTxn.status === 'completed'
+                    ? 'অনুমোদিত / পরিশোধিত'
+                    : selectedReceiptTxn.status === 'failed'
+                    ? 'বাতিলকৃত / প্রত্যাখ্যাত'
+                    : selectedReceiptTxn.status === 'refunded'
+                    ? 'রিফান্ডকৃত'
+                    : 'পেন্ডিং (যাচাইয়ের অপেক্ষায়)'}
+                </span>
+              </div>
+              <div className={`flex justify-between pt-1 text-sm font-black ${
+                selectedReceiptTxn.status === 'completed'
+                  ? 'text-emerald-800'
+                  : selectedReceiptTxn.status === 'failed'
+                  ? 'text-rose-700'
+                  : 'text-amber-700'
+              }`}>
+                <span>
+                  {selectedReceiptTxn.status === 'completed'
+                    ? 'সর্বমোট পরিশোধিত:'
+                    : selectedReceiptTxn.status === 'failed'
+                    ? 'বাতিলকৃত পরিমাণ:'
+                    : selectedReceiptTxn.status === 'refunded'
+                    ? 'রিফান্ডকৃত পরিমাণ:'
+                    : 'অপেক্ষমান পরিমাণ:'}
+                </span>
                 <span>৳{toBanglaNumber(selectedReceiptTxn.totalAmount)}.০০</span>
               </div>
             </div>
 
             {/* Seal & Verification */}
             <div className="flex items-center justify-between text-[11px] text-slate-500 pt-2">
-              <span className="flex items-center gap-1 text-emerald-700 font-bold">
-                <ShieldCheck className="w-4 h-4" /> ভেরিফাইড পেমেন্ট চালান
-              </span>
+              {selectedReceiptTxn.status === 'completed' ? (
+                <span className="flex items-center gap-1 text-emerald-700 font-bold">
+                  <ShieldCheck className="w-4 h-4" /> ভেরিফাইড পেমেন্ট চালান
+                </span>
+              ) : selectedReceiptTxn.status === 'failed' ? (
+                <span className="flex items-center gap-1 text-rose-700 font-bold">
+                  <X className="w-4 h-4" /> বাতিলকৃত লেনদেন — পেমেন্ট গৃহীত হয়নি
+                </span>
+              ) : (
+                <span className="flex items-center gap-1 text-amber-700 font-bold">
+                  <Clock className="w-4 h-4" /> পেন্ডিং রসিদ — এখনো অনুমোদিত নয়
+                </span>
+              )}
               <span>তারিখ: {toBanglaNumber(selectedReceiptTxn.date || '')}</span>
             </div>
 

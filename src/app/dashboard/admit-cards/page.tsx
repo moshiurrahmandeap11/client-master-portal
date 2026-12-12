@@ -195,6 +195,7 @@ export default function AdmitCardsPage() {
             const displayTitle = item.jobTitle || (item as any).job?.title || (item as any).job?.titleBn || 'সরকারি চাকরির আবেদন';
             const userId = (item as any).teletalkUserId || item.teleTalkUserId || item.teleTalkTrackingId || item.id;
             const password = item.teleTalkPassword || 'SMS-এ প্রেরিত';
+            const rollNumber = (item as any).rollNumber || (item as any).teletalkRollNumber || (item as any).rollNo || (item as any).roll || '';
             const pdfUrl = item.applicantCopyPdfUrl
               ? (item.applicantCopyPdfUrl.startsWith('http') || item.applicantCopyPdfUrl.startsWith('/api/')
                   ? item.applicantCopyPdfUrl
@@ -236,15 +237,36 @@ export default function AdmitCardsPage() {
                       পদ: {item.postName || (item as any).positionName || 'নির্ধারিত পদ'}
                       {(item as any).candidateName ? ` • প্রার্থী: ${(item as any).candidateName}` : ''}
                     </p>
-                    {((item as any).rollNumber) && (
-                      <p className="text-xs font-mono font-bold text-emerald-700 mt-1">
-                        রোল নম্বর: {(item as any).rollNumber}
-                      </p>
-                    )}
                   </div>
 
                   {/* Teletalk Credentials Block with 1-Click Copy */}
                   <div className="flex flex-wrap items-center gap-3 pt-1">
+                    {/* Roll Number Box */}
+                    <div className={`flex items-center gap-2 border px-3 py-1.5 rounded-xl text-xs font-mono ${
+                      rollNumber
+                        ? 'bg-emerald-50 border-emerald-200'
+                        : 'bg-slate-50 border-slate-200'
+                    }`}>
+                      <span className="text-[10px] text-slate-500 font-sans font-bold uppercase">রোল নম্বর:</span>
+                      <strong className={rollNumber ? 'text-emerald-800 font-bold' : 'text-slate-500 font-semibold'}>
+                        {rollNumber || 'অপেক্ষমান'}
+                      </strong>
+                      {rollNumber && (
+                        <button
+                          data-testid="copy-roll-btn"
+                          type="button"
+                          onClick={() => handleCopy(String(rollNumber), `roll-${item.id}`)}
+                          className="text-emerald-600 hover:text-emerald-900 transition-colors p-1 rounded-md hover:bg-emerald-100"
+                          title="রোল নম্বর কপি করুন"
+                        >
+                          {copiedField === `roll-${item.id}` ? (
+                            <Check className="w-3.5 h-3.5 text-emerald-700" />
+                          ) : (
+                            <Copy className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+                      )}
+                    </div>
                     {/* User ID Box */}
                     <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl text-xs font-mono">
                       <span className="text-[10px] text-slate-400 font-sans font-bold uppercase">ইউজার আইডি:</span>

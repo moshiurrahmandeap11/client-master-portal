@@ -51,6 +51,9 @@ export default function ApplicationsPage() {
   const [selectedApp, setSelectedApp] = useState<ApplicationRequest | null>(null);
   const [statusFilter, setStatusFilter] = useState<'all' | 'processing' | 'completed' | 'pending_payment' | 'rejected'>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [serverTotal, setServerTotal] = useState<number | null>(null);
+  const PAGE_SIZE = 20;
 
   // Copy feedback states
   const [copiedSms1, setCopiedSms1] = useState(false);
@@ -108,14 +111,17 @@ export default function ApplicationsPage() {
       setSelectedApp(prev => prev || mappedLocal[0]);
     }
 
-    // 2. Fetch live applications from backend API (httpOnly cookie)
+    // 2. Fetch live applications from backend API (httpOnly cookie, supports up to 5,000 pagination)
     try {
-      const res = await fetchWithAuth('/api/applications', { headers: { 'Cache-Control': 'no-cache' } });
+      const res = await fetchWithAuth(`/api/applications?page=1&limit=5000`, { headers: { 'Cache-Control': 'no-cache' } });
       if (res.ok) {
         const data = await res.json();
         if (data.success && Array.isArray(data.applications)) {
           const mappedServer = data.applications.map(mapAppItem);
           setApplications(mappedServer);
+          if (typeof data.total === 'number') setServerTotal(data.total);
+          else if (typeof data.pagination?.total === 'number') setServerTotal(data.pagination.total);
+          else setServerTotal(mappedServer.length);
           if (mappedServer.length > 0) {
             setSelectedApp(prev => {
               if (!prev) return mappedServer[0];
@@ -195,6 +201,17 @@ export default function ApplicationsPage() {
       return true;
     });
   }, [applications, statusFilter, searchQuery]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredApps.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedApps = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return filteredApps.slice(start, start + PAGE_SIZE);
+  }, [filteredApps, safePage]);
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [statusFilter, searchQuery]);
 
   const handleCopySms1 = (userId: string) => {
     navigator.clipboard.writeText(`${currentPrefix} ${userId}`);
@@ -496,7 +513,7 @@ export default function ApplicationsPage() {
         
         {/* Left: Applications List */}
         <div className={`${selectedApp ? 'md:col-span-2' : 'md:col-span-3'} space-y-3`} data-testid="applications-list">
-          {filteredApps.map((app) => {
+          {paginatedApps.map((app) => {
             const st = normalizeAppStatus(app.status);
             const isCompleted = st === 'completed';
             const isProcessing = st === 'processing';
@@ -561,6 +578,39 @@ export default function ApplicationsPage() {
               </div>
             );
           })}
+
+          {filteredApps.length > PAGE_SIZE && (
+            <div
+              data-testid="applications-pagination"
+              className="flex flex-wrap items-center justify-between gap-3 bg-white px-4 py-3 rounded-2xl border border-slate-200 text-xs"
+            >
+              <span className="text-slate-600 font-medium">
+                মোট {toBanglaNumber(serverTotal && statusFilter === 'all' && !searchQuery ? Math.max(serverTotal, filteredApps.length) : filteredApps.length)}টি আবেদনের মধ্যে{' '}
+                {toBanglaNumber((safePage - 1) * PAGE_SIZE + 1)}–{toBanglaNumber(Math.min(safePage * PAGE_SIZE, filteredApps.length))} প্রদর্শিত হচ্ছে
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  পূর্ববর্তী
+                </button>
+                <span className="px-2.5 py-1 font-bold text-slate-800">
+                  পৃষ্ঠা {toBanglaNumber(safePage)} / {toBanglaNumber(totalPages)}
+                </span>
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  className="px-3 py-1.5 rounded-lg border border-slate-200 font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  পরবর্তী
+                </button>
+              </div>
+            </div>
+          )}
 
           {filteredApps.length === 0 && (
             <div className="p-12 text-center text-slate-400 bg-white rounded-3xl border border-slate-200">

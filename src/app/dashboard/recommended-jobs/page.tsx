@@ -357,6 +357,15 @@ export default function RecommendedJobsPage() {
             const match = rec?.match || {};
             const isSaved = savedJobIds.includes(job.id);
             const score = match?.overallScore ?? 0;
+            const minAge = Number(job.minAge ?? job.eligibility?.minAge ?? match?.minAge ?? 18);
+            const maxAge = Number(job.maxAge ?? job.eligibility?.maxAge ?? match?.maxAge ?? 30);
+            const eligiblePositions: any[] = Array.isArray(rec?.eligiblePositions)
+              ? rec.eligiblePositions
+              : Array.isArray(match?.eligiblePositions)
+              ? match.eligiblePositions
+              : Array.isArray(job?.eligiblePositions)
+              ? job.eligiblePositions
+              : [];
 
             let badgeBg = 'bg-slate-50 text-slate-600 border-slate-200';
             if (score >= 90) badgeBg = 'bg-emerald-50 text-emerald-700 border-emerald-200';
@@ -374,6 +383,12 @@ export default function RecommendedJobsPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
                         {job.categoryLabel || job.category || 'সাধারণ'}
+                      </span>
+                      <span
+                        data-testid="job-min-age-badge"
+                        className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200"
+                      >
+                        ন্যূনতম বয়স {toBanglaNumber(minAge)} বছর ({toBanglaNumber(minAge)}-{toBanglaNumber(maxAge)})
                       </span>
                       {job.category === 'govt' && job.categoryLabel !== 'সরকারি চাকরি' && (
                         <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-teal-50 text-teal-700 border border-teal-200">
@@ -427,6 +442,37 @@ export default function RecommendedJobsPage() {
                     )}
                   </span>
                 </div>
+
+                {eligiblePositions.length > 0 && (
+                  <div
+                    data-testid="eligible-positions-section"
+                    className="bg-emerald-50/70 rounded-2xl p-3 border border-emerald-200/80 space-y-1.5"
+                  >
+                    <p className="text-[11px] font-bold text-emerald-800 flex items-center justify-between gap-2">
+                      <span>আপনার যোগ্য পদসমূহ ({toBanglaNumber(eligiblePositions.length)} টি):</span>
+                      {Array.isArray(job.positions) && job.positions.length > eligiblePositions.length && (
+                        <span className="text-[10px] font-semibold text-emerald-700">
+                          মোট {toBanglaNumber(job.positions.length)} পদের মধ্যে
+                        </span>
+                      )}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {eligiblePositions.map((ep: any, idx: number) => {
+                        const posTitle = typeof ep === 'string' ? ep : ep?.title || ep?.name || `পদ ${idx + 1}`;
+                        const posEdu = typeof ep === 'object' && ep?.minEducation ? ` (${ep.minEducation})` : '';
+                        return (
+                          <span
+                            key={idx}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-emerald-200 text-[11px] font-bold text-emerald-900"
+                          >
+                            <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
+                            <span>{posTitle}{posEdu}</span>
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
                 <div className="bg-slate-50/80 rounded-2xl p-3 border border-slate-100 space-y-1.5">
                   <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1">

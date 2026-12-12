@@ -108,47 +108,59 @@ export default function SystemSettingsDiagnostics({
   const [settingsSuccess, setSettingsSuccess] = useState<string | null>(null);
   const [isSavingSettings, setIsSavingSettings] = useState(false);
 
-  // Load live settings from backend on mount
-  useEffect(() => {
-    const fetchPlatformSettings = async () => {
-      try {
-        const res = await fetch('/api/admin/settings', {
-          headers: getAdminHeaders()
-        });
-        if (res.ok) {
-          const d = await res.json();
-          if (d.settings) {
-            const s = d.settings;
-            if (s.general) {
-              if (s.general.siteName) setPlatformName(s.general.siteName);
-              setSupportPhone(s.general.supportPhone || s.supportPhone || '');
-              setSupportEmail(s.general.supportEmail || s.general.contactEmail || s.contactEmail || '');
-              setOfficeAddress(s.general.officeAddress || '');
-              setWhatsappNumber(s.general.whatsappNumber || '');
-            }
-            if (s.workflow) {
-              if (s.workflow.maintenanceMode !== undefined) setMaintenanceMode(s.workflow.maintenanceMode);
-              if (s.workflow.allowCandidateSelfRegistration !== undefined) setAllowRegistration(s.workflow.allowCandidateSelfRegistration);
-              if (s.workflow.autoScrapeInterval) setAutoScraperCron(s.workflow.autoScrapeInterval);
-            }
-            if (s.operational) {
-              if (s.operational.standardServiceFee !== undefined) setStandardFee(String(s.operational.standardServiceFee));
-              if (s.operational.expressServiceFee !== undefined) setExpressFee(String(s.operational.expressServiceFee));
-              if (s.operational.urgentServiceFee !== undefined) setUrgentFee(String(s.operational.urgentServiceFee));
-              setBkashNumber(s.operational.bkashNumber || s.operational.officialBkashNumber || '');
-              setNagadNumber(s.operational.nagadNumber || s.operational.officialNagadNumber || '');
-              setRocketNumber(s.operational.rocketNumber || s.operational.officialRocketNumber || '');
-            }
+  // Load live settings from backend on mount, tab switch, and settings update event
+  const fetchPlatformSettings = React.useCallback(async () => {
+    try {
+      const res = await fetch('/api/admin/settings', {
+        headers: getAdminHeaders(),
+        credentials: 'include',
+        cache: 'no-store'
+      });
+      if (res.ok) {
+        const d = await res.json();
+        if (d.settings) {
+          const s = d.settings;
+          if (s.general) {
+            if (s.general.siteName) setPlatformName(s.general.siteName);
+            setSupportPhone(s.general.supportPhone || s.supportPhone || '');
+            setSupportEmail(s.general.supportEmail || s.general.contactEmail || s.contactEmail || '');
+            setOfficeAddress(s.general.officeAddress || '');
+            setWhatsappNumber(s.general.whatsappNumber || '');
+          }
+          if (s.workflow) {
+            if (s.workflow.maintenanceMode !== undefined) setMaintenanceMode(s.workflow.maintenanceMode);
+            if (s.workflow.allowCandidateSelfRegistration !== undefined) setAllowRegistration(s.workflow.allowCandidateSelfRegistration);
+            if (s.workflow.autoScrapeInterval) setAutoScraperCron(s.workflow.autoScrapeInterval);
+          }
+          if (s.operational) {
+            if (s.operational.standardServiceFee !== undefined) setStandardFee(String(s.operational.standardServiceFee));
+            if (s.operational.expressServiceFee !== undefined) setExpressFee(String(s.operational.expressServiceFee));
+            if (s.operational.urgentServiceFee !== undefined) setUrgentFee(String(s.operational.urgentServiceFee));
+            setBkashNumber(s.operational.bkashNumber || s.operational.officialBkashNumber || '');
+            setNagadNumber(s.operational.nagadNumber || s.operational.officialNagadNumber || '');
+            setRocketNumber(s.operational.rocketNumber || s.operational.officialRocketNumber || '');
           }
         }
-      } catch (e) {
-        console.error('Failed to load settings:', e);
       }
-    };
+    } catch (e) {
+      console.error('Failed to load settings:', e);
+    }
+  }, []);
 
+  useEffect(() => {
     fetchPlatformSettings();
+  }, [fetchPlatformSettings, activeTab]);
 
-    fetch('/api/admin/staff', { headers: getAdminHeaders() })
+  useEffect(() => {
+    const onSettingsChanged = () => {
+      fetchPlatformSettings();
+    };
+    window.addEventListener('cs_settings_changed', onSettingsChanged);
+    return () => window.removeEventListener('cs_settings_changed', onSettingsChanged);
+  }, [fetchPlatformSettings]);
+
+  useEffect(() => {
+    fetch('/api/admin/staff', { headers: getAdminHeaders(), credentials: 'include', cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.success && Array.isArray(data.staff)) {
@@ -254,6 +266,7 @@ export default function SystemSettingsDiagnostics({
       const res = await fetch('/api/admin/settings', {
         method: 'PATCH',
         headers: getAdminHeaders(),
+        credentials: 'include',
         body: JSON.stringify({
           siteName: platformName,
           contactEmail: supportEmail,
@@ -288,6 +301,7 @@ export default function SystemSettingsDiagnostics({
       });
 
       if (res.ok) {
+        await fetchPlatformSettings();
         window.dispatchEvent(new Event('cs_settings_changed'));
         setSettingsSuccess('প্ল্যাটফর্মের সকল সেটিংস ও কনফিগারেশন সফলভাবে ডাটাবেসে সংরক্ষিত হয়েছে!');
         setTimeout(() => setSettingsSuccess(null), 4000);

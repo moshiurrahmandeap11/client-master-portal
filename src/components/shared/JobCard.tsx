@@ -29,13 +29,17 @@ export default function JobCard({ job }: JobCardProps) {
   const cleanFeeRange = job.feeRange
     ? String(job.feeRange).replace(/\u00A0/g, ' ').trim()
     : '';
-  const feeDisplay = cleanFeeRange
-    ? cleanFeeRange.includes('মোট') ||
-      cleanFeeRange.includes('সার্ভিস চার্জ') ||
-      cleanFeeRange.includes('+')
-      ? cleanFeeRange
-      : `${cleanFeeRange} + ৳${job.serviceFee || 50}`
-    : `৳${job.govtFee || (job as any).officialFee || 200} + ৳${job.serviceFee || 50}`;
+  const feeDisplay = toBanglaNumber(
+    cleanFeeRange
+      ? cleanFeeRange.includes('মোট') ||
+        cleanFeeRange.includes('সার্ভিস চার্জ') ||
+        cleanFeeRange.includes('+')
+        ? cleanFeeRange
+        : `${cleanFeeRange} + ৳${job.serviceFee || 50}`
+      : `৳${job.govtFee || (job as any).officialFee || 200} + ৳${job.serviceFee || 50}`,
+  );
+  const rawGrade = job.grade || job.positions?.[0]?.grade || '';
+  const safeGrade = rawGrade && !/\?{2,}/.test(String(rawGrade)) ? toBanglaNumber(rawGrade) : '';
 
   return (
     <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/90 hover:border-emerald-500 transition-colors p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden min-w-0 w-full">
@@ -56,11 +60,11 @@ export default function JobCard({ job }: JobCardProps) {
           {job.positions && job.positions.length > 1 ? (
             <span className="bg-slate-100 text-slate-800 text-[11px] sm:text-xs font-normal px-2 py-0.5 rounded-md border border-slate-200 flex items-center gap-1 whitespace-nowrap">
               <Layers className="w-3 h-3 text-slate-600" />
-              <span>{job.positions.length}টি ভিন্ন পদ {job.grade || job.positions?.[0]?.grade ? `(${job.grade || job.positions?.[0]?.grade})` : ''}</span>
+              <span>{toBanglaNumber(job.positions.length)}টি ভিন্ন পদ {safeGrade ? `(${safeGrade})` : ''}</span>
             </span>
           ) : (
             <span className="bg-slate-100 text-slate-800 text-[11px] sm:text-xs font-normal px-2 py-0.5 rounded-md border border-slate-200 whitespace-nowrap">
-              {job.grade || job.positions?.[0]?.grade || 'সরকারি গ্রেড'}
+              {safeGrade || 'সরকারি গ্রেড'}
             </span>
           )}
           <span className="bg-slate-100 text-slate-800 text-[11px] sm:text-xs font-normal px-2 py-0.5 rounded-md border border-slate-200 flex items-center gap-1 whitespace-nowrap">

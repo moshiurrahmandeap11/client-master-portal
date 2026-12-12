@@ -152,10 +152,14 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
     sizeKb: number;
   } | null>(null);
   const [isProcessingImage, setIsProcessingImage] = useState(false);
+  const [isSavingResized, setIsSavingResized] = useState(false);
   const [resizerSuccessMsg, setResizerSuccessMsg] = useState<string | null>(null);
+  const [resizerErrorMsg, setResizerErrorMsg] = useState<string | null>(null);
 
   // Submission & Expiration States
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitLockRef = useRef(false);
+  const [existingAppsForJob, setExistingAppsForJob] = useState<any[]>([]);
   const [orderSuccess, setOrderSuccess] = useState(false);
   const [createdOrderNumber, setCreatedOrderNumber] = useState<string>('');
 
@@ -227,7 +231,33 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
       })
       .catch(() => {})
       .finally(() => setIsLoadingDocs(false));
-  }, []);
+
+    const localApps = storage.getApplications().filter((a: any) => a.jobId === jobId);
+    if (localApps.length > 0) setExistingAppsForJob(localApps);
+    fetchWithAuth('/api/applications', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.success && Array.isArray(d.applications)) {
+          setExistingAppsForJob(d.applications.filter((a: any) => a.jobId === jobId));
+        }
+      })
+      .catch(() => {});
+  }, [jobId]);
+
+  const blockingApplication = useMemo(() => {
+    const matchedIdx = positions.findIndex(
+      (p) => p.title === selectedPosition.title && (p.grade || '') === (selectedPosition.grade || ''),
+    );
+    return existingAppsForJob.find((app: any) => {
+      const st = String(app?.status || '').toUpperCase();
+      // Allow re-apply only when status is REJECTED (or CANCELLED)
+      if (st === 'REJECTED' || st === 'CANCELLED') return false;
+      const samePosIdx = typeof app.positionIndex === 'number' && matchedIdx >= 0 && app.positionIndex === matchedIdx;
+      const samePosName =
+        (app.postName || app.positionName || '').toLowerCase().includes(selectedPosition.title.toLowerCase());
+      return samePosIdx || samePosName || positions.length <= 1;
+    }) || null;
+  }, [existingAppsForJob, positions, selectedPosition]);
 
   const baseGovtFee = selectedPosition.govtFee ?? job?.govtFee ?? 200;
   const baseServiceFee = job?.serviceFee ?? 50;
@@ -297,7 +327,42 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
       .catch(() => {});
   }, [job?.govtFee, job?.serviceFee]);
 
-  const handleSelectPosition = (pos: JobPosition) => {
+  const positionEligibilities = useMemo(() => {
+    const hasProfileInfo = Boolean(
+      userProfile?.dob ||
+        (Array.isArray(userProfile?.education) && userProfile.education.length > 0),
+    );
+    return positions.map((pos) => {
+      if (!job || !hasProfileInfo) {
+        return { isEligible: true, reason: '' };
+      }
+      const posJob = {
+        ...job,
+        minEducation: pos.minEducation || job.minEducation,
+        minAge: pos.minAge ?? job.minAge,
+        maxAge: pos.maxAge ?? job.maxAge,
+      };
+      const result = storage.checkEligibility(userProfile, posJob as any, vaultDocs);
+      const isEligible = result.status !== 'not_eligible';
+      return {
+        isEligible,
+        reason: isEligible ? '' : result.reasons?.[0] || result.statusLabel || 'যোগ্যতা পূরণ হয়নি',
+      };
+    });
+  }, [positions, job, userProfile, vaultDocs]);
+
+  useEffect(() => {
+    const currentIdx = positions.findIndex((p) => p.title === selectedPosition.title);
+    if (currentIdx >= 0 && positionEligibilities[currentIdx] && !positionEligibilities[currentIdx].isEligible) {
+      const firstEligibleIdx = positionEligibilities.findIndex((e) => e.isEligible);
+      if (firstEligibleIdx >= 0) {
+        setSelectedPosition(positions[firstEligibleIdx]);
+      }
+    }
+  }, [positions, positionEligibilities, selectedPosition.title]);
+
+  const handleSelectPosition = (pos: JobPosition, isEligible: boolean = true) => {
+    if (!isEligible) return;
     setSelectedPosition(pos);
     const newGovtFee = pos.govtFee ?? job?.govtFee ?? 200;
     validateDiscounts(appliedCouponCode, undefined, newGovtFee);
@@ -325,29 +390,53 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
     setResizedImage(null);
     setResizedDimensions(null);
     setResizerSuccessMsg(null);
+    setResizerErrorMsg(null);
     setIsResizerOpen(true);
   };
 
   const handleProcessImage = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
 
     setIsProcessingImage(true);
     setResizerSuccessMsg(null);
+    setResizerErrorMsg(null);
 
     const reader = new FileReader();
+    reader.onerror = () => {
+      setIsProcessingImage(false);
+      setResizerErrorMsg('ফাইলটি পড়া যায়নি। অনুগ্রহ করে একটি বৈধ ছবি (JPG/PNG/WEBP) নির্বাচন করুন।');
+    };
     reader.onload = (event) => {
-      const img = new Image();
-      img.onload = () => {
-        const targetWidth = 300;
-        const targetHeight = resizerMode === 'photo' ? 300 : 80;
-        const maxKb = resizerMode === 'photo' ? 100 : 60;
+      const result = event.target?.result;
+      if (typeof result !== 'string') {
+        setIsProcessingImage(false);
+        setResizerErrorMsg('ছবির ফরম্যাট সঠিক নয়।');
+        return;
+      }
 
-        const canvas = document.createElement('canvas');
-        canvas.width = targetWidth;
-        canvas.height = targetHeight;
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
+      const img = new Image();
+      img.onerror = () => {
+        setIsProcessingImage(false);
+        setResizerErrorMsg('ছবিটি লোড করা যায়নি। অনুগ্রহ করে অন্য একটি ছবি চেষ্টা করুন।');
+      };
+      img.onload = () => {
+        try {
+          const targetWidth = 300;
+          const targetHeight = resizerMode === 'photo' ? 300 : 80;
+          const maxKb = resizerMode === 'photo' ? 100 : 60;
+
+          const canvas = document.createElement('canvas');
+          canvas.width = targetWidth;
+          canvas.height = targetHeight;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            setIsProcessingImage(false);
+            setResizerErrorMsg('ব্রাউজারে ছবি প্রসেসিং শুরু করা যায়নি।');
+            return;
+          }
+
           ctx.fillStyle = '#FFFFFF';
           ctx.fillRect(0, 0, canvas.width, canvas.height);
           ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
@@ -364,17 +453,23 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
 
           setResizedImage(dataUrl);
           setResizedDimensions({ width: targetWidth, height: targetHeight, sizeKb: kb });
+        } catch {
+          setResizerErrorMsg('ছবি রিসাইজ করতে সমস্যা হয়েছে।');
+        } finally {
           setIsProcessingImage(false);
         }
       };
-      img.src = event.target?.result as string;
+      img.src = result;
     };
     reader.readAsDataURL(file);
   };
 
   const handleApplyResizedToProfile = async () => {
-    if (!resizedImage) return;
-    let finalUrl = resizedImage;
+    if (!resizedImage || isSavingResized) return;
+    setIsSavingResized(true);
+    setResizerErrorMsg(null);
+    setResizerSuccessMsg(null);
+
     try {
       const blobRes = await fetch(resizedImage);
       const blob = await blobRes.blob();
@@ -393,39 +488,70 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
         method: 'POST',
         body: formData,
       });
-      if (uploadRes.ok) {
-        const uploadData = await uploadRes.json().catch(() => ({}));
-        if (uploadData?.fileUrl) finalUrl = uploadData.fileUrl;
+      const uploadData = await uploadRes.json().catch(() => ({}));
+      const uploadedUrl =
+        uploadData?.fileUrl || uploadData?.document?.fileUrl || uploadData?.data?.fileUrl;
+
+      if (!uploadRes.ok || !uploadedUrl) {
+        const errText = uploadData?.error || uploadData?.message || 'ছবি সার্ভারে সংরক্ষণ করা যায়নি।';
+        setResizerErrorMsg(errText);
+        showAlert(errText);
+        return;
       }
-    } catch {}
 
-    const user = storage.getUser();
-    if (resizerMode === 'photo') {
-      setUserProfile((prev: any) => ({ ...prev, photoUrl: finalUrl }));
-      user.photoUrl = finalUrl;
-      setResizerSuccessMsg('ছবি প্রোফাইলে সংরক্ষণ করা হয়েছে।');
-    } else {
-      setUserProfile((prev: any) => ({ ...prev, signatureUrl: finalUrl }));
-      user.signatureUrl = finalUrl;
-      setResizerSuccessMsg('স্বাক্ষর প্রোফাইলে সংরক্ষণ করা হয়েছে।');
+      const user = storage.getUser();
+      if (resizerMode === 'photo') {
+        setUserProfile((prev: any) => ({ ...prev, photoUrl: uploadedUrl }));
+        user.photoUrl = uploadedUrl;
+        setResizerSuccessMsg('ছবি প্রোফাইলে সংরক্ষণ করা হয়েছে।');
+      } else {
+        setUserProfile((prev: any) => ({ ...prev, signatureUrl: uploadedUrl }));
+        user.signatureUrl = uploadedUrl;
+        setResizerSuccessMsg('স্বাক্ষর প্রোফাইলে সংরক্ষণ করা হয়েছে।');
+      }
+      storage.updateUser(user);
+      window.dispatchEvent(new Event('cs_user_changed'));
+
+      setTimeout(() => {
+        setIsResizerOpen(false);
+        setResizerSuccessMsg(null);
+      }, 1000);
+    } catch (err: any) {
+      const errText = err?.message || 'নেটওয়ার্ক ত্রুটির কারণে সংরক্ষণ করা যায়নি।';
+      setResizerErrorMsg(errText);
+      showAlert(errText);
+    } finally {
+      setIsSavingResized(false);
     }
-    storage.updateUser(user);
-    window.dispatchEvent(new Event('cs_user_changed'));
-
-    setTimeout(() => {
-      setIsResizerOpen(false);
-      setResizerSuccessMsg(null);
-    }, 1000);
   };
 
-  const handleDownloadResized = (dataUrl: string | null | undefined, defaultFilename: string) => {
+  const handleDownloadResized = async (dataUrl: string | null | undefined, defaultFilename: string) => {
     if (!dataUrl) return;
-    const link = document.createElement('a');
-    link.href = dataUrl;
-    link.download = defaultFilename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    if (dataUrl.startsWith('data:')) {
+      const link = document.createElement('a');
+      link.href = dataUrl;
+      link.download = defaultFilename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      return;
+    }
+
+    try {
+      const res = await fetchWithAuth(dataUrl);
+      if (!res.ok) throw new Error('Download failed');
+      const blob = await res.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = defaultFilename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(objectUrl);
+    } catch {
+      window.open(dataUrl, '_blank', 'noopener,noreferrer');
+    }
   };
 
   const handleToggleEduLevel = (level: string) => {
@@ -471,12 +597,18 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
 
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitLockRef.current || isSubmitting) return;
+    if (blockingApplication) {
+      showAlert('আপনি এই পদে ইতিমধ্যে আবেদন করেছেন। শুধুমাত্র আবেদন বাতিল বা প্রত্যাখ্যাত (REJECTED) হলে পুনরায় আবেদন করা যাবে।');
+      return;
+    }
     if (paymentMethod !== 'Wallet' && !trxId.trim()) {
       setActiveTab('payment');
       showAlert('অনুগ্রহ করে ট্রানজ্যাকশন আইডি (TrxID) প্রদান করুন।');
       return;
     }
 
+    submitLockRef.current = true;
     setIsSubmitting(true);
     try {
       const me = await fetchWithAuth('/api/auth/me', {
@@ -568,6 +700,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
     } catch (err: any) {
       showAlert('নেটওয়ার্ক সমস্যা: ' + err.message);
     } finally {
+      submitLockRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -760,23 +893,39 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
 
                   <div className="space-y-3">
                     {positions.map((pos, idx) => {
-                      const isSelected = selectedPosition.title === pos.title;
+                      const posElig = positionEligibilities[idx] ?? { isEligible: true, reason: '' };
+                      const isPosEligible = posElig.isEligible;
+                      const isSelected = isPosEligible && selectedPosition.title === pos.title;
                       const pGovtFee = pos.govtFee ?? job.govtFee ?? 200;
                       const pTotal = pGovtFee + baseServiceFee;
                       return (
                         <div
                           key={idx}
-                          onClick={() => handleSelectPosition(pos)}
-                          className={`p-4 rounded-xl border cursor-pointer transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-                            isSelected
-                              ? 'border-emerald-600 bg-emerald-50/70'
-                              : 'border-slate-200 hover:border-slate-300 bg-white'
+                          role="button"
+                          tabIndex={isPosEligible ? 0 : -1}
+                          aria-disabled={!isPosEligible}
+                          data-testid={`position-option-${idx}`}
+                          onClick={() => handleSelectPosition(pos, isPosEligible)}
+                          onKeyDown={(e) => {
+                            if (isPosEligible && (e.key === 'Enter' || e.key === ' ')) {
+                              e.preventDefault();
+                              handleSelectPosition(pos, isPosEligible);
+                            }
+                          }}
+                          className={`p-4 rounded-xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                            !isPosEligible
+                              ? 'border-slate-200 bg-slate-50/80 opacity-60 cursor-not-allowed'
+                              : isSelected
+                              ? 'border-emerald-600 bg-emerald-50/70 cursor-pointer'
+                              : 'border-slate-200 hover:border-slate-300 bg-white cursor-pointer'
                           }`}
                         >
                           <div className="flex items-start gap-3">
                             <div
                               className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 border ${
-                                isSelected
+                                !isPosEligible
+                                  ? 'border-slate-300 bg-slate-200 text-slate-400'
+                                  : isSelected
                                   ? 'border-emerald-700 bg-emerald-700 text-white'
                                   : 'border-slate-300 bg-white'
                               }`}
@@ -785,7 +934,14 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                             </div>
                             <div className="space-y-1">
                               <div className="flex flex-wrap items-center gap-2">
-                                <h4 className="font-bold text-slate-900 text-sm">{pos.title}</h4>
+                                <h4 className={`font-bold text-sm ${!isPosEligible ? 'text-slate-500' : 'text-slate-900'}`}>
+                                  {pos.title}
+                                </h4>
+                                {!isPosEligible && (
+                                  <span className="px-2 py-0.5 bg-rose-100 text-rose-700 font-bold text-[10px] rounded border border-rose-200">
+                                    অযোগ্য (নিষ্ক্রিয়)
+                                  </span>
+                                )}
                                 {pos.grade && (
                                   <span className="px-2 py-0.5 bg-slate-100 text-slate-700 font-medium text-[11px] rounded">
                                     {pos.grade}
@@ -800,6 +956,11 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                                   {[pos.minEducation, pos.salary ? `স্কেল: ${pos.salary}` : '']
                                     .filter(Boolean)
                                     .join(' • ')}
+                                </p>
+                              )}
+                              {!isPosEligible && posElig.reason && (
+                                <p className="text-[11px] text-rose-600 font-medium">
+                                  {posElig.reason}
                                 </p>
                               )}
                             </div>
@@ -1362,6 +1523,15 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                     </div>
                   )}
 
+                  {blockingApplication && (
+                    <div
+                      data-testid="duplicate-application-guard"
+                      className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-xs font-semibold text-amber-900"
+                    >
+                      আপনি এই পদে ইতিমধ্যে আবেদন করেছেন (স্ট্যাটাস: {String(blockingApplication.status || 'PENDING')})। শুধুমাত্র আবেদন প্রত্যাখ্যাত (REJECTED) হলে পুনরায় আবেদন করা যাবে।
+                    </div>
+                  )}
+
                   {/* Navigation & Submit */}
                   <div className="flex flex-col-reverse sm:flex-row items-center justify-between gap-3 pt-2">
                     <button
@@ -1374,8 +1544,8 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                     <button
                       type="submit"
                       data-testid="submit-application-btn"
-                      disabled={isSubmitting}
-                      className="w-full sm:flex-1 py-3 px-6 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm rounded-xl flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
+                      disabled={isSubmitting || Boolean(blockingApplication)}
+                      className="w-full sm:flex-1 py-3 px-6 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm rounded-xl flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                     >
                       {isSubmitting ? (
                         <>
@@ -1495,6 +1665,13 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
               </div>
             )}
 
+            {resizerErrorMsg && (
+              <div className="p-3 bg-rose-50 text-rose-800 rounded-xl border border-rose-200 text-xs font-semibold flex items-center gap-2">
+                <X className="w-4 h-4 text-rose-600 shrink-0" />
+                <span>{resizerErrorMsg}</span>
+              </div>
+            )}
+
             <div className="border-2 border-dashed border-slate-300 hover:border-slate-500 rounded-xl p-6 text-center bg-slate-50 cursor-pointer relative">
               <input
                 data-testid="resizer-file-input"
@@ -1548,11 +1725,12 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                 <div className="flex flex-col sm:flex-row items-center gap-2">
                   <button
                     type="button"
+                    disabled={isSavingResized}
                     onClick={handleApplyResizedToProfile}
-                    className="w-full sm:flex-1 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="w-full sm:flex-1 py-2.5 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Check className="w-4 h-4" />
-                    <span>আবেদনে সেট করুন</span>
+                    <span>{isSavingResized ? 'সংরক্ষণ হচ্ছে...' : 'আবেদনে সেট করুন'}</span>
                   </button>
                   <button
                     type="button"

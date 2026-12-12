@@ -6,7 +6,7 @@ export const revalidate = 60;
 
 export default async function HomePage() {
   const [initialJobs, initialCategories, initialReviews] = await Promise.all([
-    serverApi.getPublicJobs(30),
+    serverApi.getPublicJobs(200),
     serverApi.getCategories(),
     serverApi.getPublicReviews(),
   ]);

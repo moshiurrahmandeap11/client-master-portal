@@ -23,6 +23,7 @@ import { useAuthSession } from '@/hooks/useAuthSession';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import axiosInstance from '@/lib/axios';
 import { usePlatformSettings } from '@/hooks/usePlatformQueries';
+import { jobsService } from '@/services/jobs.service';
 import { usePlatformContext } from '@/components/shared/layout/ConditionalLayout';
 
 
@@ -350,7 +351,32 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
   const resolvedCustomMenu = customMenuCandidates.find(
     (arr) => Array.isArray(arr) && arr.length > 0
   );
-  const navItems: NavMenuItem[] = resolvedCustomMenu || DEFAULT_NAV_ITEMS;
+
+  const { data: liveCategories = [] } = useQuery({
+    queryKey: ['job-categories'],
+    queryFn: () => jobsService.getCategories(),
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
+  const navItems: NavMenuItem[] = React.useMemo(() => {
+    if (resolvedCustomMenu) return resolvedCustomMenu;
+    const activeCats = Array.isArray(liveCategories)
+      ? liveCategories.filter((c: any) => c.is_active !== false && c.isActive !== false)
+      : [];
+    if (activeCats.length === 0) return DEFAULT_NAV_ITEMS;
+    return DEFAULT_NAV_ITEMS.map((item) => {
+      if (item.id !== 'categories') return item;
+      const dynamicDropdown = [
+        { label: 'সকল ক্যাটাগরি ব্রাউজ করুন', href: '/job-categories' },
+        ...activeCats.slice(0, 8).map((c: any) => ({
+          label: c.name_bn || c.titleBn || c.name_en || c.slug,
+          href: `/categories/${c.slug}`,
+        })),
+      ];
+      return { ...item, dropdown: dynamicDropdown };
+    });
+  }, [resolvedCustomMenu, liveCategories]);
 
   // Dynamic visible count calculation based on calibrated typographical metrics and real DOM
   useEffect(() => {
@@ -449,9 +475,29 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
     : '';
   const initialLetter = auth.name ? auth.name.trim().charAt(0).toUpperCase() : 'U';
 
+  const announcementEnabled = platformSettings?.general?.announcementEnabled === true;
+  const announcementText = platformSettings?.general?.announcementText || '';
+  const announcementUrl = platformSettings?.general?.announcementUrl || '/jobs';
+  const tagline = platformSettings?.general?.tagline || platformSettings?.tagline || '';
+  const logoUrl = platformSettings?.general?.logoUrl && platformSettings.general.logoUrl !== '/icons/icon-192x192.png'
+    ? platformSettings.general.logoUrl
+    : '';
+
   return (
     <>
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm w-full max-w-full">
+      {/* 0. LIVE ANNOUNCEMENT BAR */}
+      {announcementEnabled && announcementText && (
+        <div className="bg-emerald-800 text-white text-xs py-1.5 px-4 text-center">
+          <Link
+            href={announcementUrl || '/jobs'}
+            className="inline-flex items-center justify-center gap-2 font-semibold hover:underline max-w-full truncate"
+          >
+            <span className="inline-block w-2 h-2 rounded-full bg-amber-400 shrink-0 animate-pulse" />
+            <span className="truncate">{announcementText}</span>
+          </Link>
+        </div>
+      )}
 
       {/* 1. MAIN HEADER NAVIGATION BAR */}
       <div
@@ -461,14 +507,24 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
         <div className="flex items-center justify-between h-16 sm:h-20 gap-2 sm:gap-4 w-full">
           
           {/* Logo */}
-          <Link ref={logoRef} href="/" className="flex items-center gap-2.5 sm:gap-3 group flex-shrink-0">
-            <span className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-              {platformSettings?.general?.siteName ? (
-                platformSettings.general.siteName
-              ) : (
-                <>চাকরি<span className="text-emerald-700">সেবা</span></>
+          <Link ref={logoRef} href="/" className="flex items-center gap-2.5 sm:gap-3 group flex-shrink-0 min-w-0">
+            {logoUrl && (
+              <img src={logoUrl} alt={platformSettings?.general?.siteName || 'চাকরি সেবা'} className="h-8 sm:h-9 w-auto object-contain shrink-0" />
+            )}
+            <div className="min-w-0">
+              <span className="block text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-none">
+                {platformSettings?.general?.siteName ? (
+                  platformSettings.general.siteName
+                ) : (
+                  <>চাকরি<span className="text-emerald-700">সেবা</span></>
+                )}
+              </span>
+              {tagline && (
+                <span className="hidden xl:block text-[10px] font-medium text-slate-500 truncate max-w-[200px] mt-0.5">
+                  {tagline}
+                </span>
               )}
-            </span>
+            </div>
           </Link>
 
           {/* Desktop Navigation Links */}

@@ -14,7 +14,28 @@ function escapeXml(value: string): string {
 
 export async function GET() {
   const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://job-portal.moshiur.pro').replace(/\/+$/, '');
-  const jobs = await serverApi.getPublicJobs(50);
+  const rawJobs = await serverApi.getPublicJobs(100);
+  const excludedPubStatuses = new Set([
+    'UNPUBLISHED',
+    'DRAFT',
+    'CONTENT_IN_PROGRESS',
+    'PENDING_REVIEW',
+    'CHANGES_REQUESTED',
+    'SCHEDULED',
+    'REJECTED',
+    'PUBLICATION_FAILED',
+    'ARCHIVED',
+    'CANCELLED',
+  ]);
+  const jobs = rawJobs
+    .filter((job: any) => {
+      if (!job || job.deletedAt) return false;
+      if (job.id?.startsWith('draft-')) return false;
+      if (['UNPUBLISHED', 'DRAFT', 'ARCHIVED', 'DELETED'].includes(job.status)) return false;
+      if (job.publicationStatus && excludedPubStatuses.has(job.publicationStatus)) return false;
+      return true;
+    })
+    .slice(0, 50);
 
   const itemsXml = jobs
     .map((job) => {

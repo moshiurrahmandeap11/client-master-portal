@@ -4,6 +4,19 @@ let preferredBaseUrl: string | null = null;
 const responseCache = new Map<string, { expiresAt: number; data: any }>();
 const inFlightRequests = new Map<string, Promise<any | null>>();
 
+export function clearServerApiCache(pattern?: string) {
+  if (!pattern) {
+    responseCache.clear();
+    return;
+  }
+  const normalized = pattern.trim();
+  for (const key of Array.from(responseCache.keys())) {
+    if (key.includes(normalized)) {
+      responseCache.delete(key);
+    }
+  }
+}
+
 const getCandidateBackendUrls = (): string[] => {
   const urls: string[] = [];
   if (preferredBaseUrl) {
@@ -171,7 +184,10 @@ export const serverApi = {
   async getPublicJobs(limit = 100): Promise<JobCircular[]> {
     const data = await fetchBackendJson(`/api/jobs?limit=${limit}`, 30);
     const list = data?.jobs || data?.data;
-    return Array.isArray(list) ? (list as JobCircular[]) : [];
+    if (!Array.isArray(list)) return [];
+    return (list as JobCircular[]).filter(
+      (j: any) => !j?.deletedAt && j?.status !== 'DELETED' && j?.status !== 'ARCHIVED',
+    );
   },
 
   async getJobFeed(
@@ -194,7 +210,10 @@ export const serverApi = {
     if (!clean) return null;
     const data = await fetchBackendJson(`/api/jobs/${encodeURIComponent(clean)}`, 60);
     const job = data?.job || data?.data;
-    if (job && (job.id || job.slug)) return job as JobCircular;
+    if (job && (job.id || job.slug)) {
+      if ((job as any).deletedAt || (job as any).status === 'DELETED') return null;
+      return job as JobCircular;
+    }
     // Fallback: check public jobs list in case direct endpoint missed or timed out
     const publicJobs = await this.getPublicJobs(100);
     const matched = publicJobs.find((j) => j.id === clean || j.slug === clean);

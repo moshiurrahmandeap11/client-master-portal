@@ -93,6 +93,7 @@ import UniversalJobWorkspace from '@/components/admin_components/UniversalJobWor
 import MediaLibraryManager from '@/components/admin_components/MediaLibraryManager';
 import OrganizationManagementHub from '@/components/admin_components/OrganizationManagementHub';
 import CentralAutomationManager from '@/components/admin_components/CentralAutomationManager';
+import SocialAutoPostSettings from '@/components/admin_components/SocialAutoPostSettings';
 import AnalyticsIntelligenceHub from '@/components/admin_components/AnalyticsIntelligenceHub';
 import TestingSpiderHub from '@/components/admin_components/TestingSpiderHub';
 import GeminiBrowserSpiderHub from '@/components/admin_components/GeminiBrowserSpiderHub';
@@ -733,33 +734,27 @@ function AdminContent() {
     window.history.pushState({}, '', url.toString());
   };
 
-  // Self-healing session sync: strictly validates httpOnly cookies via server /api/auth/me
+  // Self-healing session sync: strictly validates isolated admin httpOnly cookie via /api/auth/me?scope=admin
   const ensureAdminSession = async (): Promise<boolean> => {
     try {
-      const controller = new AbortController();
-      const t = setTimeout(() => controller.abort(), 8000);
-      const meRes = await fetch('/api/auth/me', { credentials: 'include', signal: controller.signal });
-      clearTimeout(t);
+      const meRes = await fetch('/api/auth/me?scope=admin', {
+        credentials: 'include',
+        cache: 'no-store',
+      });
       if (meRes.ok) {
         const meData = await meRes.json();
         if (meData.isLoggedIn && meData.role === 'admin') {
           setIsAdminAuthenticated(true);
           return true;
         }
-        // If admin previously clicked Candidate Mode (impersonation), restore preserved admin session
-        if (meData.isLoggedIn && meData.role !== 'admin') {
-          const restoreRes = await fetch('/api/admin/impersonate', { method: 'DELETE', credentials: 'include' });
-          if (restoreRes.ok) {
-            const restoreData = await restoreRes.json().catch(() => ({}));
-            if (restoreData.restoredAdmin) {
-              setIsAdminAuthenticated(true);
-              return true;
-            }
-          }
-        }
       } else if (meRes.status === 401) {
-        // Try refresh token if access token has expired
-        const refRes = await fetch('/api/auth/refresh-token', { method: 'POST', credentials: 'include' });
+        // Try isolated admin refresh token if admin access token has expired
+        const refRes = await fetch('/api/auth/refresh-token?scope=admin', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ scope: 'admin' }),
+        });
         if (refRes.ok) {
           const refData = await refRes.json();
           if (refData.role === 'admin') {
@@ -770,7 +765,11 @@ function AdminContent() {
       } else if (meRes.status >= 500) {
         setAuthError(`সার্ভার সাময়িকভাবে সাড়া দিচ্ছে না (HTTP ${meRes.status})। পুনরায় চেষ্টা করুন।`);
       }
-    } catch (e) {
+    } catch (e: any) {
+      if (e?.name === 'AbortError') {
+        // Do not kick out admin on navigation abort (ERR_ABORTED)
+        return isAdminAuthenticated;
+      }
       console.warn('Admin session verification failed:', e);
       setAuthError('সার্ভারের সাথে সংযোগ স্থাপন করা যায়নি। পুনরায় চেষ্টা করুন অথবা পিন দিয়ে লগইন করুন।');
     }
@@ -880,12 +879,12 @@ function AdminContent() {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ role: 'admin', adminPin: adminPin.trim() })
+        body: JSON.stringify({ role: 'admin', adminPin: adminPin.trim(), scope: 'admin' })
       });
       const data = await res.json();
       if (res.ok && data.success) {
         setIsAdminAuthenticated(true);
-        // Clean any legacy localStorage keys
+        // Clean any legacy localStorage keys without touching candidate session
         if (typeof window !== 'undefined') {
           localStorage.removeItem('cs_admin_auth');
           localStorage.removeItem('cs_admin_pin');
@@ -904,7 +903,12 @@ function AdminContent() {
   const handleLogout = async () => {
     if (!await showConfirm('আপনি কি নিশ্চিত যে অ্যাডমিন কনসোল থেকে লগআউট করতে চান?')) return;
     try {
-      await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+      await fetch('/api/auth/logout?scope=admin', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scope: 'admin' }),
+      });
     } catch (e) {}
     if (typeof window !== 'undefined') {
       localStorage.removeItem('cs_admin_auth');
@@ -1827,6 +1831,7 @@ function AdminContent() {
             { id: 'source-monitoring', label: 'চাকরির সোর্স ও মনিটরিং' },
             { id: 'imported-drafts', label: 'খসড়া ও অনুমোদন কিউ' },
             { id: 'automation-hub', label: 'অটোমেশন ও শিডিউলার' },
+            { id: 'social-autopost', label: 'Telegram ও Facebook অটো-পোস্ট' },
             { id: 'testing-spider', label: 'সার্কুলার টেস্ট ও প্রিভিউ' }
           ]
         },
@@ -1887,8 +1892,7 @@ function AdminContent() {
             { id: 'job-reports', label: 'ভুয়া সার্কুলার ও অভিযোগ সেল' },
             { id: 'support-tickets', label: 'সাপোর্ট টিকেট ও হেল্পডেস্ক' },
             { id: 'notifications', label: 'নোটিফিকেশন ও ব্রডকাস্ট' },
-            { id: 'sms-status', label: 'এসএমএস গেটওয়ে ও ব্যালেন্স' },
-            { id: 'templates-delivery', label: 'মেসেজ টেমপ্লেট ও ডেলিভারি লগ' }
+            { id: 'sms-status', label: 'এসএমএস গেটওয়ে ও ব্যালেন্স' }
           ]
         },
         {
@@ -1933,6 +1937,7 @@ function AdminContent() {
       // 01. ড্যাশবোর্ড ও ওভারভিউ
       'dashboard': 'dashboard',
       'analytics-center': 'dashboard',
+      'analytics-seo': 'dashboard',
       'report-builder': 'dashboard',
       'data-quality-inspector': 'dashboard',
       'automation-center': 'dashboard',
@@ -1964,6 +1969,7 @@ function AdminContent() {
       'source-monitoring': 'gemini-browser-spider',
       'imported-drafts': 'gemini-browser-spider',
       'automation-hub': 'gemini-browser-spider',
+      'social-autopost': 'gemini-browser-spider',
       'testing-spider': 'gemini-browser-spider',
       'pending-approval': 'gemini-browser-spider',
       'scraping-jobs': 'gemini-browser-spider',
@@ -5231,7 +5237,7 @@ function AdminContent() {
                             <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
                               <div className="text-[10px] text-slate-500">ক্যাটাগরি ও গ্রেড</div>
                               <div className="font-bold text-slate-800 mt-0.5">{job.categoryLabel || job.category}</div>
-                              <div className="text-[10px] text-slate-500">{job.grade || 'নির্ধারিত নয়'}</div>
+                              <div className="text-[10px] text-slate-500">{job.grade && !/\?{2,}|\uFFFD/.test(job.grade) ? job.grade : 'নির্ধারিত নয়'}</div>
                             </div>
                             <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
                               <div className="text-[10px] text-slate-500">পদ ও শূন্যপদ</div>
@@ -5406,7 +5412,7 @@ function AdminContent() {
                                   {job.categoryLabel || job.category}
                                 </span>
                                 <div className="text-[10px] text-slate-500 mt-1 font-semibold whitespace-nowrap">
-                                  {job.grade || 'গ্রেড নির্ধারিত নেই'}
+                                  {job.grade && !/\?{2,}|\uFFFD/.test(job.grade) ? job.grade : 'গ্রেড নির্ধারিত নেই'}
                                 </div>
                               </td>
 
@@ -5678,7 +5684,7 @@ function AdminContent() {
           )}
 
                     {/* TAB: BUSINESS INTELLIGENCE & ANALYTICS (PHASE 05) */}
-          {(activeTab === 'analytics-center' || activeTab === 'report-builder' || activeTab === 'data-quality-inspector' || activeTab === 'automation-center' || activeTab === 'duplicate-detection') && (
+          {(activeTab === 'analytics-center' || activeTab === 'analytics-seo' || activeTab === 'report-builder' || activeTab === 'data-quality-inspector' || activeTab === 'automation-center' || activeTab === 'duplicate-detection') && (
             <div className="w-full">
               <AnalyticsIntelligenceHub 
                 activeTab={(activeTab === 'data-quality-inspector' || activeTab === 'duplicate-detection') ? 'data-quality-inspector' : activeTab === 'report-builder' ? 'report-builder' : 'analytics-center'} 
@@ -5707,6 +5713,13 @@ function AdminContent() {
             </div>
           )}
 
+          {/* TAB: TELEGRAM & FACEBOOK AUTO-POST SETTINGS */}
+          {activeTab === 'social-autopost' && (
+            <div className="space-y-4">
+              <SocialAutoPostSettings />
+            </div>
+          )}
+
           {/* TAB 10: FINANCE -> COUPONS & RAFFLE CAMPAIGNS */}
           {(activeTab === 'coupons-discounts' || activeTab === 'raffle-campaigns') && (
             <div className="space-y-4">
@@ -5722,6 +5735,7 @@ function AdminContent() {
                 onTabChange={handleTabChange} 
                 applications={applications} 
                 jobs={jobs} 
+                onRefresh={fetchAllAdminData}
               />
             </div>
           )}

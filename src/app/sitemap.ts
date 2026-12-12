@@ -62,6 +62,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/career-guides/job-search-tips',
     '/career-advice',
     '/blog',
+    '/photo-resizer',
+    '/age-calculator',
     '/about-us',
     '/contact-us',
     '/faq',
@@ -87,6 +89,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const jobEntries: MetadataRoute.Sitemap = eligibleJobs
     .filter(job => {
+      if ((job as any).deletedAt || (job as any).status === 'DELETED') return false;
       const pubStatus = (job as any).publicationStatus;
       return (
         pubStatus !== 'UNPUBLISHED' &&
@@ -100,7 +103,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       );
     })
     .map((job) => ({
-      url: `${baseUrl}/jobs/${job.slug || job.id}`,
+      url: `${baseUrl}/jobs/${encodeURIComponent(job.slug || job.id)}`,
       lastModified: (job as any).lastUpdatedDate ? new Date((job as any).lastUpdatedDate) : new Date(),
       changeFrequency: 'daily',
       priority: 0.8,

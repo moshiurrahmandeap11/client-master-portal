@@ -196,8 +196,9 @@ export default function Footer({ initialSettings }: { initialSettings?: any } = 
             {settings?.general?.footerDisclaimer || 'সতর্কতা: চাকরি সেবা কোনো সরকারি বা নিয়োগকারী প্রতিষ্ঠান নয়। আমরা বিভিন্ন অফিশিয়াল ওয়েবসাইট ও জাতীয় পত্রিকা থেকে সংগৃহীত চাকরির তথ্য ও সার্কুলার প্রকাশ করি এবং চাকরিপ্রার্থীদের সুবিধার্থে সঠিক নিয়মে ফর্ম পূরণে পেশাদার সহায়তা প্রদান করি।'}
           </p>
           <p className="text-[12px] text-slate-600 pt-1">
-            {(settings?.general?.copyrightText && !/chakrisheba/i.test(settings.general.copyrightText))
-              ? settings.general.copyrightText
+            {((settings?.general?.footerCopyright || settings?.general?.copyrightText) &&
+              !/chakrisheba/i.test(settings?.general?.footerCopyright || settings?.general?.copyrightText || ''))
+              ? (settings?.general?.footerCopyright || settings?.general?.copyrightText)
               : `© ২০২৬ ${settings?.general?.siteName || 'চাকরি সেবা'} (job-portal.moshiur.pro) • সর্বস্বত্ব সংরক্ষিত।`}
           </p>
         </div>

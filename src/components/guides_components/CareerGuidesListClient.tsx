@@ -45,7 +45,7 @@ export default function CareerGuidesListClient() {
   }, [guides, selectedCategory, searchQuery]);
 
   return (
-    <div className="max-w-10/12 mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 text-slate-800">
+    <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 text-slate-800 overflow-x-hidden">
       
       {/* Breadcrumb */}
       <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
@@ -67,9 +67,9 @@ export default function CareerGuidesListClient() {
       </div>
 
       {/* Search & Category Filter Bar */}
-      <div className="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
-        <div className="flex flex-col sm:flex-row gap-3 items-center justify-between">
-          <div className="relative w-full sm:max-w-md">
+      <div className="bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4 overflow-hidden">
+        <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between min-w-0">
+          <div className="relative w-full sm:max-w-md min-w-0">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
             <input 
               type="text"

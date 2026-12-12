@@ -100,6 +100,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const pubStatus = (job as any)?.publicationStatus;
   if (
     !job ||
+    (job as any).deletedAt ||
+    (job as any).status === 'DELETED' ||
     job.id?.startsWith('draft-') ||
     (job as any).status === 'UNPUBLISHED' ||
     (job as any).status === 'DRAFT' ||
@@ -120,8 +122,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     };
   }
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://job-portal.moshiur.pro';
-  const canonicalUrl = `${siteUrl}/jobs/${job.slug || job.id}`;
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://job-portal.moshiur.pro').replace(/\/+$/, '');
+  const canonicalUrl = `${siteUrl}/jobs/${encodeURIComponent(job.slug || job.id)}`;
 
   const pageTitle = job.seoTitle && job.seoTitle.trim() !== ''
     ? job.seoTitle
@@ -208,6 +210,8 @@ export default async function SingleJobPage(props: Props) {
   // 3. Strict public visibility guard (0% leakage of drafts/unapproved/scheduled)
   if (
     !job ||
+    (job as any).deletedAt ||
+    (job as any).status === 'DELETED' ||
     job.id?.startsWith('draft-') ||
     (job as any).status === 'UNPUBLISHED' ||
     (job as any).status === 'DRAFT' ||
@@ -224,8 +228,8 @@ export default async function SingleJobPage(props: Props) {
     notFound();
   }
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://job-portal.moshiur.pro';
-  const canonicalUrl = `${siteUrl}/jobs/${job.slug || job.id}`;
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://job-portal.moshiur.pro').replace(/\/+$/, '');
+  const canonicalUrl = `${siteUrl}/jobs/${encodeURIComponent(job.slug || job.id)}`;
   const datePostedRaw = parseBengaliDateToIso(job.publishedDate);
   const datePosted = datePostedRaw ? `${datePostedRaw}T09:00:00+06:00` : new Date().toISOString();
   const validThroughRaw = parseBengaliDateToIso(job.deadline);

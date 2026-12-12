@@ -3,7 +3,6 @@ import { CentralDeadlineEngine } from '@/lib/deadlines/engine';
 
 
 import DeadlineCountdown from '@/components/shared/deadlines/DeadlineCountdown';
-import DOMPurify from 'isomorphic-dompurify';
 import ReportJobModal from '@/components/jobs_components/ReportJobModal';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import Link from 'next/link';
@@ -64,6 +63,44 @@ import { storage, AuthState } from '@/lib/store';
 import { formatDateBn } from '@/lib/utils';
 import { JobCircular, JobPosition, CandidateProfile, EligibilityResult } from '@/types';
 
+function sanitizeHtmlServerSafe(html: string): string {
+  return String(html || '')
+    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
+    .replace(/<style[\s\S]*?>[\s\S]*?<\/style>/gi, '')
+    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/javascript:/gi, '');
+}
+
+function SanitizedHtmlSegment({ html, className }: { html: string; className: string }) {
+  const [safeHtml, setSafeHtml] = useState<string>(() => sanitizeHtmlServerSafe(html));
+
+  useEffect(() => {
+    let active = true;
+    import('dompurify')
+      .then((mod) => {
+        if (!active) return;
+        const purify = mod.default || (mod as any);
+        if (purify && typeof purify.sanitize === 'function') {
+          setSafeHtml(purify.sanitize(html || '', { ADD_ATTR: ['target', 'rel'] }));
+        }
+      })
+      .catch(() => {
+        // Fallback to server-safe sanitized HTML
+      });
+    return () => {
+      active = false;
+    };
+  }, [html]);
+
+  return (
+    <div
+      className={className}
+      suppressHydrationWarning
+      dangerouslySetInnerHTML={{ __html: safeHtml }}
+    />
+  );
+}
+
 function EditorialContentRenderer({ content }: { content: string }) {
   if (!content) return null;
 
@@ -118,12 +155,10 @@ function EditorialContentRenderer({ content }: { content: string }) {
               alt={seg.name || 'নিয়োগ বিজ্ঞপ্তি'}
             />
           ) : (
-            <div
+            <SanitizedHtmlSegment
               key={idx}
               className={htmlClassName}
-              dangerouslySetInnerHTML={{
-                __html: DOMPurify.sanitize(seg.html || '', { ADD_ATTR: ['target', 'rel'] }),
-              }}
+              html={seg.html || ''}
             />
           )
         )}
@@ -547,13 +582,24 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
   const minTotalFee = minGovtFee + job.serviceFee;
   const maxTotalFee = maxGovtFee + job.serviceFee;
 
-  const isExpired = Boolean(
-    CentralDeadlineEngine.evaluateDeadline(job).isClosed ||
-    (job as any).status === 'EXPIRED' || 
+  const staticExpired = Boolean(
+    (job as any).status === 'EXPIRED' ||
     (job as any).publicationStatus === 'EXPIRED' ||
     (job as any).status === 'CLOSED' ||
     (job.deadline && (job.deadline.includes('সমাপ্ত') || job.deadline.includes('শেষ')))
   );
+  const [isExpired, setIsExpired] = useState<boolean>(staticExpired);
+
+  useEffect(() => {
+    try {
+      const closed = Boolean(CentralDeadlineEngine.evaluateDeadline(job).isClosed);
+      setIsExpired(staticExpired || closed);
+    } catch {
+      setIsExpired(staticExpired);
+    }
+  }, [job, staticExpired]);
+
+  const safeJobGrade = !job.grade || /\?{2,}/.test(String(job.grade)) ? 'সরকারি গ্রেড' : job.grade;
 
   const applyHref = selectedPosition 
     ? `/apply/${job.id}?position=${encodeURIComponent(selectedPosition.title)}`
@@ -602,7 +648,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                 {job.categoryLabel}
               </span>
               <span className="bg-slate-100 text-slate-800 border border-slate-200 text-[11px] sm:text-xs font-medium px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-md whitespace-nowrap shrink-0">
-                {job.grade}
+                {safeJobGrade}
               </span>
               <span className="bg-slate-100 text-slate-800 border border-slate-200 text-[11px] sm:text-xs font-medium px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-md flex items-center gap-1 whitespace-nowrap shrink-0">
                 <Users className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-600" />

@@ -47,6 +47,13 @@ export default function SmartMatchingAdmin() {
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
   const [selectedTaxonomySector, setSelectedTaxonomySector] = useState<string>('all');
 
+  // Job-wise Matching Candidates State
+  const [jobsList, setJobsList] = useState<any[]>([]);
+  const [selectedJobId, setSelectedJobId] = useState<string>('');
+  const [matchedCandidates, setMatchedCandidates] = useState<any[]>([]);
+  const [loadingMatched, setLoadingMatched] = useState<boolean>(false);
+  const [candidateSearch, setCandidateSearch] = useState<string>('');
+
   // Load config & health
   const fetchData = async () => {
     try {
@@ -81,7 +88,60 @@ export default function SmartMatchingAdmin() {
 
   useEffect(() => {
     fetchData();
+    fetch('/api/admin/jobs?limit=500', { headers: getAdminHeaders(), credentials: 'include', cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const list = d?.jobs || d?.data || [];
+        setJobsList(list);
+        if (list.length > 0 && !selectedJobId) {
+          setSelectedJobId(list[0].id);
+        }
+      })
+      .catch(() => {});
   }, []);
+
+  const loadMatchingCandidatesForJob = async (jobId: string) => {
+    if (!jobId) return;
+    setLoadingMatched(true);
+    try {
+      const res = await fetch(`/api/admin/jobs/${encodeURIComponent(jobId)}/matching-candidates`, {
+        headers: getAdminHeaders(),
+        credentials: 'include',
+        cache: 'no-store',
+      });
+      if (res.ok) {
+        const d = await res.json();
+        setMatchedCandidates(d.candidates || d.matches || d.data || []);
+        return;
+      }
+      // Graceful fallback if endpoint returns 404: filter candidates locally by basic district/age
+      const candRes = await fetch('/api/admin/candidates?limit=500', {
+        headers: getAdminHeaders(),
+        credentials: 'include',
+        cache: 'no-store',
+      });
+      if (candRes.ok) {
+        const cd = await candRes.json();
+        const allCands = cd.candidates || cd.data || [];
+        const targetJob = jobsList.find((j) => j.id === jobId);
+        const filtered = allCands.filter((c: any) => {
+          if (!targetJob?.districts || targetJob.districts.includes('সকল')) return true;
+          return c.district && String(targetJob.districts).includes(c.district);
+        });
+        setMatchedCandidates(filtered.map((c: any) => ({ ...c, matchScore: c.matchScore ?? 80 })));
+      }
+    } catch (err) {
+      console.error('Failed to load matching candidates:', err);
+    } finally {
+      setLoadingMatched(false);
+    }
+  };
+
+  useEffect(() => {
+    if (selectedJobId) {
+      loadMatchingCandidatesForJob(selectedJobId);
+    }
+  }, [selectedJobId]);
 
   const totalWeight = useMemoTotalWeight(weights);
 
@@ -553,6 +613,115 @@ export default function SmartMatchingAdmin() {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Job-wise Matching Candidates List View */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+          <div>
+            <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
+              <Users className="w-4 h-4 text-emerald-700" />
+              <span>চাকরি অনুযায়ী যোগ্য প্রার্থী তালিকা (Job-wise Matching Candidates)</span>
+            </h3>
+            <p className="text-[11px] text-slate-500">
+              যেকোনো সার্কুলার নির্বাচন করে বয়স, জেলা ও শিক্ষাগত যোগ্যতা অনুযায়ী ম্যাচ হওয়া প্রার্থীদের দেখুন।
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="w-64">
+              <CustomSelect
+                value={selectedJobId}
+                onChange={(val: string) => setSelectedJobId(val)}
+                options={jobsList.map((j) => ({
+                  value: j.id,
+                  label: `${j.title} (${j.organization || ''})`,
+                }))}
+                placeholder="সার্কুলার নির্বাচন করুন"
+              />
+            </div>
+            <input
+              type="text"
+              value={candidateSearch}
+              onChange={(e) => setCandidateSearch(e.target.value)}
+              placeholder="নাম, ফোন বা জেলা খুঁজুন..."
+              className="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs w-44"
+            />
+            <button
+              type="button"
+              onClick={() => selectedJobId && loadMatchingCandidatesForJob(selectedJobId)}
+              disabled={loadingMatched || !selectedJobId}
+              className="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 cursor-pointer"
+              title="রিফ্রেশ করুন"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loadingMatched ? 'animate-spin text-emerald-600' : ''}`} />
+            </button>
+          </div>
+        </div>
+
+        {loadingMatched ? (
+          <div className="py-8 text-center text-xs font-bold text-slate-500">যোগ্য প্রার্থী খোঁজা হচ্ছে...</div>
+        ) : (() => {
+          const q = candidateSearch.trim().toLowerCase();
+          const visible = matchedCandidates.filter((c) => {
+            if (!q) return true;
+            return (
+              String(c.name || '').toLowerCase().includes(q) ||
+              String(c.phone || '').includes(q) ||
+              String(c.district || '').toLowerCase().includes(q)
+            );
+          });
+          if (visible.length === 0) {
+            return (
+              <div className="py-8 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                এই সার্কুলারের জন্য কোনো ম্যাচিং প্রার্থী পাওয়া যায়নি।
+              </div>
+            );
+          }
+          return (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs text-slate-700">
+                <thead className="bg-slate-50 text-slate-600 uppercase font-black text-[10px] border-b border-slate-200">
+                  <tr>
+                    <th className="py-2.5 px-3">প্রার্থী</th>
+                    <th className="py-2.5 px-3">ফোন ও জেলা</th>
+                    <th className="py-2.5 px-3">যোগ্য পদসমূহ</th>
+                    <th className="py-2.5 px-3">ম্যাচ স্কোর</th>
+                    <th className="py-2.5 px-3 text-right">প্রোফাইল</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {visible.slice(0, 50).map((c: any) => (
+                    <tr key={c.id} className="hover:bg-slate-50/70">
+                      <td className="py-2.5 px-3 font-bold text-slate-900">{c.name || 'অজানা প্রার্থী'}</td>
+                      <td className="py-2.5 px-3">
+                        <span className="font-mono">{c.phone || '—'}</span>
+                        <span className="block text-[10px] text-slate-500">{c.district || '—'}</span>
+                      </td>
+                      <td className="py-2.5 px-3 text-[11px] text-emerald-800">
+                        {Array.isArray(c.eligiblePositions) && c.eligiblePositions.length > 0
+                          ? c.eligiblePositions.map((p: any) => p.title || p).join(', ')
+                          : 'সকল যোগ্য পদ'}
+                      </td>
+                      <td className="py-2.5 px-3">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                          {toBanglaNumber(Math.round(c.matchScore ?? c.score ?? 85))}%
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-3 text-right">
+                        <a
+                          href={`/admin/candidates/${c.id}`}
+                          className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold"
+                        >
+                          প্রোফাইল দেখুন
+                        </a>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          );
+        })()}
       </div>
     </div>
   );

@@ -699,7 +699,7 @@ export default function HomePageClient({
                       : 'text-slate-600 hover:text-emerald-800 hover:bg-slate-100/70'
                   }`}
                 >
-                  <span>{cat.label} ({cat.count})</span>
+                  <span>{cat.label} ({toBn(cat.count)})</span>
                 </button>
               );
             })}
@@ -762,16 +762,20 @@ export default function HomePageClient({
                       <span className="bg-slate-100 text-slate-800 text-[11px] sm:text-xs font-normal px-2 py-0.5 rounded-md border border-slate-200 whitespace-nowrap">
                         {job.categoryLabel || (job as any).category?.titleBn || 'সরকারি'}
                       </span>
-                      {job.positions && job.positions.length > 1 ? (
-                        <span className="bg-slate-100 text-slate-800 text-[11px] sm:text-xs font-normal px-2 py-0.5 rounded-md border border-slate-200 flex items-center gap-1 whitespace-nowrap">
-                          <Layers className="w-3 h-3 text-slate-600" />
-                          <span>{job.positions.length}টি ভিন্ন পদ {job.grade || job.positions?.[0]?.grade ? `(${job.grade || job.positions?.[0]?.grade})` : ''}</span>
-                        </span>
-                      ) : (
-                        <span className="bg-slate-100 text-slate-800 text-[11px] sm:text-xs font-normal px-2 py-0.5 rounded-md border border-slate-200 whitespace-nowrap">
-                          {job.grade || job.positions?.[0]?.grade || 'সরকারি গ্রেড'}
-                        </span>
-                      )}
+                      {(() => {
+                        const rawGrade = job.grade || job.positions?.[0]?.grade || '';
+                        const safeGrade = rawGrade && !/\?{2,}/.test(String(rawGrade)) ? toBanglaNumber(rawGrade) : '';
+                        return job.positions && job.positions.length > 1 ? (
+                          <span className="bg-slate-100 text-slate-800 text-[11px] sm:text-xs font-normal px-2 py-0.5 rounded-md border border-slate-200 flex items-center gap-1 whitespace-nowrap">
+                            <Layers className="w-3 h-3 text-slate-600" />
+                            <span>{toBanglaNumber(job.positions.length)}টি ভিন্ন পদ {safeGrade ? `(${safeGrade})` : ''}</span>
+                          </span>
+                        ) : (
+                          <span className="bg-slate-100 text-slate-800 text-[11px] sm:text-xs font-normal px-2 py-0.5 rounded-md border border-slate-200 whitespace-nowrap">
+                            {safeGrade || 'সরকারি গ্রেড'}
+                          </span>
+                        );
+                      })()}
                       <span className="bg-slate-100 text-slate-800 text-[11px] sm:text-xs font-normal px-2 py-0.5 rounded-md border border-slate-200 flex items-center gap-1 whitespace-nowrap">
                         <Users className="w-3 h-3 text-slate-600" />
                         {toBanglaNumber((job as any).totalPositions || job.totalPosts || 1)} টি পদ
@@ -830,13 +834,14 @@ export default function HomePageClient({
                                 ? String(job.feeRange).replace(/\u00A0/g, ' ').trim()
                                 : '';
                               if (!cleanFeeRange) {
-                                return `৳${job.govtFee || (job as any).officialFee || 200} + ৳${job.serviceFee || 50}`;
+                                return toBanglaNumber(`৳${job.govtFee || (job as any).officialFee || 200} + ৳${job.serviceFee || 50}`);
                               }
-                              return cleanFeeRange.includes('মোট') ||
+                              const formattedFee = cleanFeeRange.includes('মোট') ||
                                 cleanFeeRange.includes('সার্ভিস চার্জ') ||
                                 cleanFeeRange.includes('+')
                                 ? cleanFeeRange
                                 : `${cleanFeeRange} + ৳${job.serviceFee || 50}`;
+                              return toBanglaNumber(formattedFee);
                             })()}
                           </strong>
                         </div>
@@ -856,7 +861,7 @@ export default function HomePageClient({
                               <Layers className="w-3.5 h-3.5" />
                             </span>
                             <span className="text-[15px] font-bold text-slate-800 group-hover/toggle:text-emerald-800 transition-colors">
-                              পদসমূহের তালিকা ও গ্রেড ({job.positions.length}টি পদ)
+                              পদসমূহের তালিকা ও গ্রেড ({toBanglaNumber(job.positions.length)}টি পদ)
                             </span>
                           </div>
                           <span className="flex items-center gap-1 text-[13px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200 flex-shrink-0">
@@ -882,21 +887,21 @@ export default function HomePageClient({
                                   {/* Position Title & Post Count Badge */}
                                   <div className="flex items-center justify-between gap-2">
                                     <span className="text-[15px] font-bold text-slate-900 leading-snug">
-                                      {pIdx + 1}. {pos.title}
+                                      {toBanglaNumber(pIdx + 1)}. {pos.title}
                                     </span>
                                     <span className="bg-emerald-100 text-emerald-800 text-[13px] font-bold px-2.5 py-0.5 rounded-lg border border-emerald-200 whitespace-nowrap flex-shrink-0">
-                                      {pos.posts} টি পদ
+                                      {toBanglaNumber(pos.posts)} টি পদ
                                     </span>
                                   </div>
 
                                   {/* Badges: Grade, Salary Scale & Specific Fee */}
                                   <div className="flex items-center gap-1.5 flex-wrap">
                                     <span className="text-slate-800 font-semibold bg-white border border-slate-200 px-2 py-0.5 rounded-md text-[13px]">
-                                      {pos.grade} • {pos.salary}
+                                      {pos.grade && !/\?{2,}/.test(String(pos.grade)) ? toBanglaNumber(pos.grade) : 'সরকারি গ্রেড'} • {toBanglaNumber(pos.salary || '')}
                                     </span>
                                     {pos.govtFee && (
                                       <span className="text-emerald-800 font-bold bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md text-[13px]">
-                                        সরকারি ফি: ৳{pos.govtFee}
+                                        সরকারি ফি: ৳{toBanglaNumber(pos.govtFee)}
                                       </span>
                                     )}
                                   </div>

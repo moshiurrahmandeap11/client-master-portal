@@ -11,14 +11,20 @@ export default function SeamlessPdfAsImages({ src, alt = 'নিয়োগ বি
   const [pageImages, setPageImages] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
-    if (!src) return;
+    if (!src) {
+      setLoading(false);
+      return;
+    }
     let cancelled = false;
 
     const renderPdfToImages = async () => {
       setLoading(true);
       setFailed(false);
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 12000);
       try {
         const pdfjsLib = await import('pdfjs-dist');
         pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
@@ -27,10 +33,12 @@ export default function SeamlessPdfAsImages({ src, alt = 'নিয়োগ বি
         const encoded = btoa(unescape(encodeURIComponent(src)));
         let streamRes = await fetch(`/api/jobs/media-stream?b=${encodeURIComponent(encoded)}`, {
           credentials: 'include',
+          signal: controller.signal,
         });
         if (!streamRes.ok && src.startsWith('/')) {
-          streamRes = await fetch(src, { credentials: 'include' });
+          streamRes = await fetch(src, { credentials: 'include', signal: controller.signal });
         }
+        clearTimeout(timeout);
         if (!streamRes.ok) {
           console.warn('SeamlessPdfAsImages: PDF stream unavailable', streamRes.status);
           if (!cancelled) {
@@ -71,6 +79,7 @@ export default function SeamlessPdfAsImages({ src, alt = 'নিয়োগ বি
           setPageImages(rendered);
         }
       } catch (err) {
+        clearTimeout(timeout);
         console.warn('SeamlessPdfAsImages render fallback:', err);
         if (!cancelled) {
           setFailed(true);
@@ -86,7 +95,7 @@ export default function SeamlessPdfAsImages({ src, alt = 'নিয়োগ বি
     return () => {
       cancelled = true;
     };
-  }, [src]);
+  }, [src, retryCount]);
 
   if (loading) {
     return (
@@ -112,14 +121,23 @@ export default function SeamlessPdfAsImages({ src, alt = 'নিয়োগ বি
         </div>
         <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
           <span className="text-xs font-semibold text-slate-700">{alt || 'সার্কুলার PDF ডকুমেন্ট'}</span>
-          <a
-            href={src}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition-colors"
-          >
-            PDF দেখুন / ডাউনলোড
-          </a>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setRetryCount((c) => c + 1)}
+              className="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
+            >
+              পুনরায় লোড করুন
+            </button>
+            <a
+              href={src}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition-colors"
+            >
+              PDF দেখুন / ডাউনলোড
+            </a>
+          </div>
         </div>
       </div>
     );

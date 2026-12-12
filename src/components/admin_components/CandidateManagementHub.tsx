@@ -755,6 +755,7 @@ export default function CandidateManagementHub({
                     <th className="py-2.5 px-3">জেলা ও বিভাগ</th>
                     <th className="py-2.5 px-3">জাতীয় পরিচয়পত্র (NID)</th>
                     <th className="py-2.5 px-3">কোটা ও ডিগ্রি</th>
+                    <th className="py-2.5 px-3">ওয়ালেট ও মোট ব্যয়</th>
                     <th className="py-2.5 px-3">স্ট্যাটাস</th>
                     <th className="py-2.5 px-3 text-right">অ্যাকশন</th>
                   </tr>
@@ -762,7 +763,7 @@ export default function CandidateManagementHub({
                 <tbody className="divide-y divide-slate-100 font-medium">
                   {filteredCandidates.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-10 text-center text-slate-400 font-medium">
+                      <td colSpan={8} className="py-10 text-center text-slate-400 font-medium">
                         নির্বাচিত ফিল্টারে কোনো প্রার্থী পাওয়া যায়নি।
                       </td>
                     </tr>
@@ -830,6 +831,13 @@ export default function CandidateManagementHub({
                             <span className="text-[10px] text-slate-500 line-clamp-1">
                               {c.education?.[0]?.degree || 'স্নাতক'}
                             </span>
+                          </div>
+                        </td>
+
+                        <td className="py-2.5 px-3">
+                          <div className="font-mono font-bold text-emerald-700">৳{toBanglaNumber(c.walletBalance || 0)}</div>
+                          <div className="text-[10px] text-slate-500 font-mono">
+                            মোট ব্যয়: ৳{toBanglaNumber(c.totalSpent || 0)}
                           </div>
                         </td>
 
@@ -1047,9 +1055,22 @@ export default function CandidateManagementHub({
                 <div className="text-xl font-black text-emerald-700">৳{toBanglaNumber(currentCandidate.walletBalance || 0)}</div>
               </div>
               <div className="text-right">
+                <span className="text-[10px] font-bold text-slate-400 uppercase">মোট ব্যয়</span>
+                <div className="text-xl font-black text-purple-700">৳{toBanglaNumber(currentCandidate.totalSpent || 0)}</div>
+              </div>
+              <div className="text-right">
                 <span className="text-[10px] font-bold text-slate-400 uppercase">দাখিলকৃত আবেদন</span>
                 <div className="text-xl font-black text-slate-900">{toBanglaNumber(candidateApps.length)} টি</div>
               </div>
+              <button
+                type="button"
+                onClick={() => handleDeleteCandidate(currentCandidate)}
+                className="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                title="প্রার্থী অ্যাকাউন্ট ডিলিট করুন"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>ডিলিট</span>
+              </button>
             </div>
           </div>
 

@@ -77,15 +77,57 @@ const formatSafeDate = (val: any, withTime = false): string => {
   return withTime ? d.toLocaleString('bn-BD') : d.toLocaleDateString('bn-BD');
 };
 
-const normalizeEducationRecord = (edu: any): EducationRecord => ({
-  ...edu,
-  level: edu?.level || edu?.degree || 'Honours',
-  degree: edu?.degree || edu?.level || '',
-  boardOrUni: edu?.boardOrUni || edu?.board || edu?.institution || edu?.university || '',
-  year: String(edu?.year || edu?.passingYear || edu?.passYear || ''),
-  result: String(edu?.result || edu?.gpa || edu?.cgpa || edu?.grade || ''),
-  resultType: edu?.resultType || (edu?.cgpa ? 'CGPA' : edu?.gpa ? 'GPA' : 'CGPA'),
-});
+const normalizeEduLevel = (raw?: string): string => {
+  const val = String(raw || '').trim();
+  if (!val) return 'Honours';
+  const low = val.toLowerCase();
+  if (low === 'ssc' || low.includes('dakhil') || low.includes('এসএসসি')) return 'SSC';
+  if (low === 'hsc' || low.includes('alim') || low.includes('এইচএসসি')) return 'HSC';
+  if (low.includes('diploma') || low.includes('ডিপ্লোমা')) return 'Diploma';
+  if (low.includes('master') || low.includes('msc') || low.includes('ma') || low.includes('mba') || low.includes('মাস্টার্স') || low.includes('স্নাতকোত্তর')) return 'Masters';
+  if (low.includes('phd') || low.includes('doctor') || low.includes('পিএইচডি')) return 'PhD';
+  if (low.includes('honour') || low.includes('graduation') || low.includes('bachelor') || low.includes('bsc') || low.includes('bba') || low.includes('ba') || low.includes('অনার্স') || low.includes('স্নাতক')) return 'Honours';
+  return ['SSC', 'HSC', 'Diploma', 'Honours', 'Masters', 'PhD', 'Other'].includes(val) ? val : 'Other';
+};
+
+const VALID_RESULT_TYPES = new Set(['CGPA', 'GPA', 'DIVISION', 'CLASS', 'PASS_FAIL']);
+
+const normalizeEducationRecord = (edu: any): EducationRecord => {
+  const rawResultType = String(edu?.resultType || edu?.gpaType || '').trim();
+  const isNumericResultType = rawResultType !== '' && !isNaN(Number(rawResultType));
+  const normalizedResultType = VALID_RESULT_TYPES.has(rawResultType.toUpperCase())
+    ? rawResultType.toUpperCase()
+    : (edu?.cgpa ? 'CGPA' : 'GPA');
+
+  const resolvedResult =
+    edu?.result ??
+    edu?.gpaCgpa ??
+    edu?.gpa ??
+    edu?.cgpa ??
+    edu?.grade ??
+    edu?.marks ??
+    (isNumericResultType ? rawResultType : '');
+
+  return {
+    ...edu,
+    level: normalizeEduLevel(edu?.level || edu?.degreeLevel || edu?.examLevel || edu?.exam || edu?.degree),
+    degree: edu?.degree || edu?.examTitle || edu?.degreeName || edu?.examName || edu?.level || '',
+    boardOrUni:
+      edu?.boardOrUni ||
+      edu?.boardUniversity ||
+      edu?.boardOrUniversity ||
+      edu?.board ||
+      edu?.institution ||
+      edu?.university ||
+      edu?.institute ||
+      '',
+    year: String(edu?.year || edu?.passingYear || edu?.passYear || ''),
+    result: resolvedResult !== undefined && resolvedResult !== null ? String(resolvedResult) : '',
+    resultType: normalizedResultType as any,
+    roll: String(edu?.roll || edu?.rollNo || edu?.rollNumber || ''),
+    reg: String(edu?.reg || edu?.regNo || edu?.registrationNumber || edu?.registrationNo || ''),
+  };
+};
 
 export interface UniversalUserWorkspaceProps {
   candidateId: string | null;
@@ -1014,7 +1056,7 @@ export default function UniversalUserWorkspace({
                             type="button"
                             onClick={() => {
                               setEditingEduIndex(idx);
-                              setTempEdu({ ...edu });
+                              setTempEdu(normalizeEducationRecord(edu));
                               setShowEduModal(true);
                             }}
                             className="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-800 rounded-lg border border-slate-200 font-bold transition-colors"
@@ -2133,9 +2175,19 @@ export default function UniversalUserWorkspace({
                   const currentList = [...(formData.education || [])];
                   const normalizedEdu = {
                     ...tempEdu,
+                    examTitle: tempEdu.degree,
                     board: tempEdu.boardOrUni,
+                    boardUniversity: tempEdu.boardOrUni,
+                    boardOrUniversity: tempEdu.boardOrUni,
+                    institution: tempEdu.boardOrUni,
                     passingYear: tempEdu.year,
                     gpa: tempEdu.result,
+                    gpaCgpa: tempEdu.result ? Number(tempEdu.result) || tempEdu.result : undefined,
+                    rollNo: tempEdu.roll,
+                    rollNumber: tempEdu.roll,
+                    regNo: tempEdu.reg,
+                    registrationNumber: tempEdu.reg,
+                    regNumber: tempEdu.reg,
                   } as EducationRecord;
                   if (editingEduIndex !== null) {
                     currentList[editingEduIndex] = normalizedEdu;

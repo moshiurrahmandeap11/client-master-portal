@@ -98,17 +98,29 @@ export default function SeamlessPdfAsImages({ src, alt = 'নিয়োগ বি
 
   if (failed || pageImages.length === 0) {
     if (!src) return null;
+    const sameOriginStreamUrl = src.startsWith('/api/') || src.startsWith('/uploads/')
+      ? src
+      : `/api/jobs/media-stream?b=${encodeURIComponent(typeof window !== 'undefined' ? btoa(unescape(encodeURIComponent(src))) : '')}`;
     return (
-      <div className="my-3 p-4 rounded-xl border border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
-        <span className="text-xs font-semibold text-slate-700">{alt || 'সার্কুলার PDF ডকুমেন্ট'}</span>
-        <a
-          href={src}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition-colors"
-        >
-          PDF দেখুন / ডাউনলোড
-        </a>
+      <div className="my-3 space-y-3">
+        <div className="w-full rounded-xl border border-slate-200 overflow-hidden bg-slate-50">
+          <iframe
+            src={sameOriginStreamUrl}
+            title={alt || 'সার্কুলার PDF ডকুমেন্ট'}
+            className="w-full h-[520px] sm:h-[680px] border-0 bg-white"
+          />
+        </div>
+        <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
+          <span className="text-xs font-semibold text-slate-700">{alt || 'সার্কুলার PDF ডকুমেন্ট'}</span>
+          <a
+            href={src}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition-colors"
+          >
+            PDF দেখুন / ডাউনলোড
+          </a>
+        </div>
       </div>
     );
   }

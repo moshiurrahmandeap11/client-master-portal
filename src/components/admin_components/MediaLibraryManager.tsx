@@ -35,6 +35,7 @@ export default function MediaLibraryManager() {
   const [typeFilter, setTypeFilter] = useState<'all' | 'image' | 'document'>('all');
   const [selectedItem, setSelectedItem] = useState<MediaItem | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [failedImageIds, setFailedImageIds] = useState<Record<string, boolean>>({});
 
   // Upload Modal State
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
@@ -301,13 +302,20 @@ export default function MediaLibraryManager() {
             >
               {/* Media Thumbnail Container */}
               <div className="relative aspect-video bg-slate-100 flex items-center justify-center overflow-hidden border-b border-slate-100">
-                {String(item.mimeType || '').startsWith('image/') ? (
+                {String(item.mimeType || '').startsWith('image/') && !failedImageIds[item.id] ? (
                   <img
                     src={(item as any).fileUrl || item.url}
                     alt={item.altText || item.originalName || 'মিডিয়া'}
+                    referrerPolicy="no-referrer"
+                    onError={() => setFailedImageIds((prev) => ({ ...prev, [item.id]: true }))}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     loading="lazy"
                   />
+                ) : String(item.mimeType || '').startsWith('image/') ? (
+                  <div className="p-4 text-center">
+                    <ImageIcon className="w-8 h-8 text-slate-400 mx-auto" />
+                    <span className="text-[10px] font-bold text-slate-500 mt-1 block">প্রিভিউ অনুপলব্ধ</span>
+                  </div>
                 ) : (
                   <div className="p-4 text-center">
                     <FileText className="w-10 h-10 text-rose-500 mx-auto" />

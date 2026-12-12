@@ -99,6 +99,7 @@ export const ADMIN_NAV_ITEMS: NavMainItem[] = [
       { id: 'source-monitoring', label: 'চাকরির সোর্স ও মনিটরিং' },
       { id: 'imported-drafts', label: 'খসড়া ও অনুমোদন কিউ' },
       { id: 'automation-hub', label: 'অটোমেশন ও শিডিউলার' },
+      { id: 'social-autopost', label: 'Telegram ও Facebook অটো-পোস্ট' },
       { id: 'testing-spider', label: 'সার্কুলার টেস্ট ও প্রিভিউ' }
     ]
   },
@@ -153,8 +154,7 @@ export const ADMIN_NAV_ITEMS: NavMainItem[] = [
       { id: 'job-reports', label: 'ভুয়া সার্কুলার ও অভিযোগ সেল' },
       { id: 'support-tickets', label: 'সাপোর্ট টিকেট ও হেল্পডেস্ক' },
       { id: 'notifications', label: 'নোটিফিকেশন ও ব্রডকাস্ট' },
-      { id: 'sms-status', label: 'এসএমএস গেটওয়ে ও ব্যালেন্স' },
-      { id: 'templates-delivery', label: 'মেসেজ টেমপ্লেট ও ডেলিভারি লগ' }
+      { id: 'sms-status', label: 'এসএমএস গেটওয়ে ও ব্যালেন্স' }
     ]
   },
   // ০৯. সিস্টেম ও সিকিউরিটি (৫টি সাব-ট্যাব)

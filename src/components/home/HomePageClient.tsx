@@ -312,6 +312,10 @@ export default function HomePageClient({
 
   const [statusCounts, setStatusCounts] = useState<JobStatusCounts>(() => {
     const src = Array.isArray(initialJobs) ? initialJobs : [];
+    const bdOffsetMs = 6 * 60 * 60 * 1000;
+    const bdNow = new Date(Date.now() + bdOffsetMs);
+    const bdTodayStartMs =
+      Date.UTC(bdNow.getUTCFullYear(), bdNow.getUTCMonth(), bdNow.getUTCDate()) - bdOffsetMs;
     let newToday = 0;
     let ongoing = 0;
     let endingSoon = 0;
@@ -322,8 +326,7 @@ export default function HomePageClient({
       if (!isExpired) {
         ongoing++;
         const createdAt = job.createdAt ? new Date(job.createdAt).getTime() : 0;
-        const within48h = createdAt > 0 && (Date.now() - createdAt) <= 48 * 60 * 60 * 1000;
-        if (job.featured || job.isHot || within48h) newToday++;
+        if (createdAt >= bdTodayStartMs) newToday++;
         if (days > 0 && days <= 7) endingSoon++;
         if (days <= 1) endingToday++;
       }
@@ -453,7 +456,7 @@ export default function HomePageClient({
       return Number(found?.jobCount ?? 0);
     };
     return [
-      { id: 'all', label: 'সকল চাকরি', Icon: LayoutGrid, count: statusCounts.ongoing || totalJobsCount },
+      { id: 'all', label: 'সকল চাকরি', Icon: LayoutGrid, count: isDefaultUnfiltered ? (totalJobsCount || statusCounts.ongoing) : (statusCounts.ongoing || totalJobsCount) },
       { id: 'govt', label: 'সরকারি / বিসিএস', Icon: Landmark, count: getCatCount(['government-jobs', 'govt', 'cat-govt']) },
       { id: 'bank', label: 'ব্যাংক জব', Icon: Banknote, count: getCatCount(['bank-jobs', 'bank', 'cat-bank']) },
       { id: 'teacher', label: 'শিক্ষক নিয়োগ', Icon: GraduationCap, count: getCatCount(['teacher-jobs', 'education-jobs', 'teacher', 'cat-teacher']) },
@@ -464,7 +467,7 @@ export default function HomePageClient({
       { id: 'ngo', label: 'এনজিও ও উন্নয়ন সংস্থা', Icon: HeartHandshake, count: getCatCount(['ngo-jobs', 'development-jobs', 'ngo']) },
       { id: 'private', label: 'বেসরকারি ও কর্পোরেট', Icon: Briefcase, count: getCatCount(['private-jobs', 'private']) },
     ];
-  }, [backendCategories, statusCounts.ongoing, totalJobsCount]);
+  }, [backendCategories, statusCounts.ongoing, totalJobsCount, isDefaultUnfiltered]);
 
   const handleSearch = (overrideQuery?: string) => {
     if (typeof overrideQuery === 'string') {

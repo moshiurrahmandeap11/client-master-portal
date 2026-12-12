@@ -106,15 +106,15 @@ export default function CareerGuideDetailClient({ slug }: CareerGuideDetailClien
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 text-slate-800">
+    <div className="w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 text-slate-800 overflow-x-hidden">
       
       {/* Breadcrumb */}
-      <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+      <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-500 min-w-0">
         <Link href="/" className="hover:text-emerald-700 transition-colors">হোম</Link>
         <span>/</span>
         <Link href="/career-guides" className="hover:text-emerald-700 transition-colors">ক্যারিয়ার গাইড</Link>
         <span>/</span>
-        <span className="text-slate-900 font-bold truncate max-w-xs">{guide.title}</span>
+        <span className="text-slate-900 font-bold truncate max-w-[200px] sm:max-w-xs">{guide.title}</span>
       </div>
 
       {/* Main Guide Content Container */}

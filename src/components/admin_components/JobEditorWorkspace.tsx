@@ -63,6 +63,28 @@ const DRIVING_LICENSE_OPTIONS = [
   { value: 'MOTORCYCLE', label: 'মোটরসাইকেল চালনা লাইসেন্স' },
 ];
 
+const normalizeJobCategory = (raw?: string | null): string => {
+  const val = String(raw || '').trim().toLowerCase();
+  if (!val) return 'govt';
+  if (val === 'government' || val === 'সরকারি চাকরি' || val === 'সরকারি' || val === 'bcs') return 'govt';
+  if (val === 'banking' || val === 'ব্যাংক' || val === 'ব্যাংক ও আর্থিক প্রতিষ্ঠান') return 'bank';
+  if (val.includes('rail') || val.includes('রেল')) return 'railway';
+  if (val.includes('defen') || val.includes('প্রতিরক্ষা') || val.includes('সেনা')) return 'defense';
+  if (val.includes('teach') || val.includes('primary') || val.includes('শিক্ষক')) return 'teacher';
+  if (val.includes('health') || val.includes('medical') || val.includes('স্বাস্থ্য')) return 'health';
+  if (val.includes('engin') || val.includes('প্রকৌশল')) return 'engineer';
+  if (val.includes('ngo') || val.includes('এনজিও')) return 'ngo';
+  if (val.includes('priv') || val.includes('বেসরকারি')) return 'private';
+  if (val.includes('comp') || val.includes('কোম্পানি')) return 'company';
+  return val;
+};
+
+const cleanGradeText = (raw?: string | null): string => {
+  const str = String(raw || '').trim();
+  if (!str || /\?{2,}|\uFFFD/.test(str)) return '';
+  return str;
+};
+
 const toBn = (val: string | number): string => {
   const digits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
   return String(val).replace(/\d/g, (d) => digits[Number(d)]);
@@ -227,9 +249,11 @@ export default function JobEditorWorkspace({ job, isNew = false }: JobEditorWork
       setTitle(job.title || '');
       setOrganization(job.organization || '');
       setOrganizationSlug(job.organizationSlug || '');
-      setCategory(job.category || 'govt');
+      const rawCat = job.category || (job as any).categorySlug || (job as any).categoryName || 'govt';
+      setCategory(normalizeJobCategory(rawCat));
       setReferenceNumber(job.referenceNumber || job.refNo || '');
-      setGrade(job.grade || '');
+      const cleanGrade = cleanGradeText(job.grade) || cleanGradeText(job.positions?.[0]?.grade) || '';
+      setGrade(cleanGrade);
       setSalary(job.salary || '');
       setMinEducation(job.minEducation || '');
       setMinAge(job.minAge ?? 18);
@@ -242,8 +266,18 @@ export default function JobEditorWorkspace({ job, isNew = false }: JobEditorWork
       setApplicationStartDate(job.applicationStartDate || '');
       setApplicationStartTime(job.applicationStartTime || '');
       setFeePaymentDeadline(job.feePaymentDeadline || '');
-      setGovtFee(job.govtFee ?? 200);
-      setServiceFee(job.serviceFee ?? 50);
+      const resolvedGovtFee =
+        job.govtFee ??
+        (job as any).governmentFee ??
+        (job as any).governmentApplicationFee ??
+        job.positions?.[0]?.govtFee ??
+        200;
+      const resolvedServiceFee =
+        job.serviceFee ??
+        (job as any).serviceCharge ??
+        50;
+      setGovtFee(Number(resolvedGovtFee) || 0);
+      setServiceFee(Number(resolvedServiceFee) || 0);
       setFeeRange(job.feeRange || '');
       setOfficialLink(job.officialLink || 'https://alljobs.teletalk.com.bd');
       setCircularPdfUrl(job.circularPdfUrl || '');
@@ -559,7 +593,9 @@ export default function JobEditorWorkspace({ job, isNew = false }: JobEditorWork
         applicationStartTime: applicationStartTime.trim() || undefined,
         feePaymentDeadline: feePaymentDeadline.trim() || undefined,
         govtFee: Number(govtFee) || 0,
+        governmentFee: Number(govtFee) || 0,
         serviceFee: Number(serviceFee) || 0,
+        serviceCharge: Number(serviceFee) || 0,
         feeRange: feeRange.trim() || `৳${govtFee || 200}`,
         officialLink: officialLink.trim() || 'https://alljobs.teletalk.com.bd',
         circularPdfUrl: circularPdfUrl.trim() || undefined,
@@ -896,7 +932,11 @@ export default function JobEditorWorkspace({ job, isNew = false }: JobEditorWork
                       <CustomSelect
                         value={category}
                         onChange={(val: string) => setCategory(val)}
-                        options={CATEGORY_OPTIONS}
+                        options={
+                          CATEGORY_OPTIONS.some((o) => o.value === category)
+                            ? CATEGORY_OPTIONS
+                            : [...CATEGORY_OPTIONS, { value: category, label: category }]
+                        }
                         placeholder="ক্যাটাগরি নির্বাচন করুন"
                       />
                     </div>

@@ -719,11 +719,14 @@ export const storage = {
       };
     }
 
-    // Quota considerations (Freedom fighter, disabled, ethnic minority get 32 years limit)
+    // Quota considerations (Departmental gets 35 years, Freedom fighter/disabled/ethnic minority get 32 years limit)
     const minAge = Number(job.minAge ?? 18);
     const baseMaxAge = Number(job.maxAge ?? 30);
     let maxAllowed = baseMaxAge;
-    if (/(freedom|মুক্তিযোদ্ধা|disabled|প্রতিবন্ধী|ethnic|ক্ষুদ্র|নৃগোষ্ঠী|tribal)/i.test(profile.quota || '')) {
+    if (/(departmental|বিভাগীয়|বিভাগীয়)/i.test(profile.quota || '')) {
+      maxAllowed = Math.max(baseMaxAge, 35);
+      reasons.push('বিভাগীয় প্রার্থী কোটা প্রযোজ্য: সর্বোচ্চ বয়সসীমা ' + maxAllowed + ' বছর পর্যন্ত বর্ধিত');
+    } else if (/(freedom|মুক্তিযোদ্ধা|disabled|প্রতিবন্ধী|ethnic|ক্ষুদ্র|নৃগোষ্ঠী|tribal)/i.test(profile.quota || '')) {
       maxAllowed = Math.max(baseMaxAge, 32);
       reasons.push('সরকারি কোটা সুবিধা প্রযোজ্য: সর্বোচ্চ বয়সসীমা ' + maxAllowed + ' বছর পর্যন্ত বর্ধিত');
     }

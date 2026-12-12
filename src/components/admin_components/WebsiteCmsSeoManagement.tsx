@@ -304,7 +304,7 @@ export default function WebsiteCmsSeoManagement({
   const loadPages = () => {
     setIsLoadingPages(true);
 
-    fetch('/api/admin/pages', { headers: getAdminHeaders(), credentials: 'include' })
+    fetch('/api/admin/pages', { headers: getAdminHeaders(), credentials: 'include', cache: 'no-store' })
       .then(res => res.json())
       .then(data => {
         if (data.success && Array.isArray(data.pages)) {
@@ -325,29 +325,8 @@ export default function WebsiteCmsSeoManagement({
       .finally(() => setIsLoadingPages(false));
   };
 
-  // Load server settings and pages on mount
-  useEffect(() => {
-    loadPages();
-
-    fetch('/api/admin/audit-logs', { headers: getAdminHeaders() })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data?.success && Array.isArray(data.logs)) {
-          const mapped: RevisionItem[] = data.logs.slice(0, 20).map((log: any, idx: number) => ({
-            id: log.id,
-            version: idx === 0 ? 'সর্বশেষ অডিট' : `v-${data.logs.length - idx}`,
-            author: `${log.actorId || 'ADMIN'} (${log.actorRole || 'ADMIN'})`,
-            timestamp: log.createdAt ? new Date(log.createdAt).toLocaleString('bn-BD') : 'সাম্প্রতিক',
-            scope: `${log.action || 'UPDATE'} • ${log.targetType || 'CMS'}`,
-            notes: typeof log.details === 'string' ? log.details : JSON.stringify(log.details || {}),
-            canRollback: false,
-          }));
-          setRevisions(mapped);
-        }
-      })
-      .catch(() => {});
-
-    fetch('/api/admin/settings', { headers: getAdminHeaders() })
+  const loadCmsSettings = React.useCallback(() => {
+    fetch('/api/admin/settings', { headers: getAdminHeaders(), credentials: 'include', cache: 'no-store' })
       .then(res => res.json())
       .then(data => {
         if (data.success && data.settings) {
@@ -401,6 +380,38 @@ export default function WebsiteCmsSeoManagement({
       })
       .catch(() => {});
   }, []);
+
+  // Load server settings and pages on mount and tab switch
+  useEffect(() => {
+    loadPages();
+    loadCmsSettings();
+
+    fetch('/api/admin/audit-logs', { headers: getAdminHeaders(), credentials: 'include', cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.success && Array.isArray(data.logs)) {
+          const mapped: RevisionItem[] = data.logs.slice(0, 20).map((log: any, idx: number) => ({
+            id: log.id,
+            version: idx === 0 ? 'সর্বশেষ অডিট' : `v-${data.logs.length - idx}`,
+            author: `${log.actorId || 'ADMIN'} (${log.actorRole || 'ADMIN'})`,
+            timestamp: log.createdAt ? new Date(log.createdAt).toLocaleString('bn-BD') : 'সাম্প্রতিক',
+            scope: `${log.action || 'UPDATE'} • ${log.targetType || 'CMS'}`,
+            notes: typeof log.details === 'string' ? log.details : JSON.stringify(log.details || {}),
+            canRollback: false,
+          }));
+          setRevisions(mapped);
+        }
+      })
+      .catch(() => {});
+  }, [activeTab, loadCmsSettings]);
+
+  useEffect(() => {
+    const onSettingsChanged = () => {
+      loadCmsSettings();
+    };
+    window.addEventListener('cs_settings_changed', onSettingsChanged);
+    return () => window.removeEventListener('cs_settings_changed', onSettingsChanged);
+  }, [loadCmsSettings]);
 
   // Save Settings handler
   const handleSaveAllSettings = async () => {

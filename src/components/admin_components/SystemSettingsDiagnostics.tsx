@@ -303,6 +303,11 @@ export default function SystemSettingsDiagnostics({
       if (res.ok) {
         await fetchPlatformSettings();
         window.dispatchEvent(new Event('cs_settings_changed'));
+        fetch('/api/revalidate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ paths: ['/', '/jobs', '/latest-jobs', '/todays-jobs', '/rss.xml', '/sitemap.xml'] }),
+        }).catch(() => {});
         setSettingsSuccess('প্ল্যাটফর্মের সকল সেটিংস ও কনফিগারেশন সফলভাবে ডাটাবেসে সংরক্ষিত হয়েছে!');
         setTimeout(() => setSettingsSuccess(null), 4000);
       } else {

@@ -141,6 +141,8 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
   const [useWalletSplit, setUseWalletSplit] = useState(false);
   const [paymentScreenshotUrl, setPaymentScreenshotUrl] = useState<string | null>(null);
   const [isUploadingScreenshot, setIsUploadingScreenshot] = useState(false);
+  const [coverLetter, setCoverLetter] = useState('');
+  const [bccEmail, setBccEmail] = useState('');
 
   // Photo & Signature Resizer Modal
   const [isResizerOpen, setIsResizerOpen] = useState(false);
@@ -259,8 +261,18 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
     }) || null;
   }, [existingAppsForJob, positions, selectedPosition]);
 
-  const baseGovtFee = selectedPosition.govtFee ?? job?.govtFee ?? 200;
-  const baseServiceFee = job?.serviceFee ?? 50;
+  const isPrivateJob = Boolean(
+    (job as any)?.jobType === 'PRIVATE' ||
+      job?.category === 'private' ||
+      job?.category === 'cat-private' ||
+      job?.category === 'ngo' ||
+      job?.category === 'it' ||
+      searchParams.get('mode') === 'assisted',
+  );
+  const externalApplyUrl = (job as any)?.externalApplyUrl || job?.sourceUrl || '';
+
+  const baseGovtFee = isPrivateJob ? 0 : (selectedPosition.govtFee ?? job?.govtFee ?? 200);
+  const baseServiceFee = isPrivateJob ? (job?.serviceFee ?? 50) : (job?.serviceFee ?? 50);
   const effectiveCouponDiscount = appliedSnapshot ? appliedSnapshot.couponDiscount : 0;
   const effectiveRaffleDiscount = appliedSnapshot ? appliedSnapshot.raffleBonusDiscount : 0;
   const totalFee = appliedSnapshot ? appliedSnapshot.totalPayable : baseGovtFee + baseServiceFee;
@@ -662,6 +674,13 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
             selectedEduLevels.includes(e.level),
           ),
           submittedEducationLevels: selectedEduLevels,
+          ...(isPrivateJob
+            ? {
+                submissionChannel: 'assisted',
+                coverLetter: coverLetter.trim() || undefined,
+                bccEmail: bccEmail.trim() || userProfile?.email || undefined,
+              }
+            : {}),
           attachedDocuments: vaultDocs
             .filter((d) => selectedDocIds.includes(d.id))
             .map((d) => ({
@@ -748,15 +767,41 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
         {/* Clean Minimalist Header */}
         <div className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              {isPrivateJob && (
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                  প্রাইভেট / কর্পোরেট অ্যাসিস্টেড অ্যাপ্লাই
+                </span>
+              )}
+              {(job as any)?.jobLocation && (
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                  কর্মস্থল: {(job as any).jobLocation}
+                </span>
+              )}
+            </div>
             <h1 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">{job.title}</h1>
             <p className="text-xs text-slate-500">
               {job.organization}
-              {job.grade ? ` • ${job.grade}` : ''} • মোট পদ: {job.totalPosts} টি
+              {!isPrivateJob && job.grade ? ` • ${job.grade}` : ''} • মোট পদ: {job.totalPosts} টি
+              {(job as any)?.experience ? ` • অভিজ্ঞতা: ${(job as any).experience}` : ''}
             </p>
           </div>
-          <div className="flex items-center gap-4 shrink-0 border-t md:border-t-0 pt-3 md:pt-0 border-slate-100">
+          <div className="flex flex-wrap items-center gap-3 shrink-0 border-t md:border-t-0 pt-3 md:pt-0 border-slate-100">
+            {isPrivateJob && externalApplyUrl && (
+              <a
+                href={externalApplyUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 border border-slate-200"
+              >
+                <span>নিজে ফ্রি আবেদন (৳০)</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            )}
             <div className="text-left md:text-right">
-              <span className="text-[11px] text-slate-500 block">সর্বমোট প্রদেয় ফি</span>
+              <span className="text-[11px] text-slate-500 block">
+                {isPrivateJob ? 'অ্যাসিস্টেড অ্যাপ্লাই চার্জ' : 'সর্বমোট প্রদেয় ফি'}
+              </span>
               <span className="text-xl font-black font-mono text-slate-900">৳{totalFee}</span>
             </div>
           </div>
@@ -968,10 +1013,10 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
 
                           <div className="text-right shrink-0 border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-100">
                             <div className="text-[11px] text-slate-500">
-                              সরকারি ৳{pGovtFee} + সার্ভিস ৳{baseServiceFee}
+                              {isPrivateJob ? `অ্যাসিস্টেড সার্ভিস ৳${baseServiceFee}` : `সরকারি ৳${pGovtFee} + সার্ভিস ৳${baseServiceFee}`}
                             </div>
                             <div className="text-sm font-bold text-slate-900 font-mono">
-                              মোট ৳{pTotal}
+                              মোট ৳{isPrivateJob ? baseServiceFee : pTotal}
                             </div>
                           </div>
                         </div>
@@ -1268,18 +1313,50 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                     </div>
                   </div>
 
-                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                    <span className="text-slate-600">নিজে আবেদন করতে চাইলে রিসাইজকৃত ফাইল ডাউনলোড করে ব্যবহার করুন।</span>
-                    <a
-                      href={job?.sourceUrl || 'https://alljobs.teletalk.com.bd'}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 rounded-lg font-semibold shrink-0"
-                    >
-                      <span>অফিশিয়াল পোর্টাল</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
-                  </div>
+                  {isPrivateJob ? (
+                    <div data-testid="private-assisted-fields" className="p-4 bg-indigo-50/60 border border-indigo-200 rounded-xl space-y-3 text-xs">
+                      <div className="font-bold text-indigo-950">
+                        প্রাইভেট অ্যাসিস্টেড অ্যাপ্লাই (CV + Cover Letter &amp; BCC রসিদ)
+                      </div>
+                      <div>
+                        <label className="block font-semibold text-slate-700 mb-1">
+                          কভার লেটার / আবেদন বার্তা (ঐচ্ছিক)
+                        </label>
+                        <textarea
+                          rows={3}
+                          value={coverLetter}
+                          onChange={(e) => setCoverLetter(e.target.value)}
+                          placeholder="আপনার দক্ষতা ও অভিজ্ঞতা সম্পর্কে সংক্ষিপ্ত কভার লেটার লিখুন..."
+                          className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs outline-none focus:border-indigo-400"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-semibold text-slate-700 mb-1">
+                          BCC ইমেইল রসিদ (আবেদন পাঠানোর প্রমাণ পেতে)
+                        </label>
+                        <input
+                          type="email"
+                          value={bccEmail || userProfile?.email || ''}
+                          onChange={(e) => setBccEmail(e.target.value)}
+                          placeholder="your.email@example.com"
+                          className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs outline-none focus:border-indigo-400"
+                        />
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                      <span className="text-slate-600">নিজে আবেদন করতে চাইলে রিসাইজকৃত ফাইল ডাউনলোড করে ব্যবহার করুন।</span>
+                      <a
+                        href={job?.sourceUrl || 'https://alljobs.teletalk.com.bd'}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 rounded-lg font-semibold shrink-0"
+                      >
+                        <span>অফিশিয়াল পোর্টাল</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    </div>
+                  )}
 
                   <div className="flex items-center justify-between pt-2">
                     <button

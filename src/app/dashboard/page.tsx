@@ -69,9 +69,9 @@ export default function DashboardOverview() {
     setSavedIds(storage.getSavedJobIds());
     setNotifications(storage.getNotifications());
 
-    // Live Step 09 Recommendations Sync
+    // Live Step 09 Recommendations Sync (same query as /dashboard/recommended-jobs for 100% consistent count)
     setIsLoadingRecs(true);
-    fetchWithAuth("/api/user/recommendations?minScore=50&limit=5")
+    fetchWithAuth("/api/user/recommendations?minScore=50&limit=100", { cache: 'no-store' })
       .then(res => res.ok ? res.json() : null)
       .then(data => {
         if (data?.success && data.data?.bestMatches) {
@@ -140,8 +140,20 @@ export default function DashboardOverview() {
   }, [jobs, profile, documents]);
 
   const validRecommendations = useMemo(() => {
-    return recommendations.filter((rec: any) => Boolean((rec?.job || rec)?.id));
-  }, [recommendations]);
+    const hasProfileEduOrDob = Boolean(profile?.dob || (Array.isArray(profile?.education) && profile.education.length > 0));
+    return recommendations.filter((rec: any) => {
+      const job = rec?.job || rec;
+      if (!job?.id) return false;
+      const match = rec?.match || {};
+      if (match.eligibilityStatus === 'NOT_ELIGIBLE' || match.eligibilityStatus === 'INELIGIBLE') return false;
+      const ep = rec?.eligiblePositions ?? match?.eligiblePositions ?? job?.eligiblePositions;
+      if (Array.isArray(ep) && ep.length === 0) return false;
+      if (hasProfileEduOrDob && storage.checkEligibility(profile, job, documents).status === 'not_eligible') {
+        return false;
+      }
+      return true;
+    });
+  }, [recommendations, profile, documents]);
 
   const eligibleDisplayCount = validRecommendations.length > 0 ? validRecommendations.length : eligibleJobs.length;
 

@@ -634,7 +634,7 @@ export default function AdminDashboardOverview({
       {/* 4. Bottom Row: Recent Circulars Table & Real Service Status */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Left: Recent Circulars Table (65% width) */}
-        <div className="lg:col-span-8 bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden flex flex-col justify-between">
+        <div className="lg:col-span-8 min-w-0 bg-white rounded-xl border border-slate-200/90 shadow-2xs overflow-hidden flex flex-col justify-between">
           <div>
             <div className="px-5 py-3.5 flex items-center justify-between border-b border-slate-100">
               <h2 className="text-sm font-bold text-slate-900">
@@ -656,7 +656,7 @@ export default function AdminDashboardOverview({
                 <p className="text-xs text-slate-500">কোনো সার্কুলার রেকর্ড পাওয়া যায়নি</p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto w-full">
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-slate-50/60 border-b border-slate-100 text-2xs font-semibold text-slate-500">

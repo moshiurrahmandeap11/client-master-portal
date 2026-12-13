@@ -53,7 +53,7 @@ export default function RecommendedJobsPage() {
     try {
       setLoading(true);
       setFetchError(null);
-      const res = await fetchWithAuth('/api/user/recommendations?minScore=20&limit=100', { cache: 'no-store' });
+      const res = await fetchWithAuth('/api/user/recommendations?minScore=50&limit=100', { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
         if (data.success && data.data) {
@@ -132,6 +132,24 @@ export default function RecommendedJobsPage() {
     }
   };
 
+  const isEligibleRecommendation = (rec: any): boolean => {
+    const job = rec?.job || rec;
+    if (!job?.id) return false;
+    const match = rec?.match || {};
+    if (match.eligibilityStatus === 'NOT_ELIGIBLE' || match.eligibilityStatus === 'INELIGIBLE') return false;
+    const ep = rec?.eligiblePositions ?? match?.eligiblePositions ?? job?.eligiblePositions;
+    if (Array.isArray(ep) && ep.length === 0) return false;
+    if (profile && (profile.dob || (Array.isArray(profile.education) && profile.education.length > 0))) {
+      if (storage.checkEligibility(profile, job).status === 'not_eligible') return false;
+    }
+    return true;
+  };
+
+  const eligibleBestMatches = useMemo(
+    () => (feeds?.bestMatches || []).filter(isEligibleRecommendation),
+    [feeds, profile]
+  );
+
   const activeList = useMemo(() => {
     if (!feeds) return [];
     let list: EnrichedJobRecommendation[] = [];
@@ -158,6 +176,8 @@ export default function RecommendedJobsPage() {
         list = feeds.bestMatches || [];
     }
 
+    list = list.filter(isEligibleRecommendation);
+
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
       list = list.filter(r => 
@@ -173,12 +193,15 @@ export default function RecommendedJobsPage() {
     }
 
     return list;
-  }, [feeds, activeTab, searchQuery, selectedCategory]);
+  }, [feeds, activeTab, searchQuery, selectedCategory, profile]);
 
-  const totalMatchesCount = feeds?.totalEligibleMatches || 0;
-  const excellentMatchesCount = feeds?.excellentMatchesCount || 0;
-  const strongMatchesCount = feeds?.strongMatchesCount || 0;
-  const locationMatchesCount = feeds?.locationMatches?.length || 0;
+  const totalMatchesCount = eligibleBestMatches.length;
+  const excellentMatchesCount = eligibleBestMatches.filter(r => (r.match?.overallScore ?? 0) >= 90).length;
+  const strongMatchesCount = eligibleBestMatches.filter(r => {
+    const s = r.match?.overallScore ?? 0;
+    return s >= 75 && s < 90;
+  }).length;
+  const locationMatchesCount = (feeds?.locationMatches || []).filter(isEligibleRecommendation).length;
 
   return (
     <div className="space-y-6 w-full pb-16" data-testid="recommended-jobs-page">
@@ -232,7 +255,7 @@ export default function RecommendedJobsPage() {
               />
             )}
             {[
-              { id: 'best' as const, label: `সেরা ম্যাচ (${toBanglaNumber(feeds?.bestMatches?.length || 0)})` },
+              { id: 'best' as const, label: `সেরা ম্যাচ (${toBanglaNumber(eligibleBestMatches.length)})` },
               { id: 'skills' as const, label: `স্কিলভিত্তিক (${toBanglaNumber(feeds?.skillsMatches?.length || 0)})` },
               { id: 'education' as const, label: `শিক্ষাগত যোগ্যতা (${toBanglaNumber(feeds?.educationMatches?.length || 0)})` },
               { id: 'location' as const, label: `পছন্দের লোকেশন (${toBanglaNumber(feeds?.locationMatches?.length || 0)})` },

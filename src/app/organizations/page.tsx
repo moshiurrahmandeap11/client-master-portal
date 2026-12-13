@@ -5,12 +5,18 @@ import OrganizationsDirectoryClient, { OrgDirectoryItem } from '@/components/gui
 
 export const dynamic = 'force-dynamic';
 
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://job-portal.moshiur.pro').replace(/\/+$/, '');
+
 export const metadata: Metadata = {
   title: 'সকল নিয়োগকারী প্রতিষ্ঠান ও সংস্থা বর্ণানুক্রমিক ডিরেক্টরি | চাকরি সেবা',
   description: 'বাংলাদেশ ব্যাংক, বিপিএসসি, বিভিন্ন মন্ত্রণালয়, অধিদপ্তর ও বিদ্যুৎ কোম্পানিসমূহের সর্বশেষ নিয়োগ তথ্য, বর্ণানুক্রমিক ডিরেক্টরি ও সার্কুলার হাব।',
+  alternates: {
+    canonical: `${SITE_URL}/organizations`,
+  },
   openGraph: {
     title: 'সকল নিয়োগকারী প্রতিষ্ঠান ডিরেক্টরি | চাকরি সেবা',
     description: 'বাংলাদেশের সকল মন্ত্রণালয়, অধিদপ্তর, ব্যাংক ও স্বায়ত্তশাসিত সংস্থার সার্কুলার ডিরেক্টরি।',
+    url: `${SITE_URL}/organizations`,
   },
 };
 
@@ -47,7 +53,7 @@ export default async function OrganizationsPage() {
     website?: string,
     customSlug?: string,
   ) => {
-    if (!name || !name.trim()) return;
+    if (!name || !name.trim() || /\?{2,}/.test(name)) return;
     const clean = name.trim();
     const key = clean.toLowerCase();
     const existing = orgMap.get(key);

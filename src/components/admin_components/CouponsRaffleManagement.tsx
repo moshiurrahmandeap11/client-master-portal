@@ -372,6 +372,7 @@ export default function CouponsRaffleManagement({ initialTab = 'coupons' }: Coup
       const res = await fetch(`/api/admin/raffles/${campaignId}`, {
         method: 'PATCH',
         headers: getAdminHeaders(),
+        credentials: 'include',
         body: JSON.stringify({ status: newStatus })
       });
       const data = await res.json();
@@ -385,6 +386,25 @@ export default function CouponsRaffleManagement({ initialTab = 'coupons' }: Coup
       }
     } catch (err: any) {
       setRaffleFetchError(`ক্যাম্পেইন আপডেট ব্যর্থ: ${err.message}`);
+    }
+  };
+
+  const handleDeleteRaffle = async (campaignId: string, title: string) => {
+    if (!await showConfirm(`আপনি কি নিশ্চিত যে র‍্যাফেল ক্যাম্পেইন "${title}" মুছে ফেলতে চান?`)) return;
+    try {
+      const res = await fetch(`/api/admin/raffles/${encodeURIComponent(campaignId)}`, {
+        method: 'DELETE',
+        headers: getAdminHeaders(),
+        credentials: 'include',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || data.message || 'র‍্যাফেল ক্যাম্পেইন মোছা যায়নি');
+      }
+      setCampaigns((prev) => prev.filter((c) => c.id !== campaignId));
+      setRaffleSuccessMsg(`ক্যাম্পেইন "${title}" সফলভাবে মুছে ফেলা হয়েছে।`);
+    } catch (err: any) {
+      setRaffleFetchError(err.message || 'র‍্যাফেল ক্যাম্পেইন মোছা ব্যর্থ হয়েছে');
     }
   };
 
@@ -1215,6 +1235,15 @@ export default function CouponsRaffleManagement({ initialTab = 'coupons' }: Coup
                               সমাপ্ত করুন
                             </button>
                           )}
+
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteRaffle(camp.id, camp.title)}
+                            className="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg border border-rose-200 transition-all cursor-pointer"
+                            title="ক্যাম্পেইন ডিলিট করুন"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
                         </div>
 
                       </div>

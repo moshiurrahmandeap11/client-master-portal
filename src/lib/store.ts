@@ -630,6 +630,10 @@ export const storage = {
   // Smart Engine: Profile Completion Calculator (5 Core Pillars - 20% each)
   calculateProfileCompletion(profile: CandidateProfile, documents?: CandidateDocument[]): number {
     if (!profile) return 0;
+    const serverPct = (profile as any)?.profileCompleteness?.percentage;
+    if (typeof serverPct === 'number' && Number.isFinite(serverPct)) {
+      return Math.max(0, Math.min(100, Math.round(serverPct)));
+    }
     let score = 0;
 
     // Pillar 1: Basic Identity & Personal Info (20%)

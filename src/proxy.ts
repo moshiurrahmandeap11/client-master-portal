@@ -25,6 +25,68 @@ const NOINDEX_PREFIXES = [
   '/settings',
 ];
 
+interface RedirectRuleEntry {
+  fromPath: string;
+  toPath: string;
+  statusCode?: number;
+  isEnabled?: boolean;
+}
+
+let redirectsCache: { expiresAt: number; rules: RedirectRuleEntry[] } | null = null;
+
+function normalizeRedirectPath(p: string): string {
+  const clean = (p || '').trim();
+  if (!clean) return '';
+  if (clean.length > 1 && clean.endsWith('/')) return clean.slice(0, -1);
+  return clean;
+}
+
+async function getRedirectRules(request: NextRequest): Promise<RedirectRuleEntry[]> {
+  if (redirectsCache && redirectsCache.expiresAt > Date.now()) {
+    return redirectsCache.rules;
+  }
+
+  const endpoints = ['/api/redirects', '/api/cms/redirects', '/api/admin/redirects/public'];
+  for (const endpoint of endpoints) {
+    try {
+      const bases = getCandidateBackendUrls(request);
+      for (const base of bases) {
+        try {
+          const res = await fetch(`${base}${endpoint}`, {
+            method: 'GET',
+            headers: { Accept: 'application/json' },
+            cache: 'no-store',
+            signal: AbortSignal.timeout(1500),
+          });
+          if (res.ok) {
+            const json = await res.json().catch(() => null);
+            const rawList = json?.redirects || json?.data || (Array.isArray(json) ? json : null);
+            if (Array.isArray(rawList)) {
+              const rules = rawList
+                .filter((r: any) => r && r.fromPath && r.toPath && r.isEnabled !== false)
+                .map((r: any) => ({
+                  fromPath: normalizeRedirectPath(String(r.fromPath)),
+                  toPath: String(r.toPath).trim(),
+                  statusCode: Number(r.statusCode) === 302 ? 302 : 301,
+                  isEnabled: r.isEnabled !== false,
+                }));
+              redirectsCache = { expiresAt: Date.now() + 30_000, rules };
+              return rules;
+            }
+          }
+        } catch {
+          // Try next base URL
+        }
+      }
+    } catch {
+      // Try next endpoint
+    }
+  }
+
+  redirectsCache = { expiresAt: Date.now() + 15_000, rules: [] };
+  return [];
+}
+
 function applyNoIndexIfNeeded(pathname: string, res: NextResponse): NextResponse {
   if (NOINDEX_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
     res.headers.set('X-Robots-Tag', 'noindex, nofollow');
@@ -152,6 +214,25 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith('/uploads')
   ) {
     return NextResponse.next();
+  }
+
+  // Evaluate active admin-configured 301/302 redirects on public routes
+  if (!pathname.startsWith('/admin') && !pathname.startsWith('/dashboard')) {
+    const normalizedPath = normalizeRedirectPath(pathname);
+    let decodedPath = normalizedPath;
+    try {
+      decodedPath = normalizeRedirectPath(decodeURIComponent(normalizedPath));
+    } catch {}
+    const rules = await getRedirectRules(request);
+    const matched = rules.find(
+      (r) => r.fromPath === normalizedPath || r.fromPath === decodedPath,
+    );
+    if (matched && matched.toPath) {
+      const target = matched.toPath.startsWith('http://') || matched.toPath.startsWith('https://')
+        ? matched.toPath
+        : new URL(matched.toPath.startsWith('/') ? matched.toPath : `/${matched.toPath}`, request.url);
+      return NextResponse.redirect(target, matched.statusCode === 302 ? 302 : 301);
+    }
   }
 
   const isAuthRoute = AUTH_ROUTES.some((route) => pathname.startsWith(route));

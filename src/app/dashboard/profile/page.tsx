@@ -43,7 +43,7 @@ import { emptyCandidateProfile as mockUserProfile } from '@/data/candidateDefaul
 import { BD_DIVISIONS_EN, BD_DIVISIONS_MAP, getAllDistrictsList, getDivisionForDistrict, getDistrictsForDivision, getUpazilasForDistrict, normalizeToEnglishDistrict, normalizeToEnglishDivision } from '@/constants';
 
 export default function ProfilePage() {
-  const { profile: candidateProfile, refresh: refreshCandidateData } = useCandidateData();
+  const { profile: candidateProfile, documents: candidateDocuments, refresh: refreshCandidateData } = useCandidateData();
   const [profile, setProfile] = useState<CandidateProfile>(mockUserProfile);
   const [activeTab, setActiveTab] = useState<'personal' | 'education' | 'skills' | 'experience' | 'preferences' | 'quota'>('personal');
   const tabButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -119,6 +119,7 @@ export default function ProfilePage() {
   const [permanentCustomThanaMode, setPermanentCustomThanaMode] = useState<boolean>(false);
   const [customQuotaMode, setCustomQuotaMode] = useState<boolean>(false);
   const [customQuotaTitle, setCustomQuotaTitle] = useState<string>('');
+  const [quotaVaultWarning, setQuotaVaultWarning] = useState<string | null>(null);
   const [eduCustomLevelMode, setEduCustomLevelMode] = useState<boolean>(false);
   const [eduCustomBoardMode, setEduCustomBoardMode] = useState<boolean>(false);
 
@@ -1048,33 +1049,35 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      {/* Profile Section Tabs (Fluid Sliding Pill) */}
-      <div className="relative p-1.5 bg-slate-100/90 backdrop-blur-md rounded-xl border border-slate-200/80 inline-flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full">
-        {tabPillStyle.width > 0 && (
-          <span
-            aria-hidden="true"
-            className="absolute top-1.5 bottom-1.5 bg-white rounded-lg shadow-[0_1px_4px_rgba(0,0,0,0.06)] border border-slate-200/80 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] pointer-events-none"
-            style={{ left: tabPillStyle.left, width: tabPillStyle.width }}
-          />
-        )}
-        {PROFILE_TABS.map((tab) => {
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              ref={(el) => { tabButtonRefs.current[tab.id] = el; }}
-              type="button"
-              onClick={() => setActiveTab(tab.id as any)}
-              className={`relative z-10 px-3.5 py-1.5 rounded-lg text-xs transition-colors duration-200 whitespace-nowrap cursor-pointer ${
-                isActive
-                  ? 'text-slate-950 font-semibold'
-                  : 'text-slate-600 hover:text-slate-950 font-medium'
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
+      {/* Profile Section Tabs (Responsive Scrollable Pill) */}
+      <div className="w-full overflow-x-auto no-scrollbar">
+        <div className="relative p-1.5 bg-slate-100/90 backdrop-blur-md rounded-xl border border-slate-200/80 inline-flex items-center gap-1 min-w-max">
+          {tabPillStyle.width > 0 && (
+            <span
+              aria-hidden="true"
+              className="hidden sm:block absolute top-1.5 bottom-1.5 bg-white rounded-lg shadow-[0_1px_4px_rgba(0,0,0,0.06)] border border-slate-200/80 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] pointer-events-none"
+              style={{ left: tabPillStyle.left, width: tabPillStyle.width }}
+            />
+          )}
+          {PROFILE_TABS.map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                ref={(el) => { tabButtonRefs.current[tab.id] = el; }}
+                type="button"
+                onClick={() => setActiveTab(tab.id as any)}
+                className={`relative z-10 px-3.5 py-1.5 rounded-lg text-xs transition-colors duration-200 whitespace-nowrap cursor-pointer ${
+                  isActive
+                    ? 'bg-white sm:bg-transparent shadow-xs sm:shadow-none text-slate-950 font-semibold'
+                    : 'text-slate-600 hover:text-slate-950 font-medium'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div key={activeTab} className="animate-fluid-tab">
@@ -2078,28 +2081,56 @@ export default function ProfilePage() {
               </div>
             </label>
 
-            <label className="flex items-center gap-3 p-3.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition-colors">
+            <label className="flex items-start gap-3 p-3.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition-colors">
               <input
                 type="radio"
                 name="quota"
                 checked={(profile.quota as any) === 'departmental'}
                 onChange={() => {
+                  const docs = candidateDocuments?.length ? candidateDocuments : storage.getDocuments();
+                  const hasNoc =
+                    docs.some((d: any) => ['noc_certificate', 'noc', 'departmental_noc'].includes(String(d?.type || '').toLowerCase())) ||
+                    Boolean((profile as any)?.nocCertificateUrl || (profile as any)?.nocUrl);
+                  const hasExp =
+                    docs.some((d: any) => ['experience_certificate', 'experience'].includes(String(d?.type || '').toLowerCase())) ||
+                    Boolean((profile as any)?.experienceCertificateUrl || (profile as any)?.experienceUrl);
+                  if (!hasNoc || !hasExp) {
+                    const msg = 'বিভাগীয় কোটা (৩৫ বছর) সক্রিয় করতে আপনার ডকুমেন্ট ভল্টে অবশ্যই NOC (অনাপত্তিপত্র) এবং অভিজ্ঞতা সনদ (Experience Certificate) আপলোড থাকতে হবে।';
+                    setQuotaVaultWarning(msg);
+                    showError(msg, 'প্রয়োজনীয় সনদ অনুপস্থিত');
+                    return;
+                  }
+                  setQuotaVaultWarning(null);
                   setCustomQuotaMode(false);
                   const u = { ...profile, quota: 'departmental' as any };
                   syncProfileToServer(u);
                 }}
-                className="accent-slate-800 text-slate-800"
+                className="accent-slate-800 text-slate-800 mt-0.5 shrink-0"
               />
-              <div className="flex-1">
+              <div className="flex-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <strong className="text-slate-800">বিভাগীয় প্রার্থী কোটা (Departmental Quota)</strong>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
                     সর্বোচ্চ ৩৫ বছর বয়সসীমা
                   </span>
                 </div>
-                <span className="text-slate-500 block mt-0.5">সংশ্লিষ্ট সরকারি/স্বায়ত্তশাসিত প্রতিষ্ঠানে কর্মরত বিভাগীয় প্রার্থীদের জন্য বয়সসীমা ৩৫ বছর পর্যন্ত শিথিলযোগ্য (ভল্টে NOC/অভিজ্ঞতা সনদ যুক্ত করুন)।</span>
+                <span className="text-slate-500 block mt-1">সংশ্লিষ্ট সরকারি/স্বায়ত্তশাসিত প্রতিষ্ঠানে কর্মরত বিভাগীয় প্রার্থীদের জন্য বয়সসীমা ৩৫ বছর পর্যন্ত শিথিলযোগ্য (ভল্টে NOC ও অভিজ্ঞতা সনদ থাকা আবশ্যক)।</span>
               </div>
             </label>
+            {quotaVaultWarning && (
+              <div
+                data-testid="departmental-quota-warning"
+                className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-900"
+              >
+                <span className="font-semibold">{quotaVaultWarning}</span>
+                <Link
+                  href="/dashboard/vault"
+                  className="px-3 py-1.5 bg-amber-700 hover:bg-amber-800 text-white rounded-lg font-bold whitespace-nowrap self-start sm:self-center"
+                >
+                  ভল্টে আপলোড করুন
+                </Link>
+              </div>
+            )}
 
             <label className="flex items-center gap-3 p-3.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition-colors">
               <input

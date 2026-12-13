@@ -31,6 +31,7 @@ import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDas
 
 export default function CvBuilderPage() {
   const { profile, documents, loading, refresh } = useCandidateData();
+  const [cvProfile, setCvProfile] = useState<any>(null);
   const [template, setTemplate] = useState<'modern' | 'classic'>('modern');
   const [copied, setCopied] = useState(false);
   const [isSavingCv, setIsSavingCv] = useState(false);
@@ -38,8 +39,31 @@ export default function CvBuilderPage() {
   const [photoError, setPhotoError] = useState(false);
   const [signatureError, setSignatureError] = useState(false);
 
-  const photoUrl = profile?.photoUrl || documents.find(d => d.type === 'photo')?.fileUrl;
-  const signatureUrl = profile?.signatureUrl || documents.find(d => d.type === 'signature')?.fileUrl;
+  useEffect(() => {
+    let active = true;
+    fetchWithAuth('/api/cv', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active) return;
+        const loaded = data?.cv || data?.data;
+        if (loaded && typeof loaded === 'object') {
+          setCvProfile(loaded);
+          const tpl = loaded?.careerPreferences?.cvTemplate;
+          if (tpl === 'modern' || tpl === 'classic') {
+            setTemplate(tpl);
+          }
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const effectiveProfile = cvProfile || profile;
+
+  const photoUrl = effectiveProfile?.photoUrl || documents.find(d => d.type === 'photo')?.fileUrl;
+  const signatureUrl = effectiveProfile?.signatureUrl || documents.find(d => d.type === 'signature')?.fileUrl;
 
   useEffect(() => { setPhotoError(false); }, [photoUrl]);
   useEffect(() => { setSignatureError(false); }, [signatureUrl]);

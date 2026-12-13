@@ -142,7 +142,8 @@ export const ADMIN_NAV_ITEMS: NavMainItem[] = [
       { id: 'pages-sections', label: 'পেইজ ও সেকশন ম্যানেজমেন্ট' },
       { id: 'header-footer', label: 'হেডার ও ফুটার থিম কাস্টমাইজার' },
       { id: 'media-library', label: 'মিডিয়া লাইব্রেরি ও ফাইল ম্যানেজার' },
-      { id: 'seo-meta', label: 'মেটা ও স্কিমা মার্কআপ' }
+      { id: 'seo-meta', label: 'মেটা ও স্কিমা মার্কআপ' },
+      { id: 'redirects', label: 'URL রিডাইরেক্টস (301/302)' }
     ]
   },
   // ০৮. যোগাযোগ ও মেসেজিং (৫টি সাব-ট্যাব)

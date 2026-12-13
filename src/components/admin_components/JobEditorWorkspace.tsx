@@ -66,7 +66,7 @@ const DRIVING_LICENSE_OPTIONS = [
 const normalizeJobCategory = (raw?: string | null): string => {
   const val = String(raw || '').trim().toLowerCase();
   if (!val) return 'govt';
-  if (val === 'government' || val === 'সরকারি চাকরি' || val === 'সরকারি' || val === 'bcs') return 'govt';
+  if (val === 'government' || val === 'government-jobs' || val === 'cat-govt' || val === 'সরকারি চাকরি' || val === 'সরকারি' || val === 'bcs') return 'govt';
   if (val === 'banking' || val === 'ব্যাংক' || val === 'ব্যাংক ও আর্থিক প্রতিষ্ঠান') return 'bank';
   if (val.includes('rail') || val.includes('রেল')) return 'railway';
   if (val.includes('defen') || val.includes('প্রতিরক্ষা') || val.includes('সেনা')) return 'defense';

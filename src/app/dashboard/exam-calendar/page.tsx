@@ -396,7 +396,7 @@ export default function ExamCalendarPage() {
                 <ChevronLeft className="w-4 h-4" />
               </button>
               <h3 className="font-black text-base text-slate-900 min-w-[140px] text-center">
-                {banglaMonths[currentMonth]} {toBanglaNumber(currentYear)}
+                {banglaMonths[currentMonth]} {String(currentYear).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)])}
               </h3>
               <button
                 type="button"

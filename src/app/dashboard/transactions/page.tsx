@@ -27,20 +27,50 @@ import { CustomSelect } from '@/components/ui/Select';
 import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 import { WalletTransaction, CandidateProfile } from '@/types';
 
-const normalizeTx = (t: any): WalletTransaction & { rollNumber?: string } => ({
-  ...t,
-  date: t.date || t.createdAt || new Date().toISOString(),
-  amount: Number(t.amount || 0),
-  status: typeof t.status === 'string' ? t.status.toLowerCase() : 'completed',
-  type: typeof t.type === 'string' ? t.type.toLowerCase() : 'recharge',
-  rollNumber: t.rollNumber || t.rollNo || t.teletalkRollNumber || t.application?.rollNumber || t.metadata?.rollNumber || undefined,
-});
+const normalizeTxStatus = (raw?: string): 'completed' | 'pending' | 'failed' => {
+  const s = String(raw || 'completed').toLowerCase();
+  if (s === 'completed' || s === 'approved' || s === 'success' || s === 'paid') return 'completed';
+  if (s === 'failed' || s === 'rejected' || s === 'cancelled') return 'failed';
+  return 'pending';
+};
+
+const formatDateBn = (raw?: string): string => {
+  if (!raw) return 'সাম্প্রতিক';
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return raw;
+  return parsed.toLocaleDateString('bn-BD', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
+
+const normalizeTx = (t: any): WalletTransaction & { rollNumber?: string } => {
+  const status = normalizeTxStatus(t.status);
+  const type = typeof t.type === 'string' ? t.type.toLowerCase() : 'recharge';
+  let description = String(t.description || '');
+  if (status === 'completed' && type === 'recharge' && /অ্যাডমিন ভেরিফিকেশন অপেক্ষমান|অপেক্ষমান/.test(description)) {
+    description = 'ওয়ালেট রিচার্জ সফল';
+  }
+  return {
+    ...t,
+    description: description || (type === 'recharge' ? (status === 'completed' ? 'ওয়ালেট রিচার্জ সফল' : 'ওয়ালেট রিচার্জ আবেদন') : 'আবেদন ফি'),
+    date: t.date || t.createdAt || new Date().toISOString(),
+    amount: Number(t.amount || 0),
+    status,
+    type,
+    rollNumber: t.rollNumber || t.rollNo || t.teletalkRollNumber || t.application?.rollNumber || t.metadata?.rollNumber || undefined,
+  };
+};
 
 export default function TransactionsPage() {
   const [txs, setTxs] = useState<Array<WalletTransaction & { rollNumber?: string }>>([]);
   const [appRollMap, setAppRollMap] = useState<Record<string, string>>({});
   const [profile, setProfile] = useState<CandidateProfile>(storage.getUser());
   const [isMounted, setIsMounted] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | 'recharge' | 'fee_deduction' | 'refund'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'completed' | 'pending' | 'failed'>('all');
@@ -92,7 +122,8 @@ export default function TransactionsPage() {
           setProfile(prev => ({ ...prev, walletBalance: data.walletBalance }));
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setIsLoading(false));
   }, []);
 
   useEffect(() => {
@@ -281,7 +312,22 @@ export default function TransactionsPage() {
 
       {/* Transaction List */}
       <div className="space-y-3">
-        {filteredTxs.length === 0 ? (
+        {isLoading && filteredTxs.length === 0 ? (
+          <div data-testid="transactions-loading-skeleton" className="space-y-3 animate-pulse">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="bg-white p-5 rounded-2xl border border-slate-200 flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3 flex-1">
+                  <div className="w-10 h-10 rounded-xl bg-slate-200 shrink-0" />
+                  <div className="space-y-2 flex-1">
+                    <div className="h-4 w-1/2 bg-slate-200 rounded" />
+                    <div className="h-3 w-1/3 bg-slate-100 rounded" />
+                  </div>
+                </div>
+                <div className="h-6 w-20 bg-slate-200 rounded" />
+              </div>
+            ))}
+          </div>
+        ) : filteredTxs.length === 0 ? (
           <div className="bg-white rounded-3xl border border-slate-200/90 p-8 text-center space-y-3 shadow-xs">
             <div className="w-12 h-12 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto text-slate-400">
               <History className="w-6 h-6" />
@@ -329,7 +375,7 @@ export default function TransactionsPage() {
                     <span>•</span>
                     <span>মাধ্যম: <strong>{tx.method || 'Wallet'}</strong></span>
                     <span>•</span>
-                    <span className="text-slate-400">{tx.date}</span>
+                    <span className="text-slate-400">{formatDateBn(tx.date)}</span>
                   </div>
                 </div>
               </div>
@@ -411,7 +457,7 @@ export default function TransactionsPage() {
                 </div>
                 <div className="text-right">
                   <span className="text-[10px] text-slate-400 block">তারিখ ও সময়:</span>
-                  <span className="font-medium text-slate-700">{selectedReceipt.date}</span>
+                  <span className="font-medium text-slate-700">{formatDateBn(selectedReceipt.date)}</span>
                 </div>
                 <div>
                   <span className="text-[10px] text-slate-400 block">প্রার্থীর নাম:</span>

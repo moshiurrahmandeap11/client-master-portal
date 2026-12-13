@@ -100,7 +100,7 @@ export default async function CategoryLandingPage(props: Props) {
   const slug = (params?.slug || '').toLowerCase().trim();
   const [rawCategories, allJobs] = await Promise.all([
     serverApi.getCategories(),
-    serverApi.getPublicJobs(),
+    serverApi.getPublicJobs(200),
   ]);
   const allCategories = rawCategories.filter((c) => c.is_active);
   const category = slug ? allCategories.find((c) => c.slug?.toLowerCase() === slug) || null : null;

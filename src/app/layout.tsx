@@ -76,10 +76,17 @@ export async function generateMetadata(): Promise<Metadata> {
       ? rawOgImage.trim()
       : `${SITE_URL}/og-image.png`;
   const ogImage = cleanedOg.startsWith('/') ? `${SITE_URL}${cleanedOg}` : cleanedOg;
-  const googleVerification =
+  const rawGoogleVerification =
     settings?.seo?.googleSiteVerification ||
     process.env.NEXT_PUBLIC_GSC_VERIFICATION ||
-    undefined;
+    '';
+  const cleanedGsc = typeof rawGoogleVerification === 'string'
+    ? rawGoogleVerification.trim().replace(/^google-site-verification=/i, '')
+    : '';
+  const googleVerification =
+    cleanedGsc && !cleanedGsc.includes('cs_live_bd_2026_verify_meta')
+      ? cleanedGsc
+      : undefined;
   return {
     ...defaultMetadata,
     manifest: '/manifest.json',
@@ -110,6 +117,7 @@ export default async function RootLayout({
   const gaId =
     settings?.seo?.googleAnalyticsId ||
     settings?.seo?.ga4Id ||
+    settings?.analytics?.ga4Id ||
     process.env.NEXT_PUBLIC_GA_ID ||
     '';
 

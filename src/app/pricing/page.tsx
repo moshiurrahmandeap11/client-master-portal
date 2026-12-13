@@ -3,9 +3,19 @@ import Link from 'next/link';
 import { Metadata } from 'next';
 import { CheckCircle2, ShieldCheck, Wallet, ArrowRight } from 'lucide-react';
 
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://job-portal.moshiur.pro').replace(/\/+$/, '');
+
 export const metadata: Metadata = {
   title: 'সার্ভিস ফি ও প্রাইসিং | চাকরি সেবা',
   description: 'চাকরি সেবায় সকল সরকারি ও ব্যাংক চাকরির অনলাইন আবেদন সার্ভিস চার্জ ও স্বচ্ছ মূল্য তালিকা।',
+  alternates: {
+    canonical: `${SITE_URL}/pricing`,
+  },
+  openGraph: {
+    title: 'সার্ভিস ফি ও প্রাইসিং | চাকরি সেবা',
+    description: 'চাকরি সেবায় সকল সরকারি ও ব্যাংক চাকরির অনলাইন আবেদন সার্ভিস চার্জ ও স্বচ্ছ মূল্য তালিকা।',
+    url: `${SITE_URL}/pricing`,
+  },
 };
 
 export default function PricingPage() {

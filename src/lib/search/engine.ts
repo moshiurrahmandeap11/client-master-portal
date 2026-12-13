@@ -76,15 +76,20 @@ export class SearchEngine {
           );
         } else {
           // Root category or generic category target matching
+          const isPrivateTarget = ['private-jobs', 'private', 'cat-private'].includes(catTarget);
+          const jobTypeUpper = String((job as any).jobType || '').toUpperCase();
           matchesCategory = Boolean(
-            classification.primaryCategory.toLowerCase() === catTarget ||
-            classification.categorySlug.toLowerCase() === catTarget ||
-            (job.category || '').toLowerCase() === catTarget ||
-            (targetCatRecord && classification.primaryCategory.toLowerCase() === targetCatRecord.id.toLowerCase()) ||
-            (targetCatRecord && classification.subcategories.some(
-              (s: string) => s.toLowerCase() === targetCatRecord.id.toLowerCase() || s.toLowerCase() === targetCatRecord.slug.toLowerCase()
-            )) ||
-            classification.subcategories.some((s: string) => s.toLowerCase() === catTarget)
+            (isPrivateTarget && (jobTypeUpper === 'PRIVATE' || ['private', 'company', 'it', 'ngo', 'private-jobs'].includes(String(job.category || '').toLowerCase()))) ||
+            (!isPrivateTarget && (
+              classification.primaryCategory.toLowerCase() === catTarget ||
+              classification.categorySlug.toLowerCase() === catTarget ||
+              (job.category || '').toLowerCase() === catTarget ||
+              (targetCatRecord && classification.primaryCategory.toLowerCase() === targetCatRecord.id.toLowerCase()) ||
+              (targetCatRecord && classification.subcategories.some(
+                (s: string) => s.toLowerCase() === targetCatRecord.id.toLowerCase() || s.toLowerCase() === targetCatRecord.slug.toLowerCase()
+              )) ||
+              classification.subcategories.some((s: string) => s.toLowerCase() === catTarget)
+            ))
           );
         }
 

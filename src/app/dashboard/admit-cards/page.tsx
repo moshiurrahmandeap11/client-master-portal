@@ -345,6 +345,17 @@ export default function AdmitCardsPage() {
                     </span>
                   )}
 
+                  <button
+                    type="button"
+                    data-testid="btn-print-admit-summary"
+                    onClick={() => typeof window !== 'undefined' && window.print()}
+                    className="px-3.5 py-2.5 bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    title="প্রিন্ট বা PDF রসিদ সংরক্ষণ করুন"
+                  >
+                    <Printer className="w-4 h-4 text-slate-600" />
+                    <span>প্রিন্ট রসিদ</span>
+                  </button>
+
                   {isCompleted && admitCardUrl ? (
                     <a
                       data-testid="btn-download-admit"

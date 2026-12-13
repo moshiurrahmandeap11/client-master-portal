@@ -18,6 +18,7 @@ import {
   ArrowUpRight
 } from 'lucide-react';
 import { useCmsContentDetail } from '@/hooks/usePlatformQueries';
+import { CURATED_CAREER_GUIDES } from '@/lib/curated-career-guides';
 
 interface CareerGuideDetailClientProps {
   slug: string;
@@ -28,7 +29,9 @@ export default function CareerGuideDetailClient({ slug }: CareerGuideDetailClien
   const [checklistState, setChecklistState] = useState<Record<number, boolean>>({});
   const [copied, setCopied] = useState(false);
 
-  if (isLoading) {
+  const curatedFallback = CURATED_CAREER_GUIDES.find((g) => g.slug === slug);
+
+  if (isLoading && !curatedFallback) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-16 text-center text-slate-500 text-sm">
         গাইড লোড হচ্ছে...
@@ -36,7 +39,9 @@ export default function CareerGuideDetailClient({ slug }: CareerGuideDetailClien
     );
   }
 
-  if (!rawGuide) {
+  const effectiveGuide = rawGuide || curatedFallback;
+
+  if (!effectiveGuide) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-16 text-center space-y-4">
         <h1 className="text-xl font-bold text-slate-800">ক্যারিয়ার গাইডটি এখনো যুক্ত করা হয়নি</h1>
@@ -68,17 +73,17 @@ export default function CareerGuideDetailClient({ slug }: CareerGuideDetailClien
     }>;
     checklist: string[];
   } = {
-    slug: rawGuide.slug,
-    title: rawGuide.title || '',
-    category: rawGuide.category || 'ক্যারিয়ার গাইড',
-    readTime: rawGuide.readTime || '৫ মিনিট',
-    heroSummary: rawGuide.excerpt || '',
+    slug: effectiveGuide.slug,
+    title: effectiveGuide.title || '',
+    category: effectiveGuide.category || 'ক্যারিয়ার গাইড',
+    readTime: effectiveGuide.readTime || '৫ মিনিট',
+    heroSummary: effectiveGuide.excerpt || '',
     keyTakeaways: [] as string[],
-    interactiveChecklist: [] as string[],
+    interactiveChecklist: Array.isArray((effectiveGuide as any).checklist) ? (effectiveGuide as any).checklist : ([] as string[]),
     sampleTemplate: null as any,
     relatedSlugs: [] as string[],
-    sections: typeof rawGuide.content === 'string'
-      ? rawGuide.content.split('\n\n').filter(Boolean).map((para: string, idx: number) => ({
+    sections: typeof effectiveGuide.content === 'string'
+      ? effectiveGuide.content.split('\n\n').filter(Boolean).map((para: string, idx: number) => ({
           title: idx === 0 ? 'মূল নির্দেশিকা' : `ধাপ ${idx + 1}`,
           heading: idx === 0 ? 'মূল নির্দেশিকা' : `ধাপ ${idx + 1}`,
           paragraphs: [para],
@@ -87,7 +92,7 @@ export default function CareerGuideDetailClient({ slug }: CareerGuideDetailClien
           templateSnippet: '',
         }))
       : [],
-    checklist: [],
+    checklist: Array.isArray((effectiveGuide as any).checklist) ? (effectiveGuide as any).checklist : [],
   };
 
   // Toggle checklist item

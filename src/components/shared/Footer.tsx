@@ -135,7 +135,8 @@ export default function Footer({ initialSettings }: { initialSettings?: any } = 
           {/* Col 1: About & Trust & Socials */}
           <div className="col-span-2 lg:col-span-1 space-y-4">
             <div className="flex items-center gap-2.5">
-              {settings?.general?.logoUrl && settings.general.logoUrl !== '/icons/icon-192x192.png' && (
+              {settings?.general?.logoUrl &&
+                !/icon-192x192\.png|og-image\.png/i.test(String(settings.general.logoUrl)) && (
                 <img src={settings.general.logoUrl} alt={settings.general.siteName || 'চাকরি সেবা'} className="h-8 w-auto object-contain" />
               )}
               <span className="text-xl font-black text-white tracking-tight">

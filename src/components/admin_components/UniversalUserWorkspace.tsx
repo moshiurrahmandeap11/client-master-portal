@@ -81,8 +81,8 @@ const normalizeEduLevel = (raw?: string): string => {
   const val = String(raw || '').trim();
   if (!val) return 'Honours';
   const low = val.toLowerCase();
-  if (low === 'ssc' || low.includes('dakhil') || low.includes('এসএসসি')) return 'SSC';
-  if (low === 'hsc' || low.includes('alim') || low.includes('এইচএসসি')) return 'HSC';
+  if (low === 'ssc' || low.includes('ssc') || low.includes('dakhil') || low.includes('এসএসসি')) return 'SSC';
+  if (low === 'hsc' || low.includes('hsc') || low.includes('alim') || low.includes('এইচএসসি')) return 'HSC';
   if (low.includes('diploma') || low.includes('ডিপ্লোমা')) return 'Diploma';
   if (low.includes('master') || low.includes('msc') || low.includes('ma') || low.includes('mba') || low.includes('মাস্টার্স') || low.includes('স্নাতকোত্তর')) return 'Masters';
   if (low.includes('phd') || low.includes('doctor') || low.includes('পিএইচডি')) return 'PhD';
@@ -230,11 +230,14 @@ export default function UniversalUserWorkspace({
       const res = await fetchAdmin(`/api/admin/candidates/${id}`);
       const data = await res.json();
       if (data.success && data.candidate) {
+        const rawEdu = Array.isArray(data.candidate.education) && data.candidate.education.length > 0
+          ? data.candidate.education
+          : Array.isArray(data.candidate.educations)
+          ? data.candidate.educations
+          : [];
         const normalizedCandidate = {
           ...data.candidate,
-          education: Array.isArray(data.candidate.education)
-            ? data.candidate.education.map(normalizeEducationRecord)
-            : [],
+          education: rawEdu.map(normalizeEducationRecord),
         };
         setFormData(normalizedCandidate);
         setInitialData(normalizedCandidate);
@@ -403,10 +406,22 @@ export default function UniversalUserWorkspace({
         throw new Error(data.error || 'তথ্য সংরক্ষণ করা সম্ভব হয়নি।');
       }
 
-      setFormData(data.candidate);
-      setInitialData(data.candidate);
+      const returnedEduRaw = Array.isArray(data.candidate?.education) && data.candidate.education.length > 0
+        ? data.candidate.education
+        : Array.isArray(data.candidate?.educations) && data.candidate.educations.length > 0
+        ? data.candidate.educations
+        : null;
+      const mergedCandidate = {
+        ...formData,
+        ...data.candidate,
+        education: returnedEduRaw
+          ? returnedEduRaw.map(normalizeEducationRecord)
+          : (formData.education || []),
+      };
+      setFormData(mergedCandidate);
+      setInitialData(mergedCandidate);
       setSaveSuccessToast(customSuccessMsg || 'প্রার্থীর সকল তথ্য সফলভাবে ডাটাবেজে সংরক্ষিত হয়েছে!');
-      onSaveSuccess(data.candidate);
+      onSaveSuccess(mergedCandidate);
       setTimeout(() => setSaveSuccessToast(null), 4000);
     } catch (err: any) {
       setSaveError(err.message || 'সার্ভার এরর ঘটেছে।');
@@ -1772,16 +1787,20 @@ export default function UniversalUserWorkspace({
           {/* ------------------------------------------------------------ */}
           {activeTab === 'wallet' && (
             <div className="space-y-6 w-full">
-              {/* Balance Card & Manual Adjustment */}
+              {/* Balance Card, Total Spent & Manual Adjustment */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {/* Balance Display */}
-                <div className="bg-slate-900 text-white p-5 rounded-3xl shadow-sm space-y-2">
+                {/* Balance & Total Spent Display */}
+                <div className="bg-slate-900 text-white p-5 rounded-3xl shadow-sm space-y-3">
                   <div className="flex items-center justify-between text-xs font-bold text-emerald-200">
                     <span>বর্তমান ওয়ালেট ব্যালেন্স</span>
                     <CreditCard className="w-4 h-4 text-emerald-300" />
                   </div>
                   <div className="text-3xl font-black">
-                    ৳{formData.walletBalance || 0}
+                    ৳{toBanglaNumber(formData.walletBalance || 0)}
+                  </div>
+                  <div className="pt-2.5 border-t border-slate-700/80 flex items-center justify-between text-xs">
+                    <span className="text-slate-300">মোট ব্যয় (Total Spent):</span>
+                    <span className="font-black text-amber-300">৳{toBanglaNumber((formData as any).totalSpent || 0)}</span>
                   </div>
                   <p className="text-[11px] text-emerald-300/80">
                     চাকরি সেবা অ্যাকাউন্ট ওয়ালেট (সার্ভিস ও আবেদন ফি সমন্বয়ের জন্য)

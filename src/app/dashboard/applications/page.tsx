@@ -70,6 +70,13 @@ export default function ApplicationsPage() {
   const [isSubmittingDispute, setIsSubmittingDispute] = useState(false);
   const [disputeSuccessMessage, setDisputeSuccessMessage] = useState<string | null>(null);
 
+  // Order-based Chat state
+  const [orderMessages, setOrderMessages] = useState<Array<{ id: string; senderRole?: string; senderName?: string; message: string; createdAt?: string }>>([]);
+  const [chatInput, setChatInput] = useState('');
+  const [isLoadingChat, setIsLoadingChat] = useState(false);
+  const [isSendingChat, setIsSendingChat] = useState(false);
+  const [serverExamClashes, setServerExamClashes] = useState<any[]>([]);
+
   const normalizeAppStatus = (status?: string | null): 'pending_payment' | 'processing' | 'completed' | 'rejected' => {
     if (!status) return 'pending_payment';
     const s = String(status).toUpperCase();
@@ -119,6 +126,7 @@ export default function ApplicationsPage() {
         if (data.success && Array.isArray(data.applications)) {
           const mappedServer = data.applications.map(mapAppItem);
           setApplications(mappedServer);
+          if (Array.isArray(data.examClashes)) setServerExamClashes(data.examClashes);
           if (typeof data.total === 'number') setServerTotal(data.total);
           else if (typeof data.pagination?.total === 'number') setServerTotal(data.pagination.total);
           else setServerTotal(mappedServer.length);
@@ -174,6 +182,88 @@ export default function ApplicationsPage() {
     const rejected = applications.filter(a => normalizeAppStatus(a.status) === 'rejected').length;
     return { total, processing, completed, pendingPayment, rejected };
   }, [applications]);
+
+  // Detect Exam Date Clashes across applications
+  const examClashMap = useMemo(() => {
+    const byDate: Record<string, ApplicationRequest[]> = {};
+    for (const app of applications) {
+      const st = normalizeAppStatus(app.status);
+      if (st === 'rejected') continue;
+      const rawDate = (app as any).examDate || (app as any).job?.examDate;
+      if (!rawDate) continue;
+      const dateKey = String(rawDate).slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) continue;
+      if (!byDate[dateKey]) byDate[dateKey] = [];
+      byDate[dateKey].push(app);
+    }
+    const clashes: Record<string, ApplicationRequest[]> = {};
+    for (const [dateKey, list] of Object.entries(byDate)) {
+      if (list.length > 1) clashes[dateKey] = list;
+    }
+    for (const c of serverExamClashes) {
+      const dk = String(c?.examDate || c?.date || '').slice(0, 10);
+      if (dk && !clashes[dk] && Array.isArray(c?.applications) && c.applications.length > 1) {
+        clashes[dk] = c.applications;
+      }
+    }
+    return clashes;
+  }, [applications, serverExamClashes]);
+
+  useEffect(() => {
+    if (!selectedApp?.id) {
+      setOrderMessages([]);
+      return;
+    }
+    let active = true;
+    setIsLoadingChat(true);
+    fetchWithAuth(`/api/applications/${encodeURIComponent(selectedApp.id)}/messages`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!active) return;
+        const msgs = Array.isArray(d?.messages) ? d.messages : Array.isArray(d?.data) ? d.data : [];
+        setOrderMessages(msgs);
+      })
+      .catch(() => {
+        if (active) setOrderMessages([]);
+      })
+      .finally(() => {
+        if (active) setIsLoadingChat(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedApp?.id]);
+
+  const handleSendOrderMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedApp?.id || !chatInput.trim() || isSendingChat) return;
+    setIsSendingChat(true);
+    try {
+      const res = await fetchWithAuth(`/api/applications/${encodeURIComponent(selectedApp.id)}/messages`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: chatInput.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && (data.success || data.message || data.data)) {
+        const created = data.data || data.messageObj || {
+          id: `msg-${Date.now()}`,
+          senderRole: 'candidate',
+          senderName: 'আপনি',
+          message: chatInput.trim(),
+          createdAt: new Date().toISOString(),
+        };
+        setOrderMessages((prev) => [...prev, created]);
+        setChatInput('');
+      } else {
+        showAlert(data.error || 'বার্তা পাঠানো যায়নি।');
+      }
+    } catch {
+      showAlert('নেটওয়ার্ক ত্রুটি। বার্তা পাঠানো যায়নি।');
+    } finally {
+      setIsSendingChat(false);
+    }
+  };
 
   // Filter & Search Logic
   const filteredApps = useMemo(() => {
@@ -509,6 +599,27 @@ export default function ApplicationsPage() {
         </div>
       </div>
 
+      {Object.keys(examClashMap).length > 0 && (
+        <div
+          data-testid="applications-exam-clash-banner"
+          className="p-4 bg-rose-50 border border-rose-200 rounded-2xl flex items-start gap-3 text-xs text-rose-900"
+        >
+          <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <div className="font-black text-sm text-rose-950">
+              পরীক্ষার তারিখ সংঘর্ষ (Exam Clash) সতর্কতা!
+            </div>
+            <p className="text-rose-800">
+              আপনার একাধিক আবেদনের পরীক্ষার তারিখ একই দিনে ({Object.keys(examClashMap).join(', ')}) নির্ধারিত হয়েছে। অনুগ্রহ করে{' '}
+              <Link href="/dashboard/exam-calendar" className="underline font-bold">
+                পরীক্ষার ক্যালেন্ডার
+              </Link>{' '}
+              থেকে সময়সূচি যাচাই করুন।
+            </p>
+          </div>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         
         {/* Left: Applications List */}
@@ -573,7 +684,15 @@ export default function ApplicationsPage() {
 
                 <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100">
                   <span>তারিখ: {app.date}</span>
-                  <span>মোট ফি: <strong className="text-slate-800">৳{app.totalAmount}</strong> ({app.paymentMethod})</span>
+                  <div className="flex items-center gap-2">
+                    {Boolean((app as any).examDate || (app as any).job?.examDate) &&
+                      examClashMap[String((app as any).examDate || (app as any).job?.examDate).slice(0, 10)] && (
+                        <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold text-[10px] border border-rose-200">
+                          পরীক্ষার তারিখ সংঘর্ষ!
+                        </span>
+                      )}
+                    <span>মোট ফি: <strong className="text-slate-800">৳{app.totalAmount}</strong> ({app.paymentMethod})</span>
+                  </div>
                 </div>
               </div>
             );
@@ -976,6 +1095,64 @@ export default function ApplicationsPage() {
                 )}
               </div>
             )}
+
+            {/* Order-based Support Chat */}
+            <div data-testid="order-chat-panel" className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-black text-slate-900 flex items-center gap-1.5">
+                  <MessageSquare className="w-4 h-4 text-emerald-700" />
+                  <span>অর্ডার সাপোর্ট চ্যাট</span>
+                </span>
+                <span className="text-[10px] font-mono text-slate-500">#{selectedApp.id.slice(0, 8)}</span>
+              </div>
+
+              <div className="max-h-44 overflow-y-auto space-y-2 pr-1">
+                {isLoadingChat ? (
+                  <p className="text-[11px] text-slate-400 text-center py-2">মেসেজ লোড হচ্ছে...</p>
+                ) : orderMessages.length === 0 ? (
+                  <p className="text-[11px] text-slate-500 text-center py-2">
+                    এই আবেদন সম্পর্কে কোনো প্রশ্ন থাকলে নিচে লিখুন।
+                  </p>
+                ) : (
+                  orderMessages.map((m, idx) => {
+                    const isAdmin = String(m.senderRole || '').toLowerCase() === 'admin' || String(m.senderRole || '').toLowerCase() === 'operator';
+                    return (
+                      <div
+                        key={m.id || idx}
+                        className={`p-2.5 rounded-xl text-xs ${
+                          isAdmin
+                            ? 'bg-white border border-slate-200 text-slate-800'
+                            : 'bg-emerald-700 text-white ml-4'
+                        }`}
+                      >
+                        <div className={`text-[10px] font-bold mb-0.5 ${isAdmin ? 'text-emerald-700' : 'text-emerald-100'}`}>
+                          {isAdmin ? m.senderName || 'অ্যাডমিন সাপোর্ট' : 'আপনি'}
+                        </div>
+                        <p className="leading-relaxed">{m.message}</p>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              <form onSubmit={handleSendOrderMessage} className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={chatInput}
+                  onChange={(e) => setChatInput(e.target.value)}
+                  placeholder="বার্তা লিখুন..."
+                  className="flex-1 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs outline-none focus:border-emerald-500"
+                />
+                <button
+                  type="submit"
+                  disabled={isSendingChat || !chatInput.trim()}
+                  className="px-3 py-2 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white rounded-xl text-xs font-bold flex items-center gap-1 cursor-pointer"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>{isSendingChat ? '...' : 'পাঠান'}</span>
+                </button>
+              </form>
+            </div>
           </div>
         )}
 

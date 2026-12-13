@@ -26,6 +26,7 @@ const getCandidateBackendUrls = (): string[] => {
     process.env.INTERNAL_BACKEND_URL,
     process.env.NEXT_PUBLIC_API_BASE_URL,
     process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL.replace(/\/api\/?$/, '') : '',
+    process.env.NODE_ENV === 'production' ? 'http://127.0.0.1:5050' : '',
     process.env.NEXT_PUBLIC_SITE_URL,
     process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '',
     process.env.NODE_ENV === 'production' ? 'https://job-portal.moshiur.pro' : 'http://localhost:6969',
@@ -56,7 +57,7 @@ async function fetchBackendJson(path: string, revalidateSeconds = 30): Promise<a
     for (const base of getCandidateBackendUrls()) {
       try {
         const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 4000);
+        const timeout = setTimeout(() => controller.abort(), 2500);
         const res = await fetch(`${base}${path}`, {
           next: revalidateSeconds === 0 ? { revalidate: 0 } : { revalidate: revalidateSeconds },
           headers: { Accept: 'application/json' },

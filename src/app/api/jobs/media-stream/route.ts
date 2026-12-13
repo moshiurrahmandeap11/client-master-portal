@@ -1,6 +1,60 @@
 import { NextRequest, NextResponse } from 'next/server';
+import dns from 'node:dns/promises';
+import net from 'node:net';
 
 export const dynamic = 'force-dynamic';
+
+function isPrivateOrBlockedIp(ip: string): boolean {
+  const clean = ip.replace(/^\[|\]$/g, '').toLowerCase();
+  if (clean === '::1' || clean === '::' || clean === '0.0.0.0' || clean === 'localhost') return true;
+  if (clean.startsWith('::ffff:')) {
+    return isPrivateOrBlockedIp(clean.slice(7));
+  }
+  if (net.isIPv4(clean)) {
+    const parts = clean.split('.').map(Number);
+    const [a, b] = parts;
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true;
+    return false;
+  }
+  if (net.isIPv6(clean)) {
+    if (clean.startsWith('fc') || clean.startsWith('fd')) return true;
+    if (/^fe[89ab]/.test(clean)) return true;
+    return false;
+  }
+  return false;
+}
+
+async function isSafeMediaTarget(target: string): Promise<boolean> {
+  const trimmed = target.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith('/uploads/')) return true;
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+  const hostname = parsed.hostname.toLowerCase();
+  if (!hostname || hostname === 'localhost' || hostname.endsWith('.localhost') || hostname.endsWith('.local')) {
+    return false;
+  }
+  if (isPrivateOrBlockedIp(hostname)) return false;
+
+  try {
+    const records = await dns.lookup(hostname, { all: true });
+    for (const rec of records) {
+      if (isPrivateOrBlockedIp(rec.address)) return false;
+    }
+  } catch {
+    // Allow if DNS lookup fails here; upstream fetch will validate
+  }
+  return true;
+}
 
 function getBackendBaseUrl(): string {
   const raw =
@@ -47,6 +101,11 @@ export async function GET(req: NextRequest) {
     decodedTarget = Buffer.from(b, 'base64').toString('utf8').trim();
   } catch {
     return NextResponse.json({ success: false, message: 'Invalid parameter b' }, { status: 400 });
+  }
+
+  const safe = await isSafeMediaTarget(decodedTarget);
+  if (!safe) {
+    return NextResponse.json({ success: false, message: 'Forbidden media target' }, { status: 403 });
   }
 
   const backendUrl = `${getBackendBaseUrl()}/api/jobs/media-stream?b=${encodeURIComponent(b)}`;

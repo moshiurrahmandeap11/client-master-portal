@@ -123,6 +123,16 @@ const normalizePaymentMethod = (m?: string | null): 'bKash' | 'Nagad' | 'Wallet'
   return 'bKash';
 };
 
+// Safe date formatter to avoid "Invalid Date" in admin drawers/timelines
+const formatSafeDate = (val: any, withTime = false): string => {
+  if (!val) return 'তারিখ নেই';
+  const d = new Date(val);
+  if (isNaN(d.getTime())) {
+    return typeof val === 'string' && val.trim() ? val : 'তারিখ নেই';
+  }
+  return withTime ? d.toLocaleString('bn-BD') : d.toLocaleDateString('bn-BD');
+};
+
 // Helper to normalize application status across PostgreSQL uppercase and client UI formats
 const normalizeAppStatus = (status?: string | null): 'pending_payment' | 'processing' | 'completed' | 'rejected' => {
   if (!status) return 'pending_payment';
@@ -223,6 +233,35 @@ function AdminContent() {
   const [printableReceiptApp, setPrintableReceiptApp] = useState<ApplicationRequest | null>(null);
   const [copiedFieldKey, setCopiedFieldKey] = useState<string | null>(null);
   const [isSendingEmail, setIsSendingEmail] = useState(false);
+  const [drawerSentProofUrl, setDrawerSentProofUrl] = useState('');
+  const [drawerBccEmail, setDrawerBccEmail] = useState('');
+  const [orderMessages, setOrderMessages] = useState<any[]>([]);
+  const [newOrderMessage, setNewOrderMessage] = useState('');
+  const [isSendingOrderMessage, setIsSendingOrderMessage] = useState(false);
+
+  // Job-wise Matched Candidates Drawer/Modal State
+  const [matchedModalJob, setMatchedModalJob] = useState<JobCircular | null>(null);
+  const [matchedModalCandidates, setMatchedModalCandidates] = useState<any[]>([]);
+  const [isLoadingMatchedCandidates, setIsLoadingMatchedCandidates] = useState(false);
+
+  useEffect(() => {
+    if (!inspectingApp?.id) {
+      setOrderMessages([]);
+      return;
+    }
+    setDrawerSentProofUrl((inspectingApp as any).sentProofUrl || '');
+    setDrawerBccEmail((inspectingApp as any).bccEmail || '');
+    fetch(`/api/applications/${encodeURIComponent(inspectingApp.id)}/messages`, {
+      headers: getAdminHeaders(),
+      credentials: 'include',
+      cache: 'no-store',
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        setOrderMessages(d?.messages || d?.data || []);
+      })
+      .catch(() => setOrderMessages([]));
+  }, [inspectingApp?.id]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -1503,7 +1542,7 @@ function AdminContent() {
           motherNid: '',
           walletBalance: 0,
           quota: 'none',
-          education: (matchedApp as any).submittedEducation || [],
+          education: (matchedApp as any).submittedEducation || (matchedApp as any).educations || (matchedApp as any).candidate?.educations || [],
           customDocuments: (matchedApp as any).attachedDocuments || []
         };
         setProfileModalCandidate(fallbackCand);
@@ -1632,6 +1671,92 @@ function AdminContent() {
     document.body.removeChild(link);
   };
 
+  const openMatchedCandidatesDrawer = async (job: JobCircular) => {
+    setMatchedModalJob(job);
+    setMatchedModalCandidates([]);
+    setIsLoadingMatchedCandidates(true);
+    try {
+      let res = await fetch(`/api/admin/jobs/${encodeURIComponent(job.id)}/matched-candidates`, {
+        headers: getAdminHeaders(),
+        credentials: 'include',
+        cache: 'no-store',
+      });
+      if (res.status === 404) {
+        res = await fetch(`/api/admin/jobs/${encodeURIComponent(job.id)}/matching-candidates`, {
+          headers: getAdminHeaders(),
+          credentials: 'include',
+          cache: 'no-store',
+        });
+      }
+      if (res.ok) {
+        const d = await res.json();
+        setMatchedModalCandidates(d.candidates || d.matches || d.data || []);
+      }
+    } catch {
+      setMatchedModalCandidates([]);
+    } finally {
+      setIsLoadingMatchedCandidates(false);
+    }
+  };
+
+  const downloadMatchedCandidatesCsv = () => {
+    if (!matchedModalJob || matchedModalCandidates.length === 0) return;
+    const headers = ['ID', 'Name', 'Phone', 'Email', 'District', 'Age', 'Education', 'EligiblePositions'];
+    const rows = matchedModalCandidates.map((c: any) => [
+      c.id || '',
+      c.name || c.nameBn || '',
+      c.phone || '',
+      c.email || '',
+      c.district || '',
+      c.ageYears ?? '',
+      c.highestEducation || '',
+      Array.isArray(c.eligiblePositions) ? c.eligiblePositions.map((p: any) => p.title || p).join('; ') : '',
+    ]);
+    const csv = [headers, ...rows]
+      .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `matched_candidates_${matchedModalJob.id}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleSendOrderMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!inspectingApp || !newOrderMessage.trim() || isSendingOrderMessage) return;
+    setIsSendingOrderMessage(true);
+    try {
+      const res = await fetch(`/api/applications/${encodeURIComponent(inspectingApp.id)}/messages`, {
+        method: 'POST',
+        headers: getAdminHeaders(),
+        credentials: 'include',
+        body: JSON.stringify({ message: newOrderMessage.trim(), text: newOrderMessage.trim(), senderRole: 'ADMIN' }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        const created = data.message || data.data || {
+          id: Date.now().toString(),
+          senderRole: 'ADMIN',
+          message: newOrderMessage.trim(),
+          createdAt: new Date().toISOString(),
+        };
+        setOrderMessages((prev) => [...prev, created]);
+        setNewOrderMessage('');
+      } else {
+        showAlert(data.error || data.message || 'মেসেজ পাঠানো যায়নি');
+      }
+    } catch {
+      showAlert('সার্ভারে যোগাযোগ করা যায়নি');
+    } finally {
+      setIsSendingOrderMessage(false);
+    }
+  };
+
   const handleCompleteDrawerSubmission = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!inspectingApp) return;
@@ -1644,6 +1769,7 @@ function AdminContent() {
       const res = await fetch(`/api/applications/${inspectingApp.id}`, {
         method: 'PATCH',
         headers: getAdminHeaders(),
+        credentials: 'include',
         body: JSON.stringify({
           applicationId: inspectingApp.id,
           status: 'completed',
@@ -1653,6 +1779,8 @@ function AdminContent() {
           corporateTrackingId: drawerCorporateId.trim(),
           submissionChannel: drawerSubmissionChannel,
           ...(drawerPdfUrl.trim() ? { applicantCopyPdfUrl: drawerPdfUrl.trim() } : {}),
+          ...(drawerSentProofUrl.trim() ? { sentProofUrl: drawerSentProofUrl.trim() } : {}),
+          ...(drawerBccEmail.trim() ? { bccEmail: drawerBccEmail.trim() } : {}),
           notes: drawerNotes.trim() || (drawerSubmissionChannel === 'teletalk' ? 'টেলিটকে সরকারি আবেদন সম্পন্ন হয়েছে এবং অফিশিয়াল স্লিপ প্রস্তুত।' : 'আবেদন সফলভাবে সাবমিট হয়েছে এবং কনফার্মেশন স্লিপ প্রস্তুত।')
         })
       });
@@ -2054,7 +2182,9 @@ function AdminContent() {
       'schema-markup': { group: 'ওয়েবসাইট ও কন্টেন্ট সিএমএস', label: 'JobPosting Schema Markup' },
       'sitemap-settings': { group: 'ওয়েবসাইট ও কন্টেন্ট সিএমএস', label: 'Sitemap ও Robots সেটিংস' },
       'support-tickets': { group: 'যোগাযোগ ও মেসেজিং', label: 'সাপোর্ট টিকেট ও হেল্পডেস্ক' },
-      'automation-center': { group: 'ড্যাশবোর্ড ও ওভারভিউ', label: 'অটোমেশন ও অ্যানালিটিক্স সেন্টার' }
+      'automation-center': { group: 'ড্যাশবোর্ড ও ওভারভিউ', label: 'অটোমেশন ও অ্যানালিটিক্স সেন্টার' },
+      'analytics-seo': { group: 'ড্যাশবোর্ড ও ওভারভিউ', label: 'অ্যানালিটিক্স ও এসইও ইন্টেলিজেন্স' },
+      'social-autopost': { group: 'অটোমেশন ও জব কালেক্টর', label: 'Telegram ও Facebook অটো-পোস্ট' }
     };
 
     if (SUB_TAB_TITLES[activeTab]) {
@@ -2368,6 +2498,50 @@ function AdminContent() {
                           </div>
                         </div>
                       ))}
+                      {/* Admin Order Chat Panel */}
+                      <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <MessageSquare className="w-4 h-4 text-emerald-700" />
+                            <h4 className="text-sm font-bold text-slate-800">অর্ডার চ্যাট ও সাপোর্ট মেসেজ</h4>
+                          </div>
+                          <span className="text-[10px] font-bold text-slate-500">{toBanglaNumber(orderMessages.length)} টি</span>
+                        </div>
+                        <div className="max-h-44 overflow-y-auto space-y-2 bg-slate-50 rounded-xl p-2.5 border border-slate-200/70">
+                          {orderMessages.length === 0 ? (
+                            <p className="text-[11px] text-slate-400 text-center py-3">এখনো কোনো মেসেজ নেই।</p>
+                          ) : (
+                            orderMessages.map((msg: any, mIdx: number) => {
+                              const isAdminMsg = String(msg.senderRole || msg.role || '').toUpperCase() === 'ADMIN';
+                              return (
+                                <div key={msg.id || mIdx} className={`p-2 rounded-lg text-xs ${isAdminMsg ? 'bg-emerald-50 border border-emerald-200 ml-4' : 'bg-white border border-slate-200 mr-4'}`}>
+                                  <div className="flex justify-between text-[10px] text-slate-400 mb-0.5">
+                                    <span className="font-bold text-slate-700">{isAdminMsg ? 'অ্যাডমিন' : 'প্রার্থী'}</span>
+                                    <span>{formatSafeDate(msg.createdAt, true)}</span>
+                                  </div>
+                                  <p className="text-slate-800">{msg.message || msg.text || msg.content}</p>
+                                </div>
+                              );
+                            })
+                          )}
+                        </div>
+                        <form onSubmit={handleSendOrderMessage} className="flex gap-2">
+                          <input
+                            type="text"
+                            value={newOrderMessage}
+                            onChange={(e) => setNewOrderMessage(e.target.value)}
+                            placeholder="প্রার্থীকে উত্তর লিখুন..."
+                            className="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-1 focus:ring-emerald-600"
+                          />
+                          <button
+                            type="submit"
+                            disabled={isSendingOrderMessage || !newOrderMessage.trim()}
+                            className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+                          >
+                            {isSendingOrderMessage ? '...' : 'পাঠান'}
+                          </button>
+                        </form>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -3699,13 +3873,23 @@ function AdminContent() {
                             </thead>
                             <tbody className="divide-y divide-slate-100 font-medium text-slate-800">
                               {(() => {
-                                const eduList =
-                                  inspectingApp.submittedEducation && inspectingApp.submittedEducation.length > 0
+                                const rawEdu =
+                                  (inspectingApp.submittedEducation && inspectingApp.submittedEducation.length > 0
                                     ? inspectingApp.submittedEducation
-                                    : inspectingCandidate?.education && inspectingCandidate.education.length > 0
+                                    : null) ||
+                                  ((inspectingApp as any).educations && (inspectingApp as any).educations.length > 0
+                                    ? (inspectingApp as any).educations
+                                    : null) ||
+                                  (inspectingCandidate?.education && inspectingCandidate.education.length > 0
                                     ? inspectingCandidate.education
-                                    : [];
-                                if (eduList.length === 0) {
+                                    : null) ||
+                                  ((inspectingCandidate as any)?.educations && (inspectingCandidate as any).educations.length > 0
+                                    ? (inspectingCandidate as any).educations
+                                    : null) ||
+                                  ((inspectingApp as any).candidate?.educations && (inspectingApp as any).candidate.educations.length > 0
+                                    ? (inspectingApp as any).candidate.educations
+                                    : []);
+                                if (rawEdu.length === 0) {
                                   return (
                                     <tr>
                                       <td colSpan={6} className="py-6 text-center text-slate-400 text-xs">
@@ -3714,17 +3898,23 @@ function AdminContent() {
                                     </tr>
                                   );
                                 }
-                                return eduList.map((edu: any, idx: number) => (
+                                return rawEdu.map((edu: any, idx: number) => {
+                                  const boardVal = edu.boardOrUni || edu.boardUniversity || edu.boardOrUniversity || edu.board || edu.institute || 'উল্লেখ নেই';
+                                  const rollVal = edu.roll || edu.rollNumber || edu.rollNo || '';
+                                  const regVal = edu.reg || edu.regNumber || edu.registrationNumber || edu.regNo || '';
+                                  const yearVal = edu.year || edu.passingYear || '—';
+                                  const resultVal = edu.result ?? edu.gpaCgpa ?? edu.gpa ?? edu.cgpa ?? '—';
+                                  return (
                                   <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
-                                    <td className="py-2.5 px-3 font-bold text-slate-900">{edu.level || edu.degree || 'উল্লেখ নেই'}</td>
-                                    <td className="py-2.5 px-3">{edu.boardOrUni || 'উল্লেখ নেই'}</td>
+                                    <td className="py-2.5 px-3 font-bold text-slate-900">{edu.level || edu.examTitle || edu.degree || 'উল্লেখ নেই'}</td>
+                                    <td className="py-2.5 px-3">{boardVal}</td>
                                     <td className="py-2.5 px-3 font-mono">
                                       <div className="flex items-center gap-1">
-                                        <span>{edu.roll || 'নেই'}</span>
-                                        {edu.roll && (
+                                        <span>{rollVal || 'নেই'}</span>
+                                        {rollVal && (
                                           <button
                                             type="button"
-                                            onClick={() => handleCopyField(edu.roll, `${edu.level || ''} রোল`)}
+                                            onClick={() => handleCopyField(String(rollVal), `${edu.level || ''} রোল`)}
                                             className="p-1 hover:bg-emerald-50 text-slate-400 hover:text-emerald-700 rounded cursor-pointer"
                                             title="রোল নম্বর কপি করুন"
                                           >
@@ -3735,11 +3925,11 @@ function AdminContent() {
                                     </td>
                                     <td className="py-2.5 px-3 font-mono">
                                       <div className="flex items-center gap-1">
-                                        <span>{edu.reg || 'নেই'}</span>
-                                        {edu.reg && (
+                                        <span>{regVal || 'নেই'}</span>
+                                        {regVal && (
                                           <button
                                             type="button"
-                                            onClick={() => handleCopyField(edu.reg, `${edu.level || ''} রেজি`)}
+                                            onClick={() => handleCopyField(String(regVal), `${edu.level || ''} রেজি`)}
                                             className="p-1 hover:bg-emerald-50 text-slate-400 hover:text-emerald-700 rounded cursor-pointer"
                                             title="রেজিস্ট্রেশন নম্বর কপি করুন"
                                           >
@@ -3748,10 +3938,11 @@ function AdminContent() {
                                         )}
                                       </div>
                                     </td>
-                                    <td className="py-2.5 px-3 font-mono">{edu.year || '-'}</td>
-                                    <td className="py-2.5 px-3 text-right font-bold text-emerald-700">{edu.result || '-'}</td>
+                                    <td className="py-2.5 px-3 font-mono">{yearVal}</td>
+                                    <td className="py-2.5 px-3 text-right font-bold text-emerald-700">{resultVal}</td>
                                   </tr>
-                                ));
+                                  );
+                                });
                               })()}
                             </tbody>
                           </table>
@@ -4218,6 +4409,29 @@ function AdminContent() {
                             />
                           </div>
 
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                              <label className="block text-xs font-semibold text-slate-700 mb-1">Sent Proof URL (প্রাইভেট/ইমেইল)</label>
+                              <input
+                                type="text"
+                                placeholder="https://..."
+                                value={drawerSentProofUrl}
+                                onChange={(e) => setDrawerSentProofUrl(e.target.value)}
+                                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono focus:ring-1 focus:ring-blue-600 focus:outline-none bg-white"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-xs font-semibold text-slate-700 mb-1">BCC Email (কপি রিসিট)</label>
+                              <input
+                                type="email"
+                                placeholder="candidate@example.com"
+                                value={drawerBccEmail}
+                                onChange={(e) => setDrawerBccEmail(e.target.value)}
+                                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:ring-1 focus:ring-blue-600 focus:outline-none bg-white"
+                              />
+                            </div>
+                          </div>
+
                           <div>
                             <label className="block text-xs font-semibold text-slate-700 mb-1">ইন্টারনাল নোট (ঐচ্ছিক)</label>
                             <input
@@ -4255,7 +4469,7 @@ function AdminContent() {
                                 <div className="absolute -left-[19px] top-1 w-2.5 h-2.5 rounded-full bg-emerald-600 border-2 border-white" />
                                 <div className="font-semibold text-slate-900">{h.notes || h.status}</div>
                                 <div className="text-[10px] text-slate-400 font-mono">
-                                  {new Date(h.date).toLocaleString('bn-BD')} {h.updatedBy ? `• ${h.updatedBy}` : ''}
+                                  {formatSafeDate(h.date, true)} {h.updatedBy ? `• ${h.updatedBy}` : ''}
                                 </div>
                               </div>
                             ))
@@ -4263,6 +4477,50 @@ function AdminContent() {
                             <div className="text-slate-400">কোনো হিস্টোরি সংরক্ষিত নেই।</div>
                           )}
                         </div>
+                      </div>
+                      {/* Admin Order Chat Panel */}
+                      <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <MessageSquare className="w-4 h-4 text-emerald-700" />
+                            <h4 className="text-sm font-bold text-slate-800">অর্ডার চ্যাট ও সাপোর্ট মেসেজ</h4>
+                          </div>
+                          <span className="text-[10px] font-bold text-slate-500">{toBanglaNumber(orderMessages.length)} টি</span>
+                        </div>
+                        <div className="max-h-44 overflow-y-auto space-y-2 bg-slate-50 rounded-xl p-2.5 border border-slate-200/70">
+                          {orderMessages.length === 0 ? (
+                            <p className="text-[11px] text-slate-400 text-center py-3">এখনো কোনো মেসেজ নেই।</p>
+                          ) : (
+                            orderMessages.map((msg: any, mIdx: number) => {
+                              const isAdminMsg = String(msg.senderRole || msg.role || '').toUpperCase() === 'ADMIN';
+                              return (
+                                <div key={msg.id || mIdx} className={`p-2 rounded-lg text-xs ${isAdminMsg ? 'bg-emerald-50 border border-emerald-200 ml-4' : 'bg-white border border-slate-200 mr-4'}`}>
+                                  <div className="flex justify-between text-[10px] text-slate-400 mb-0.5">
+                                    <span className="font-bold text-slate-700">{isAdminMsg ? 'অ্যাডমিন' : 'প্রার্থী'}</span>
+                                    <span>{formatSafeDate(msg.createdAt, true)}</span>
+                                  </div>
+                                  <p className="text-slate-800">{msg.message || msg.text || msg.content}</p>
+                                </div>
+                              );
+                            })
+                          )}
+                        </div>
+                        <form onSubmit={handleSendOrderMessage} className="flex gap-2">
+                          <input
+                            type="text"
+                            value={newOrderMessage}
+                            onChange={(e) => setNewOrderMessage(e.target.value)}
+                            placeholder="প্রার্থীকে উত্তর লিখুন..."
+                            className="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-1 focus:ring-emerald-600"
+                          />
+                          <button
+                            type="submit"
+                            disabled={isSendingOrderMessage || !newOrderMessage.trim()}
+                            className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+                          >
+                            {isSendingOrderMessage ? '...' : 'পাঠান'}
+                          </button>
+                        </form>
                       </div>
                     </div>
                   </div>
@@ -4481,6 +4739,50 @@ function AdminContent() {
                         onChange={(e) => setDocSearchTerm(e.target.value)}
                         className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-600 bg-slate-50/50"
                       />
+                      {/* Admin Order Chat Panel */}
+                      <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <MessageSquare className="w-4 h-4 text-emerald-700" />
+                            <h4 className="text-sm font-bold text-slate-800">অর্ডার চ্যাট ও সাপোর্ট মেসেজ</h4>
+                          </div>
+                          <span className="text-[10px] font-bold text-slate-500">{toBanglaNumber(orderMessages.length)} টি</span>
+                        </div>
+                        <div className="max-h-44 overflow-y-auto space-y-2 bg-slate-50 rounded-xl p-2.5 border border-slate-200/70">
+                          {orderMessages.length === 0 ? (
+                            <p className="text-[11px] text-slate-400 text-center py-3">এখনো কোনো মেসেজ নেই।</p>
+                          ) : (
+                            orderMessages.map((msg: any, mIdx: number) => {
+                              const isAdminMsg = String(msg.senderRole || msg.role || '').toUpperCase() === 'ADMIN';
+                              return (
+                                <div key={msg.id || mIdx} className={`p-2 rounded-lg text-xs ${isAdminMsg ? 'bg-emerald-50 border border-emerald-200 ml-4' : 'bg-white border border-slate-200 mr-4'}`}>
+                                  <div className="flex justify-between text-[10px] text-slate-400 mb-0.5">
+                                    <span className="font-bold text-slate-700">{isAdminMsg ? 'অ্যাডমিন' : 'প্রার্থী'}</span>
+                                    <span>{formatSafeDate(msg.createdAt, true)}</span>
+                                  </div>
+                                  <p className="text-slate-800">{msg.message || msg.text || msg.content}</p>
+                                </div>
+                              );
+                            })
+                          )}
+                        </div>
+                        <form onSubmit={handleSendOrderMessage} className="flex gap-2">
+                          <input
+                            type="text"
+                            value={newOrderMessage}
+                            onChange={(e) => setNewOrderMessage(e.target.value)}
+                            placeholder="প্রার্থীকে উত্তর লিখুন..."
+                            className="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-1 focus:ring-emerald-600"
+                          />
+                          <button
+                            type="submit"
+                            disabled={isSendingOrderMessage || !newOrderMessage.trim()}
+                            className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+                          >
+                            {isSendingOrderMessage ? '...' : 'পাঠান'}
+                          </button>
+                        </form>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -4545,6 +4847,50 @@ function AdminContent() {
                           className="hidden"
                         />
                       </label>
+                      {/* Admin Order Chat Panel */}
+                      <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <MessageSquare className="w-4 h-4 text-emerald-700" />
+                            <h4 className="text-sm font-bold text-slate-800">অর্ডার চ্যাট ও সাপোর্ট মেসেজ</h4>
+                          </div>
+                          <span className="text-[10px] font-bold text-slate-500">{toBanglaNumber(orderMessages.length)} টি</span>
+                        </div>
+                        <div className="max-h-44 overflow-y-auto space-y-2 bg-slate-50 rounded-xl p-2.5 border border-slate-200/70">
+                          {orderMessages.length === 0 ? (
+                            <p className="text-[11px] text-slate-400 text-center py-3">এখনো কোনো মেসেজ নেই।</p>
+                          ) : (
+                            orderMessages.map((msg: any, mIdx: number) => {
+                              const isAdminMsg = String(msg.senderRole || msg.role || '').toUpperCase() === 'ADMIN';
+                              return (
+                                <div key={msg.id || mIdx} className={`p-2 rounded-lg text-xs ${isAdminMsg ? 'bg-emerald-50 border border-emerald-200 ml-4' : 'bg-white border border-slate-200 mr-4'}`}>
+                                  <div className="flex justify-between text-[10px] text-slate-400 mb-0.5">
+                                    <span className="font-bold text-slate-700">{isAdminMsg ? 'অ্যাডমিন' : 'প্রার্থী'}</span>
+                                    <span>{formatSafeDate(msg.createdAt, true)}</span>
+                                  </div>
+                                  <p className="text-slate-800">{msg.message || msg.text || msg.content}</p>
+                                </div>
+                              );
+                            })
+                          )}
+                        </div>
+                        <form onSubmit={handleSendOrderMessage} className="flex gap-2">
+                          <input
+                            type="text"
+                            value={newOrderMessage}
+                            onChange={(e) => setNewOrderMessage(e.target.value)}
+                            placeholder="প্রার্থীকে উত্তর লিখুন..."
+                            className="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-1 focus:ring-emerald-600"
+                          />
+                          <button
+                            type="submit"
+                            disabled={isSendingOrderMessage || !newOrderMessage.trim()}
+                            className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+                          >
+                            {isSendingOrderMessage ? '...' : 'পাঠান'}
+                          </button>
+                        </form>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -5300,6 +5646,14 @@ function AdminContent() {
                             </button>
                             <button
                               type="button"
+                              onClick={() => openMatchedCandidatesDrawer(job)}
+                              className="px-3 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 rounded-xl text-xs font-bold border border-sky-200/80 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                            >
+                              <Users className="w-3.5 h-3.5" />
+                              <span>যোগ্য প্রার্থী (Matched)</span>
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => {
                                 setContentStudioDraftId(job.id);
                                 setActiveTab('content-studio');
@@ -5512,6 +5866,16 @@ function AdminContent() {
                                   >
                                     <Edit3 className="w-3 h-3 text-emerald-700 shrink-0" />
                                     <span>এডিট</span>
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => openMatchedCandidatesDrawer(job)}
+                                    className="px-2.5 py-1.5 bg-sky-50 hover:bg-sky-100 text-sky-800 rounded-xl text-xs font-bold transition-all border border-sky-200/80 inline-flex items-center gap-1 whitespace-nowrap cursor-pointer shadow-2xs"
+                                    title="যোগ্য প্রার্থীদের তালিকা দেখুন ও CSV এক্সপোর্ট করুন"
+                                  >
+                                    <Users className="w-3 h-3 text-sky-700 shrink-0" />
+                                    <span>যোগ্য প্রার্থী</span>
                                   </button>
 
                                   {/* Corrigendum (মেয়াদ বাড়ান) Button */}
@@ -5867,7 +6231,95 @@ function AdminContent() {
             </div>
           )}
 
-              {/* CANDIDATE 360° MASTER PROFILE & LIFETIME HISTORY MODAL */}
+      {/* JOB-WISE MATCHED CANDIDATES DRAWER / MODAL */}
+      {matchedModalJob && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden border border-slate-200">
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50">
+              <div className="min-w-0">
+                <h3 className="font-black text-sm text-slate-900 truncate">
+                  যোগ্য প্রার্থী তালিকা: {matchedModalJob.title}
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  মোট ম্যাচকৃত প্রার্থী: {toBanglaNumber(matchedModalCandidates.length)} জন
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={matchedModalCandidates.length === 0}
+                  onClick={downloadMatchedCandidatesCsv}
+                  className="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>CSV এক্সপোর্ট</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMatchedModalJob(null)}
+                  className="p-1.5 rounded-xl hover:bg-slate-200 text-slate-500 hover:text-slate-800 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="p-5 overflow-y-auto flex-1">
+              {isLoadingMatchedCandidates ? (
+                <div className="py-12 text-center text-xs font-bold text-slate-500">যোগ্য প্রার্থী লোড হচ্ছে...</div>
+              ) : matchedModalCandidates.length === 0 ? (
+                <div className="py-12 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                  এই সার্কুলারের জন্য কোনো যোগ্য প্রার্থী পাওয়া যায়নি।
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs text-slate-700">
+                    <thead className="bg-slate-50 text-slate-600 uppercase font-black text-[10px] border-b border-slate-200">
+                      <tr>
+                        <th className="py-2.5 px-3">নাম ও যোগাযোগ</th>
+                        <th className="py-2.5 px-3">জেলা ও বয়স</th>
+                        <th className="py-2.5 px-3">শিক্ষাগত যোগ্যতা</th>
+                        <th className="py-2.5 px-3">যোগ্য পদসমূহ</th>
+                        <th className="py-2.5 px-3 text-right">প্রোফাইল</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {matchedModalCandidates.map((c: any) => (
+                        <tr key={c.id} className="hover:bg-slate-50">
+                          <td className="py-2.5 px-3">
+                            <div className="font-bold text-slate-900">{c.name || c.nameBn || 'প্রার্থী'}</div>
+                            <div className="text-[11px] font-mono text-slate-500">{c.phone || '—'}</div>
+                          </td>
+                          <td className="py-2.5 px-3">
+                            <div>{c.district || '—'}</div>
+                            <div className="text-[10px] text-slate-500">{c.ageYears ? `${toBanglaNumber(c.ageYears)} বছর` : ''}</div>
+                          </td>
+                          <td className="py-2.5 px-3">{c.highestEducation || '—'}</td>
+                          <td className="py-2.5 px-3 text-[11px] text-emerald-800">
+                            {Array.isArray(c.eligiblePositions) && c.eligiblePositions.length > 0
+                              ? c.eligiblePositions.map((p: any) => p.title || p).join(', ')
+                              : 'সকল যোগ্য পদ'}
+                          </td>
+                          <td className="py-2.5 px-3 text-right">
+                            <Link
+                              href={`/admin/candidates/${c.id}`}
+                              className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold"
+                            >
+                              প্রোফাইল
+                            </Link>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* CANDIDATE 360° MASTER PROFILE & LIFETIME HISTORY MODAL */}
       {profileModalCandidate && (
         <div className="fixed inset-0 z-50 overflow-hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn">
           <div 
@@ -5962,6 +6414,50 @@ function AdminContent() {
                       <span className="font-bold text-slate-900">{profileModalCandidate.motherName || 'উল্লেখ নেই'}</span>
                       <span className="text-slate-500 block text-[11px] font-sans">({profileModalCandidate.motherNameBn || 'উল্লেখ নেই'})</span>
                       <span className="text-[10px] font-mono text-slate-500 mt-0.5 block">NID: {profileModalCandidate.motherNid || 'উল্লেখ নেই'}</span>
+                      {/* Admin Order Chat Panel */}
+                      <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <MessageSquare className="w-4 h-4 text-emerald-700" />
+                            <h4 className="text-sm font-bold text-slate-800">অর্ডার চ্যাট ও সাপোর্ট মেসেজ</h4>
+                          </div>
+                          <span className="text-[10px] font-bold text-slate-500">{toBanglaNumber(orderMessages.length)} টি</span>
+                        </div>
+                        <div className="max-h-44 overflow-y-auto space-y-2 bg-slate-50 rounded-xl p-2.5 border border-slate-200/70">
+                          {orderMessages.length === 0 ? (
+                            <p className="text-[11px] text-slate-400 text-center py-3">এখনো কোনো মেসেজ নেই।</p>
+                          ) : (
+                            orderMessages.map((msg: any, mIdx: number) => {
+                              const isAdminMsg = String(msg.senderRole || msg.role || '').toUpperCase() === 'ADMIN';
+                              return (
+                                <div key={msg.id || mIdx} className={`p-2 rounded-lg text-xs ${isAdminMsg ? 'bg-emerald-50 border border-emerald-200 ml-4' : 'bg-white border border-slate-200 mr-4'}`}>
+                                  <div className="flex justify-between text-[10px] text-slate-400 mb-0.5">
+                                    <span className="font-bold text-slate-700">{isAdminMsg ? 'অ্যাডমিন' : 'প্রার্থী'}</span>
+                                    <span>{formatSafeDate(msg.createdAt, true)}</span>
+                                  </div>
+                                  <p className="text-slate-800">{msg.message || msg.text || msg.content}</p>
+                                </div>
+                              );
+                            })
+                          )}
+                        </div>
+                        <form onSubmit={handleSendOrderMessage} className="flex gap-2">
+                          <input
+                            type="text"
+                            value={newOrderMessage}
+                            onChange={(e) => setNewOrderMessage(e.target.value)}
+                            placeholder="প্রার্থীকে উত্তর লিখুন..."
+                            className="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-1 focus:ring-emerald-600"
+                          />
+                          <button
+                            type="submit"
+                            disabled={isSendingOrderMessage || !newOrderMessage.trim()}
+                            className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+                          >
+                            {isSendingOrderMessage ? '...' : 'পাঠান'}
+                          </button>
+                        </form>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -6090,19 +6586,24 @@ function AdminContent() {
                     <tbody className="divide-y divide-slate-100 font-medium">
                       {((profileModalCandidate.education && profileModalCandidate.education.length > 0)
                         ? profileModalCandidate.education
-                        : [
-                            { level: 'এসএসসি', boardOrUni: 'ঢাকা বোর্ড (বিজ্ঞান)', roll: '148209', reg: '110293', year: '2014', result: '5.00' },
-                            { level: 'এইচএসসি', boardOrUni: 'ঢাকা বোর্ড (বিজ্ঞান)', roll: '119402', reg: '110293', year: '2016', result: '4.83' },
-                            { level: 'স্নাতক (অনার্স)', boardOrUni: 'ঢাকা বিশ্ববিদ্যালয় (CSE)', roll: '1601042', reg: '1601042', year: '2021', result: '3.68' },
-                          ]
+                        : (profileModalCandidate.educations && profileModalCandidate.educations.length > 0)
+                        ? profileModalCandidate.educations
+                        : []
+                      ).length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="py-4 text-center text-slate-400">কোনো শিক্ষাগত তথ্য সংরক্ষিত নেই।</td>
+                        </tr>
+                      ) : ((profileModalCandidate.education && profileModalCandidate.education.length > 0)
+                        ? profileModalCandidate.education
+                        : profileModalCandidate.educations
                       ).map((edu: any, idx: number) => (
                         <tr key={idx} className="hover:bg-slate-50">
-                          <td className="py-2 px-3 font-bold text-slate-900">{edu.level || edu.degree}</td>
-                          <td className="py-2 px-3 text-slate-600">{edu.boardOrUni}</td>
-                          <td className="py-2 px-3 font-mono font-bold">{edu.roll || 'N/A'}</td>
-                          <td className="py-2 px-3 font-mono font-bold">{edu.reg || 'N/A'}</td>
-                          <td className="py-2 px-3 font-mono">{edu.year}</td>
-                          <td className="py-2 px-3 text-right font-black text-emerald-700">{edu.result}</td>
+                          <td className="py-2 px-3 font-bold text-slate-900">{edu.level || edu.examTitle || edu.degree}</td>
+                          <td className="py-2 px-3 text-slate-600">{edu.boardOrUni || edu.boardUniversity || edu.boardOrUniversity || edu.institute || '—'}</td>
+                          <td className="py-2 px-3 font-mono font-bold">{edu.roll || edu.rollNumber || edu.rollNo || 'N/A'}</td>
+                          <td className="py-2 px-3 font-mono font-bold">{edu.reg || edu.regNumber || edu.registrationNumber || 'N/A'}</td>
+                          <td className="py-2 px-3 font-mono">{edu.year || edu.passingYear || '—'}</td>
+                          <td className="py-2 px-3 text-right font-black text-emerald-700">{edu.result ?? edu.gpaCgpa ?? edu.gpa ?? '—'}</td>
                         </tr>
                       ))}
                     </tbody>

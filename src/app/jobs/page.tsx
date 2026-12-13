@@ -2,9 +2,22 @@ import React from 'react';
 import { Metadata } from 'next';
 import JobListingView from '@/components/jobs_components/JobListingView';
 
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://job-portal.moshiur.pro').replace(/\/+$/, '');
+
 export const metadata: Metadata = {
   title: 'সকল সরকারি ও ব্যাংক চাকরির সার্কুলার ২০২৬ | চাকরি সেবা',
   description: 'চলমান সকল সরকারি মন্ত্রণালয়, অধিদপ্তর, ব্যাংক, ডিফেন্স ও বেসরকারি নিয়োগ বিজ্ঞপ্তির সমন্বিত তালিকা।',
+  alternates: {
+    canonical: `${SITE_URL}/jobs`,
+  },
+  openGraph: {
+    title: 'সকল সরকারি ও ব্যাংক চাকরির সার্কুলার ২০২৬ | চাকরি সেবা',
+    description: 'চলমান সকল সরকারি মন্ত্রণালয়, অধিদপ্তর, ব্যাংক, ডিফেন্স ও বেসরকারি নিয়োগ বিজ্ঞপ্তির সমন্বিত তালিকা।',
+    url: `${SITE_URL}/jobs`,
+    siteName: 'চাকরি সেবা (Chakri Sheba)',
+    locale: 'bn_BD',
+    type: 'website',
+  },
 };
 
 export default function Page() {

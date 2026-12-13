@@ -326,7 +326,8 @@ export default function ProfilePage() {
 
     const pDistrict = pAddr.district || p.district || 'DHAKA';
     const normDistrict = normalizeToEnglishDistrict(pDistrict);
-    const normDiv = normalizeToEnglishDivision(pAddr.division || p.division || getDivisionForDistrict(normDistrict));
+    const derivedDiv = getDivisionForDistrict(normDistrict);
+    const normDiv = derivedDiv || normalizeToEnglishDivision(pAddr.division || p.division || 'DHAKA');
     
     // Parse raw address if structured details not yet present
     const rawAddr = p.address || '';
@@ -363,7 +364,7 @@ export default function ProfilePage() {
     setSameAsPresent(isSame);
 
     const permDist = normalizeToEnglishDistrict(permAddr.district || pDistrict);
-    const permDiv = normalizeToEnglishDivision(permAddr.division || p.division || getDivisionForDistrict(permDist));
+    const permDiv = getDivisionForDistrict(permDist) || normalizeToEnglishDivision(permAddr.division || p.division || 'DHAKA');
 
     if (isSame) {
       setPermanentCareOf(pCareOf);
@@ -1250,7 +1251,15 @@ export default function ProfilePage() {
                 />
               ) : (
                 <CustomSelect
-                  value={profile.district ?? ''}
+                  value={(() => {
+                    const raw = (profile.district || '').trim();
+                    if (!raw) return '';
+                    const enCode = normalizeToEnglishDistrict(raw);
+                    const found = getAllDistrictsList().find(
+                      (d) => d.bn === raw || d.en.toUpperCase() === enCode.toUpperCase() || d.en.toLowerCase() === raw.toLowerCase(),
+                    );
+                    return found ? found.bn : raw;
+                  })()}
                   onChange={(val) => {
                     if (val === '__custom__') {
                       setHomeDistrictCustomMode(true);

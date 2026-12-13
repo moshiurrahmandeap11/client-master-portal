@@ -94,6 +94,7 @@ import MediaLibraryManager from '@/components/admin_components/MediaLibraryManag
 import OrganizationManagementHub from '@/components/admin_components/OrganizationManagementHub';
 import CentralAutomationManager from '@/components/admin_components/CentralAutomationManager';
 import SocialAutoPostSettings from '@/components/admin_components/SocialAutoPostSettings';
+import RedirectsManager from '@/components/admin_components/RedirectsManager';
 import AnalyticsIntelligenceHub from '@/components/admin_components/AnalyticsIntelligenceHub';
 import TestingSpiderHub from '@/components/admin_components/TestingSpiderHub';
 import GeminiBrowserSpiderHub from '@/components/admin_components/GeminiBrowserSpiderHub';
@@ -251,7 +252,7 @@ function AdminContent() {
     }
     setDrawerSentProofUrl((inspectingApp as any).sentProofUrl || '');
     setDrawerBccEmail((inspectingApp as any).bccEmail || '');
-    fetch(`/api/applications/${encodeURIComponent(inspectingApp.id)}/messages`, {
+    fetch(`/api/admin/applications/${encodeURIComponent(inspectingApp.id)}/messages`, {
       headers: getAdminHeaders(),
       credentials: 'include',
       cache: 'no-store',
@@ -1731,7 +1732,7 @@ function AdminContent() {
     if (!inspectingApp || !newOrderMessage.trim() || isSendingOrderMessage) return;
     setIsSendingOrderMessage(true);
     try {
-      const res = await fetch(`/api/applications/${encodeURIComponent(inspectingApp.id)}/messages`, {
+      const res = await fetch(`/api/admin/applications/${encodeURIComponent(inspectingApp.id)}/messages`, {
         method: 'POST',
         headers: getAdminHeaders(),
         credentials: 'include',
@@ -1991,7 +1992,8 @@ function AdminContent() {
             { id: 'pages-sections', label: 'পেইজ ও সেকশন ম্যানেজমেন্ট' },
             { id: 'header-footer', label: 'হেডার ও ফুটার থিম কাস্টমাইজার' },
             { id: 'media-library', label: 'মিডিয়া লাইব্রেরি ও ফাইল ম্যানেজার' },
-            { id: 'seo-meta', label: 'মেটা ও স্কিমা মার্কআপ' }
+            { id: 'seo-meta', label: 'মেটা ও স্কিমা মার্কআপ' },
+            { id: 'redirects', label: 'URL রিডাইরেক্টস (301/302)' }
           ]
         },
         { 
@@ -2131,6 +2133,7 @@ function AdminContent() {
       'header-footer': 'content-studio',
       'media-library': 'content-studio',
       'seo-meta': 'content-studio',
+      'redirects': 'content-studio',
       'revisions': 'content-studio',
       'schema-markup': 'content-studio',
       'sitemap-settings': 'content-studio',
@@ -2184,7 +2187,8 @@ function AdminContent() {
       'support-tickets': { group: 'যোগাযোগ ও মেসেজিং', label: 'সাপোর্ট টিকেট ও হেল্পডেস্ক' },
       'automation-center': { group: 'ড্যাশবোর্ড ও ওভারভিউ', label: 'অটোমেশন ও অ্যানালিটিক্স সেন্টার' },
       'analytics-seo': { group: 'ড্যাশবোর্ড ও ওভারভিউ', label: 'অ্যানালিটিক্স ও এসইও ইন্টেলিজেন্স' },
-      'social-autopost': { group: 'অটোমেশন ও জব কালেক্টর', label: 'Telegram ও Facebook অটো-পোস্ট' }
+      'social-autopost': { group: 'অটোমেশন ও জব কালেক্টর', label: 'Telegram ও Facebook অটো-পোস্ট' },
+      'redirects': { group: 'ওয়েবসাইট CMS ও এসইও', label: 'URL রিডাইরেক্টস (301/302)' }
     };
 
     if (SUB_TAB_TITLES[activeTab]) {
@@ -2204,7 +2208,7 @@ function AdminContent() {
         }
       }
     }
-    return { groupName: 'অ্যাডমিন', itemName: activeTab };
+    return { groupName: 'অ্যাডমিন', itemName: 'অ্যাডমিন কন্ট্রোল প্যানেল' };
   }, [activeTab, navGroups]);
 
 
@@ -2498,50 +2502,6 @@ function AdminContent() {
                           </div>
                         </div>
                       ))}
-                      {/* Admin Order Chat Panel */}
-                      <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <MessageSquare className="w-4 h-4 text-emerald-700" />
-                            <h4 className="text-sm font-bold text-slate-800">অর্ডার চ্যাট ও সাপোর্ট মেসেজ</h4>
-                          </div>
-                          <span className="text-[10px] font-bold text-slate-500">{toBanglaNumber(orderMessages.length)} টি</span>
-                        </div>
-                        <div className="max-h-44 overflow-y-auto space-y-2 bg-slate-50 rounded-xl p-2.5 border border-slate-200/70">
-                          {orderMessages.length === 0 ? (
-                            <p className="text-[11px] text-slate-400 text-center py-3">এখনো কোনো মেসেজ নেই।</p>
-                          ) : (
-                            orderMessages.map((msg: any, mIdx: number) => {
-                              const isAdminMsg = String(msg.senderRole || msg.role || '').toUpperCase() === 'ADMIN';
-                              return (
-                                <div key={msg.id || mIdx} className={`p-2 rounded-lg text-xs ${isAdminMsg ? 'bg-emerald-50 border border-emerald-200 ml-4' : 'bg-white border border-slate-200 mr-4'}`}>
-                                  <div className="flex justify-between text-[10px] text-slate-400 mb-0.5">
-                                    <span className="font-bold text-slate-700">{isAdminMsg ? 'অ্যাডমিন' : 'প্রার্থী'}</span>
-                                    <span>{formatSafeDate(msg.createdAt, true)}</span>
-                                  </div>
-                                  <p className="text-slate-800">{msg.message || msg.text || msg.content}</p>
-                                </div>
-                              );
-                            })
-                          )}
-                        </div>
-                        <form onSubmit={handleSendOrderMessage} className="flex gap-2">
-                          <input
-                            type="text"
-                            value={newOrderMessage}
-                            onChange={(e) => setNewOrderMessage(e.target.value)}
-                            placeholder="প্রার্থীকে উত্তর লিখুন..."
-                            className="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-1 focus:ring-emerald-600"
-                          />
-                          <button
-                            type="submit"
-                            disabled={isSendingOrderMessage || !newOrderMessage.trim()}
-                            className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
-                          >
-                            {isSendingOrderMessage ? '...' : 'পাঠান'}
-                          </button>
-                        </form>
-                      </div>
                     </div>
                   </div>
                 </div>
@@ -4739,50 +4699,6 @@ function AdminContent() {
                         onChange={(e) => setDocSearchTerm(e.target.value)}
                         className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-900 focus:outline-none focus:ring-1 focus:ring-emerald-600 bg-slate-50/50"
                       />
-                      {/* Admin Order Chat Panel */}
-                      <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <MessageSquare className="w-4 h-4 text-emerald-700" />
-                            <h4 className="text-sm font-bold text-slate-800">অর্ডার চ্যাট ও সাপোর্ট মেসেজ</h4>
-                          </div>
-                          <span className="text-[10px] font-bold text-slate-500">{toBanglaNumber(orderMessages.length)} টি</span>
-                        </div>
-                        <div className="max-h-44 overflow-y-auto space-y-2 bg-slate-50 rounded-xl p-2.5 border border-slate-200/70">
-                          {orderMessages.length === 0 ? (
-                            <p className="text-[11px] text-slate-400 text-center py-3">এখনো কোনো মেসেজ নেই।</p>
-                          ) : (
-                            orderMessages.map((msg: any, mIdx: number) => {
-                              const isAdminMsg = String(msg.senderRole || msg.role || '').toUpperCase() === 'ADMIN';
-                              return (
-                                <div key={msg.id || mIdx} className={`p-2 rounded-lg text-xs ${isAdminMsg ? 'bg-emerald-50 border border-emerald-200 ml-4' : 'bg-white border border-slate-200 mr-4'}`}>
-                                  <div className="flex justify-between text-[10px] text-slate-400 mb-0.5">
-                                    <span className="font-bold text-slate-700">{isAdminMsg ? 'অ্যাডমিন' : 'প্রার্থী'}</span>
-                                    <span>{formatSafeDate(msg.createdAt, true)}</span>
-                                  </div>
-                                  <p className="text-slate-800">{msg.message || msg.text || msg.content}</p>
-                                </div>
-                              );
-                            })
-                          )}
-                        </div>
-                        <form onSubmit={handleSendOrderMessage} className="flex gap-2">
-                          <input
-                            type="text"
-                            value={newOrderMessage}
-                            onChange={(e) => setNewOrderMessage(e.target.value)}
-                            placeholder="প্রার্থীকে উত্তর লিখুন..."
-                            className="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-1 focus:ring-emerald-600"
-                          />
-                          <button
-                            type="submit"
-                            disabled={isSendingOrderMessage || !newOrderMessage.trim()}
-                            className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
-                          >
-                            {isSendingOrderMessage ? '...' : 'পাঠান'}
-                          </button>
-                        </form>
-                      </div>
                     </div>
                   </div>
                 </div>
@@ -4847,50 +4763,6 @@ function AdminContent() {
                           className="hidden"
                         />
                       </label>
-                      {/* Admin Order Chat Panel */}
-                      <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <MessageSquare className="w-4 h-4 text-emerald-700" />
-                            <h4 className="text-sm font-bold text-slate-800">অর্ডার চ্যাট ও সাপোর্ট মেসেজ</h4>
-                          </div>
-                          <span className="text-[10px] font-bold text-slate-500">{toBanglaNumber(orderMessages.length)} টি</span>
-                        </div>
-                        <div className="max-h-44 overflow-y-auto space-y-2 bg-slate-50 rounded-xl p-2.5 border border-slate-200/70">
-                          {orderMessages.length === 0 ? (
-                            <p className="text-[11px] text-slate-400 text-center py-3">এখনো কোনো মেসেজ নেই।</p>
-                          ) : (
-                            orderMessages.map((msg: any, mIdx: number) => {
-                              const isAdminMsg = String(msg.senderRole || msg.role || '').toUpperCase() === 'ADMIN';
-                              return (
-                                <div key={msg.id || mIdx} className={`p-2 rounded-lg text-xs ${isAdminMsg ? 'bg-emerald-50 border border-emerald-200 ml-4' : 'bg-white border border-slate-200 mr-4'}`}>
-                                  <div className="flex justify-between text-[10px] text-slate-400 mb-0.5">
-                                    <span className="font-bold text-slate-700">{isAdminMsg ? 'অ্যাডমিন' : 'প্রার্থী'}</span>
-                                    <span>{formatSafeDate(msg.createdAt, true)}</span>
-                                  </div>
-                                  <p className="text-slate-800">{msg.message || msg.text || msg.content}</p>
-                                </div>
-                              );
-                            })
-                          )}
-                        </div>
-                        <form onSubmit={handleSendOrderMessage} className="flex gap-2">
-                          <input
-                            type="text"
-                            value={newOrderMessage}
-                            onChange={(e) => setNewOrderMessage(e.target.value)}
-                            placeholder="প্রার্থীকে উত্তর লিখুন..."
-                            className="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-1 focus:ring-emerald-600"
-                          />
-                          <button
-                            type="submit"
-                            disabled={isSendingOrderMessage || !newOrderMessage.trim()}
-                            className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
-                          >
-                            {isSendingOrderMessage ? '...' : 'পাঠান'}
-                          </button>
-                        </form>
-                      </div>
                     </div>
                   </div>
                 </div>
@@ -5354,7 +5226,11 @@ function AdminContent() {
                 <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
                   <div className="text-[11px] font-bold text-blue-700 uppercase tracking-wider">সরকারি চাকরি</div>
                   <div className="text-xl font-black text-blue-700">
-                    {toBanglaNumber(stats?.govtJobs ?? jobs.filter(j => j.category === 'govt').length)} টি
+                    {toBanglaNumber(jobs.filter((j: any) => {
+                      const cat = String(j?.category || j?.categorySlug || '').toLowerCase();
+                      const jt = String(j?.jobType || '').toUpperCase();
+                      return cat === 'govt' || cat === 'government' || cat === 'government-jobs' || cat === 'cat-govt' || cat.includes('সরকারি') || (jt === 'GOVERNMENT' && !['bank', 'private', 'ngo', 'it', 'company'].some((k) => cat.includes(k)));
+                    }).length)} টি
                   </div>
                   <div className="text-[10px] text-blue-600 font-medium">মন্ত্রণালয় ও অধিদপ্তর</div>
                 </div>
@@ -5362,7 +5238,12 @@ function AdminContent() {
                 <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-1">
                   <div className="text-[11px] font-bold text-purple-700 uppercase tracking-wider">ব্যাংক ও অন্যান্য</div>
                   <div className="text-xl font-black text-purple-700">
-                    {toBanglaNumber(stats?.bankOtherJobs ?? jobs.filter(j => j.category !== 'govt').length)} টি
+                    {toBanglaNumber(jobs.filter((j: any) => {
+                      const cat = String(j?.category || j?.categorySlug || '').toLowerCase();
+                      const jt = String(j?.jobType || '').toUpperCase();
+                      const isGovt = cat === 'govt' || cat === 'government' || cat === 'government-jobs' || cat === 'cat-govt' || cat.includes('সরকারি') || (jt === 'GOVERNMENT' && !['bank', 'private', 'ngo', 'it', 'company'].some((k) => cat.includes(k)));
+                      return !isGovt;
+                    }).length)} টি
                   </div>
                   <div className="text-[10px] text-purple-600 font-medium">ব্যাংকার্স ও অন্যান্য</div>
                 </div>
@@ -6131,6 +6012,13 @@ function AdminContent() {
             </div>
           )}
 
+          {/* TAB 11.2: URL REDIRECTS MANAGER (301/302) */}
+          {activeTab === 'redirects' && (
+            <div className="space-y-4">
+              <RedirectsManager />
+            </div>
+          )}
+
           {/* TAB 12: SYSTEM -> AUDIT LOGS */}
           {activeTab === 'audit-logs' && (
             <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 space-y-4">
@@ -6233,7 +6121,7 @@ function AdminContent() {
 
       {/* JOB-WISE MATCHED CANDIDATES DRAWER / MODAL */}
       {matchedModalJob && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div role="dialog" aria-modal="true" aria-label="যোগ্য প্রার্থী তালিকা" className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden border border-slate-200">
             <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50">
               <div className="min-w-0">
@@ -6257,6 +6145,7 @@ function AdminContent() {
                 <button
                   type="button"
                   onClick={() => setMatchedModalJob(null)}
+                  aria-label="মডাল বন্ধ করুন"
                   className="p-1.5 rounded-xl hover:bg-slate-200 text-slate-500 hover:text-slate-800 cursor-pointer"
                 >
                   <X className="w-4 h-4" />
@@ -6414,50 +6303,6 @@ function AdminContent() {
                       <span className="font-bold text-slate-900">{profileModalCandidate.motherName || 'উল্লেখ নেই'}</span>
                       <span className="text-slate-500 block text-[11px] font-sans">({profileModalCandidate.motherNameBn || 'উল্লেখ নেই'})</span>
                       <span className="text-[10px] font-mono text-slate-500 mt-0.5 block">NID: {profileModalCandidate.motherNid || 'উল্লেখ নেই'}</span>
-                      {/* Admin Order Chat Panel */}
-                      <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <MessageSquare className="w-4 h-4 text-emerald-700" />
-                            <h4 className="text-sm font-bold text-slate-800">অর্ডার চ্যাট ও সাপোর্ট মেসেজ</h4>
-                          </div>
-                          <span className="text-[10px] font-bold text-slate-500">{toBanglaNumber(orderMessages.length)} টি</span>
-                        </div>
-                        <div className="max-h-44 overflow-y-auto space-y-2 bg-slate-50 rounded-xl p-2.5 border border-slate-200/70">
-                          {orderMessages.length === 0 ? (
-                            <p className="text-[11px] text-slate-400 text-center py-3">এখনো কোনো মেসেজ নেই।</p>
-                          ) : (
-                            orderMessages.map((msg: any, mIdx: number) => {
-                              const isAdminMsg = String(msg.senderRole || msg.role || '').toUpperCase() === 'ADMIN';
-                              return (
-                                <div key={msg.id || mIdx} className={`p-2 rounded-lg text-xs ${isAdminMsg ? 'bg-emerald-50 border border-emerald-200 ml-4' : 'bg-white border border-slate-200 mr-4'}`}>
-                                  <div className="flex justify-between text-[10px] text-slate-400 mb-0.5">
-                                    <span className="font-bold text-slate-700">{isAdminMsg ? 'অ্যাডমিন' : 'প্রার্থী'}</span>
-                                    <span>{formatSafeDate(msg.createdAt, true)}</span>
-                                  </div>
-                                  <p className="text-slate-800">{msg.message || msg.text || msg.content}</p>
-                                </div>
-                              );
-                            })
-                          )}
-                        </div>
-                        <form onSubmit={handleSendOrderMessage} className="flex gap-2">
-                          <input
-                            type="text"
-                            value={newOrderMessage}
-                            onChange={(e) => setNewOrderMessage(e.target.value)}
-                            placeholder="প্রার্থীকে উত্তর লিখুন..."
-                            className="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-1 focus:ring-emerald-600"
-                          />
-                          <button
-                            type="submit"
-                            disabled={isSendingOrderMessage || !newOrderMessage.trim()}
-                            className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
-                          >
-                            {isSendingOrderMessage ? '...' : 'পাঠান'}
-                          </button>
-                        </form>
-                      </div>
                     </div>
                   </div>
                 </div>

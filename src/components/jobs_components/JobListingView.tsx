@@ -208,7 +208,9 @@ function JobListingViewContent({
           const texts = [job.title || '', job.organization || '', job.category || '', job.categoryLabel || ''];
           if (job.positions) job.positions.forEach(p => texts.push(p.title || ''));
           const str = texts.join(' ').toLowerCase();
-          const isPrivateOrCompany = ['private', 'company', 'ngo'].includes(job.category) ||
+          const isPrivateOrCompany = (job as any).jobType === 'PRIVATE' ||
+            ['private', 'company', 'ngo', 'it'].includes(job.category) ||
+            str.includes('বেসরকারি') ||
             str.includes('কোম্পানি') ||
             str.includes('লিমিটেড') ||
             str.includes('লিঃ') ||

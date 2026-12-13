@@ -24,12 +24,17 @@ import {
   ArrowRight
 } from 'lucide-react';
 import { useCandidateData } from '@/components/shared/CandidateDataProvider';
+import { fetchWithAuth } from '@/lib/axios';
+import { storage } from '@/lib/store';
+import { showError, showSuccess } from '@/lib/sweetalert';
 import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 
 export default function CvBuilderPage() {
-  const { profile, documents, loading } = useCandidateData();
+  const { profile, documents, loading, refresh } = useCandidateData();
   const [template, setTemplate] = useState<'modern' | 'classic'>('modern');
   const [copied, setCopied] = useState(false);
+  const [isSavingCv, setIsSavingCv] = useState(false);
+  const [cvSavedMsg, setCvSavedMsg] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState(false);
   const [signatureError, setSignatureError] = useState(false);
 
@@ -41,6 +46,53 @@ export default function CvBuilderPage() {
 
   const handlePrint = () => {
     window.print();
+  };
+
+  const handleSaveCv = async () => {
+    if (!profile || isSavingCv) return;
+    setIsSavingCv(true);
+    setCvSavedMsg(null);
+    try {
+      const res = await fetchWithAuth('/api/cv', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: profile.name,
+          nameBn: profile.nameBn,
+          fatherName: profile.fatherName,
+          motherName: profile.motherName,
+          phone: profile.phone,
+          email: profile.email,
+          district: profile.district,
+          dob: (profile as any).dateOfBirth || profile.dob,
+          nid: profile.nid,
+          address: profile.address,
+          permanentAddress: profile.permanentAddress,
+          careerPreferences: {
+            ...((profile as any).careerPreferences || {}),
+            cvTemplate: template,
+            cvUpdatedAt: new Date().toISOString(),
+          },
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || data.message || 'সিভি সংরক্ষণ ব্যর্থ হয়েছে।');
+      }
+      const updated = data.cv || data.data;
+      if (updated) {
+        storage.updateUser(updated);
+        window.dispatchEvent(new Event('cs_user_changed'));
+      }
+      await refresh();
+      setCvSavedMsg(data.message || 'সিভি তথ্য সফলভাবে সংরক্ষিত ও প্রোফাইলের সাথে সিঙ্ক হয়েছে।');
+      showSuccess('সিভি তথ্য সফলভাবে সংরক্ষিত হয়েছে।');
+      setTimeout(() => setCvSavedMsg(null), 4000);
+    } catch (err: any) {
+      showError(err?.message || 'সিভি সংরক্ষণে সমস্যা হয়েছে।');
+    } finally {
+      setIsSavingCv(false);
+    }
   };
 
   const handleCopyText = () => {
@@ -182,6 +234,18 @@ export default function CvBuilderPage() {
           </Link>
 
           <button
+            data-testid="save-cv-btn"
+            type="button"
+            disabled={isSavingCv}
+            onClick={handleSaveCv}
+            className="px-3.5 py-2 border border-slate-300 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-50 flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer"
+            title="প্রোফাইলের সাথে সিভি সংরক্ষণ ও সিঙ্ক করুন"
+          >
+            {isSavingCv ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+            <span>{isSavingCv ? 'সংরক্ষণ হচ্ছে...' : 'সিভি সংরক্ষণ'}</span>
+          </button>
+
+          <button
             data-testid="copy-cv-btn"
             onClick={handleCopyText}
             className="px-3.5 py-2 border border-slate-200 rounded-xl text-xs font-bold bg-white text-slate-700 hover:bg-slate-50 flex items-center gap-1.5 transition-colors shadow-xs"
@@ -201,6 +265,14 @@ export default function CvBuilderPage() {
           </button>
         </div>
       </div>
+
+      {/* CV Save Confirmation Banner */}
+      {cvSavedMsg && (
+        <div className="no-print p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-2xl text-xs font-bold flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <span>{cvSavedMsg}</span>
+        </div>
+      )}
 
       {/* CV Live Document Preview Canvas */}
       <div className="printable-cv bg-white rounded-3xl border border-slate-200 shadow-lg max-w-4xl mx-auto overflow-hidden text-slate-800">

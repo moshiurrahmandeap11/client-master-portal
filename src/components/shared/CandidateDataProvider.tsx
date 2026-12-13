@@ -26,6 +26,10 @@ export function CandidateDataProvider({ children }: { children: React.ReactNode 
 
   useEffect(() => {
     const syncAuthFlag = () => {
+      if (typeof window !== 'undefined' && window.location.pathname.startsWith('/admin')) {
+        setHasSession(false);
+        return;
+      }
       const a = storage.getAuth();
       setHasSession(Boolean(a.isLoggedIn && a.role !== 'admin'));
     };

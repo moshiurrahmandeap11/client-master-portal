@@ -100,10 +100,11 @@ export default function AnalyticsIntelligenceHub({
       counts[cat] = (counts[cat] || 0) + 1;
     });
 
+    const denom = jobs.length || totalJobsCount;
     return Object.entries(counts).map(([name, count]) => ({
       name,
       count,
-      percentage: totalJobsCount > 0 ? ((count / totalJobsCount) * 100).toFixed(0) : '0'
+      percentage: denom > 0 ? ((count / denom) * 100).toFixed(0) : '0'
     }));
   }, [jobs, totalJobsCount]);
 
@@ -401,10 +402,10 @@ export default function AnalyticsIntelligenceHub({
                   {trendData.map((item, idx) => {
                     const h = maxVal > 0 ? (item.count / maxVal) * 100 : 0;
                     return (
-                      <div key={idx} className="flex-1 flex flex-col items-center gap-2 h-full justify-end group">
-                        <div className="w-full flex items-end justify-center max-w-[28px] h-full">
+                      <div key={idx} className="flex-1 flex flex-col items-center gap-2 justify-end group">
+                        <div className="w-full flex items-end justify-center max-w-[28px] h-36">
                           <div
-                            style={{ height: `${Math.max(h, item.count > 0 ? 15 : 4)}%` }}
+                            style={{ height: `${Math.max(h, item.count > 0 ? 15 : 6)}%` }}
                             className="w-full bg-emerald-600 hover:bg-emerald-700 rounded-t-xs transition-all relative"
                           >
                             <div className="opacity-0 group-hover:opacity-100 pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-[10px] py-0.5 px-1.5 rounded whitespace-nowrap z-10 transition-opacity">
@@ -434,7 +435,9 @@ export default function AnalyticsIntelligenceHub({
               </h2>
 
               <div className="space-y-3 my-auto py-2">
-                {categoryStats.map((cat, idx) => (
+                {categoryStats.length === 0 ? (
+                  <p className="text-xs text-slate-400 text-center py-6">কোনো সার্কুলার ডাটা পাওয়া যায়নি।</p>
+                ) : categoryStats.map((cat, idx) => (
                   <div key={idx} className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-slate-700 font-medium">{cat.name}</span>

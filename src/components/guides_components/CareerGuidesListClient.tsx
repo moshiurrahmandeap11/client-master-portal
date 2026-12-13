@@ -15,20 +15,35 @@ import {
   Briefcase
 } from 'lucide-react';
 import { useCmsContent } from '@/hooks/usePlatformQueries';
+import { CURATED_CAREER_GUIDES } from '@/lib/curated-career-guides';
 
 export default function CareerGuidesListClient() {
   const { data: rawGuides = [] } = useCmsContent('guide');
-  const guides = useMemo(
-    () =>
-      rawGuides.map((g: any) => ({
-        slug: g.slug,
-        title: g.title || '',
-        category: g.category || 'ক্যারিয়ার গাইড',
-        readTime: g.readTime || '৫ মিনিট',
-        heroSummary: g.excerpt || '',
-      })),
-    [rawGuides],
-  );
+  const guides = useMemo(() => {
+    const map = new Map<string, { slug: string; title: string; category: string; readTime: string; heroSummary: string }>();
+    for (const cg of CURATED_CAREER_GUIDES) {
+      map.set(cg.slug, {
+        slug: cg.slug,
+        title: cg.title,
+        category: cg.category,
+        readTime: cg.readTime,
+        heroSummary: cg.excerpt,
+      });
+    }
+    if (Array.isArray(rawGuides)) {
+      for (const g of rawGuides) {
+        if (!g?.slug) continue;
+        map.set(g.slug, {
+          slug: g.slug,
+          title: g.title || '',
+          category: g.category || 'ক্যারিয়ার গাইড',
+          readTime: g.readTime || '৫ মিনিট',
+          heroSummary: g.excerpt || '',
+        });
+      }
+    }
+    return Array.from(map.values());
+  }, [rawGuides]);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
 

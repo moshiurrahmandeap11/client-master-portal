@@ -455,11 +455,17 @@ export default function WebsiteCmsSeoManagement({
       const res = await fetch('/api/admin/settings', {
         method: 'PATCH',
         headers: getAdminHeaders(),
+        credentials: 'include',
         body: JSON.stringify(payload)
       });
 
       const data = await res.json();
       if (res.ok && data.success) {
+        fetch('/api/revalidate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ paths: ['/', '/jobs', '/latest-jobs', '/todays-jobs', '/rss.xml', '/sitemap.xml'] }),
+        }).catch(() => {});
         setSeoSavedToast(
           currentSubTab === 'seo-meta'
             ? 'এসইও সেটিংস ও স্কিমা সফলভাবে সংরক্ষিত হয়েছে!'
@@ -476,6 +482,34 @@ export default function WebsiteCmsSeoManagement({
       showAlert('নেটওয়ার্ক ত্রুটি: ' + e.message);
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const [isPingingIndexNow, setIsPingingIndexNow] = useState(false);
+
+  const handleTriggerIndexNow = async () => {
+    setIsPingingIndexNow(true);
+    setSeoSavedToast(null);
+    try {
+      const res = await fetch('/api/admin/seo/indexnow', {
+        method: 'POST',
+        headers: getAdminHeaders(),
+        credentials: 'include',
+        body: JSON.stringify({
+          urls: ['https://job-portal.moshiur.pro/', 'https://job-portal.moshiur.pro/jobs', 'https://job-portal.moshiur.pro/sitemap.xml'],
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success !== false) {
+        setSeoSavedToast('IndexNow পিং সফলভাবে সার্চ ইঞ্জিনে পাঠানো হয়েছে!');
+        setTimeout(() => setSeoSavedToast(null), 4000);
+      } else {
+        showAlert(data.error || data.message || 'IndexNow পিং ব্যর্থ হয়েছে');
+      }
+    } catch {
+      showAlert('IndexNow পিং পাঠাতে সমস্যা হয়েছে');
+    } finally {
+      setIsPingingIndexNow(false);
     }
   };
 
@@ -1813,7 +1847,16 @@ export default function WebsiteCmsSeoManagement({
                 />
               </div>
 
-              <div className="pt-3 flex justify-end">
+              <div className="pt-3 flex flex-wrap justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={handleTriggerIndexNow}
+                  disabled={isPingingIndexNow}
+                  className="px-4 py-2.5 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                >
+                  <Globe className={`w-4 h-4 ${isPingingIndexNow ? 'animate-spin' : ''}`} />
+                  <span>{isPingingIndexNow ? 'IndexNow পাঠানো হচ্ছে...' : 'IndexNow পিং পাঠান'}</span>
+                </button>
                 <button
                   type="button"
                   onClick={handleSaveAllSettings}

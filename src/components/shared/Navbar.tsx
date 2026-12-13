@@ -479,22 +479,25 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
   const announcementText = platformSettings?.general?.announcementText || '';
   const announcementUrl = platformSettings?.general?.announcementUrl || '/jobs';
   const tagline = platformSettings?.general?.tagline || platformSettings?.tagline || '';
-  const logoUrl = platformSettings?.general?.logoUrl && platformSettings.general.logoUrl !== '/icons/icon-192x192.png'
-    ? platformSettings.general.logoUrl
-    : '';
+  const rawLogoUrl = String(platformSettings?.general?.logoUrl || '').trim();
+  const logoUrl =
+    rawLogoUrl &&
+    !/icon-192x192\.png|og-image\.png/i.test(rawLogoUrl)
+      ? rawLogoUrl
+      : '';
 
   return (
     <>
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm w-full max-w-full">
       {/* 0. LIVE ANNOUNCEMENT BAR */}
       {announcementEnabled && announcementText && (
-        <div className="bg-emerald-800 text-white text-xs py-1.5 px-4 text-center">
+        <div className="bg-emerald-800 text-white text-[11px] sm:text-xs py-1.5 px-3 sm:px-4 text-center">
           <Link
             href={announcementUrl || '/jobs'}
-            className="inline-flex items-center justify-center gap-2 font-semibold hover:underline max-w-full truncate"
+            className="inline-flex items-center justify-center gap-1.5 sm:gap-2 font-semibold hover:underline max-w-full"
           >
             <span className="inline-block w-2 h-2 rounded-full bg-amber-400 shrink-0 animate-pulse" />
-            <span className="truncate">{announcementText}</span>
+            <span className="line-clamp-1 sm:line-clamp-none">{announcementText}</span>
           </Link>
         </div>
       )}
@@ -520,7 +523,10 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                 )}
               </span>
               {tagline && (
-                <span className="hidden xl:block text-[10px] font-medium text-slate-500 truncate max-w-[200px] mt-0.5">
+                <span
+                  title={tagline}
+                  className="hidden 2xl:block text-[10px] font-medium text-slate-500 truncate max-w-[260px] mt-0.5 leading-tight"
+                >
                   {tagline}
                 </span>
               )}

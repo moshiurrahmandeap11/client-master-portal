@@ -205,25 +205,19 @@ function JobListingViewContent({
           break;
         }
         case 'private': {
+          const jobTypeUpper = String((job as any).jobType || '').toUpperCase();
+          if (jobTypeUpper === 'GOVERNMENT') return false;
           const texts = [job.title || '', job.organization || '', job.category || '', job.categoryLabel || ''];
           if (job.positions) job.positions.forEach(p => texts.push(p.title || ''));
           const str = texts.join(' ').toLowerCase();
-          const isPrivateOrCompany = (job as any).jobType === 'PRIVATE' ||
+          const isAutonomousGovt = /biwtc|বিআইডব্লিউটিসি|পেট্রোবাংলা|ওয়াসা|ওয়াসা|রাজউক|কোল পাওয়ার|আশুগঞ্জ পাওয়ার|মন্ত্রণালয়|অধিদপ্তর|পরিদপ্তর|সরকারি/.test(str);
+          if (isAutonomousGovt && jobTypeUpper !== 'PRIVATE') return false;
+          const isPrivateOrCompany = jobTypeUpper === 'PRIVATE' ||
             ['private', 'company', 'ngo', 'it'].includes(job.category) ||
             str.includes('বেসরকারি') ||
-            str.includes('কোম্পানি') ||
+            str.includes('কর্পোরেট') ||
             str.includes('লিমিটেড') ||
-            str.includes('লিঃ') ||
-            str.includes('কর্পোরেশন') ||
-            str.includes('বিদ্যুৎ') ||
-            str.includes('পাওয়ার') ||
-            str.includes('কোল') ||
-            str.includes('আশুগঞ্জ') ||
-            str.includes('কেবল শিল্প') ||
-            str.includes('পেট্রোবাংলা') ||
-            str.includes('ওয়াসা') ||
-            str.includes('রাজউক') ||
-            str.includes('কর্তৃপক্ষ');
+            str.includes('লিঃ');
           if (!isPrivateOrCompany) return false;
           break;
         }

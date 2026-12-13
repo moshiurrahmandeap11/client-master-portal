@@ -39,6 +39,10 @@ export default function WalletPage() {
   const [isRecharging, setIsRecharging] = useState(false);
   const [rechargeSuccess, setRechargeSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [referralCopied, setReferralCopied] = useState(false);
+  const [referralInput, setReferralInput] = useState('');
+  const [referralMsg, setReferralMsg] = useState<string | null>(null);
+  const [isApplyingReferral, setIsApplyingReferral] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const selectedRawNumber = method === 'bKash'
@@ -119,6 +123,40 @@ export default function WalletPage() {
   useEffect(() => {
     if (candidateData.profile) setProfile(candidateData.profile);
   }, [candidateData.profile]);
+
+  const referralCode = (profile as any)?.referralCode || (profile?.id ? `CS-${String(profile.id).slice(0, 6).toUpperCase()}` : 'CS-BONUS26');
+
+  const handleCopyReferral = () => {
+    navigator.clipboard.writeText(referralCode);
+    setReferralCopied(true);
+    setTimeout(() => setReferralCopied(false), 2000);
+  };
+
+  const handleApplyReferral = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!referralInput.trim() || isApplyingReferral) return;
+    setIsApplyingReferral(true);
+    setReferralMsg(null);
+    try {
+      const res = await fetchWithAuth('/api/candidate/referral', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: referralInput.trim().toUpperCase() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        setReferralMsg(data.message || 'রেফারেল বোনাস সফলভাবে যুক্ত হয়েছে!');
+        setReferralInput('');
+        await candidateData.refresh();
+      } else {
+        setReferralMsg(data.error || data.message || 'রেফারেল কোডটি প্রযোজ্য নয়।');
+      }
+    } catch {
+      setReferralMsg('রেফারেল কোড যাচাই করা যায়নি।');
+    } finally {
+      setIsApplyingReferral(false);
+    }
+  };
 
   const rechargeLockRef = useRef(false);
 
@@ -458,6 +496,48 @@ export default function WalletPage() {
           কোনো ওয়ালেট লেনদেন পাওয়া যায়নি। বিকাশ বা নগদ দিয়ে ব্যালেন্স রিচার্জ করে সরাসরি আবেদন ফি পরিশোধ করুন।
         </div>
       )}
+
+      {/* Referral Bonus Section */}
+      <div data-testid="wallet-referral-section" className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-black text-slate-900">রেফারেল বোনাস প্রোগ্রাম</h2>
+            <p className="text-xs text-slate-500">
+              বন্ধুদের আপনার রেফারেল কোড শেয়ার করুন এবং উভয়েই ওয়ালেট বোনাস উপভোগ করুন।
+            </p>
+          </div>
+          <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3 py-2 rounded-xl">
+            <span className="font-mono font-black text-sm text-emerald-700">{referralCode}</span>
+            <button
+              type="button"
+              onClick={handleCopyReferral}
+              className="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-[11px] font-bold cursor-pointer"
+            >
+              {referralCopied ? 'কপি হয়েছে' : 'কপি করুন'}
+            </button>
+          </div>
+        </div>
+
+        <form onSubmit={handleApplyReferral} className="flex flex-col sm:flex-row gap-2">
+          <input
+            type="text"
+            value={referralInput}
+            onChange={(e) => setReferralInput(e.target.value.toUpperCase())}
+            placeholder="কারো রেফারেল কোড থাকলে লিখুন (যেমন: CS-XXXXXX)"
+            className="flex-1 px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono uppercase outline-none focus:border-slate-400"
+          />
+          <button
+            type="submit"
+            disabled={isApplyingReferral || !referralInput.trim()}
+            className="px-4 py-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white rounded-xl text-xs font-bold cursor-pointer"
+          >
+            {isApplyingReferral ? 'যাচাই হচ্ছে...' : 'রেফারেল বোনাস নিন'}
+          </button>
+        </form>
+        {referralMsg && (
+          <p className="text-xs font-semibold text-emerald-700">{referralMsg}</p>
+        )}
+      </div>
     </div>
   );
 }

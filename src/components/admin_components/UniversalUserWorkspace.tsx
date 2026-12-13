@@ -551,7 +551,7 @@ export default function UniversalUserWorkspace({
                 )}
               </div>
               <h1 className="text-lg font-black text-slate-900 truncate mt-1">
-                {formData.name || 'প্রার্থীর নাম'} {formData.nameBn ? `(${formData.nameBn})` : ''}
+                {formData.name || 'অনির্ধারিত প্রার্থী'} {formData.nameBn ? `(${formData.nameBn})` : ''}
               </h1>
             </div>
           </div>

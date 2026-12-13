@@ -11,6 +11,7 @@ export default function SeamlessPdfAsImages({ src, alt = 'নিয়োগ বি
   const [pageImages, setPageImages] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [canIframeFallback, setCanIframeFallback] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
@@ -23,6 +24,7 @@ export default function SeamlessPdfAsImages({ src, alt = 'নিয়োগ বি
     const renderPdfToImages = async () => {
       setLoading(true);
       setFailed(false);
+      setCanIframeFallback(false);
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 12000);
       try {
@@ -42,9 +44,14 @@ export default function SeamlessPdfAsImages({ src, alt = 'নিয়োগ বি
         if (!streamRes.ok) {
           console.warn('SeamlessPdfAsImages: PDF stream unavailable', streamRes.status);
           if (!cancelled) {
+            setCanIframeFallback(false);
             setFailed(true);
           }
           return;
+        }
+        const ct = (streamRes.headers.get('content-type') || '').toLowerCase();
+        if (!cancelled && (ct.includes('pdf') || ct.includes('octet-stream'))) {
+          setCanIframeFallback(true);
         }
         const pdfBytes = await streamRes.arrayBuffer();
 
@@ -112,13 +119,24 @@ export default function SeamlessPdfAsImages({ src, alt = 'নিয়োগ বি
       : `/api/jobs/media-stream?b=${encodeURIComponent(typeof window !== 'undefined' ? btoa(unescape(encodeURIComponent(src))) : '')}`;
     return (
       <div className="my-3 space-y-3">
-        <div className="w-full rounded-xl border border-slate-200 overflow-hidden bg-slate-50">
-          <iframe
-            src={sameOriginStreamUrl}
-            title={alt || 'সার্কুলার PDF ডকুমেন্ট'}
-            className="w-full h-[520px] sm:h-[680px] border-0 bg-white"
-          />
-        </div>
+        {canIframeFallback ? (
+          <div className="w-full rounded-xl border border-slate-200 overflow-hidden bg-slate-50">
+            <iframe
+              src={sameOriginStreamUrl}
+              title={alt || 'সার্কুলার PDF ডকুমেন্ট'}
+              className="w-full h-[520px] sm:h-[680px] border-0 bg-white"
+            />
+          </div>
+        ) : (
+          <div className="w-full rounded-xl border border-slate-200 bg-slate-50 p-6 text-center space-y-2">
+            <p className="text-xs sm:text-sm font-bold text-slate-700">
+              {alt || 'সার্কুলার PDF ডকুমেন্ট'} সরাসরি প্রিভিউ করা যায়নি।
+            </p>
+            <p className="text-xs text-slate-500">
+              নিচের বাটন থেকে মূল সার্কুলার PDF-টি সরাসরি দেখুন বা ডাউনলোড করুন।
+            </p>
+          </div>
+        )}
         <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
           <span className="text-xs font-semibold text-slate-700">{alt || 'সার্কুলার PDF ডকুমেন্ট'}</span>
           <div className="flex items-center gap-2">

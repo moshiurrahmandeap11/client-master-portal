@@ -52,6 +52,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/viva-notices',
     '/exam-preparation',
     '/previous-year-questions',
+    '/question-bank',
+    '/mcq',
     '/model-tests',
     '/career-guides',
     '/career-guides/cv-writing',
@@ -84,8 +86,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: route === '' ? 1.0 : (route === '/todays-jobs' || route === '/latest-jobs') ? 0.9 : route.startsWith('/jobs') ? 0.9 : 0.7,
   }));
 
-  const canonicalJobs = await serverApi.getPublicJobs(200);
-  const eligibleJobs = JobFeedEngine.filterPublicEligibleJobs(canonicalJobs, false);
+  const canonicalJobs = await serverApi.getPublicJobs(500);
+  const eligibleJobs = JobFeedEngine.filterPublicEligibleJobs(canonicalJobs, true);
 
   const jobEntries: MetadataRoute.Sitemap = eligibleJobs
     .filter(job => {

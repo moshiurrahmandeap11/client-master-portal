@@ -93,7 +93,8 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
       .then((data) => {
         if (data?.success && data.job) setJob(data.job);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setIsProfileLoaded(true));
   }, [jobId]);
 
   const positions: JobPosition[] = useMemo(() => {
@@ -184,6 +185,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
   const [couponError, setCouponError] = useState<string | null>(null);
   const [couponSuccess, setCouponSuccess] = useState<string | null>(null);
   const [isLoadingDocs, setIsLoadingDocs] = useState(true);
+  const [isProfileLoaded, setIsProfileLoaded] = useState(false);
 
   useEffect(() => {
     setSelectedPosition(initialPosition);
@@ -217,7 +219,8 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
           }
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setIsProfileLoaded(true));
 
     const localDocs = storage.getDocuments();
     setVaultDocs(localDocs);
@@ -243,7 +246,8 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
           setExistingAppsForJob(d.applications.filter((a: any) => a.jobId === jobId));
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setIsProfileLoaded(true));
   }, [jobId]);
 
   const blockingApplication = useMemo(() => {
@@ -271,12 +275,31 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
   );
   const externalApplyUrl = (job as any)?.externalApplyUrl || job?.sourceUrl || '';
 
-  const baseGovtFee = isPrivateJob ? 0 : (selectedPosition.govtFee ?? job?.govtFee ?? 200);
-  const baseServiceFee = isPrivateJob ? (job?.serviceFee ?? 50) : (job?.serviceFee ?? 50);
-  const effectiveCouponDiscount = appliedSnapshot ? appliedSnapshot.couponDiscount : 0;
-  const effectiveRaffleDiscount = appliedSnapshot ? appliedSnapshot.raffleBonusDiscount : 0;
-  const totalFee = appliedSnapshot ? appliedSnapshot.totalPayable : baseGovtFee + baseServiceFee;
-  const splitWalletAmount = useWalletSplit ? Math.min(userProfile?.walletBalance || 0, totalFee) : 0;
+  const toSafeFee = (v: unknown, fallback = 0): number => {
+    if (typeof v === 'number') return Number.isFinite(v) ? v : fallback;
+    if (typeof v === 'string') {
+      const en = v.replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d))).replace(/[^\d.-]/g, '');
+      const n = Number(en);
+      return en !== '' && Number.isFinite(n) ? n : fallback;
+    }
+    return fallback;
+  };
+
+  const baseGovtFee = isPrivateJob ? 0 : toSafeFee(selectedPosition.govtFee ?? job?.govtFee, 200);
+  const baseServiceFee = toSafeFee(job?.serviceFee, 50);
+  const effectiveCouponDiscount = appliedSnapshot ? toSafeFee((appliedSnapshot as any).couponDiscount, 0) : 0;
+  const effectiveRaffleDiscount = appliedSnapshot ? toSafeFee((appliedSnapshot as any).raffleBonusDiscount, 0) : 0;
+  const snapshotTotal = appliedSnapshot
+    ? toSafeFee(
+        (appliedSnapshot as any).totalPayable ??
+          (appliedSnapshot as any).totalAmount ??
+          (appliedSnapshot as any).finalAmount,
+        NaN,
+      )
+    : NaN;
+  const totalFee = Number.isFinite(snapshotTotal) ? snapshotTotal : baseGovtFee + baseServiceFee;
+  const walletBalanceSafe = toSafeFee(userProfile?.walletBalance, 0);
+  const splitWalletAmount = useWalletSplit ? Math.min(walletBalanceSafe, totalFee) : 0;
   const netCashAmount = Math.max(0, totalFee - splitWalletAmount);
 
   const validateDiscounts = async (
@@ -336,16 +359,13 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
           }
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setIsProfileLoaded(true));
   }, [job?.govtFee, job?.serviceFee]);
 
   const positionEligibilities = useMemo(() => {
-    const hasProfileInfo = Boolean(
-      userProfile?.dob ||
-        (Array.isArray(userProfile?.education) && userProfile.education.length > 0),
-    );
     return positions.map((pos) => {
-      if (!job || !hasProfileInfo) {
+      if (!job || !isProfileLoaded) {
         return { isEligible: true, reason: '' };
       }
       const posJob = {
@@ -353,15 +373,16 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
         minEducation: pos.minEducation || job.minEducation,
         minAge: pos.minAge ?? job.minAge,
         maxAge: pos.maxAge ?? job.maxAge,
+        districts: (pos as any).eligibleDistricts || (job as any).eligibleDistricts || job.districts,
       };
       const result = storage.checkEligibility(userProfile, posJob as any, vaultDocs);
-      const isEligible = result.status !== 'not_eligible';
+      const isEligible = result.status !== 'not_eligible' && result.status !== 'need_info';
       return {
         isEligible,
         reason: isEligible ? '' : result.reasons?.[0] || result.statusLabel || 'যোগ্যতা পূরণ হয়নি',
       };
     });
-  }, [positions, job, userProfile, vaultDocs]);
+  }, [positions, job, userProfile, vaultDocs, isProfileLoaded]);
 
   useEffect(() => {
     const currentIdx = positions.findIndex((p) => p.title === selectedPosition.title);
@@ -376,7 +397,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
   const handleSelectPosition = (pos: JobPosition, isEligible: boolean = true) => {
     if (!isEligible) return;
     setSelectedPosition(pos);
-    const newGovtFee = pos.govtFee ?? job?.govtFee ?? 200;
+    const newGovtFee = isPrivateJob ? 0 : toSafeFee(pos.govtFee ?? job?.govtFee, 200);
     validateDiscounts(appliedCouponCode, undefined, newGovtFee);
   };
 
@@ -941,7 +962,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                       const posElig = positionEligibilities[idx] ?? { isEligible: true, reason: '' };
                       const isPosEligible = posElig.isEligible;
                       const isSelected = isPosEligible && selectedPosition.title === pos.title;
-                      const pGovtFee = pos.govtFee ?? job.govtFee ?? 200;
+                      const pGovtFee = isPrivateJob ? 0 : toSafeFee(pos.govtFee ?? job?.govtFee, 200);
                       const pTotal = pGovtFee + baseServiceFee;
                       return (
                         <div
@@ -1024,11 +1045,29 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                     })}
                   </div>
 
+                  {positionEligibilities.every((e) => !e.isEligible) && (
+                    <div
+                      data-testid="all-positions-ineligible-banner"
+                      className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-900"
+                    >
+                      <span className="font-semibold">
+                        আপনার প্রোফাইলের তথ্য (জন্মতারিখ / শিক্ষাগত যোগ্যতা / জেলা) এই পদের শর্ত পূরণ করছে না বা অসম্পূর্ণ রয়েছে।
+                      </span>
+                      <Link
+                        href="/dashboard/profile"
+                        className="px-3 py-1.5 bg-amber-700 hover:bg-amber-800 text-white rounded-lg font-bold whitespace-nowrap self-start sm:self-center"
+                      >
+                        প্রোফাইল সম্পূর্ণ করুন
+                      </Link>
+                    </div>
+                  )}
+
                   <div className="flex justify-end pt-2">
                     <button
                       type="button"
+                      disabled={positionEligibilities.every((e) => !e.isEligible)}
                       onClick={() => setActiveTab('profile')}
-                      className="px-5 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs sm:text-sm rounded-xl flex items-center gap-2 cursor-pointer"
+                      className="px-5 py-2.5 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-xs sm:text-sm rounded-xl flex items-center gap-2 cursor-pointer"
                     >
                       <span>পরবর্তী: তথ্য ও সনদ</span>
                       <ArrowRight className="w-4 h-4" />

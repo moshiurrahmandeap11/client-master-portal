@@ -609,6 +609,23 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
     (job as any).externalApplyUrl || resolvedOfficialLink || '#official-gazette-notice';
   const jobExperience = (job as any).experience || 'বিজ্ঞপ্তি অনুসারে';
   const jobWorkplace = (job as any).jobLocation || job.districts || 'বাংলাদেশ';
+  const formatSafeBnDate = (val?: string) => {
+    if (!val) return '';
+    const str = String(val).trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
+      return toBn(formatDateBn(str));
+    }
+    return toBn(str);
+  };
+  const formattedDeadline = formatSafeBnDate(job.deadline) || 'চলমান';
+  const formattedPublished = formatSafeBnDate(job.publishedDate) || (job.createdAt ? toBn(formatDateBn(job.createdAt)) : 'চলমান');
+  const formattedStart = formatSafeBnDate(job.applicationStartDate) || formattedPublished;
+  const formattedCutoff = formatSafeBnDate(job.ageCutOffDate) || formattedDeadline || 'বিজ্ঞপ্তি অনুসারে';
+  const formattedSalary = toBn(job.salary || 'আলোচনা সাপেক্ষে');
+  const gradePhrase = String(safeJobGrade).includes('গ্রেড') ? toBn(safeJobGrade) : `${toBn(safeJobGrade)} গ্রেডের`;
+  const salaryPhrase = /স্কেল|আলোচনা|বেতন/.test(formattedSalary)
+    ? formattedSalary
+    : `মাসিক ${formattedSalary} টাকা`;
 
   const applyHref = selectedPosition 
     ? `/apply/${job.id}?position=${encodeURIComponent(selectedPosition.title)}`
@@ -1067,9 +1084,13 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
           <div className="job-editorial-lead p-0 border-0 bg-transparent sm:bg-slate-50/70 sm:p-6 sm:rounded-2xl sm:border sm:border-slate-200/80">
             <EditorialContentRenderer content={job.bengaliDescription} />
           </div>
+        ) : isPrivateJob ? (
+          <p className="text-[16px] text-slate-800 leading-relaxed font-normal">
+            <strong className="font-bold text-slate-950">{job.organization}</strong> সম্প্রতি ২০২৬ সালের নতুন নিয়োগ বিজ্ঞপ্তি প্রকাশ করেছে। এই সার্কুলারে <strong className="font-bold text-slate-950">{job.title}</strong> পদে মোট <strong className="font-bold text-emerald-800">{toBn(job.totalPosts)} টি শূন্যপদে</strong> জনবল নিয়োগ দেওয়া হবে। আবেদনের জন্য প্রার্থীদের ন্যূনতম <strong className="font-bold text-slate-900">{job.minEducation}</strong> যোগ্যতা এবং অভিজ্ঞতা ({jobExperience}) থাকতে হবে। কর্মস্থল: <strong className="font-bold text-slate-900">{jobWorkplace}</strong>। নির্বাচিত প্রার্থীদের <strong className="font-bold text-emerald-900">{salaryPhrase}</strong> ও প্রতিষ্ঠানের নীতিমালা অনুযায়ী অন্যান্য সুযোগ-সুবিধা প্রদান করা হবে। আগ্রহী প্রার্থীরা আগামী <strong className="font-bold text-rose-700">{formattedDeadline}</strong> তারিখের মধ্যে অফিশিয়াল পোর্টাল বা ইমেইলের মাধ্যমে সরাসরি ফ্রি আবেদন অথবা চাকরি সেবার অ্যাসিস্টেড অ্যাপ্লাইয়ের মাধ্যমে আবেদন করতে পারবেন।
+          </p>
         ) : (
           <p className="text-[16px] text-slate-800 leading-relaxed font-normal">
-            <strong className="font-bold text-slate-950">{job.organization}</strong> সম্প্রতি ২০২৬ সালের নতুন নিয়োগ বিজ্ঞপ্তি প্রকাশ করেছে। এই সার্কুলারে <strong className="font-bold text-emerald-900">{job.grade}</strong> গ্রেডের <strong className="font-bold text-slate-950">{job.title}</strong> পদে মোট <strong className="font-bold text-emerald-800">{toBn(job.totalPosts)} টি শূন্যপদে</strong> জনবল নিয়োগ দেওয়া হবে। আবেদনের জন্য প্রার্থীদের স্বীকৃত বিশ্ববিদ্যালয় বা শিক্ষা বোর্ড থেকে ন্যূনতম <strong className="font-bold text-slate-900">{job.minEducation}</strong> থাকতে হবে। সাধারণ প্রার্থীদের বয়স <strong className="font-bold text-slate-900">{toBn(job.minAge ?? 18)} হতে {toBn(job.maxAge ?? 30)} বছর</strong> হতে হবে এবং বীর মুক্তিযোদ্ধা কোটার ক্ষেত্রে বয়স ৩২ বছর পর্যন্ত প্রযোজ্য। নির্বাচিত প্রার্থীদের সরকারি জাতীয় বেতন স্কেল অনুযায়ী মাসিক <strong className="font-bold text-emerald-900">{job.salary}</strong> টাকা স্কেলে মূল বেতন ও বাড়িভাড়া, চিকিৎসা ভাতাসহ যাবতীয় সরকারি সুযোগ-সুবিধা প্রদান করা হবে। আগ্রহী নারী ও পুরুষ উভয় প্রার্থী আগামী <strong className="font-bold text-rose-700">{job.deadline}</strong> তারিখের মধ্যে অফিশিয়াল ওয়েবসাইট {resolvedOfficialLink ? <strong className="font-bold text-blue-700">{resolvedOfficialLink}</strong> : 'বা নির্ধারিত পোর্টাল'} এর মাধ্যমে অনলাইনে আবেদন সম্পন্ন করতে পারবেন।
+            <strong className="font-bold text-slate-950">{job.organization}</strong> সম্প্রতি ২০২৬ সালের নতুন নিয়োগ বিজ্ঞপ্তি প্রকাশ করেছে। এই সার্কুলারে <strong className="font-bold text-emerald-900">{gradePhrase}</strong> <strong className="font-bold text-slate-950">{job.title}</strong> পদে মোট <strong className="font-bold text-emerald-800">{toBn(job.totalPosts)} টি শূন্যপদে</strong> জনবল নিয়োগ দেওয়া হবে। আবেদনের জন্য প্রার্থীদের স্বীকৃত বিশ্ববিদ্যালয় বা শিক্ষা বোর্ড থেকে ন্যূনতম <strong className="font-bold text-slate-900">{job.minEducation}</strong> থাকতে হবে। সাধারণ প্রার্থীদের বয়স <strong className="font-bold text-slate-900">{toBn(job.minAge ?? 18)} হতে {toBn(job.maxAge ?? 30)} বছর</strong> হতে হবে এবং বীর মুক্তিযোদ্ধা কোটার ক্ষেত্রে বয়স ৩২ বছর পর্যন্ত প্রযোজ্য। নির্বাচিত প্রার্থীদের {salaryPhrase} ও বাড়িভাড়া, চিকিৎসা ভাতাসহ যাবতীয় সরকারি সুযোগ-সুবিধা প্রদান করা হবে। আগ্রহী নারী ও পুরুষ উভয় প্রার্থী আগামী <strong className="font-bold text-rose-700">{formattedDeadline}</strong> তারিখের মধ্যে অফিশিয়াল ওয়েবসাইট {resolvedOfficialLink ? <strong className="font-bold text-blue-700">{resolvedOfficialLink}</strong> : 'বা নির্ধারিত পোর্টাল'} এর মাধ্যমে অনলাইনে আবেদন সম্পন্ন করতে পারবেন।
           </p>
         )}
       </section>
@@ -1091,7 +1112,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                   ১. প্রতিষ্ঠানের নাম ও ধরন
                 </th>
                 <td className="sm:w-2/3 px-4 py-2.5 sm:py-3 font-medium text-slate-900">
-                  {job.organization} (সরকারি রাজস্ব/স্বায়ত্তশাসিত)
+                  {job.organization} ({isPrivateJob ? 'বেসরকারি প্রতিষ্ঠান' : 'সরকারি রাজস্ব/স্বায়ত্তশিত'})
                 </td>
               </tr>
 
@@ -1109,7 +1130,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                   ৩. গ্রেড ও বেতন স্কেল
                 </th>
                 <td className="sm:w-2/3 px-4 py-2.5 sm:py-3 font-semibold text-slate-900">
-                  {job.salary} ({job.grade})
+                  {formattedSalary} ({toBn(safeJobGrade)})
                 </td>
               </tr>
 
@@ -1127,7 +1148,9 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                   ৫. বয়সসীমা ও বয়স গণনার কাট-অফ ডেট
                 </th>
                 <td className="sm:w-2/3 px-4 py-2.5 sm:py-3 font-medium text-slate-900">
-                  সাধারণ প্রার্থী: {toBn(job.minAge ?? 18)} হতে {toBn(job.maxAge ?? 30)} বছর (কোটা প্রার্থীদের ক্ষেত্রে ৩২ বছর পর্যন্ত শিথিলযোগ্য) • <strong>কাট-অফ ডেট: {job.ageCutOffDate || job.deadline || 'বিজ্ঞপ্তি অনুসারে'}</strong>
+                  {isPrivateJob
+                    ? `প্রার্থীর বয়স: ${toBn(job.minAge ?? 18)} হতে ${toBn(job.maxAge ?? 35)} বছর • অভিজ্ঞতা: ${jobExperience}`
+                    : <>সাধারণ প্রার্থী: {toBn(job.minAge ?? 18)} হতে {toBn(job.maxAge ?? 30)} বছর (কোটা প্রার্থীদের ক্ষেত্রে ৩২ বছর পর্যন্ত শিথিলযোগ্য) • <strong>কাট-অফ ডেট: {formattedCutoff}</strong></>}
                 </td>
               </tr>
 
@@ -1136,7 +1159,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                   ৬. কর্মস্থল ও প্রযোজ্য জেলা তালিকা
                 </th>
                 <td className="sm:w-2/3 px-4 py-2.5 sm:py-3 font-medium text-slate-900">
-                  কর্মস্থল: {job.division || 'বাংলাদেশ'} • আবেদনযোগ্য জেলা: <strong>{job.districts || 'সকল জেলা'}</strong>
+                  কর্মস্থল: {isPrivateJob ? jobWorkplace : (job.division || 'বাংলাদেশ')} • আবেদনযোগ্য জেলা: <strong>{job.districts || 'সকল জেলা'}</strong>
                 </td>
               </tr>
 
@@ -1145,7 +1168,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                   ৭. আবেদনের শুরুর তারিখ ও শেষ সময়
                 </th>
                 <td className="sm:w-2/3 px-4 py-2.5 sm:py-3 font-medium text-slate-900">
-                  শুরুর তারিখ: <strong>{job.applicationStartDate || job.publishedDate || 'চলমান'}</strong> • শেষ তারিখ: <strong className="text-rose-700">{job.deadline}</strong> (বাকি আছে {toBn(job.daysRemaining)} দিন)
+                  শুরুর তারিখ: <strong>{formattedStart}</strong> • শেষ তারিখ: <strong className="text-rose-700">{formattedDeadline}</strong> (বাকি আছে {toBn(job.daysRemaining)} দিন)
                 </td>
               </tr>
 
@@ -1164,10 +1187,12 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
 
               <tr className="flex flex-col sm:table-row">
                 <th scope="row" className="sm:w-1/3 text-left font-semibold text-slate-700 bg-slate-50/80 px-4 py-2.5 sm:py-3 sm:border-r border-slate-200">
-                  ৯. ছবি ও স্বাক্ষরের পরিমাপ
+                  {isPrivateJob ? '৯. প্রয়োজনীয় ডকুমেন্ট ও সিভি' : '৯. ছবি ও স্বাক্ষরের পরিমাপ'}
                 </th>
                 <td className="sm:w-2/3 px-4 py-2.5 sm:py-3 font-medium text-slate-900">
-                  রঙিন ছবি: ৩০০ × ৩০০ পিক্সেল (সর্বোচ্চ ১০০ KB) • স্বাক্ষর: ৩০০ × ৮০ পিক্সেল (সর্বোচ্চ ৬০ KB)
+                  {isPrivateJob
+                    ? 'আপডেট করা সিভি (CV / Resume PDF) ও কভার লেটার'
+                    : 'রঙিন ছবি: ৩০০ × ৩০০ পিক্সেল (সর্বোচ্চ ১০০ KB) • স্বাক্ষর: ৩০০ × ৮০ পিক্সেল (সর্বোচ্চ ৬০ KB)'}
                 </td>
               </tr>
 
@@ -1423,7 +1448,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
             },
             ...(job.applicationInstructions ? [{
               id: 4,
-              title: '৫. টেলিটক অনলাইন আবেদন ও এসএমএস নির্দেশিকা',
+              title: isPrivateJob ? '৫. অনলাইন / ইমেইল আবেদন নির্দেশিকা' : '৫. টেলিটক অনলাইন আবেদন ও এসএমএস নির্দেশিকা',
               content: (
                 <div className="pt-1">
                   <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-2.5 text-sm text-slate-800 whitespace-pre-line leading-relaxed font-normal">
@@ -1446,7 +1471,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
             }] : []),
             {
               id: 6,
-              title: '৫. কর্তৃপক্ষের আইনি সতর্কবার্তা ও সাধারণ শর্তাবলী',
+              title: '৭. কর্তৃপক্ষের আইনি সতর্কবার্তা ও সাধারণ শর্তাবলী',
               content: (
                 <div className="pt-1">
                   <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 space-y-2.5 text-sm text-slate-800">
@@ -2116,9 +2141,15 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
             )}
           </div>
           <div className="text-sm font-black text-slate-900">
-            মোট খরচ:{' '}
+            {isPrivateJob ? 'অ্যাসিস্টেড ফি:' : 'মোট খরচ:'}{' '}
             <span className="text-emerald-700">
-              {selectedPosition ? `৳${toBn(activeTotalFee!)}` : hasVariableFee ? `৳${toBn(minTotalFee)} - ৳${toBn(maxTotalFee)}` : `৳${toBn(minTotalFee)}`}
+              {isPrivateJob
+                ? `৳${toBn(privateAssistedFee)}`
+                : selectedPosition
+                ? `৳${toBn(activeTotalFee!)}`
+                : hasVariableFee
+                ? `৳${toBn(minTotalFee)} - ৳${toBn(maxTotalFee)}`
+                : `৳${toBn(minTotalFee)}`}
             </span>
           </div>
         </div>
@@ -2140,6 +2171,25 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
               <Clock className="w-3.5 h-3.5 text-slate-400" />
               <span>আবেদন বন্ধ</span>
             </div>
+          ) : isPrivateJob ? (
+            <>
+              <a
+                href={externalApplyLink}
+                target={externalApplyLink.startsWith('http') ? '_blank' : undefined}
+                rel={externalApplyLink.startsWith('http') ? 'noopener noreferrer' : undefined}
+                className="px-3 py-2.5 bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs rounded-xl border border-slate-300 flex items-center gap-1 flex-shrink-0"
+              >
+                <span>নিজে ফ্রি</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+              <Link
+                href={`/apply/${job.id}?mode=assisted${selectedPosition ? `&position=${encodeURIComponent(selectedPosition.title)}` : ''}`}
+                className="px-3.5 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs rounded-xl shadow-xs flex items-center gap-1 flex-shrink-0"
+              >
+                <span>অ্যাসিস্টেড</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </>
           ) : (
             <Link
               href={applyHref}

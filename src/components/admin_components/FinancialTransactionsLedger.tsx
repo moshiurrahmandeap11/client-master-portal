@@ -297,7 +297,7 @@ export default function FinancialTransactionsLedger({
 
       {/* SUBTAB 1: TRANSACTIONS TABLE */}
       {currentSubTab === 'transactions' && (
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 space-y-4">
+        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 space-y-4 min-w-0 overflow-hidden">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
             <div>
               <h3 className="font-black text-sm text-slate-900">মাস্টার ট্রানজেকশন খতিয়ান (Ledger)</h3>
@@ -367,7 +367,7 @@ export default function FinancialTransactionsLedger({
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto w-full">
             <table className="w-full text-left text-xs text-slate-700">
               <thead className="bg-slate-50 text-slate-600 uppercase font-black text-[10px] tracking-wider border-b border-slate-200">
                 <tr>
@@ -481,7 +481,7 @@ export default function FinancialTransactionsLedger({
           );
         });
         return (
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 space-y-4">
+        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 space-y-4 min-w-0 overflow-hidden">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
             <div>
               <h3 className="font-black text-sm text-slate-900">অফিসিয়াল ইনভয়েস ও মানি রসিদ সেন্টার</h3>
@@ -550,7 +550,7 @@ export default function FinancialTransactionsLedger({
         <div className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Revenue Distribution Card */}
-            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 space-y-4">
+            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 space-y-4 min-w-0 overflow-hidden">
               <h3 className="font-black text-sm text-slate-900 pb-3 border-b border-slate-100">
                 রাজস্ব অনুপাত ও সরকারি ফি মার্জিন
               </h3>
@@ -591,7 +591,7 @@ export default function FinancialTransactionsLedger({
             </div>
 
             {/* Fee Tiers Card */}
-            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 space-y-4">
+            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 space-y-4 min-w-0 overflow-hidden">
               <h3 className="font-black text-sm text-slate-900 pb-3 border-b border-slate-100">
                 সার্ভিস ফি টায়ার কাঠামো
               </h3>

@@ -133,6 +133,10 @@ export default function JobEditorWorkspace({ job, isNew = false }: JobEditorWork
   const [ageCutOffDate, setAgeCutOffDate] = useState('');
   const [allowThirdDivision, setAllowThirdDivision] = useState<boolean>(false);
   const [districts, setDistricts] = useState('সকল জেলার যোগ্য প্রার্থীগণ আবেদন করতে পারবেন');
+  const [jobType, setJobType] = useState<'GOVERNMENT' | 'PRIVATE'>('GOVERNMENT');
+  const [jobLocation, setJobLocation] = useState('');
+  const [submissionChannel, setSubmissionChannel] = useState<'teletalk' | 'external' | 'assisted' | 'email'>('teletalk');
+  const [externalApplyUrl, setExternalApplyUrl] = useState('');
 
   // Dates, Times & Fees
   const [deadline, setDeadline] = useState('');
@@ -261,6 +265,10 @@ export default function JobEditorWorkspace({ job, isNew = false }: JobEditorWork
       setAgeCutOffDate(job.ageCutOffDate || '');
       setAllowThirdDivision(Boolean(job.allowThirdDivision));
       setDistricts(job.districts || 'সকল জেলার যোগ্য প্রার্থীগণ আবেদন করতে পারবেন');
+      setJobType((job as any).jobType === 'PRIVATE' ? 'PRIVATE' : 'GOVERNMENT');
+      setJobLocation((job as any).jobLocation || '');
+      setSubmissionChannel((job as any).submissionChannel || ((job as any).jobType === 'PRIVATE' ? 'assisted' : 'teletalk'));
+      setExternalApplyUrl((job as any).externalApplyUrl || '');
       setDeadline(job.deadline || '');
       setDeadlineTime(job.deadlineTime || '');
       setApplicationStartDate(job.applicationStartDate || '');
@@ -587,6 +595,10 @@ export default function JobEditorWorkspace({ job, isNew = false }: JobEditorWork
         ageCutOffDate: ageCutOffDate.trim() || deadline.trim(),
         allowThirdDivision,
         districts: districts.trim() || 'সকল জেলার যোগ্য প্রার্থীগণ আবেদন করতে পারবেন',
+        jobType,
+        jobLocation: jobLocation.trim() || undefined,
+        submissionChannel,
+        externalApplyUrl: externalApplyUrl.trim() || undefined,
         deadline: deadline.trim(),
         deadlineTime: deadlineTime.trim() || undefined,
         applicationStartDate: applicationStartDate.trim() || undefined,
@@ -625,7 +637,15 @@ export default function JobEditorWorkspace({ job, isNew = false }: JobEditorWork
         status: publishImmediately ? 'OPEN' : 'DRAFT',
         positions:
           validPositions.length > 0
-            ? validPositions
+            ? validPositions.map((p, idx) =>
+                idx === 0
+                  ? {
+                      ...p,
+                      govtFee: p.govtFee !== undefined ? Number(p.govtFee) : Number(govtFee) || 0,
+                      serviceFee: Number(serviceFee) || 0,
+                    }
+                  : p
+              )
             : [
                 {
                   title: title.trim(),
@@ -634,7 +654,8 @@ export default function JobEditorWorkspace({ job, isNew = false }: JobEditorWork
                   posts: totalPostsCount || 1,
                   salary: salary.trim(),
                   minEducation: minEducation.trim(),
-                  govtFee: Number(govtFee) || 200,
+                  govtFee: Number(govtFee) || 0,
+                  serviceFee: Number(serviceFee) || 0,
                 },
               ],
       };
@@ -653,6 +674,23 @@ export default function JobEditorWorkspace({ job, isNew = false }: JobEditorWork
       if (!res.ok) {
         throw new Error(data.message || data.error || 'সার্কুলার সংরক্ষণ ব্যর্থ হয়েছে।');
       }
+
+      fetch('/api/revalidate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          paths: [
+            '/',
+            '/jobs',
+            '/latest-jobs',
+            '/todays-jobs',
+            '/rss.xml',
+            '/sitemap.xml',
+            data.job?.slug ? `/jobs/${data.job.slug}` : '',
+            data.job?.id ? `/jobs/${data.job.id}` : job?.id ? `/jobs/${job.id}` : '',
+          ].filter(Boolean),
+        }),
+      }).catch(() => {});
 
       setSaveSuccessMsg(
         isNew
@@ -1144,6 +1182,54 @@ export default function JobEditorWorkspace({ job, isNew = false }: JobEditorWork
                         onChange={(e) => setDistricts(e.target.value)}
                         placeholder="সকল জেলার যোগ্য প্রার্থীগণ আবেদন করতে পারবেন"
                         className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 font-medium"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">চাকরির ধরন (Job Type)</label>
+                      <CustomSelect
+                        value={jobType}
+                        onChange={(val: string) => setJobType(val === 'PRIVATE' ? 'PRIVATE' : 'GOVERNMENT')}
+                        options={[
+                          { value: 'GOVERNMENT', label: 'সরকারি (GOVERNMENT)' },
+                          { value: 'PRIVATE', label: 'বেসরকারি (PRIVATE / BDJobs)' },
+                        ]}
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">সাবমিশন চ্যানেল</label>
+                      <CustomSelect
+                        value={submissionChannel}
+                        onChange={(val: string) => setSubmissionChannel(val as any)}
+                        options={[
+                          { value: 'teletalk', label: 'টেলিটক (Teletalk)' },
+                          { value: 'assisted', label: 'অ্যাসিস্টেড অ্যাপ্লাই (Assisted)' },
+                          { value: 'external', label: 'এক্সটার্নাল লিংক (External)' },
+                          { value: 'email', label: 'ইমেইল আবেদন (HR Email)' },
+                        ]}
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">কর্মস্থল (Job Location)</label>
+                      <input
+                        type="text"
+                        value={jobLocation}
+                        onChange={(e) => setJobLocation(e.target.value)}
+                        placeholder="যেমন: ঢাকা / সারা বাংলাদেশ"
+                        className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 font-medium"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-slate-700">External Apply URL (প্রাইভেট লিংক)</label>
+                      <input
+                        type="url"
+                        value={externalApplyUrl}
+                        onChange={(e) => setExternalApplyUrl(e.target.value)}
+                        placeholder="https://jobs.bdjobs.com/..."
+                        className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 font-mono"
                       />
                     </div>
                   </div>

@@ -21,9 +21,11 @@ export function useAuthSession() {
       try {
         const localAuth = storage.getAuth();
         const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
+        if (pathname.startsWith('/admin')) {
+          return { isLoggedIn: false };
+        }
         const isPrivateRoute =
           pathname.startsWith('/dashboard') ||
-          pathname.startsWith('/admin') ||
           pathname.startsWith('/apply');
         if (!localAuth.isLoggedIn && !isPrivateRoute) {
           return { isLoggedIn: false };
@@ -45,6 +47,8 @@ export function useAuthSession() {
     },
     staleTime: 5 * 60 * 1000, // 5 minutes cache
     gcTime: 15 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    refetchOnMount: false,
     retry: 1,
   });
 
@@ -55,6 +59,10 @@ export function useAuthSession() {
       if (!auth.isLoggedIn) {
         queryClient.setQueryData(['auth', 'me'], { isLoggedIn: false });
       } else {
+        const current = queryClient.getQueryData<AuthSessionData>(['auth', 'me']);
+        if (current?.isLoggedIn && current?.user?.id && current.user.id === auth.userId) {
+          return;
+        }
         queryClient.invalidateQueries({ queryKey: ['auth', 'me'] });
       }
     };

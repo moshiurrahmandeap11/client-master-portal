@@ -312,9 +312,16 @@ export default function MediaLibraryManager() {
                     loading="lazy"
                   />
                 ) : String(item.mimeType || '').startsWith('image/') ? (
-                  <div className="p-4 text-center">
-                    <ImageIcon className="w-8 h-8 text-slate-400 mx-auto" />
-                    <span className="text-[10px] font-bold text-slate-500 mt-1 block">প্রিভিউ অনুপলব্ধ</span>
+                  <div className="p-3 text-center space-y-1.5">
+                    <ImageIcon className="w-7 h-7 text-slate-400 mx-auto" />
+                    <span className="text-[10px] font-bold text-slate-500 block">প্রিভিউ অনুপলব্ধ</span>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteMedia(item)}
+                      className="px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-bold border border-rose-200 cursor-pointer"
+                    >
+                      ভাঙা ফাইল মুছুন
+                    </button>
                   </div>
                 ) : (
                   <div className="p-4 text-center">

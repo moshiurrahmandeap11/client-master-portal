@@ -24,6 +24,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import axiosInstance from '@/lib/axios';
 import { usePlatformSettings } from '@/hooks/usePlatformQueries';
 import { jobsService } from '@/services/jobs.service';
+import { toBanglaNumber } from '@/lib/utils';
 import { usePlatformContext } from '@/components/shared/layout/ConditionalLayout';
 
 
@@ -863,7 +864,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                 className="bg-slate-100 text-slate-800 px-2.5 py-1.5 rounded-[7px] text-xs font-semibold flex items-center gap-1 border border-slate-200"
               >
                 <Wallet className="w-3.5 h-3.5 text-slate-600" />
-                <span>৳{walletBalance}</span>
+                <span>৳{toBanglaNumber(walletBalance)}</span>
               </Link>
             )}
 
@@ -1044,7 +1045,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                   className="w-full py-2 bg-slate-100 text-slate-800 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 border border-slate-200"
                 >
                   <Wallet className="w-4 h-4 text-slate-600" />
-                  <span>ওয়ালেট ব্যালেন্স: ৳{walletBalance}</span>
+                  <span>ওয়ালেট ব্যালেন্স: ৳{toBanglaNumber(walletBalance)}</span>
                 </Link>
                 <button
                   onClick={handleLogout}

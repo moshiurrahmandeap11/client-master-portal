@@ -70,7 +70,7 @@ async function getRedirectRules(request: NextRequest): Promise<RedirectRuleEntry
                   statusCode: Number(r.statusCode) === 302 ? 302 : 301,
                   isEnabled: r.isEnabled !== false,
                 }));
-              redirectsCache = { expiresAt: Date.now() + 30_000, rules };
+              redirectsCache = { expiresAt: Date.now() + 3_000, rules };
               return rules;
             }
           }
@@ -83,8 +83,8 @@ async function getRedirectRules(request: NextRequest): Promise<RedirectRuleEntry
     }
   }
 
-  redirectsCache = { expiresAt: Date.now() + 15_000, rules: [] };
-  return [];
+  // Do not cache empty rules on network/backend errors so next request retries immediately
+  return redirectsCache?.rules || [];
 }
 
 function applyNoIndexIfNeeded(pathname: string, res: NextResponse): NextResponse {
@@ -98,6 +98,7 @@ function getCandidateBackendUrls(request: NextRequest): string[] {
   const urls: string[] = [];
   const raw =
     process.env.INTERNAL_BACKEND_URL ||
+    process.env.NEXT_PUBLIC_API_BASE_URL ||
     (process.env.NEXT_PUBLIC_API_URL
       ? process.env.NEXT_PUBLIC_API_URL.replace(/\/api\/?$/, '')
       : '');
@@ -106,8 +107,12 @@ function getCandidateBackendUrls(request: NextRequest): string[] {
     request.nextUrl.hostname === 'localhost' ||
     request.nextUrl.hostname === '127.0.0.1';
 
-  if (cleaned && (isLocalHost || !cleaned.includes('localhost'))) {
+  if (cleaned && (isLocalHost || (!cleaned.includes('localhost') && !cleaned.includes('127.0.0.1')))) {
     urls.push(cleaned);
+  }
+
+  if (process.env.NODE_ENV === 'production' && process.env.VERCEL !== '1' && !urls.includes('http://127.0.0.1:5050')) {
+    urls.push('http://127.0.0.1:5050');
   }
 
   const origin = request.nextUrl.origin.replace(/\/+$/, '');

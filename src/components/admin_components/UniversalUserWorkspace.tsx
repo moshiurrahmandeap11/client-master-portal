@@ -54,6 +54,7 @@ import { CandidateProfile, EducationRecord, ExperienceRecord, CandidateDocument 
 import {
   BD_DIVISIONS_EN,
   BD_DIVISIONS_MAP,
+  BD_EDUCATION_BOARDS,
   getDistrictsForDivision,
   getDivisionForDistrict,
   getUpazilasForDistrict,
@@ -260,6 +261,7 @@ export default function UniversalUserWorkspace({
   const [editingEduIndex, setEditingEduIndex] = useState<number | null>(null);
   const [showEduModal, setShowEduModal] = useState(false);
   const [eduCustomLevelMode, setEduCustomLevelMode] = useState(false);
+  const [eduCustomBoardMode, setEduCustomBoardMode] = useState(false);
   const [tempEdu, setTempEdu] = useState<Partial<EducationRecord>>({});
 
   const [editingExpIndex, setEditingExpIndex] = useState<number | null>(null);
@@ -1277,6 +1279,7 @@ export default function UniversalUserWorkspace({
                       }
                       setEditingEduIndex(null);
                       setEduCustomLevelMode(false);
+                      setEduCustomBoardMode(false);
                       setTempEdu({
                         level: 'স্নাতক (অনার্স)',
                         degree: '',
@@ -1362,14 +1365,41 @@ export default function UniversalUserWorkspace({
                         />
                       </div>
                       <div>
-                        <label className="font-bold text-slate-700 block mb-1">বোর্ড (Board)</label>
-                        <input
-                          type="text"
-                          value={tempEdu.board || ''}
-                          onChange={(e) => setTempEdu({ ...tempEdu, board: e.target.value })}
-                          placeholder="যেমন: ঢাকা বোর্ড, কারিগরি বোর্ড"
-                          className="w-full px-3 py-2 bg-white rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
-                        />
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="font-bold text-slate-700">বোর্ড (Board)</label>
+                          <button
+                            type="button"
+                            onClick={() => setEduCustomBoardMode(!eduCustomBoardMode)}
+                            className="text-[10px] text-slate-600 hover:text-slate-900 hover:underline font-semibold cursor-pointer"
+                          >
+                            {eduCustomBoardMode ? 'তালিকা থেকে বাছুন' : 'কাস্টম বোর্ড'}
+                          </button>
+                        </div>
+                        {eduCustomBoardMode ? (
+                          <input
+                            type="text"
+                            value={tempEdu.board || ''}
+                            onChange={(e) => setTempEdu({ ...tempEdu, board: e.target.value })}
+                            placeholder="যেমন: ঢাকা বোর্ড, কারিগরি বোর্ড"
+                            className="w-full px-3 py-2 bg-white rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
+                          />
+                        ) : (
+                          <CustomSelect
+                            value={tempEdu.board || ''}
+                            onChange={(val: string) => {
+                              if (val === '__custom__') {
+                                setEduCustomBoardMode(true);
+                                setTempEdu({ ...tempEdu, board: '' });
+                              } else {
+                                setTempEdu({ ...tempEdu, board: val });
+                              }
+                            }}
+                            options={[
+                              ...BD_EDUCATION_BOARDS,
+                              { value: '__custom__', label: 'অন্যান্য / কাস্টম বোর্ড লিখুন...' },
+                            ]}
+                          />
+                        )}
                       </div>
                       <div>
                         <label className="font-bold text-slate-700 block mb-1">বিশ্ববিদ্যালয় / প্রতিষ্ঠান (University / Institute)</label>
@@ -1526,6 +1556,9 @@ export default function UniversalUserWorkspace({
                               const normalized = normalizeEducationRecord(edu);
                               setEditingEduIndex(idx);
                               setEduCustomLevelMode(!EDUCATION_LEVEL_OPTIONS.some((o) => o.value === normalized.level));
+                              setEduCustomBoardMode(
+                                Boolean(normalized.board) && !BD_EDUCATION_BOARDS.some((b) => b.value === normalized.board),
+                              );
                               setTempEdu(normalized);
                               setShowEduModal(true);
                             }}

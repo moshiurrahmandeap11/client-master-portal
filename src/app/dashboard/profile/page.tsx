@@ -42,7 +42,7 @@ import { CustomSelect } from '@/components/ui/Select';
 import UsernameAvailabilityInput from '@/components/shared/UsernameAvailabilityInput';
 import { CandidateProfile, EducationRecord, ExperienceRecord } from '@/types';
 import { emptyCandidateProfile as mockUserProfile } from '@/data/candidateDefaults';
-import { BD_DIVISIONS_EN, BD_DIVISIONS_MAP, getAllDistrictsList, getDivisionForDistrict, getDistrictsForDivision, getUpazilasForDistrict, normalizeToEnglishDistrict, normalizeToEnglishDivision } from '@/constants';
+import { BD_DIVISIONS_EN, BD_DIVISIONS_MAP, BD_EDUCATION_BOARDS, getAllDistrictsList, getDivisionForDistrict, getDistrictsForDivision, getUpazilasForDistrict, normalizeToEnglishDistrict, normalizeToEnglishDivision } from '@/constants';
 
 const RequiredStar = () => (
   <span className="text-rose-600 ml-0.5 font-bold" aria-hidden="true">*</span>
@@ -1913,14 +1913,42 @@ function ProfilePageContent() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                      <label className="font-bold text-slate-700 block mb-1">বোর্ড (Board)</label>
-                      <Input
-                        type="text"
-                        placeholder="যেমন: ঢাকা বোর্ড, মাদরাসা বোর্ড"
-                        value={eduBoard}
-                        onChange={(e) => setEduBoard(e.target.value)}
-                        className="bg-slate-50 border-slate-200 rounded-xl font-medium text-xs"
-                      />
+                      <div className="flex items-center justify-between mb-1">
+                        <label className="font-bold text-slate-700">বোর্ড (Board)</label>
+                        <button
+                          type="button"
+                          onClick={() => setEduCustomBoardMode(!eduCustomBoardMode)}
+                          className="text-[10px] text-slate-600 hover:text-slate-900 hover:underline font-semibold cursor-pointer"
+                        >
+                          {eduCustomBoardMode ? 'তালিকা থেকে বাছুন' : 'কাস্টম বোর্ড'}
+                        </button>
+                      </div>
+                      {eduCustomBoardMode ? (
+                        <Input
+                          type="text"
+                          placeholder="যেমন: ঢাকা বোর্ড বা কাস্টম বোর্ড"
+                          value={eduBoard}
+                          onChange={(e) => setEduBoard(e.target.value)}
+                          className="bg-slate-50 border-slate-200 rounded-xl font-medium text-xs"
+                        />
+                      ) : (
+                        <CustomSelect
+                          value={eduBoard}
+                          onChange={(val) => {
+                            if (val === '__custom__') {
+                              setEduCustomBoardMode(true);
+                              setEduBoard('');
+                            } else {
+                              setEduBoard(val);
+                            }
+                          }}
+                          options={[
+                            ...BD_EDUCATION_BOARDS,
+                            { value: '__custom__', label: 'অন্যান্য / কাস্টম বোর্ড লিখুন...' },
+                          ]}
+                          buttonClassName="bg-slate-50 border-slate-200 rounded-xl text-xs font-medium py-2.5"
+                        />
+                      )}
                     </div>
                     <div>
                       <label className="font-bold text-slate-700 block mb-1">বিশ্ববিদ্যালয় / প্রতিষ্ঠান (University)</label>

@@ -3,7 +3,7 @@
   "short_name": "চাকরি সেবা",
   "description": "বাংলাদেশের সকল সরকারি, ব্যাংক ও বেসরকারি চাকরির বিজ্ঞপ্তি এবং ঘরে বসে ১-ক্লিকে নির্ভুল অনলাইন আবেদন প্ল্যাটফর্ম।",
   "start_url": "/",
-  "display": "standalone",
+  "display": "browser",
   "background_color": "#ffffff",
   "theme_color": "#047857",
   "lang": "bn",

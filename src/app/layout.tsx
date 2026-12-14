@@ -89,7 +89,6 @@ export async function generateMetadata(): Promise<Metadata> {
       : undefined;
   return {
     ...defaultMetadata,
-    manifest: '/manifest.json',
     title: { default: title, template: '%s' },
     description,
     keywords: settings?.seo?.defaultKeywords || defaultMetadata.keywords,

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
+import type { NextRequest, NextFetchEvent } from 'next/server';
 
 const PROTECTED_ROUTES = [
   '/dashboard',
@@ -32,7 +32,12 @@ interface RedirectRuleEntry {
   isEnabled?: boolean;
 }
 
-let redirectsCache: { expiresAt: number; rules: RedirectRuleEntry[] } | null = null;
+const REDIRECTS_FRESH_TTL_MS = 30_000;
+const REDIRECTS_STALE_TTL_MS = 10 * 60_000;
+
+let redirectsCache: { fetchedAt: number; rules: RedirectRuleEntry[] } | null = null;
+let inFlightRedirectsPromise: Promise<RedirectRuleEntry[]> | null = null;
+let preferredRedirectBase: string | null = null;
 
 function normalizeRedirectPath(p: string): string {
   const clean = (p || '').trim();
@@ -41,50 +46,75 @@ function normalizeRedirectPath(p: string): string {
   return clean;
 }
 
-async function getRedirectRules(request: NextRequest): Promise<RedirectRuleEntry[]> {
-  if (redirectsCache && redirectsCache.expiresAt > Date.now()) {
-    return redirectsCache.rules;
+async function refreshRedirectRules(request: NextRequest): Promise<RedirectRuleEntry[]> {
+  if (inFlightRedirectsPromise) {
+    return inFlightRedirectsPromise;
   }
 
-  const endpoints = ['/api/redirects', '/api/cms/redirects', '/api/admin/redirects/public'];
-  for (const endpoint of endpoints) {
-    try {
-      const bases = getCandidateBackendUrls(request);
-      for (const base of bases) {
-        try {
-          const res = await fetch(`${base}${endpoint}`, {
-            method: 'GET',
-            headers: { Accept: 'application/json' },
-            cache: 'no-store',
-            signal: AbortSignal.timeout(1500),
-          });
-          if (res.ok) {
-            const json = await res.json().catch(() => null);
-            const rawList = json?.redirects || json?.data || (Array.isArray(json) ? json : null);
-            if (Array.isArray(rawList)) {
-              const rules = rawList
-                .filter((r: any) => r && r.fromPath && r.toPath && r.isEnabled !== false)
-                .map((r: any) => ({
-                  fromPath: normalizeRedirectPath(String(r.fromPath)),
-                  toPath: String(r.toPath).trim(),
-                  statusCode: Number(r.statusCode) === 302 ? 302 : 301,
-                  isEnabled: r.isEnabled !== false,
-                }));
-              redirectsCache = { expiresAt: Date.now() + 3_000, rules };
-              return rules;
-            }
+  inFlightRedirectsPromise = (async () => {
+    const candidates = getCandidateBackendUrls(request);
+    const bases =
+      preferredRedirectBase && candidates.includes(preferredRedirectBase)
+        ? [preferredRedirectBase, ...candidates.filter((b) => b !== preferredRedirectBase)]
+        : candidates;
+
+    for (const base of bases) {
+      try {
+        const res = await fetch(`${base}/api/redirects`, {
+          method: 'GET',
+          headers: { Accept: 'application/json' },
+          cache: 'no-store',
+          signal: AbortSignal.timeout(1000),
+        });
+        if (res.ok) {
+          const json = await res.json().catch(() => null);
+          const rawList = json?.redirects || json?.data || (Array.isArray(json) ? json : null);
+          if (Array.isArray(rawList)) {
+            preferredRedirectBase = base;
+            const rules = rawList
+              .filter((r: any) => r && r.fromPath && r.toPath && r.isEnabled !== false)
+              .map((r: any) => ({
+                fromPath: normalizeRedirectPath(String(r.fromPath)),
+                toPath: String(r.toPath).trim(),
+                statusCode: Number(r.statusCode) === 302 ? 302 : 301,
+                isEnabled: r.isEnabled !== false,
+              }));
+            redirectsCache = { fetchedAt: Date.now(), rules };
+            return rules;
           }
-        } catch {
-          // Try next base URL
         }
+      } catch {
+        // Try next base URL
       }
-    } catch {
-      // Try next endpoint
+    }
+
+    // Do not overwrite existing rules on transient network errors
+    return redirectsCache?.rules || [];
+  })();
+
+  try {
+    return await inFlightRedirectsPromise;
+  } finally {
+    inFlightRedirectsPromise = null;
+  }
+}
+
+async function getRedirectRules(request: NextRequest, event?: NextFetchEvent): Promise<RedirectRuleEntry[]> {
+  if (redirectsCache) {
+    const age = Date.now() - redirectsCache.fetchedAt;
+    if (age < REDIRECTS_FRESH_TTL_MS) {
+      return redirectsCache.rules;
+    }
+    if (age < REDIRECTS_STALE_TTL_MS) {
+      const bgRefresh = refreshRedirectRules(request);
+      if (event && typeof event.waitUntil === 'function') {
+        event.waitUntil(bgRefresh);
+      }
+      return redirectsCache.rules;
     }
   }
 
-  // Do not cache empty rules on network/backend errors so next request retries immediately
-  return redirectsCache?.rules || [];
+  return refreshRedirectRules(request);
 }
 
 function applyNoIndexIfNeeded(pathname: string, res: NextResponse): NextResponse {
@@ -208,7 +238,7 @@ async function fetchAuthStatus(request: NextRequest) {
   }
 }
 
-export async function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest, event?: NextFetchEvent) {
   const { pathname } = request.nextUrl;
 
   const staticFileExt = /\.(svg|png|jpg|jpeg|gif|webp|ico|css|js|woff|woff2|ttf|otf|eot)$/;
@@ -228,7 +258,7 @@ export async function proxy(request: NextRequest) {
     try {
       decodedPath = normalizeRedirectPath(decodeURIComponent(normalizedPath));
     } catch {}
-    const rules = await getRedirectRules(request);
+    const rules = await getRedirectRules(request, event);
     const matched = rules.find(
       (r) => r.fromPath === normalizedPath || r.fromPath === decodedPath,
     );

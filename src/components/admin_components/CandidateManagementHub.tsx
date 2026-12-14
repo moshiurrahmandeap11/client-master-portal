@@ -681,7 +681,7 @@ export default function CandidateManagementHub({
             </div>
 
             {/* 4 Dropdown Filters */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
               <div>
                 <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">জেলা ফিল্টার</label>
                 <CustomSelect
@@ -750,8 +750,140 @@ export default function CandidateManagementHub({
               </div>
             </div>
 
-            {/* Candidates Master Table */}
-            <div className="overflow-x-auto pt-2">
+            {/* Mobile & Tablet Card View (< lg) */}
+            <div className="lg:hidden space-y-3 pt-2">
+              {filteredCandidates.length === 0 ? (
+                <div className="py-10 text-center text-slate-400 text-xs font-medium bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                  নির্বাচিত ফিল্টারে কোনো প্রার্থী পাওয়া যায়নি।
+                </div>
+              ) : (
+                filteredCandidates.map((c: any) => {
+                  const isSuspended = c.accountStatus === 'suspended';
+                  const isVerified = c.isVerified;
+                  const quotaLabel =
+                    c.quota === 'freedom_fighter' ? 'মুক্তিযোদ্ধা কোটা' :
+                    c.quota === 'disabled' ? 'প্রতিবন্ধী কোটা' :
+                    (c.quota === 'tribal' || c.quota === 'ethnic_minority') ? 'ক্ষুদ্র নৃগোষ্ঠী কোটা' :
+                    c.quota === 'ansar' ? 'আনসার ও ভিডিপি কোটা' :
+                    c.quota === 'orphan' ? 'এতিম / নিবাসী কোটা' :
+                    c.quota === 'departmental' ? 'বিভাগীয় প্রার্থী কোটা' : 'সাধারণ';
+                  return (
+                    <div key={c.id} className="p-4 rounded-2xl border border-slate-200 bg-white shadow-2xs space-y-3 text-xs">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-9 h-9 rounded-full bg-emerald-100 text-emerald-700 font-bold flex items-center justify-center shrink-0">
+                            {c.name?.charAt(0) || 'C'}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="font-bold text-slate-900 flex items-center gap-1 truncate">
+                              <span className="truncate">{c.name}</span>
+                              {isVerified && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" />}
+                            </div>
+                            <div className="text-[11px] text-slate-500 truncate">{c.email}</div>
+                            <div className="text-[10px] text-slate-400 font-mono truncate">@{c.username || c.id}</div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {isSuspended ? (
+                            <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-rose-100 text-rose-800">স্থগিত</span>
+                          ) : isVerified ? (
+                            <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-100 text-emerald-800">ভেরিফাইড</span>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-700">সক্রিয়</span>
+                          )}
+                          <Link
+                            href={`/admin/candidates/${c.id}`}
+                            className="p-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white transition-colors shadow-2xs"
+                            title="প্রার্থী সম্পাদনা (Edit Page)"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                          </Link>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-[11px]">
+                        <div>
+                          <span className="text-slate-400 block">মোবাইল</span>
+                          <span className="font-mono font-bold text-slate-800">{c.phone || 'যুক্ত নেই'}</span>
+                        </div>
+                        <div>
+                          <span className="text-slate-400 block">জেলা</span>
+                          <span className="font-bold text-slate-800">{c.district || 'ঢাকা'}</span>
+                        </div>
+                        <div>
+                          <span className="text-slate-400 block">কোটা / ডিগ্রি</span>
+                          <span className="font-semibold text-slate-700">{quotaLabel}</span>
+                        </div>
+                        <div>
+                          <span className="text-slate-400 block">ওয়ালেট</span>
+                          <span className="font-mono font-bold text-emerald-700">৳{toBanglaNumber(c.walletBalance || 0)}</span>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
+                        <Link
+                          href={`/admin/candidates/${c.id}`}
+                          className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold transition-colors inline-flex items-center gap-1"
+                        >
+                          <Edit3 className="w-3 h-3" />
+                          <span>এডিট</span>
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedCandidateId(c.id);
+                            handleSubTabSwitch('candidate-details');
+                          }}
+                          className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[11px] font-semibold transition-colors inline-flex items-center gap-1 border border-emerald-200/60"
+                        >
+                          <UserCheck className="w-3 h-3" />
+                          <span>৩৬০° ভিউ</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleImpersonateCandidate(c.id)}
+                          className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-medium transition-colors inline-flex items-center gap-1"
+                        >
+                          <LogIn className="w-3 h-3" />
+                          <span>পোর্টাল</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setQuickCopierCandidate(c)}
+                          className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors"
+                          title="টেলিটক ফর্ম-ফিল কুইক কপি"
+                        >
+                          <Copy className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSmsCandidate(c);
+                            setSmsMessage(`চাকরি সেবা: জনাব ${c.name}, আপনার প্রোফাইল সংক্রান্ত জরুরি নোটিশ...`);
+                          }}
+                          className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors"
+                          title="এসএমএস পাঠান"
+                        >
+                          <Send className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteCandidate(c)}
+                          className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition-colors ml-auto"
+                          title="প্রার্থী অ্যাকাউন্ট ডিলিট করুন"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Candidates Master Table (Desktop >= lg) */}
+            <div className="hidden lg:block overflow-x-auto pt-2">
               <table className="w-full text-left text-xs text-slate-700">
                 <thead className="bg-slate-50 text-slate-600 uppercase font-black text-[10px] tracking-wider border-b border-slate-200">
                   <tr>
@@ -879,11 +1011,11 @@ export default function CandidateManagementHub({
 
                             <Link
                               href={`/admin/candidates/${c.id}`}
-                              className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-medium transition-colors flex items-center gap-1"
-                              title="ইউনিভার্সাল প্রোফাইল এডিটর"
+                              className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white transition-colors inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold"
+                              title="প্রার্থী সম্পাদনা পেজে যান"
                             >
-                              <Edit3 className="w-3 h-3 text-slate-500" />
-                              <span>সম্পাদনা</span>
+                              <Edit3 className="w-3.5 h-3.5" />
+                              <span>এডিট</span>
                             </Link>
                             <button
                               type="button"

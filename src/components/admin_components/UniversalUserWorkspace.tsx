@@ -555,7 +555,7 @@ export default function UniversalUserWorkspace({
         {/* ============================================================== */}
         {/* 1. CLEAN WHITE TOP HEADER & CANDIDATE IDENTITY BAR */}
         {/* ============================================================== */}
-        <header className="px-6 py-5 bg-white flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 shrink-0">
+        <header className="px-4 sm:px-6 py-4 sm:py-5 bg-white flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 shrink-0">
           <div className="flex items-center gap-3.5 min-w-0">
             <Link
               href="/admin?tab=candidate-directory"
@@ -607,7 +607,7 @@ export default function UniversalUserWorkspace({
           </div>
 
           {/* Header Action Controls */}
-          <div className="flex items-center gap-2 flex-wrap shrink-0">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto shrink-0">
             {/* 1-Click Candidate Impersonation */}
             <button
               type="button"
@@ -684,7 +684,7 @@ export default function UniversalUserWorkspace({
         {/* ============================================================== */}
         {/* 2. TAB NAVIGATION BAR (13 ORGANIZED WORKSPACE TABS) */}
         {/* ============================================================== */}
-        <div className="px-6 py-2 bg-slate-100 border-b border-slate-200 overflow-x-auto shrink-0 scrollbar-none text-xs">
+        <div className="px-3 sm:px-6 py-2 bg-slate-100 border-b border-slate-200 overflow-x-auto shrink-0 scrollbar-none text-xs">
           <FluidTabBar
             tabs={[
               { id: 'overview', label: 'সারসংক্ষেপ', icon: LayoutDashboard },
@@ -713,7 +713,7 @@ export default function UniversalUserWorkspace({
         {/* ============================================================== */}
         {/* 3. SCROLLABLE TAB CONTENT AREA */}
         {/* ============================================================== */}
-        <div className="p-6 sm:p-8 bg-slate-50/50 space-y-6">
+        <div className="p-4 sm:p-6 lg:p-8 bg-slate-50/50 space-y-6">
 
           {/* ------------------------------------------------------------ */}
           {/* TAB 1: OVERVIEW */}
@@ -738,7 +738,7 @@ export default function UniversalUserWorkspace({
               </div>
 
               {/* KPI Cards Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                 <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
                   <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">শিক্ষাগত ডিগ্রি</span>
                   <div className="text-2xl font-black text-slate-900 mt-1">{toBanglaNumber((formData.education || []).length)} টি</div>

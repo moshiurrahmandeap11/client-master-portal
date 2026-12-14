@@ -525,7 +525,7 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
               {tagline && (
                 <span
                   title={tagline}
-                  className="hidden 2xl:block text-[10px] font-medium text-slate-500 truncate max-w-[260px] mt-0.5 leading-tight"
+                  className="hidden lg:block text-[10px] font-medium text-slate-500 truncate max-w-[240px] mt-0.5 leading-tight"
                 >
                   {tagline}
                 </span>

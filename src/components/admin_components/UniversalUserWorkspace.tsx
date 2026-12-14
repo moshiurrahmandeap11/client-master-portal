@@ -117,19 +117,20 @@ const normalizeEducationRecord = (edu: any): EducationRecord => {
     edu?.marks ??
     (isNumericResultType ? rawResultType : '');
 
+  const rawBoardOrUni =
+    edu?.boardOrUni ||
+    edu?.boardUniversity ||
+    edu?.boardOrUniversity ||
+    edu?.institution ||
+    '';
+
   return {
     ...edu,
     level: normalizeEduLevel(edu?.level || edu?.degreeLevel || edu?.examLevel || edu?.exam || edu?.degree),
     degree: edu?.degree || edu?.examTitle || edu?.degreeName || edu?.examName || edu?.level || '',
-    boardOrUni:
-      edu?.boardOrUni ||
-      edu?.boardUniversity ||
-      edu?.boardOrUniversity ||
-      edu?.board ||
-      edu?.institution ||
-      edu?.university ||
-      edu?.institute ||
-      '',
+    board: edu?.board || '',
+    university: edu?.university || edu?.institute || '',
+    boardOrUni: rawBoardOrUni || [edu?.board, edu?.university || edu?.institute].filter(Boolean).join(' / '),
     year: String(edu?.year || edu?.passingYear || edu?.passYear || ''),
     result: resolvedResult !== undefined && resolvedResult !== null ? String(resolvedResult) : '',
     resultType: normalizedResultType as any,
@@ -1253,24 +1254,203 @@ export default function UniversalUserWorkspace({
                   <button
                     type="button"
                     onClick={() => {
+                      if (showEduModal && editingEduIndex === null) {
+                        setShowEduModal(false);
+                        return;
+                      }
                       setEditingEduIndex(null);
                       setTempEdu({
                         level: 'Honours',
-                        degree: 'B.Sc / BBA / BA',
-                        boardOrUni: 'ঢাকা বিশ্ববিদ্যালয়',
+                        degree: '',
+                        board: '',
+                        university: '',
+                        boardOrUni: '',
                         resultType: 'CGPA',
-                        result: '3.50',
+                        result: '',
                         year: '2024',
                         verificationStatus: 'VERIFIED'
                       });
                       setShowEduModal(true);
                     }}
-                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-2xs"
+                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-2xs cursor-pointer"
                   >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>নতুন শিক্ষা যোগ করুন</span>
+                    {showEduModal && editingEduIndex === null ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+                    <span>{showEduModal && editingEduIndex === null ? 'ফর্ম বন্ধ করুন' : 'নতুন শিক্ষা যোগ করুন'}</span>
                   </button>
                 </div>
+
+                {/* Inline Clean Education Add/Edit Form */}
+                {showEduModal && (
+                  <div className="p-4 sm:p-5 bg-slate-50 rounded-2xl border border-emerald-200/80 space-y-4 animate-in fade-in">
+                    <div className="flex items-center justify-between pb-2.5 border-b border-slate-200/80">
+                      <h4 className="font-bold text-xs sm:text-sm text-slate-900">
+                        {editingEduIndex !== null ? 'শিক্ষাগত যোগ্যতা সম্পাদনা' : 'নতুন শিক্ষাগত যোগ্যতা সংযোজন'}
+                      </h4>
+                      <button
+                        type="button"
+                        onClick={() => setShowEduModal(false)}
+                        className="p-1 text-slate-400 hover:text-slate-700 rounded-lg"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">ডিগ্রি স্তর (Level) *</label>
+                        <CustomSelect
+                          value={tempEdu.level || 'Honours'}
+                          onChange={(val: string) => setTempEdu({ ...tempEdu, level: val })}
+                          options={[
+                            { value: 'SSC', label: 'এসএসসি / দাখিল / সমমান' },
+                            { value: 'HSC', label: 'এইচএসসি / আলিম / সমমান' },
+                            { value: 'Diploma', label: 'ডিপ্লোমা (Diploma)' },
+                            { value: 'Honours', label: "স্নাতক / অনার্স (Bachelor's)" },
+                            { value: 'Masters', label: 'স্নাতকোত্তর / মাস্টার্স' },
+                            { value: 'PhD', label: 'পিএইচডি / ডক্টরেট' },
+                            { value: 'Other', label: 'অন্যান্য' }
+                          ]}
+                        />
+                      </div>
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">ডিগ্রির নাম (Degree Name) *</label>
+                        <input
+                          type="text"
+                          value={tempEdu.degree || ''}
+                          onChange={(e) => setTempEdu({ ...tempEdu, degree: e.target.value })}
+                          placeholder="যেমন: B.Sc in CSE বা Science"
+                          className="w-full px-3 py-2 bg-white rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">বোর্ড (Board)</label>
+                        <input
+                          type="text"
+                          value={tempEdu.board || ''}
+                          onChange={(e) => setTempEdu({ ...tempEdu, board: e.target.value })}
+                          placeholder="যেমন: ঢাকা বোর্ড, কারিগরি বোর্ড"
+                          className="w-full px-3 py-2 bg-white rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">বিশ্ববিদ্যালয় / প্রতিষ্ঠান (University / Institute)</label>
+                        <input
+                          type="text"
+                          value={tempEdu.university || ''}
+                          onChange={(e) => setTempEdu({ ...tempEdu, university: e.target.value })}
+                          placeholder="যেমন: ঢাকা বিশ্ববিদ্যালয়"
+                          className="w-full px-3 py-2 bg-white rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">পাসের সন (Passing Year)</label>
+                        <input
+                          type="text"
+                          value={tempEdu.year || ''}
+                          onChange={(e) => setTempEdu({ ...tempEdu, year: e.target.value })}
+                          placeholder="যেমন: 2024"
+                          className="w-full px-3 py-2 bg-white rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">ফলাফলের ধরন (Result Type)</label>
+                        <CustomSelect
+                          value={tempEdu.resultType || 'CGPA'}
+                          onChange={(val: string) => setTempEdu({ ...tempEdu, resultType: val as any })}
+                          options={[
+                            { value: 'CGPA', label: 'CGPA (আউট অফ ৪.০)' },
+                            { value: 'GPA', label: 'GPA (আউট অফ ৫.০)' },
+                            { value: 'DIVISION', label: '১ম / ২য় / ৩য় বিভাগ' },
+                            { value: 'CLASS', label: '১ম / ২য় শ্রেণি' },
+                            { value: 'PASS_FAIL', label: 'পাস / উত্তীর্ণ' }
+                          ]}
+                        />
+                      </div>
+                      <div>
+                        <label className="font-bold text-slate-700 block mb-1">ফলাফল / পয়েন্ট (Result) *</label>
+                        <input
+                          type="text"
+                          value={tempEdu.result || ''}
+                          onChange={(e) => setTempEdu({ ...tempEdu, result: e.target.value })}
+                          placeholder="যেমন: 3.75"
+                          className="w-full px-3 py-2 bg-white rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="font-bold text-slate-700 block mb-1">রোল নম্বর</label>
+                          <input
+                            type="text"
+                            value={tempEdu.roll || ''}
+                            onChange={(e) => setTempEdu({ ...tempEdu, roll: e.target.value })}
+                            className="w-full px-3 py-2 bg-white rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="font-bold text-slate-700 block mb-1">রেজিস্ট্রেশন</label>
+                          <input
+                            type="text"
+                            value={tempEdu.reg || ''}
+                            onChange={(e) => setTempEdu({ ...tempEdu, reg: e.target.value })}
+                            className="w-full px-3 py-2 bg-white rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="pt-2 border-t border-slate-200/80 flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowEduModal(false)}
+                        className="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold"
+                      >
+                        বাতিল
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const cleanBoard = String(tempEdu.board || '').trim();
+                          const cleanUni = String(tempEdu.university || '').trim();
+                          if (!tempEdu.degree?.trim() || (!cleanBoard && !cleanUni && !tempEdu.boardOrUni?.trim())) {
+                            showAlert('ডিগ্রির নাম এবং বোর্ড অথবা বিশ্ববিদ্যালয়ের নাম আবশ্যক!');
+                            return;
+                          }
+                          const combinedBoardUni = [cleanBoard, cleanUni].filter(Boolean).join(' / ') || tempEdu.boardOrUni || '';
+                          const currentList = [...(formData.education || [])];
+                          const normalizedEdu = {
+                            ...tempEdu,
+                            examTitle: tempEdu.degree,
+                            board: cleanBoard || undefined,
+                            university: cleanUni || undefined,
+                            boardOrUni: combinedBoardUni,
+                            boardUniversity: combinedBoardUni,
+                            boardOrUniversity: combinedBoardUni,
+                            institute: cleanUni || undefined,
+                            institutionName: cleanUni || undefined,
+                            passingYear: tempEdu.year,
+                            gpa: tempEdu.result,
+                            gpaCgpa: tempEdu.result ? Number(tempEdu.result) || tempEdu.result : undefined,
+                            rollNo: tempEdu.roll,
+                            rollNumber: tempEdu.roll,
+                            regNo: tempEdu.reg,
+                            registrationNumber: tempEdu.reg,
+                            regNumber: tempEdu.reg,
+                          } as EducationRecord;
+                          if (editingEduIndex !== null) {
+                            currentList[editingEduIndex] = normalizedEdu;
+                          } else {
+                            currentList.push(normalizedEdu);
+                          }
+                          updateField('education', currentList);
+                          setShowEduModal(false);
+                        }}
+                        className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold cursor-pointer"
+                      >
+                        {editingEduIndex !== null ? 'আপডেট করুন' : 'যোগ করুন'}
+                      </button>
+                    </div>
+                  </div>
+                )}
 
                 {/* Education List */}
                 {(formData.education && formData.education.length > 0) ? (
@@ -1289,8 +1469,11 @@ export default function UniversalUserWorkspace({
                               {edu.verificationStatus || 'PENDING'}
                             </span>
                           </div>
-                          <div className="text-slate-600">
-                            <strong>বোর্ড/বিশ্ববিদ্যালয়:</strong> {edu.boardOrUni} | <strong>পাসের সন:</strong> {edu.year || 'চলমান'}
+                          <div className="text-slate-600 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            {edu.board && <span><strong>বোর্ড:</strong> {edu.board}</span>}
+                            {edu.university && <span>{edu.board ? '| ' : ''}<strong>বিশ্ববিদ্যালয়:</strong> {edu.university}</span>}
+                            {!edu.board && !edu.university && <span><strong>বোর্ড/বিশ্ববিদ্যালয়:</strong> {edu.boardOrUni}</span>}
+                            <span>| <strong>পাসের সন:</strong> {edu.year || 'চলমান'}</span>
                           </div>
                           <div className="text-slate-600">
                             <strong>ফলাফল:</strong> {edu.result || 'অনির্ধারিত'} ({edu.resultType || 'CGPA'}) {edu.roll ? `| রোল: ${edu.roll}` : ''} {edu.reg ? `| রেজি: ${edu.reg}` : ''}
@@ -2348,171 +2531,7 @@ export default function UniversalUserWorkspace({
 
       </div>
 
-      {/* ============================================================== */}
-      {/* EDUCATION ADD/EDIT MODAL */}
-      {/* ============================================================== */}
-      {showEduModal && (
-        <div className="fixed inset-0 z-60 bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 animate-in fade-in">
-          <div className="bg-white rounded-3xl w-full max-w-xl p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h4 className="font-bold text-sm text-slate-900">
-                {editingEduIndex !== null ? 'শিক্ষাগত যোগ্যতা সম্পাদনা' : 'নতুন শিক্ষাগত যোগ্যতা সংযোজন'}
-              </h4>
-              <button onClick={() => setShowEduModal(false)} className="text-slate-400 hover:text-slate-700">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">ডিগ্রি স্তর (Level) *</label>
-                  <CustomSelect
-                    value={tempEdu.level || 'Honours'}
-                    onChange={(val: string) => setTempEdu({ ...tempEdu, level: val })}
-                    options={[
-                      { value: 'SSC', label: 'এসএসসি / দাখিল / সমমান' },
-                      { value: 'HSC', label: 'এইচএসসি / আলিম / সমমান' },
-                      { value: 'Diploma', label: 'ডিপ্লোমা (Diploma)' },
-                      { value: 'Honours', label: "স্নাতক / অনার্স (Bachelor's)" },
-                      { value: 'Masters', label: 'স্নাতকোত্তর / মাস্টার্স' },
-                      { value: 'PhD', label: 'পিএইচডি / ডক্টরেট' },
-                      { value: 'Other', label: 'অন্যান্য' }
-                    ]}
-                  />
-                </div>
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">ডিগ্রির নাম (Degree Name) *</label>
-                  <input
-                    type="text"
-                    value={tempEdu.degree || ''}
-                    onChange={(e) => setTempEdu({ ...tempEdu, degree: e.target.value })}
-                    placeholder="যেমন: B.Sc in CSE"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">বোর্ড / বিশ্ববিদ্যালয় *</label>
-                  <input
-                    type="text"
-                    value={tempEdu.boardOrUni || ''}
-                    onChange={(e) => setTempEdu({ ...tempEdu, boardOrUni: e.target.value })}
-                    placeholder="যেমন: ঢাকা বিশ্ববিদ্যালয়"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">পাসের সন (Passing Year)</label>
-                  <input
-                    type="text"
-                    value={tempEdu.year || ''}
-                    onChange={(e) => setTempEdu({ ...tempEdu, year: e.target.value })}
-                    placeholder="যেমন: 2024"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">ফলাফলের ধরন (Result Type)</label>
-                  <CustomSelect
-                    value={tempEdu.resultType || 'CGPA'}
-                    onChange={(val: string) => setTempEdu({ ...tempEdu, resultType: val as any })}
-                    options={[
-                      { value: 'CGPA', label: 'CGPA (আউট অফ ৪.০)' },
-                      { value: 'GPA', label: 'GPA (আউট অফ ৫.০)' },
-                      { value: 'DIVISION', label: '১ম / ২য় / ৩য় বিভাগ' },
-                      { value: 'CLASS', label: '১ম / ২য় শ্রেণি' },
-                      { value: 'PASS_FAIL', label: 'পাস / উত্তীর্ণ' }
-                    ]}
-                  />
-                </div>
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">ফলাফল / পয়েন্ট (Result) *</label>
-                  <input
-                    type="text"
-                    value={tempEdu.result || ''}
-                    onChange={(e) => setTempEdu({ ...tempEdu, result: e.target.value })}
-                    placeholder="যেমন: 3.75"
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">রোল নম্বর (Roll No)</label>
-                  <input
-                    type="text"
-                    value={tempEdu.roll || ''}
-                    onChange={(e) => setTempEdu({ ...tempEdu, roll: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="font-bold text-slate-700 block mb-1">রেজিস্ট্রেশন নম্বর (Reg No)</label>
-                  <input
-                    type="text"
-                    value={tempEdu.reg || ''}
-                    onChange={(e) => setTempEdu({ ...tempEdu, reg: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 focus:outline-none"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-3 border-t flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setShowEduModal(false)}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold"
-              >
-                বাতিল
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (!tempEdu.degree?.trim() || !tempEdu.boardOrUni?.trim()) {
-                    showAlert('ডিগ্রি ও বিশ্ববিদ্যালয়ের নাম আবশ্যক!');
-                    return;
-                  }
-                  const currentList = [...(formData.education || [])];
-                  const normalizedEdu = {
-                    ...tempEdu,
-                    examTitle: tempEdu.degree,
-                    board: tempEdu.boardOrUni,
-                    boardUniversity: tempEdu.boardOrUni,
-                    boardOrUniversity: tempEdu.boardOrUni,
-                    institution: tempEdu.boardOrUni,
-                    passingYear: tempEdu.year,
-                    gpa: tempEdu.result,
-                    gpaCgpa: tempEdu.result ? Number(tempEdu.result) || tempEdu.result : undefined,
-                    rollNo: tempEdu.roll,
-                    rollNumber: tempEdu.roll,
-                    regNo: tempEdu.reg,
-                    registrationNumber: tempEdu.reg,
-                    regNumber: tempEdu.reg,
-                  } as EducationRecord;
-                  if (editingEduIndex !== null) {
-                    currentList[editingEduIndex] = normalizedEdu;
-                  } else {
-                    currentList.push(normalizedEdu);
-                  }
-                  updateField('education', currentList);
-                  setShowEduModal(false);
-                }}
-                className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold"
-              >
-                নিশ্চিত করুন
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Experience Modal */}
 
       {/* ============================================================== */}
       {/* EXPERIENCE ADD/EDIT MODAL */}

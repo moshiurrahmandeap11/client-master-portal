@@ -163,6 +163,7 @@ function ProfilePageContent() {
   const [eduLevel, setEduLevel] = useState('স্নাতক (অনার্স)');
   const [eduDegree, setEduDegree] = useState('');
   const [eduBoard, setEduBoard] = useState('');
+  const [eduUniversity, setEduUniversity] = useState('');
   const [eduRoll, setEduRoll] = useState('');
   const [eduReg, setEduReg] = useState('');
   const [eduYear, setEduYear] = useState('2021');
@@ -639,11 +640,15 @@ function ProfilePageContent() {
     if (!eduDegree || !eduResult) return;
     setIsSavingEdu(true);
     try {
+      const cleanBoard = eduBoard.trim();
+      const cleanUni = eduUniversity.trim();
       const newEdu: EducationRecord = {
         id: 'EDU-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
         level: eduLevel,
         degree: eduDegree,
-        boardOrUni: eduBoard || 'অন্যান্য',
+        board: cleanBoard || undefined,
+        university: cleanUni || undefined,
+        boardOrUni: [cleanBoard, cleanUni].filter(Boolean).join(' / ') || 'অন্যান্য',
         roll: eduRoll || 'N/A',
         reg: eduReg || 'N/A',
         year: eduYear,
@@ -1906,14 +1911,24 @@ function ProfilePageContent() {
                     />
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                      <label className="font-bold text-slate-700 block mb-1">বোর্ড / বিশ্ববিদ্যালয়</label>
+                      <label className="font-bold text-slate-700 block mb-1">বোর্ড (Board)</label>
+                      <Input
+                        type="text"
+                        placeholder="যেমন: ঢাকা বোর্ড, মাদরাসা বোর্ড"
+                        value={eduBoard}
+                        onChange={(e) => setEduBoard(e.target.value)}
+                        className="bg-slate-50 border-slate-200 rounded-xl font-medium text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="font-bold text-slate-700 block mb-1">বিশ্ববিদ্যালয় / প্রতিষ্ঠান (University)</label>
                       <Input
                         type="text"
                         placeholder="যেমন: ঢাকা বিশ্ববিদ্যালয়"
-                        value={eduBoard}
-                        onChange={(e) => setEduBoard(e.target.value)}
+                        value={eduUniversity}
+                        onChange={(e) => setEduUniversity(e.target.value)}
                         className="bg-slate-50 border-slate-200 rounded-xl font-medium text-xs"
                       />
                     </div>
@@ -2025,7 +2040,9 @@ function ProfilePageContent() {
                     </div>
                   )}
                   <div className="text-xs text-slate-600 flex flex-wrap items-center gap-3 pt-1">
-                    <span>প্রতিষ্ঠান/বোর্ড: <strong>{edu.boardOrUni}</strong></span>
+                    {edu.board && <span>বোর্ড: <strong>{edu.board}</strong></span>}
+                    {edu.university && <span>বিশ্ববিদ্যালয়: <strong>{edu.university}</strong></span>}
+                    {!edu.board && !edu.university && <span>প্রতিষ্ঠান/বোর্ড: <strong>{edu.boardOrUni}</strong></span>}
                     <span>•</span>
                     <span>রোল: {edu.roll}</span>
                     <span>•</span>

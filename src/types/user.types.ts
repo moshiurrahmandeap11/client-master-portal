@@ -14,6 +14,12 @@ export interface EducationRecord {
   degree: string;
 
 
+  board?: string;
+
+
+  university?: string;
+
+
   boardOrUni: string;
 
 

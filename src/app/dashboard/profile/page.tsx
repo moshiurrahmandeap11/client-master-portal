@@ -2281,7 +2281,7 @@ function ProfilePageContent() {
               className="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5 self-start sm:self-auto shrink-0 cursor-pointer"
             >
               {showAddSkillForm ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
-              <span>{showAddSkillForm ? 'ফর্ম বন্ধ করুন' : '+ নতুন স্কিল যুক্ত করুন'}</span>
+              <span>{showAddSkillForm ? 'ফর্ম বন্ধ করুন' : 'নতুন স্কিল যুক্ত করুন'}</span>
             </button>
           </div>
 
@@ -2413,7 +2413,7 @@ function ProfilePageContent() {
               className="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5 self-start sm:self-auto shrink-0 cursor-pointer"
             >
               {showAddExpForm ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
-              <span>{showAddExpForm ? 'ফর্ম বন্ধ করুন' : '+ নতুন কাজের অভিজ্ঞতা যুক্ত করুন'}</span>
+              <span>{showAddExpForm ? 'ফর্ম বন্ধ করুন' : 'নতুন কাজের অভিজ্ঞতা যুক্ত করুন'}</span>
             </button>
           </div>
 

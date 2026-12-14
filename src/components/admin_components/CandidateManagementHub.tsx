@@ -271,15 +271,16 @@ export default function CandidateManagementHub({
     };
 
     return candidates.filter(c => {
-      const q = searchTerm.toLowerCase();
+      const q = searchTerm.trim().toLowerCase();
+      const qClean = q.replace(/^@+/, '');
       const matchesSearch = 
-        !q ||
+        !qClean ||
         (c.name && c.name.toLowerCase().includes(q)) ||
-        (c.nameBn && c.nameBn.includes(q)) ||
-        (c.phone && c.phone.includes(q)) ||
+        (c.nameBn && c.nameBn.includes(searchTerm.trim())) ||
+        (c.phone && c.phone.includes(qClean)) ||
         (c.email && c.email.toLowerCase().includes(q)) ||
-        (c.nid && c.nid.includes(q)) ||
-        (c.username && c.username.toLowerCase().includes(q)) ||
+        (c.nid && c.nid.includes(qClean)) ||
+        (c.username && c.username.toLowerCase().includes(qClean)) ||
         (c.district && c.district.toLowerCase().includes(q));
 
       const distLower = String(c.district || '').toLowerCase();

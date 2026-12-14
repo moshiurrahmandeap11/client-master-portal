@@ -2,6 +2,7 @@
 
 
 import { showAlert, showConfirm } from '@/lib/sweetalert';
+import UsernameAvailabilityInput from '@/components/shared/UsernameAvailabilityInput';
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import {
@@ -214,6 +215,7 @@ export default function UniversalUserWorkspace({
   // UI Loading & Save States
   const [loading, setLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isUsernameValid, setIsUsernameValid] = useState(true);
   const [saveSuccessToast, setSaveSuccessToast] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -425,6 +427,10 @@ export default function UniversalUserWorkspace({
   // Save Candidate Changes
   const handleSave = async (extraPayload?: any, customSuccessMsg?: string) => {
     if (!candidateId) return;
+    if (!extraPayload && !isUsernameValid) {
+      setSaveError('অনুগ্রহ করে একটি সঠিক ও ব্যবহারযোগ্য ইউজারনেম দিন।');
+      return;
+    }
     setIsSaving(true);
     setSaveError(null);
     setSaveSuccessToast(null);
@@ -828,6 +834,18 @@ export default function UniversalUserWorkspace({
                       className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
                     />
                   </div>
+                </div>
+
+                <div>
+                  <UsernameAvailabilityInput
+                    value={formData.username || ''}
+                    initialUsername={initialData?.username || ''}
+                    excludeId={candidateId || undefined}
+                    onChange={(nextUsername) => updateField('username', nextUsername)}
+                    onValidityChange={setIsUsernameValid}
+                    label="ইউজারনেম (Username)"
+                    inputClassName="bg-white border-slate-300 py-2"
+                  />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

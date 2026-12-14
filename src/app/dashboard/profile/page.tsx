@@ -39,6 +39,7 @@ import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDas
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { CustomSelect } from '@/components/ui/Select';
+import UsernameAvailabilityInput from '@/components/shared/UsernameAvailabilityInput';
 import { CandidateProfile, EducationRecord, ExperienceRecord } from '@/types';
 import { emptyCandidateProfile as mockUserProfile } from '@/data/candidateDefaults';
 import { BD_DIVISIONS_EN, BD_DIVISIONS_MAP, getAllDistrictsList, getDivisionForDistrict, getDistrictsForDivision, getUpazilasForDistrict, normalizeToEnglishDistrict, normalizeToEnglishDivision } from '@/constants';
@@ -99,6 +100,7 @@ function ProfilePageContent() {
   const [newSkillName, setNewSkillName] = useState('');
   const [newSkillProficiency, setNewSkillProficiency] = useState<'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | 'EXPERT'>('INTERMEDIATE');
   const [isSavingSkill, setIsSavingSkill] = useState(false);
+  const [isUsernameValid, setIsUsernameValid] = useState(true);
 
   // Experience state
   const [newExpDesignation, setNewExpDesignation] = useState('');
@@ -578,6 +580,11 @@ function ProfilePageContent() {
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (!isUsernameValid) {
+      showError('অনুগ্রহ করে একটি সঠিক ও ব্যবহারযোগ্য ইউজারনেম দিন।', 'অবৈধ ইউজারনেম');
+      return;
+    }
 
     const normalizedNid = toEnDigits(String(profile.nid || '')).replace(/\D/g, '');
     if (![10, 13, 17].includes(normalizedNid.length)) {
@@ -1117,6 +1124,17 @@ function ProfilePageContent() {
       {activeTab === 'personal' && (
         <form onSubmit={handleSaveProfile} className="bg-white/90 backdrop-blur-md p-6 sm:p-8 rounded-2xl border border-slate-200/80 shadow-xs space-y-6" suppressHydrationWarning>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
+            <div className="md:col-span-2">
+              <UsernameAvailabilityInput
+                value={profile.username ?? ''}
+                initialUsername={candidateProfile?.username || ''}
+                excludeId={profile.id || candidateProfile?.id}
+                onChange={(nextUsername) => setProfile({ ...profile, username: nextUsername })}
+                onValidityChange={setIsUsernameValid}
+                label="ইউজারনেম (Username — অটো-জেনারেটেড, চাইলে পরিবর্তন করতে পারবেন)"
+              />
+            </div>
+
             <div className="space-y-1.5">
               <label className="font-bold text-slate-700">পূর্ণ নাম (ইংরেজি ক্যাপিটাল লেটার)<RequiredStar /></label>
               <Input

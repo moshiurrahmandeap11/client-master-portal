@@ -766,20 +766,30 @@ export const storage = {
       if (req.includes('স্নাতক') && (req.includes('স্নাতকোত্তর') || req.includes('মাস্টার্স'))) {
         return hasHonours || hasMasters;
       }
-      if (/(স্নাতকোত্তর|মাস্টার্স|masters|msc|mba)/i.test(req)) return hasMasters;
-      if (/(স্নাতক|ডিগ্রি|honours|বিএসসি|bachelor|bsc|bba|graduate)/i.test(req)) return hasHonours || hasMasters;
+      if (/(স্নাতকোত্তর|মাস্টার্স|masters|msc|m\.sc|mba|m\.com)/i.test(req)) return hasMasters;
+      if (/(স্নাতক|ডিগ্রি|honours|honors|অনার্স|বিএসসি|bachelor|bsc|b\.sc|bba|b\.com|bcom|graduation|graduate|৯ম\s*গ্রেড|9th\s*grade)/i.test(req)) {
+        return hasHonours || hasMasters;
+      }
       if (/(ডিপ্লোমা|diploma)/i.test(req)) return hasDiploma || hasHonours || hasMasters;
       if (/(hsc|এইচএসসি|উচ্চ মাধ্যমিক|আলিম)/i.test(req)) return hasHsc || hasDiploma || hasHonours || hasMasters;
       if (/(ssc|এসএসসি|মাধ্যমিক|দাখিল)/i.test(req)) return hasSsc || hasHsc || hasDiploma || hasHonours || hasMasters;
       return true;
     };
 
-    const eduMeets = checkDegreeMeets(job.minEducation);
+    const jobMinEdu = [
+      job.minEducation,
+      (job as any).eligibility?.minEducation,
+      job.title,
+      job.grade,
+    ]
+      .filter(Boolean)
+      .join(' ');
+    const eduMeets = checkDegreeMeets(jobMinEdu);
     if (eduMeets) {
-      reasons.push('প্রয়োজনীয় শিক্ষাগত ডিগ্রির যোগ্যতা পূরণ হয়েছে (প্রয়োজন: ' + job.minEducation + ')');
+      reasons.push('প্রয়োজনীয় শিক্ষাগত ডিগ্রির যোগ্যতা পূরণ হয়েছে (প্রয়োজন: ' + (job.minEducation || 'নির্ধারিত') + ')');
     } else {
       isEligible = false;
-      reasons.push('ন্যূনতম শিক্ষাগত ডিগ্রি মেলেনি (প্রয়োজন: ' + job.minEducation + ')');
+      reasons.push('ন্যূনতম শিক্ষাগত ডিগ্রি মেলেনি (প্রয়োজন: ' + (job.minEducation || 'স্নাতক/সমমান') + ')');
     }
 
     // 3.5 District Quota Check
@@ -853,7 +863,10 @@ export const storage = {
 
     if (job.positions && job.positions.length > 0) {
       positionsEvaluated = job.positions.map(pos => {
-        const meetsPosDegree = checkDegreeMeets(pos.minEducation);
+        const posReqText = [pos.minEducation, pos.title, pos.grade, !pos.minEducation ? jobMinEdu : '']
+          .filter(Boolean)
+          .join(' ');
+        const meetsPosDegree = checkDegreeMeets(posReqText);
         const meetsGeneralReqs = ageMeets && districtMeets && resultCriteriaPassed && (!disallowThird || !hasThirdDivision) && (requiredFirsts === 0 || firstDivisionsCount >= requiredFirsts);
         const posEligible = meetsPosDegree && meetsGeneralReqs;
 

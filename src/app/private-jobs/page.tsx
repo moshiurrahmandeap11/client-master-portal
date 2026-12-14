@@ -1,6 +1,9 @@
 import React from 'react';
 import { Metadata } from 'next';
 import JobListingView from '@/components/jobs_components/JobListingView';
+import { serverApi } from '@/lib/server-api';
+
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: 'বেসরকারি, কর্পোরেট ও আইটি চাকরির খবর ২০২৬ | চাকরি সেবা',
@@ -18,7 +21,8 @@ export const metadata: Metadata = {
   }
 };
 
-export default function PrivateJobsPage() {
+export default async function PrivateJobsPage() {
+  const initialJobs = await serverApi.getPublicJobs(200);
   return (
     <JobListingView
       title="বেসরকারি, কর্পোরেট ও আইটি চাকরির খবর ২০২৬"
@@ -29,6 +33,7 @@ export default function PrivateJobsPage() {
         { label: "বেসরকারি চাকরি", href: "/private-jobs" }
       ]}
       filterType="private"
+      initialJobs={initialJobs}
       canonicalUrl="https://job-portal.moshiur.pro/private-jobs"
       seoTextContent={{
         heading: "বেসরকারি ও কর্পোরেট প্রতিষ্ঠানে আকর্ষণীয় ক্যারিয়ার",

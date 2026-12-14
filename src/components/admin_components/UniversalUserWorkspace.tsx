@@ -150,6 +150,19 @@ const getQuotaLabel = (q?: string | null): string => {
   return QUOTA_OPTIONS.find((o) => o.value === norm)?.label || 'সাধারণ (কোনো কোটা নেই)';
 };
 
+const getEntryLabel = (entry: any): string => {
+  if (typeof entry === 'string') return entry;
+  if (entry && typeof entry === 'object') {
+    return String(entry.name || entry.title || entry.label || entry.skill || entry.language || '');
+  }
+  return '';
+};
+
+const normalizeSkillOrLangList = (list: any): string[] => {
+  if (!Array.isArray(list)) return [];
+  return list.map(getEntryLabel).filter((s) => s.trim().length > 0);
+};
+
 export interface UniversalUserWorkspaceProps {
   candidateId: string | null;
   isOpen: boolean;
@@ -261,6 +274,8 @@ export default function UniversalUserWorkspace({
           quota: normalizeQuotaValue(data.candidate.quota),
           address: data.candidate.address || data.candidate.presentAddress || '',
           experiences: data.candidate.experiences || data.candidate.workExperiences || [],
+          skills: Array.isArray(data.candidate.skills) ? data.candidate.skills : [],
+          languages: Array.isArray(data.candidate.languages) ? data.candidate.languages : [],
           education: rawEdu.map(normalizeEducationRecord),
         };
         setFormData(normalizedCandidate);
@@ -420,6 +435,8 @@ export default function UniversalUserWorkspace({
         quota: normalizeQuotaValue(formData.quota),
         presentAddress: formData.address || (formData as any).presentAddress || '',
         workExperiences: formData.experiences || (formData as any).workExperiences || [],
+        skills: normalizeSkillOrLangList(formData.skills),
+        languages: normalizeSkillOrLangList(formData.languages),
         ...(extraPayload || {})
       };
 
@@ -1262,9 +1279,18 @@ export default function UniversalUserWorkspace({
                 <div className="space-y-3">
                   <label className="text-xs font-bold text-slate-700 block">প্রফেশনাল স্কিলস (Technical & Professional Skills)</label>
                   <div className="flex items-center gap-2 flex-wrap min-h-12 p-3 bg-slate-50 rounded-2xl border border-slate-200">
-                    {(formData.skills || []).map((sk, sIdx) => (
-                      <span key={sIdx} className="inline-flex items-center gap-1.5 px-3 py-1 bg-white text-emerald-900 border border-emerald-200 rounded-xl text-xs font-bold shadow-2xs">
-                        <span>{sk}</span>
+                    {(formData.skills || []).map((sk: any, sIdx: number) => {
+                      const label = getEntryLabel(sk);
+                      if (!label) return null;
+                      const prof = sk && typeof sk === 'object' ? sk.proficiency : '';
+                      return (
+                      <span key={sk?.id || sIdx} className="inline-flex items-center gap-1.5 px-3 py-1 bg-white text-emerald-900 border border-emerald-200 rounded-xl text-xs font-bold shadow-2xs">
+                        <span>{label}</span>
+                        {prof && (
+                          <span className="text-[10px] font-semibold px-1.5 py-0.2 bg-emerald-50 text-emerald-700 rounded">
+                            {prof}
+                          </span>
+                        )}
                         <button
                           type="button"
                           onClick={() => {
@@ -1272,11 +1298,13 @@ export default function UniversalUserWorkspace({
                             updateField('skills', updated);
                           }}
                           className="hover:text-rose-600 transition-colors"
+                          aria-label={`${label} মুছুন`}
                         >
                           <X className="w-3 h-3" />
                         </button>
                       </span>
-                    ))}
+                      );
+                    })}
                   </div>
 
                   <div className="flex items-center gap-2">
@@ -1315,9 +1343,18 @@ export default function UniversalUserWorkspace({
                 <div className="space-y-3 pt-4 border-t border-slate-100">
                   <label className="text-xs font-bold text-slate-700 block">ভাষা পারদর্শিতা (Languages)</label>
                   <div className="flex items-center gap-2 flex-wrap min-h-12 p-3 bg-slate-50 rounded-2xl border border-slate-200">
-                    {(formData.languages || ['বাংলা', 'English']).map((lang, lIdx) => (
-                      <span key={lIdx} className="inline-flex items-center gap-1.5 px-3 py-1 bg-white text-slate-900 border border-slate-300 rounded-xl text-xs font-bold shadow-2xs">
-                        <span>{lang}</span>
+                    {(formData.languages && formData.languages.length > 0 ? formData.languages : ['বাংলা', 'English']).map((lang: any, lIdx: number) => {
+                      const label = getEntryLabel(lang);
+                      if (!label) return null;
+                      const prof = lang && typeof lang === 'object' ? lang.proficiency : '';
+                      return (
+                      <span key={lang?.id || lIdx} className="inline-flex items-center gap-1.5 px-3 py-1 bg-white text-slate-900 border border-slate-300 rounded-xl text-xs font-bold shadow-2xs">
+                        <span>{label}</span>
+                        {prof && (
+                          <span className="text-[10px] font-semibold px-1.5 py-0.2 bg-slate-100 text-slate-600 rounded">
+                            {prof}
+                          </span>
+                        )}
                         <button
                           type="button"
                           onClick={() => {
@@ -1325,11 +1362,13 @@ export default function UniversalUserWorkspace({
                             updateField('languages', updated);
                           }}
                           className="hover:text-rose-600 transition-colors"
+                          aria-label={`${label} মুছুন`}
                         >
                           <X className="w-3 h-3" />
                         </button>
                       </span>
-                    ))}
+                      );
+                    })}
                   </div>
 
                   <div className="flex items-center gap-2">

@@ -608,9 +608,14 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
       String(job.category || '').toLowerCase(),
     );
 
+  const isAuditNegativeReason = (reason: string): boolean =>
+    /পূরণ হয়নি|অযোগ্য|অনুপযুক্ত|অনুপস্থিত|অসম্পূর্ণ|অতিরিক্ত|প্রয়োজন|দেওয়া হয়নি|যুক্ত করা হয়নি|সতর্কতা|বাকি|missing|required|not eligible/i.test(
+      String(reason || ''),
+    );
+
   const resolveAuditFixUrl = (reason: string): string => {
     const r = String(reason || '').toLowerCase();
-    if (/জন্ম|বয়স|dob|age/.test(r)) return '/dashboard/profile?tab=personal&focus=dob';
+    if (/জন্ম|বয়স|dob|age|missing_dob/.test(r)) return '/dashboard/profile?tab=personal&focus=dob';
     if (/জেলা|ঠিকানা|district/.test(r)) return '/dashboard/profile?tab=personal&focus=district';
     if (/শিক্ষা|যোগ্যতা|ডিগ্রি|স্নাতক|এইচএসসি|এসএসসি|education/.test(r)) return '/dashboard/profile?tab=education';
     if (/কোটা|quota/.test(r)) return '/dashboard/profile?tab=quota';
@@ -626,7 +631,25 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
   const formatSafeBnDate = (val?: string) => {
     if (!val) return '';
     const str = String(val).trim();
-    if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
+    const ymdMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (ymdMatch) {
+      const months = [
+        'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
+        'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর',
+      ];
+      if (str.includes('T')) {
+        const ms = Date.parse(str);
+        if (!Number.isNaN(ms)) {
+          const bd = new Date(ms + 6 * 60 * 60 * 1000);
+          return `${toBn(bd.getUTCDate())} ${months[bd.getUTCMonth()]} ${toBn(bd.getUTCFullYear())}`;
+        }
+      }
+      const year = Number(ymdMatch[1]);
+      const monthIdx = Number(ymdMatch[2]) - 1;
+      const day = Number(ymdMatch[3]);
+      if (monthIdx >= 0 && monthIdx < 12) {
+        return `${toBn(day)} ${months[monthIdx]} ${toBn(year)}`;
+      }
       return toBn(formatDateBn(str));
     }
     return toBn(str);
@@ -971,25 +994,30 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
         </div>
 
         {/* Smart Candidate Eligibility Audit Section (Logged-in Users Only) */}
-        {auth.isLoggedIn && userEvaluation && (
+        {auth.isLoggedIn && userEvaluation && (() => {
+          const hasNegReason = userEvaluation.reasons.some(isAuditNegativeReason);
+          const needsProfileUpdate = userEvaluation.status !== 'eligible' || hasNegReason;
+          const firstNegReason = userEvaluation.reasons.find(isAuditNegativeReason) || '';
+          const headerFixHref = resolveAuditFixUrl(firstNegReason);
+          return (
           <div className="mt-5 sm:mt-8 pt-4 sm:pt-6 border-t border-slate-100">
             <div className={`p-3.5 sm:p-6 rounded-2xl sm:rounded-3xl border shadow-xs transition-all duration-300 ${
-              userEvaluation.status === 'eligible' 
-                ? 'bg-emerald-50/80 border-emerald-300' 
+              !needsProfileUpdate
+                ? 'bg-emerald-50/80 border-emerald-300'
                 : 'bg-red-50/80 border-red-300'
             }`}>
               {/* Header Summary Row (100% Mobile Responsive & Zero Cut-off) */}
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0">
                 <div className="flex items-start gap-2.5 sm:gap-3 min-w-0 flex-1">
                   <div className={`w-9 h-9 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center shrink-0 shadow-sm mt-0.5 sm:mt-0 ${
-                    userEvaluation.status === 'eligible' ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'
+                    !needsProfileUpdate ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'
                   }`}>
-                    {userEvaluation.status === 'eligible' ? <CheckCircle2 className="w-5 h-5 sm:w-6 sm:h-6" /> : <AlertTriangle className="w-5 h-5 sm:w-6 sm:h-6" />}
+                    {!needsProfileUpdate ? <CheckCircle2 className="w-5 h-5 sm:w-6 sm:h-6" /> : <AlertTriangle className="w-5 h-5 sm:w-6 sm:h-6" />}
                   </div>
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-1 sm:gap-2">
                       <span className={`px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-black inline-flex items-center leading-normal ${
-                        userEvaluation.status === 'eligible' ? 'bg-emerald-200 text-emerald-950' : 'bg-rose-200 text-rose-950'
+                        !needsProfileUpdate ? 'bg-emerald-200 text-emerald-950' : 'bg-rose-200 text-rose-950'
                       }`}>
                         {toBn(userEvaluation.statusLabel)}
                       </span>
@@ -1003,7 +1031,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                   </div>
                 </div>
 
-                {/* Actions: 1-Click Apply if eligible, Update Profile if ineligible, and Dropdown Toggle Button */}
+                {/* Actions: 1-Click Apply if eligible, Update Profile if ineligible/incomplete, and Dropdown Toggle Button */}
                 <div className="flex flex-wrap items-center gap-2 self-start sm:self-center shrink-0 w-full sm:w-auto pt-1 sm:pt-0">
                   {userEvaluation.status === 'eligible' && !isExpired && (
                     <Link
@@ -1015,30 +1043,24 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                     </Link>
                   )}
 
-                  {userEvaluation.status !== 'eligible' && (() => {
-                    const firstNeg = userEvaluation.reasons.find((r) =>
-                      r.includes('পূরণ হয়নি') || r.includes('অযোগ্য') || r.includes('অনুপযুক্ত') || r.includes('অনুপস্থিত') || r.includes('অসম্পূর্ণ') || r.includes('অতিরিক্ত'),
-                    );
-                    const fixHref = resolveAuditFixUrl(firstNeg || '');
-                    return (
-                      <Link
-                        href={fixHref}
-                        className="px-3.5 py-2 bg-rose-700 hover:bg-rose-800 text-white text-xs font-black rounded-xl shadow-sm transition-all flex items-center justify-center gap-1.5 shrink-0"
-                      >
-                        <span>প্রোফাইল আপডেট করুন</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
-                    );
-                  })()}
+                  {needsProfileUpdate && (
+                    <Link
+                      href={headerFixHref}
+                      className="px-3.5 py-2 bg-rose-700 hover:bg-rose-800 text-white text-xs font-black rounded-xl shadow-sm transition-all flex items-center justify-center gap-1.5 shrink-0"
+                    >
+                      <span>প্রোফাইল আপডেট করুন</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  )}
 
                   <button
                     type="button"
                     onClick={() => setShowAuditDetails(!showAuditDetails)}
                     className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 border shadow-2xs whitespace-nowrap ${
-                      userEvaluation.status === 'eligible'
+                      !needsProfileUpdate
                         ? 'bg-white hover:bg-emerald-50 text-emerald-800 border-emerald-300'
                         : 'bg-white hover:bg-rose-50 text-rose-800 border-rose-300'
-                    } ${userEvaluation.status !== 'eligible' ? 'w-full sm:w-auto' : ''}`}
+                    } ${needsProfileUpdate ? 'w-full sm:w-auto' : ''}`}
                   >
                     <span>{showAuditDetails ? 'সংক্ষিপ্ত করুন' : 'বিস্তারিত অডিট দেখুন'}</span>
                     <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${showAuditDetails ? 'rotate-180' : ''}`} />
@@ -1079,7 +1101,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                   {/* Small Red Warning Badges & Green Chips */}
                   <div className="space-y-1.5">
                     {userEvaluation.reasons.map((r, rIdx) => {
-                      const isNegative = r.includes('পূরণ হয়নি') || r.includes('অযোগ্য') || r.includes('অনুপযুক্ত') || r.includes('অনুপস্থিত') || r.includes('অসম্পূর্ণ') || r.includes('অতিরিক্ত');
+                      const isNegative = isAuditNegativeReason(r);
                       if (isNegative) {
                         const fixUrl = resolveAuditFixUrl(r);
                         return (
@@ -1111,7 +1133,8 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
               )}
             </div>
           </div>
-        )}
+          );
+        })()}
 
       </div>
 
@@ -2145,7 +2168,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                       {rel.categoryLabel || 'সরকারি'}
                     </span>
                     <span className="text-[11px] font-mono text-slate-500 font-bold">
-                      {rel.totalPosts || 1}টি পদ
+                      {toBn(rel.totalPosts || 1)}টি পদ
                     </span>
                   </div>
                   <h3 className="text-sm font-black text-slate-900 group-hover:text-emerald-700 transition-colors line-clamp-2 leading-snug">
@@ -2159,7 +2182,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                 <div className="pt-3 mt-3 border-t border-slate-100 flex items-center justify-between text-[11px]">
                   <span className="text-rose-600 font-bold flex items-center gap-1">
                     <Clock className="w-3 h-3" />
-                    <span>{rel.deadline || 'চলমান'}</span>
+                    <span>{formatSafeBnDate(rel.deadline) || 'চলমান'}</span>
                   </span>
                   <span className="text-emerald-700 font-bold group-hover:translate-x-0.5 transition-transform flex items-center gap-0.5">
                     বিস্তারিত দেখুন →

@@ -129,6 +129,27 @@ const normalizeEducationRecord = (edu: any): EducationRecord => {
   };
 };
 
+const QUOTA_OPTIONS = [
+  { value: 'none', label: 'সাধারণ (কোনো কোটা নেই)' },
+  { value: 'freedom_fighter', label: 'মুক্তিযোদ্ধা কোটা' },
+  { value: 'disabled', label: 'প্রতিবন্ধী কোটা' },
+  { value: 'tribal', label: 'ক্ষুদ্র নৃগোষ্ঠী কোটা' },
+  { value: 'ansar', label: 'আনসার ও ভিডিপি কোটা' },
+  { value: 'orphan', label: 'এতিম / নিবাসী কোটা' },
+  { value: 'departmental', label: 'বিভাগীয় প্রার্থী কোটা (৩৫ বছর)' },
+];
+
+const normalizeQuotaValue = (q?: string | null): string => {
+  const val = String(q || 'none').trim().toLowerCase();
+  if (val === 'ethnic_minority') return 'tribal';
+  return QUOTA_OPTIONS.some((o) => o.value === val) ? val : 'none';
+};
+
+const getQuotaLabel = (q?: string | null): string => {
+  const norm = normalizeQuotaValue(q);
+  return QUOTA_OPTIONS.find((o) => o.value === norm)?.label || 'সাধারণ (কোনো কোটা নেই)';
+};
+
 export interface UniversalUserWorkspaceProps {
   candidateId: string | null;
   isOpen: boolean;
@@ -237,6 +258,9 @@ export default function UniversalUserWorkspace({
           : [];
         const normalizedCandidate = {
           ...data.candidate,
+          quota: normalizeQuotaValue(data.candidate.quota),
+          address: data.candidate.address || data.candidate.presentAddress || '',
+          experiences: data.candidate.experiences || data.candidate.workExperiences || [],
           education: rawEdu.map(normalizeEducationRecord),
         };
         setFormData(normalizedCandidate);
@@ -393,6 +417,9 @@ export default function UniversalUserWorkspace({
     try {
       const payload = {
         ...formData,
+        quota: normalizeQuotaValue(formData.quota),
+        presentAddress: formData.address || (formData as any).presentAddress || '',
+        workExperiences: formData.experiences || (formData as any).workExperiences || [],
         ...(extraPayload || {})
       };
 
@@ -524,7 +551,7 @@ export default function UniversalUserWorkspace({
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-[11px] font-mono font-bold bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-lg border border-slate-200">
-                  ID: {formData.id || candidateId}
+                  ID: CS-{String(formData.id || candidateId || '').slice(0, 8).toUpperCase()}
                 </span>
                 <span className={`text-[11px] font-bold px-2 py-0.5 rounded-lg ${
                   formData.accountStatus === 'active' || !formData.accountStatus ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
@@ -744,7 +771,7 @@ export default function UniversalUserWorkspace({
                   </div>
                   <div className="p-3 bg-slate-50 rounded-xl border border-slate-200">
                     <span className="text-slate-400 block text-[10px] font-bold uppercase">বিশেষ কোটা</span>
-                    <span className="text-emerald-800 font-bold text-xs mt-0.5 block">{formData.quota || 'কোনো কোটা নেই'}</span>
+                    <span className="text-emerald-800 font-bold text-xs mt-0.5 block">{getQuotaLabel(formData.quota)}</span>
                   </div>
                 </div>
               </div>
@@ -897,15 +924,42 @@ export default function UniversalUserWorkspace({
                   <div>
                     <label className="text-xs font-bold text-slate-700 block mb-1">বিশেষ কোটা (Quota)</label>
                     <CustomSelect
-                      value={formData.quota || 'none'}
+                      value={normalizeQuotaValue(formData.quota)}
                       onChange={(val: string) => updateField('quota', val)}
-                      options={[
-                        { value: 'none', label: 'কোনো কোটা নেই (General)' },
-                        { value: 'freedom_fighter', label: 'মুক্তিযোদ্ধা সন্তান / পোষ্য' },
-                        { value: 'disabled', label: 'প্রতিবন্ধী কোটা' },
-                        { value: 'ethnic_minority', label: 'ক্ষুদ্র নৃগোষ্ঠী কোটা' },
-                        { value: 'ansar', label: 'আনসার ও ভিডিপি কোটা' }
-                      ]}
+                      options={QUOTA_OPTIONS}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">উপজেলা / থানা (Upazila)</label>
+                    <input
+                      type="text"
+                      value={(formData as any).upazila || ''}
+                      onChange={(e) => updateField('upazila' as any, e.target.value)}
+                      placeholder="যেমন: ধানমন্ডি"
+                      className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">ডাকঘর (Post Office)</label>
+                    <input
+                      type="text"
+                      value={(formData as any).postOffice || ''}
+                      onChange={(e) => updateField('postOffice' as any, e.target.value)}
+                      placeholder="যেমন: জিগাতলা"
+                      className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">পোস্ট কোড (Post Code)</label>
+                    <input
+                      type="text"
+                      value={(formData as any).postCode || ''}
+                      onChange={(e) => updateField('postCode' as any, e.target.value)}
+                      placeholder="যেমন: 1209"
+                      className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 font-mono focus:ring-1 focus:ring-emerald-600 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -1317,10 +1371,11 @@ export default function UniversalUserWorkspace({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">পছন্দের চাকরির ক্যাটাগরি</label>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">পছন্দের চাকরির ক্যাটাগরি (কমা দিয়ে পৃথক)</label>
                     <input
                       type="text"
-                      value={(formData.careerPreferences as any)?.categories?.join(', ') || 'সরকারি চাকরি, ব্যাংক জব'}
+                      value={(formData.careerPreferences as any)?.categories?.join(', ') || ''}
+                      placeholder="যেমন: সরকারি চাকরি, ব্যাংক জব"
                       onChange={(e) => {
                         const arr = e.target.value.split(',').map(s => s.trim()).filter(Boolean);
                         updateField('careerPreferences', { ...formData.careerPreferences, categories: arr });
@@ -1329,13 +1384,39 @@ export default function UniversalUserWorkspace({
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">পছন্দের কর্মস্থল / জেলাসমূহ</label>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">পছন্দের কর্মস্থল / জেলাসমূহ (কমা দিয়ে পৃথক)</label>
                     <input
                       type="text"
-                      value={(formData.careerPreferences as any)?.preferredLocations?.join(', ') || 'ঢাকা, চট্টগ্রাম'}
+                      value={(formData.careerPreferences as any)?.preferredLocations?.join(', ') || ''}
+                      placeholder="যেমন: ঢাকা, চট্টগ্রাম"
                       onChange={(e) => {
                         const arr = e.target.value.split(',').map(s => s.trim()).filter(Boolean);
                         updateField('careerPreferences', { ...formData.careerPreferences, preferredLocations: arr });
+                      }}
+                      className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">চাকরির ধরন (Job Types, কমা দিয়ে পৃথক)</label>
+                    <input
+                      type="text"
+                      value={(formData.careerPreferences as any)?.jobTypes?.join(', ') || ''}
+                      placeholder="যেমন: পূর্ণকালীন, সরকারি, বেসরকারি"
+                      onChange={(e) => {
+                        const arr = e.target.value.split(',').map(s => s.trim()).filter(Boolean);
+                        updateField('careerPreferences', { ...formData.careerPreferences, jobTypes: arr });
+                      }}
+                      className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">প্রত্যাশিত বেতন (Expected Salary)</label>
+                    <input
+                      type="text"
+                      value={(formData.careerPreferences as any)?.expectedSalary || ''}
+                      placeholder="যেমন: ২৫,০০০ - ৩৫,০০০ টাকা"
+                      onChange={(e) => {
+                        updateField('careerPreferences', { ...formData.careerPreferences, expectedSalary: e.target.value });
                       }}
                       className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
                     />
@@ -1499,22 +1580,31 @@ export default function UniversalUserWorkspace({
 
                 {savedJobs.length > 0 ? (
                   <div className="space-y-2">
-                    {savedJobs.map((sj, i) => (
-                      <div key={i} className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between text-xs">
-                        <div>
-                          <h4 className="font-bold text-slate-900">{sj.title}</h4>
-                          <span className="text-slate-500 text-[11px]">{sj.organization} • শেষ সময়: {sj.deadline}</span>
+                    {savedJobs.map((sj: any, i) => {
+                      const jobObj = sj.job || {};
+                      const jobTitle = jobObj.title || sj.title || 'বিজ্ঞপ্তি';
+                      const jobOrg = jobObj.organization || sj.organization || '';
+                      const jobDeadline = formatSafeDate(jobObj.deadline || sj.deadline);
+                      const jobHref = `/jobs/${jobObj.slug || sj.slug || sj.jobId || jobObj.id || sj.id}`;
+                      return (
+                      <div key={sj.id || i} className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between gap-3 text-xs">
+                        <div className="min-w-0">
+                          <h4 className="font-bold text-slate-900 truncate">{jobTitle}</h4>
+                          <span className="text-slate-500 text-[11px]">
+                            {jobOrg ? `${jobOrg} • ` : ''}শেষ সময়: {jobDeadline}
+                          </span>
                         </div>
                         <Link
-                          href={`/jobs/${sj.slug || sj.id}`}
+                          href={jobHref}
                           target="_blank"
-                          className="px-2.5 py-1 bg-white hover:bg-slate-100 text-emerald-700 font-bold rounded-lg border flex items-center gap-1 text-[11px]"
+                          className="px-2.5 py-1 bg-white hover:bg-slate-100 text-emerald-700 font-bold rounded-lg border flex items-center gap-1 text-[11px] shrink-0"
                         >
                           <span>বিজ্ঞপ্তি দেখুন</span>
                           <ExternalLink className="w-3 h-3" />
                         </Link>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="py-8 text-center text-slate-400 text-xs bg-slate-50/60 rounded-2xl border border-dashed border-slate-200">

@@ -23,13 +23,170 @@ import { useExamResource, useSubmitModelTest } from '@/hooks/usePlatformQueries'
 import { ModelTestItem } from '@/types/preparation.types';
 import { showConfirm } from '@/lib/sweetalert';
 
+const CURATED_FALLBACK_MODEL_TESTS: ModelTestItem[] = [
+  {
+    id: 'curated-bcs-prelim-mock',
+    title: '৪৭তম বিসিএস প্রিলিমিনারি স্পেশাল মিনি মডেল টেস্ট',
+    category: 'bcs',
+    categoryLabel: 'বিসিএস প্রিলিমিনারি',
+    description: 'বাংলা, ইংরেজি, সাধারণ জ্ঞান ও গণিতের বাছাইকৃত গুরুত্বপূর্ণ প্রশ্নের সমন্বয়ে টাইমারভিত্তিক লাইভ অনুশীলন।',
+    totalMarks: 5,
+    questionsCount: 5,
+    passingScore: 3,
+    durationMinutes: 5,
+    negativeMarking: 0.5,
+    questions: [
+      {
+        id: 1,
+        q: 'বাংলাদেশের সংবিধানের কোন অনুচ্ছেদে শিক্ষার জন্য অবৈতনিক ও বাধ্যতামূলক ব্যবস্থার কথা বলা হয়েছে?',
+        options: ['অনুচ্ছেদ ১৫', 'অনুচ্ছেদ ১৭', 'অনুচ্ছেদ ১৯', 'অনুচ্ছেদ ২১'],
+        ans: 1,
+        subject: 'সাধারণ জ্ঞান',
+        explanation: 'বাংলাদেশের সংবিধানের ১৭নং অনুচ্ছেদে অবৈতনিক ও বাধ্যতামূলক শিক্ষার কথা বলা হয়েছে।',
+      },
+      {
+        id: 2,
+        q: '‘অগ্নিবীণা’ কাব্যগ্রন্থের প্রথম কবিতা কোনটি?',
+        options: ['বিদ্রোহী', 'ধূমকেতু', 'প্রলয়োল্লাস', 'রক্তাম্বরধারিণী মা'],
+        ans: 2,
+        subject: 'বাংলা',
+        explanation: 'কাজী নজরুল ইসলামের ‘অগ্নিবীণা’ কাব্যগ্রন্থের প্রথম কবিতা হলো ‘প্রলয়োল্লাস’।',
+      },
+      {
+        id: 3,
+        q: 'What is the noun form of the word "Beautiful"?',
+        options: ['Beautify', 'Beauty', 'Beautifully', 'Beauteous'],
+        ans: 1,
+        subject: 'ইংরেজি',
+        explanation: 'Beautiful (adjective)-এর noun form হলো Beauty।',
+      },
+      {
+        id: 4,
+        q: 'পদ্মা সেতুর মোট স্প্যান সংখ্যা কতটি?',
+        options: ['৩৯টি', '৪০টি', '৪১টি', '৪২টি'],
+        ans: 2,
+        subject: 'সাধারণ জ্ঞান',
+        explanation: 'পদ্মা বহুমুখী সেতুতে মোট ৪১টি স্প্যান ও ৪২টি পিলার রয়েছে।',
+      },
+      {
+        id: 5,
+        q: '১ থেকে ১০০ পর্যন্ত মৌলিক সংখ্যা কয়টি?',
+        options: ['২১টি', '২৪টি', '২৫টি', '২৬টি'],
+        ans: 2,
+        subject: 'গণিত',
+        explanation: '১ থেকে ১০০ পর্যন্ত মোট ২৫টি মৌলিক সংখ্যা রয়েছে।',
+      },
+    ],
+  },
+  {
+    id: 'curated-primary-teacher-mock',
+    title: 'প্রাথমিক সহকারী শিক্ষক নিয়োগ লাইভ প্র্যাকটিস সেট',
+    category: 'primary',
+    categoryLabel: 'প্রাথমিক শিক্ষক',
+    description: 'প্রাথমিক সহকারী শিক্ষক নিয়োগ পরীক্ষার সিলেবাস অনুযায়ী বাংলা, ইংরেজি, গণিত ও সাধারণ জ্ঞান MCQ টেস্ট।',
+    totalMarks: 4,
+    questionsCount: 4,
+    passingScore: 2,
+    durationMinutes: 5,
+    negativeMarking: 0.25,
+    questions: [
+      {
+        id: 101,
+        q: '‘চর্যাপদ’ কোন ছন্দে লেখা?',
+        options: ['অক্ষরবৃত্ত', 'মাত্রাবৃত্ত', 'স্বরবৃত্ত', 'গদ্যছন্দ'],
+        ans: 1,
+        subject: 'বাংলা',
+        explanation: 'চর্যাপদ মূলত প্রাচীন মাত্রাবৃত্ত (পাদাকুলক) ছন্দে রচিত।',
+      },
+      {
+        id: 102,
+        q: 'শুদ্ধ বানান কোনটি?',
+        options: ['মুহুর্মুহু', 'মূহুর্মুহু', 'মুহুমুহু', 'মুহূর্মুহূ'],
+        ans: 0,
+        subject: 'বাংলা',
+        explanation: 'সঠিক বানান হলো ‘মুহুর্মুহু’।',
+      },
+      {
+        id: 103,
+        q: 'He is good ___ mathematics.',
+        options: ['in', 'at', 'on', 'with'],
+        ans: 1,
+        subject: 'ইংরেজি',
+        explanation: 'কোনো বিষয়ে দক্ষ বোঝাতে "good at" ব্যবহৃত হয়।',
+      },
+      {
+        id: 104,
+        q: 'ত্রিভুজের তিন কোণের সমষ্টি কত ডিগ্রি?',
+        options: ['৯০°', '১৮০°', '২৭০°', '৩৬০°'],
+        ans: 1,
+        subject: 'গণিত',
+        explanation: 'যেকোনো ত্রিভুজের তিন কোণের সমষ্টি ১৮০ ডিগ্রি বা দুই সমকোণ।',
+      },
+    ],
+  },
+  {
+    id: 'curated-bank-officer-mock',
+    title: 'সমন্বিত ব্যাংক অফিসার (SO/Officer) স্পেশাল MCQ টেস্ট',
+    category: 'bank',
+    categoryLabel: 'ব্যাংক নিয়োগ',
+    description: 'বাংলাদেশ ব্যাংক ও রাষ্ট্রায়ত্ত ব্যাংকের সাম্প্রতিক পরীক্ষার আদলে ইংরেজি, গণিত ও অর্থনীতি প্রশ্ন।',
+    totalMarks: 4,
+    questionsCount: 4,
+    passingScore: 2,
+    durationMinutes: 5,
+    negativeMarking: 0.25,
+    questions: [
+      {
+        id: 201,
+        q: 'Choose the correct synonym of "Ubiquitous":',
+        options: ['Scarce', 'Omnipresent', 'Temporary', 'Hidden'],
+        ans: 1,
+        subject: 'ইংরেজি',
+        explanation: 'Ubiquitous অর্থ সর্বব্যাপী, যার সমার্থক শব্দ Omnipresent।',
+      },
+      {
+        id: 202,
+        q: 'বাংলাদেশ ব্যাংকের বর্তমান প্রধানকে কী বলা হয়?',
+        options: ['চেয়ারম্যান', 'গভর্নর', 'মহাপরিচালক', 'সচিব'],
+        ans: 1,
+        subject: 'সাধারণ জ্ঞান',
+        explanation: 'বাংলাদেশ ব্যাংকের প্রধান নির্বাহীকে গভর্নর বলা হয়।',
+      },
+      {
+        id: 203,
+        q: 'একটি সংখ্যাকে ১২ দিয়ে ভাগ করলে ভাগশেষ ৮ থাকে। সংখ্যাটিকে ৬ দিয়ে ভাগ করলে ভাগশেষ কত হবে?',
+        options: ['১', '২', '৩', '৪'],
+        ans: 1,
+        subject: 'গণিত',
+        explanation: '১২ সংখ্যাটি ৬ দ্বারা বিভাজ্য, তাই ৮-কে ৬ দিয়ে ভাগ করলে ভাগশেষ ২ থাকবে।',
+      },
+      {
+        id: 204,
+        q: 'ATM-এর পূর্ণরূপ কী?',
+        options: [
+          'Automatic Teller Machine',
+          'Automated Teller Machine',
+          'Auto Transaction Machine',
+          'Automated Transfer Machine',
+        ],
+        ans: 1,
+        subject: 'সাধারণ জ্ঞান',
+        explanation: 'ATM-এর পূর্ণরূপ হলো Automated Teller Machine।',
+      },
+    ],
+  },
+];
+
 export default function ModelTestsClient() {
   const { data: rawModelTests = [] } = useExamResource<any>('model-tests');
   const submitModelTest = useSubmitModelTest();
 
   const modelTests: ModelTestItem[] = React.useMemo(
-    () =>
-      rawModelTests.map((t: any) => {
+    () => {
+      if (!Array.isArray(rawModelTests) || rawModelTests.length === 0) {
+        return CURATED_FALLBACK_MODEL_TESTS;
+      }
+      return rawModelTests.map((t: any) => {
         const rawQs = Array.isArray(t.questions) ? t.questions : [];
         return {
           id: t.id,
@@ -51,7 +208,8 @@ export default function ModelTestsClient() {
             explanation: q.explanation || '',
           })),
         } as ModelTestItem;
-      }),
+      });
+    },
     [rawModelTests],
   );
   const [activeTest, setActiveTest] = useState<ModelTestItem | null>(null);

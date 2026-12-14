@@ -80,6 +80,11 @@ async function fetchBackendJson(path: string, revalidateSeconds = 30): Promise<a
           }
           return json;
         }
+        // Backend explicitly returned JSON 404; avoid trying other fallback base URLs
+        if (res.status === 404 && (res.headers.get('content-type') || '').toLowerCase().includes('application/json')) {
+          preferredBaseUrl = base;
+          return { __httpNotFound: true };
+        }
       } catch {
         // Try next candidate backend URL
       }
@@ -165,7 +170,8 @@ export const serverApi = {
 
   async getCmsPageBySlug(slug: string): Promise<PageRecord | null> {
     const clean = slug.replace(/^\/+/, '') || 'home';
-    const data = await fetchBackendJson(`/api/cms/pages/${encodeURIComponent(clean)}`, 0);
+    // Use 60s ISR cache so RootLayout does not opt every route out of static/ISR caching
+    const data = await fetchBackendJson(`/api/cms/pages/${encodeURIComponent(clean)}`, 60);
     const page = data?.page || data?.data;
     if (page && page.status === 'published') return page as PageRecord;
     return null;
@@ -208,15 +214,19 @@ export const serverApi = {
   },
 
   async getJobByIdOrSlug(idOrSlug: string): Promise<JobCircular | null> {
-    const clean = String(idOrSlug || '').trim();
+    let clean = String(idOrSlug || '').trim();
+    try {
+      clean = decodeURIComponent(clean);
+    } catch {}
     if (!clean) return null;
     const data = await fetchBackendJson(`/api/jobs/${encodeURIComponent(clean)}`, 60);
+    if (data?.__httpNotFound) return null;
     const job = data?.job || data?.data;
     if (job && (job.id || job.slug)) {
       if ((job as any).deletedAt || (job as any).status === 'DELETED') return null;
       return job as JobCircular;
     }
-    // Fallback: check public jobs list in case direct endpoint missed or timed out
+    // Fallback only on network/server failure, not 404
     const publicJobs = await this.getPublicJobs(100);
     const matched = publicJobs.find((j) => j.id === clean || j.slug === clean);
     return matched || null;

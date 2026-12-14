@@ -51,7 +51,15 @@ import {
   Upload
 } from 'lucide-react';
 import { CandidateProfile, EducationRecord, ExperienceRecord, CandidateDocument } from '@/types';
-import { BD_DIVISIONS_EN } from '@/constants';
+import {
+  BD_DIVISIONS_EN,
+  BD_DIVISIONS_MAP,
+  getDistrictsForDivision,
+  getDivisionForDistrict,
+  getUpazilasForDistrict,
+  normalizeToEnglishDistrict,
+  normalizeToEnglishDivision,
+} from '@/constants';
 import FluidTabBar from './layout/FluidTabBar';
 import { CustomSelect } from '@/components/ui/Select';
 import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
@@ -274,9 +282,17 @@ export default function UniversalUserWorkspace({
           : Array.isArray(data.candidate.educations)
           ? data.candidate.educations
           : [];
+        const pDetails = data.candidate.presentAddressDetails && typeof data.candidate.presentAddressDetails === 'object'
+          ? data.candidate.presentAddressDetails
+          : {};
         const normalizedCandidate = {
           ...data.candidate,
           quota: normalizeQuotaValue(data.candidate.quota),
+          district: data.candidate.district || pDetails.district || 'DHAKA',
+          division: data.candidate.division || pDetails.division || 'DHAKA',
+          upazila: (data.candidate as any).upazila || pDetails.upazila || pDetails.thana || '',
+          postOffice: (data.candidate as any).postOffice || pDetails.postOffice || '',
+          postCode: (data.candidate as any).postCode || pDetails.postCode || '',
           address: data.candidate.address || data.candidate.presentAddress || '',
           experiences: data.candidate.experiences || data.candidate.workExperiences || [],
           skills: Array.isArray(data.candidate.skills) ? data.candidate.skills : [],
@@ -988,67 +1004,118 @@ export default function UniversalUserWorkspace({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">নিজ জেলা (District)</label>
-                    <input
-                      type="text"
-                      value={formData.district || ''}
-                      onChange={(e) => updateField('district', e.target.value)}
-                      placeholder="যেমন: ঢাকা"
-                      className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">বিভাগ (Division)</label>
-                    <CustomSelect
-                      value={formData.division || 'Dhaka'}
-                      onChange={(val: string) => updateField('division', val)}
-                      options={BD_DIVISIONS_EN.map(div => ({ value: div, label: div }))}
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">বিশেষ কোটা (Quota)</label>
-                    <CustomSelect
-                      value={normalizeQuotaValue(formData.quota)}
-                      onChange={(val: string) => updateField('quota', val)}
-                      options={QUOTA_OPTIONS}
-                    />
-                  </div>
-                </div>
+                {(() => {
+                  const resolvedDistrict =
+                    normalizeToEnglishDistrict(formData.district || '') || 'DHAKA';
+                  const resolvedDivision =
+                    normalizeToEnglishDivision(
+                      formData.division || getDivisionForDistrict(resolvedDistrict) || 'DHAKA',
+                    ) || 'DHAKA';
+                  const divisionDistricts = getDistrictsForDivision(resolvedDivision);
+                  const districtUpazilas = getUpazilasForDistrict(resolvedDistrict);
+                  const currentUpazila = String((formData as any).upazila || '').trim().toUpperCase();
+                  const resolvedUpazila = districtUpazilas.includes(currentUpazila)
+                    ? currentUpazila
+                    : (districtUpazilas[0] || '');
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">উপজেলা / থানা (Upazila)</label>
-                    <input
-                      type="text"
-                      value={(formData as any).upazila || ''}
-                      onChange={(e) => updateField('upazila' as any, e.target.value)}
-                      placeholder="যেমন: ধানমন্ডি"
-                      className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">ডাকঘর (Post Office)</label>
-                    <input
-                      type="text"
-                      value={(formData as any).postOffice || ''}
-                      onChange={(e) => updateField('postOffice' as any, e.target.value)}
-                      placeholder="যেমন: জিগাতলা"
-                      className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">পোস্ট কোড (Post Code)</label>
-                    <input
-                      type="text"
-                      value={(formData as any).postCode || ''}
-                      onChange={(e) => updateField('postCode' as any, e.target.value)}
-                      placeholder="যেমন: 1209"
-                      className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 font-mono focus:ring-1 focus:ring-emerald-600 focus:outline-none"
-                    />
-                  </div>
-                </div>
+                  return (
+                    <>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                          <label className="text-xs font-bold text-slate-700 block mb-1">বিভাগ (Division — English)</label>
+                          <CustomSelect
+                            value={resolvedDivision}
+                            onChange={(val: string) => {
+                              const nextDistricts = getDistrictsForDivision(val);
+                              const keepDistrict = nextDistricts.some((d) => d.en === resolvedDistrict)
+                                ? resolvedDistrict
+                                : (nextDistricts[0]?.en || resolvedDistrict);
+                              const nextUpazilas = getUpazilasForDistrict(keepDistrict);
+                              const keepUpazila = nextUpazilas.includes(resolvedUpazila)
+                                ? resolvedUpazila
+                                : (nextUpazilas[0] || '');
+                              setFormData((prev) => ({
+                                ...prev,
+                                division: val,
+                                district: keepDistrict,
+                                upazila: keepUpazila,
+                              } as any));
+                            }}
+                            options={BD_DIVISIONS_EN.map((div) => ({
+                              value: div,
+                              label: `${div} (${BD_DIVISIONS_MAP[div]?.bn || div})`,
+                            }))}
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs font-bold text-slate-700 block mb-1">নিজ জেলা (District — English)</label>
+                          <CustomSelect
+                            value={resolvedDistrict}
+                            onChange={(val: string) => {
+                              const matchedDiv = getDivisionForDistrict(val) || resolvedDivision;
+                              const nextUpazilas = getUpazilasForDistrict(val);
+                              const keepUpazila = nextUpazilas.includes(resolvedUpazila)
+                                ? resolvedUpazila
+                                : (nextUpazilas[0] || '');
+                              setFormData((prev) => ({
+                                ...prev,
+                                district: val,
+                                division: matchedDiv,
+                                upazila: keepUpazila,
+                              } as any));
+                            }}
+                            options={divisionDistricts.map((d) => ({
+                              value: d.en,
+                              label: `${d.en} (${d.bn})`,
+                            }))}
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs font-bold text-slate-700 block mb-1">বিশেষ কোটা (Quota)</label>
+                          <CustomSelect
+                            value={normalizeQuotaValue(formData.quota)}
+                            onChange={(val: string) => updateField('quota', val)}
+                            options={QUOTA_OPTIONS}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                          <label className="text-xs font-bold text-slate-700 block mb-1">উপজেলা / থানা (Upazila / Thana — English)</label>
+                          <CustomSelect
+                            value={resolvedUpazila}
+                            onChange={(val: string) => updateField('upazila' as any, val)}
+                            options={districtUpazilas.map((u) => ({
+                              value: u,
+                              label: u,
+                            }))}
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs font-bold text-slate-700 block mb-1">ডাকঘর (Post Office)</label>
+                          <input
+                            type="text"
+                            value={(formData as any).postOffice || ''}
+                            onChange={(e) => updateField('postOffice' as any, e.target.value.toUpperCase())}
+                            placeholder="যেমন: MIRPUR"
+                            className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none uppercase font-mono"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs font-bold text-slate-700 block mb-1">পোস্ট কোড (Post Code)</label>
+                          <input
+                            type="text"
+                            value={(formData as any).postCode || ''}
+                            onChange={(e) => updateField('postCode' as any, e.target.value)}
+                            placeholder="যেমন: 1216"
+                            className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 font-mono focus:ring-1 focus:ring-emerald-600 focus:outline-none"
+                          />
+                        </div>
+                      </div>
+                    </>
+                  );
+                })()}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>

@@ -131,7 +131,7 @@ export default function JobCard({ job }: JobCardProps) {
       <div className="pt-4 border-t border-slate-100 mt-4">
         <Link
           href={`/jobs/${job.id}`}
-          className="w-full px-3 py-2 rounded-xl border border-slate-300 text-slate-800 font-normal text-xs sm:text-sm text-center whitespace-nowrap flex items-center justify-center gap-1.5"
+          className="w-full px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs sm:text-sm text-center whitespace-nowrap flex items-center justify-center gap-1.5 shadow-2xs transition-colors"
         >
           <span>সার্কুলার নোটিশ</span>
         </Link>

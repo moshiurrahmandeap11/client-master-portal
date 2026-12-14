@@ -47,6 +47,7 @@ interface JobListingViewProps {
   breadcrumbs: BreadcrumbItem[];
   filterType?: string;
   defaultDistrict?: string;
+  initialJobs?: JobCircular[];
   seoDescription?: string;
   seoTextContent?: {
     heading: string;
@@ -65,6 +66,7 @@ function JobListingViewContent({
   breadcrumbs,
   filterType = 'all',
   defaultDistrict,
+  initialJobs,
   seoDescription,
   seoTextContent,
   canonicalUrl
@@ -76,7 +78,7 @@ function JobListingViewContent({
   const initialDistrict = searchParams?.get('district') || defaultDistrict || 'all';
   const initialSalary = searchParams?.get('salary') || 'all';
 
-  const [jobs, setJobs] = useState<JobCircular[]>([]);
+  const [jobs, setJobs] = useState<JobCircular[]>(Array.isArray(initialJobs) ? initialJobs : []);
   const [searchQuery, setSearchQuery] = useState(initialQ);
   const [selectedCategory, setSelectedCategory] = useState(initialCat);
   const [selectedGrade, setSelectedGrade] = useState(initialGrade);
@@ -85,7 +87,7 @@ function JobListingViewContent({
   const [sortBy, setSortBy] = useState<'deadline' | 'recent' | 'posts'>('deadline');
   const [currentPage, setCurrentPage] = useState(1);
 
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(!(Array.isArray(initialJobs) && initialJobs.length > 0));
   const [fetchError, setFetchError] = useState<string | null>(null);
 
   const fetchCanonicalJobs = async () => {

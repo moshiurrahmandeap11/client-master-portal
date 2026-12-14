@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { 
   User, 
   Zap, 
@@ -42,20 +43,45 @@ import { CandidateProfile, EducationRecord, ExperienceRecord } from '@/types';
 import { emptyCandidateProfile as mockUserProfile } from '@/data/candidateDefaults';
 import { BD_DIVISIONS_EN, BD_DIVISIONS_MAP, getAllDistrictsList, getDivisionForDistrict, getDistrictsForDivision, getUpazilasForDistrict, normalizeToEnglishDistrict, normalizeToEnglishDivision } from '@/constants';
 
-export default function ProfilePage() {
+function ProfilePageContent() {
+  const searchParams = useSearchParams();
   const { profile: candidateProfile, documents: candidateDocuments, refresh: refreshCandidateData } = useCandidateData();
   const [profile, setProfile] = useState<CandidateProfile>(mockUserProfile);
   const [activeTab, setActiveTab] = useState<'personal' | 'education' | 'skills' | 'experience' | 'preferences' | 'quota'>('personal');
+  const [highlightedField, setHighlightedField] = useState<string | null>(null);
   const tabButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const [tabPillStyle, setTabPillStyle] = useState<{ left: number; width: number }>({ left: 0, width: 0 });
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const tabParam = new URLSearchParams(window.location.search).get('tab');
+    const tabParam = searchParams.get('tab');
+    const focusParam = searchParams.get('focus');
     if (tabParam && ['personal', 'education', 'skills', 'experience', 'preferences', 'quota'].includes(tabParam)) {
       setActiveTab(tabParam as any);
     }
-  }, []);
+    if (focusParam) {
+      setHighlightedField(focusParam);
+      if (!tabParam && (focusParam === 'dob' || focusParam === 'district' || focusParam === 'nid')) {
+        setActiveTab('personal');
+      }
+      const scrollTimer = setTimeout(() => {
+        const el =
+          document.getElementById(`profile-field-${focusParam}`) ||
+          document.getElementById(`profile-tab-${tabParam || 'personal'}`);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          const input = el.querySelector('input, select, button') as HTMLElement | null;
+          if (input && typeof input.focus === 'function') {
+            input.focus({ preventScroll: true });
+          }
+        }
+      }, 200);
+      const clearTimer = setTimeout(() => setHighlightedField(null), 3500);
+      return () => {
+        clearTimeout(scrollTimer);
+        clearTimeout(clearTimer);
+      };
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     const el = tabButtonRefs.current[activeTab];
@@ -1153,7 +1179,12 @@ export default function ProfilePage() {
               />
             </div>
 
-            <div className="space-y-1.5">
+            <div
+              id="profile-field-dob"
+              className={`space-y-1.5 rounded-xl transition-all duration-300 ${
+                highlightedField === 'dob' ? 'ring-2 ring-emerald-500 bg-emerald-50/40 p-2 -m-2' : ''
+              }`}
+            >
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <label className="font-bold text-slate-700">জন্ম তারিখ</label>
                 <div className="flex items-center gap-1.5">
@@ -1232,7 +1263,12 @@ export default function ProfilePage() {
               />
             </div>
 
-            <div className="space-y-1.5">
+            <div
+              id="profile-field-district"
+              className={`space-y-1.5 rounded-xl transition-all duration-300 ${
+                highlightedField === 'district' ? 'ring-2 ring-emerald-500 bg-emerald-50/40 p-2 -m-2' : ''
+              }`}
+            >
               <div className="flex items-center justify-between">
                 <label className="font-bold text-slate-700">নিজ জেলা (Home District — কোটা ও যোগ্যতায় জরুরি)</label>
                 <button
@@ -2675,5 +2711,19 @@ export default function ProfilePage() {
       )}
       </div>
     </div>
+  );
+}
+
+export default function ProfilePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-10 text-center text-xs font-semibold text-slate-500">
+          প্রোফাইল লোড হচ্ছে...
+        </div>
+      }
+    >
+      <ProfilePageContent />
+    </Suspense>
   );
 }

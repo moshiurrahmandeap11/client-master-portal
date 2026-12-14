@@ -57,13 +57,15 @@ async function isSafeMediaTarget(target: string): Promise<boolean> {
 }
 
 function getBackendBaseUrl(): string {
+  const isVercel = process.env.VERCEL === '1';
   const raw =
     process.env.INTERNAL_BACKEND_URL ||
     process.env.NEXT_PUBLIC_API_BASE_URL ||
     (process.env.NEXT_PUBLIC_API_URL
       ? process.env.NEXT_PUBLIC_API_URL.replace(/\/api\/?$/, '')
       : '') ||
-    'http://localhost:6969';
+    (process.env.NODE_ENV === 'production' && !isVercel ? 'http://127.0.0.1:5050' : '') ||
+    (process.env.NODE_ENV === 'production' ? 'https://job-portal.moshiur.pro' : 'http://localhost:6969');
   return raw.trim().replace(/\/+$/, '');
 }
 

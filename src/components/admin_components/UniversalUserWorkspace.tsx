@@ -139,24 +139,33 @@ const normalizeEducationRecord = (edu: any): EducationRecord => {
 };
 
 const QUOTA_OPTIONS = [
-  { value: 'none', label: 'সাধারণ (কোনো কোটা নেই)' },
-  { value: 'freedom_fighter', label: 'মুক্তিযোদ্ধা কোটা' },
-  { value: 'disabled', label: 'প্রতিবন্ধী কোটা' },
-  { value: 'tribal', label: 'ক্ষুদ্র নৃগোষ্ঠী কোটা' },
-  { value: 'ansar', label: 'আনসার ও ভিডিপি কোটা' },
-  { value: 'orphan', label: 'এতিম / নিবাসী কোটা' },
-  { value: 'departmental', label: 'বিভাগীয় প্রার্থী কোটা (৩৫ বছর)' },
+  { value: 'none', label: 'সাধারণ প্রার্থী (কোনো কোটা প্রযোজ্য নয়)' },
+  { value: 'freedom_fighter', label: 'বীর মুক্তিযোদ্ধা / শহীদ মুক্তিযোদ্ধার সন্তান কোটা' },
+  { value: 'disabled', label: 'শারীরিক প্রতিবন্ধী প্রার্থী কোটা' },
+  { value: 'tribal', label: 'ক্ষুদ্র নৃ-গোষ্ঠী / আদিবাসী কোটা' },
+  { value: 'ansar', label: 'আনসার ও গ্রাম প্রতিরক্ষা বাহিনী (Ansar & VDP) কোটা' },
+  { value: 'orphan', label: 'এতিম ও সমাজসেবা অধিদপ্তর নিবন্ধিত নিবাসী কোটা' },
+  { value: 'departmental', label: 'বিভাগীয় প্রার্থী কোটা (Departmental Quota — ৩৫ বছর)' },
+  { value: 'ward', label: 'পোষ্য কোটা (Ward Quota)' },
+  { value: 'other', label: 'অন্যান্য / কাস্টম কোটা (Custom Quota)' },
 ];
 
 const normalizeQuotaValue = (q?: string | null): string => {
-  const val = String(q || 'none').trim().toLowerCase();
+  const raw = String(q || 'none').trim();
+  const val = raw.toLowerCase();
+  if (!val || val === 'none') return 'none';
   if (val === 'ethnic_minority') return 'tribal';
-  return QUOTA_OPTIONS.some((o) => o.value === val) ? val : 'none';
+  if (QUOTA_OPTIONS.some((o) => o.value === val)) return val;
+  return 'other';
 };
 
 const getQuotaLabel = (q?: string | null): string => {
-  const norm = normalizeQuotaValue(q);
-  return QUOTA_OPTIONS.find((o) => o.value === norm)?.label || 'সাধারণ (কোনো কোটা নেই)';
+  const raw = String(q || 'none').trim();
+  const norm = normalizeQuotaValue(raw);
+  if (norm === 'other' && raw && raw.toLowerCase() !== 'other') {
+    return raw;
+  }
+  return QUOTA_OPTIONS.find((o) => o.value === norm)?.label || 'সাধারণ প্রার্থী (কোনো কোটা প্রযোজ্য নয়)';
 };
 
 const getEntryLabel = (entry: any): string => {
@@ -287,7 +296,10 @@ export default function UniversalUserWorkspace({
           : {};
         const normalizedCandidate = {
           ...data.candidate,
-          quota: normalizeQuotaValue(data.candidate.quota),
+          quota: (() => {
+            const q = String(data.candidate.quota || 'none').trim();
+            return q.toLowerCase() === 'ethnic_minority' ? 'tribal' : (q || 'none');
+          })(),
           district: data.candidate.district || pDetails.district || 'DHAKA',
           division: data.candidate.division || pDetails.division || 'DHAKA',
           upazila: (data.candidate as any).upazila || pDetails.upazila || pDetails.thana || '',
@@ -485,7 +497,10 @@ export default function UniversalUserWorkspace({
     try {
       const payload = {
         ...formData,
-        quota: normalizeQuotaValue(formData.quota),
+        quota: (() => {
+          const rawQ = String(formData.quota || 'none').trim();
+          return rawQ.toLowerCase() === 'ethnic_minority' ? 'tribal' : (rawQ || 'none');
+        })(),
         presentAddress: formData.address || (formData as any).presentAddress || '',
         workExperiences: formData.experiences || (formData as any).workExperiences || [],
         skills: normalizeSkillOrLangList(formData.skills),
@@ -1077,6 +1092,15 @@ export default function UniversalUserWorkspace({
                             onChange={(val: string) => updateField('quota', val)}
                             options={QUOTA_OPTIONS}
                           />
+                          {normalizeQuotaValue(formData.quota) === 'other' && (
+                            <input
+                              type="text"
+                              value={formData.quota && String(formData.quota) !== 'other' ? formData.quota : ''}
+                              onChange={(e) => updateField('quota', e.target.value || 'other')}
+                              placeholder="কাস্টম কোটার নাম লিখুন..."
+                              className="mt-2 w-full px-3 py-1.5 text-xs rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
+                            />
+                          )}
                         </div>
                       </div>
 

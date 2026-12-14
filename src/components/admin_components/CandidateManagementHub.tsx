@@ -715,7 +715,9 @@ export default function CandidateManagementHub({
                     { value: 'tribal', label: 'ক্ষুদ্র নৃগোষ্ঠী কোটা' },
                     { value: 'ansar', label: 'আনসার ও ভিডিপি কোটা' },
                     { value: 'orphan', label: 'এতিম / নিবাসী কোটা' },
-                    { value: 'departmental', label: 'বিভাগীয় প্রার্থী (৩৫ বছর)' }
+                    { value: 'departmental', label: 'বিভাগীয় প্রার্থী (৩৫ বছর)' },
+                    { value: 'ward', label: 'পোষ্য কোটা (Ward Quota)' },
+                    { value: 'other', label: 'অন্যান্য / কাস্টম কোটা' }
                   ]}
                 />
               </div>

@@ -286,8 +286,10 @@ export default function CandidateManagementHub({
       const distTerms = DISTRICT_ALIASES[districtFilter] || [districtFilter.toLowerCase()];
       const matchesDistrict = districtFilter === 'all' || distTerms.some(t => distLower.includes(t));
 
+      const normQuota = c.quota === 'ethnic_minority' ? 'tribal' : (c.quota || 'none');
       const matchesQuota = quotaFilter === 'all' || 
-        (c.quota && c.quota === quotaFilter) || 
+        normQuota === quotaFilter ||
+        (quotaFilter === 'tribal' && c.quota === 'ethnic_minority') ||
         (quotaFilter === 'none' && (!c.quota || c.quota === 'none'));
 
       const eduTerms = EDU_ALIASES[educationFilter] || [educationFilter.toLowerCase()];
@@ -709,8 +711,10 @@ export default function CandidateManagementHub({
                     { value: 'none', label: 'সাধারণ (কোটা নেই)' },
                     { value: 'freedom_fighter', label: 'মুক্তিযোদ্ধা কোটা' },
                     { value: 'disabled', label: 'প্রতিবন্ধী কোটা' },
-                    { value: 'ethnic_minority', label: 'ক্ষুদ্র নৃগোষ্ঠী' },
-                    { value: 'ansar', label: 'আনসার ও ভিডিপি' }
+                    { value: 'tribal', label: 'ক্ষুদ্র নৃগোষ্ঠী কোটা' },
+                    { value: 'ansar', label: 'আনসার ও ভিডিপি কোটা' },
+                    { value: 'orphan', label: 'এতিম / নিবাসী কোটা' },
+                    { value: 'departmental', label: 'বিভাগীয় প্রার্থী (৩৫ বছর)' }
                   ]}
                 />
               </div>
@@ -826,7 +830,10 @@ export default function CandidateManagementHub({
                             <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 w-fit">
                               {c.quota === 'freedom_fighter' ? 'মুক্তিযোদ্ধা কোটা' :
                                c.quota === 'disabled' ? 'প্রতিবন্ধী কোটা' :
-                               c.quota === 'ethnic_minority' ? 'ক্ষুদ্র নৃগোষ্ঠী' : 'সাধারণ'}
+                               (c.quota === 'tribal' || c.quota === 'ethnic_minority') ? 'ক্ষুদ্র নৃগোষ্ঠী কোটা' :
+                               c.quota === 'ansar' ? 'আনসার ও ভিডিপি কোটা' :
+                               c.quota === 'orphan' ? 'এতিম / নিবাসী কোটা' :
+                               c.quota === 'departmental' ? 'বিভাগীয় প্রার্থী কোটা' : 'সাধারণ'}
                             </span>
                             <span className="text-[10px] text-slate-500 line-clamp-1">
                               {c.education?.[0]?.degree || 'স্নাতক'}
@@ -1716,8 +1723,8 @@ export default function CandidateManagementHub({
                       : `প্রার্থীর জেলা "${candDistrict}" এই বিজ্ঞপ্তির জেলা তালিকায় (${jobDistricts}) নেই।`;
 
                     // 2. Age & Quota check
-                    const quotaType = cand?.quota || 'none';
-                    const hasAgeQuota = quotaType === 'freedom_fighter' || quotaType === 'disabled';
+                    const quotaType = (cand?.quota === 'ethnic_minority' ? 'tribal' : cand?.quota) || 'none';
+                    const hasAgeQuota = quotaType === 'freedom_fighter' || quotaType === 'disabled' || quotaType === 'departmental';
                     const minAge = Number((job as any).minAge) || 18;
                     const baseMaxAge = Number((job as any).maxAge) || 30;
                     const effectiveMaxAge = hasAgeQuota ? Math.max(baseMaxAge, 32) : baseMaxAge;
@@ -1756,8 +1763,11 @@ export default function CandidateManagementHub({
                     const quotaLabelMap: Record<string, string> = {
                       freedom_fighter: 'মুক্তিযোদ্ধা কোটা (বয়সসীমা ৩২ বছর পর্যন্ত)',
                       disabled: 'প্রতিবন্ধী কোটা (বয়সসীমা ৩২ বছর পর্যন্ত)',
+                      tribal: 'ক্ষুদ্র নৃগোষ্ঠী কোটা',
                       ethnic_minority: 'ক্ষুদ্র নৃগোষ্ঠী কোটা',
                       ansar: 'আনসার ও ভিডিপি কোটা',
+                      orphan: 'এতিম / নিবাসী কোটা',
+                      departmental: 'বিভাগীয় প্রার্থী কোটা (বয়সসীমা ৩৫ বছর পর্যন্ত)',
                       none: 'সাধারণ কোটা'
                     };
                     const quotaNote = quotaLabelMap[quotaType] || 'সাধারণ কোটা';
@@ -2362,8 +2372,10 @@ export default function CandidateManagementHub({
                       { value: 'none', label: 'সাধারণ (কোনো কোটা নেই)' },
                       { value: 'freedom_fighter', label: 'বীর মুক্তিযোদ্ধা কোটা' },
                       { value: 'disabled', label: 'প্রতিবন্ধী কোটা' },
-                      { value: 'ethnic_minority', label: 'ক্ষুদ্র নৃগোষ্ঠী কোটা' },
+                      { value: 'tribal', label: 'ক্ষুদ্র নৃগোষ্ঠী কোটা' },
                       { value: 'ansar', label: 'আনসার ও ভিডিপি কোটা' },
+                      { value: 'orphan', label: 'এতিম / নিবাসী কোটা' },
+                      { value: 'departmental', label: 'বিভাগীয় প্রার্থী কোটা (৩৫ বছর)' },
                     ]}
                   />
                 </div>

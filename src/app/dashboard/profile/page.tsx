@@ -146,6 +146,8 @@ function ProfilePageContent() {
   const [customQuotaMode, setCustomQuotaMode] = useState<boolean>(false);
   const [customQuotaTitle, setCustomQuotaTitle] = useState<string>('');
   const [quotaVaultWarning, setQuotaVaultWarning] = useState<string | null>(null);
+  const [showAddSkillForm, setShowAddSkillForm] = useState<boolean>(false);
+  const [showAddExpForm, setShowAddExpForm] = useState<boolean>(false);
   const [eduCustomLevelMode, setEduCustomLevelMode] = useState<boolean>(false);
   const [eduCustomBoardMode, setEduCustomBoardMode] = useState<boolean>(false);
 
@@ -580,10 +582,10 @@ function ProfilePageContent() {
     }
     
     // Combine structured fields into standard text address strings for backward compatibility
-    const combinedPresent = `${presentVillageRoad}${presentThana ? ', ' + presentThana : ''}${presentDistrict ? ', ' + presentDistrict : ''}${presentPostCode ? '-' + presentPostCode : ''}`;
+    const combinedPresent = `${presentVillageRoad}${presentPostOffice ? ', ' + presentPostOffice : ''}${presentThana ? ', ' + presentThana : ''}${presentDistrict ? ', ' + presentDistrict : ''}${presentPostCode ? '-' + presentPostCode : ''}`;
     const combinedPerm = sameAsPresent 
       ? combinedPresent 
-      : `${permanentVillageRoad}${permanentThana ? ', ' + permanentThana : ''}${permanentDistrict ? ', ' + permanentDistrict : ''}${permanentPostCode ? '-' + permanentPostCode : ''}`;
+      : `${permanentVillageRoad}${permanentPostOffice ? ', ' + permanentPostOffice : ''}${permanentThana ? ', ' + permanentThana : ''}${permanentDistrict ? ', ' + permanentDistrict : ''}${permanentPostCode ? '-' + permanentPostCode : ''}`;
 
     const updatedProfile: CandidateProfile = {
       ...profile,
@@ -1578,15 +1580,21 @@ function ProfilePageContent() {
                 </div>
 
                 {sameAsPresent ? (
-                  <div className="p-3 bg-slate-50/80 border border-slate-200/80 rounded-lg text-xs text-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs">
-                    <div className="flex items-center gap-2">
-                      <span className="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
-                      <span className="font-medium">
-                        স্থায়ী ঠিকানা হিসেবে বর্তমান ঠিকানা স্বয়ংক্রিয়ভাবে সংরক্ষিত হবে: <strong className="font-semibold text-slate-900 font-mono">{presentVillageRoad || 'VILLAGE/ROAD'}, {presentThana || 'THANA'}, {presentDistrict}, {presentDivision}-{presentPostCode || 'CODE'}</strong>
-                      </span>
-                    </div>
-                    <span className="text-[10px] font-semibold bg-slate-200/80 text-slate-700 px-2.5 py-0.5 rounded-md shrink-0">
-                      AUTO-SYNCED
+                  <div className="p-3 bg-slate-50/80 border border-slate-200/80 rounded-lg text-xs text-slate-700 flex items-center gap-2 shadow-2xs">
+                    <span className="w-1.5 h-1.5 rounded-full bg-slate-500 shrink-0"></span>
+                    <span className="font-medium">
+                      স্থায়ী ঠিকানা হিসেবে বর্তমান ঠিকানা স্বয়ংক্রিয়ভাবে সংরক্ষিত হবে:{' '}
+                      <strong className="font-semibold text-slate-900 font-mono">
+                        {[
+                          presentVillageRoad || 'VILLAGE/ROAD',
+                          presentPostOffice,
+                          presentThana || 'THANA',
+                          presentDistrict,
+                          `${presentDivision}-${presentPostCode || 'CODE'}`,
+                        ]
+                          .filter(Boolean)
+                          .join(', ')}
+                      </strong>
                     </span>
                   </div>
                 ) : (
@@ -2257,16 +2265,28 @@ function ProfilePageContent() {
       {/* Tab: Skills Management */}
       {activeTab === 'skills' && (
         <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6">
-          <div className="space-y-1">
-            <h3 className="font-bold text-slate-900 text-base">
-              প্রফেশনাল ও টেকনিক্যাল স্কিলস (Skills & Competencies)
-            </h3>
-            <p className="text-xs text-slate-500">
-              স্মার্ট জব ম্যাচিংয়ে নির্ভুল রিকমেন্ডেশন পেতে আপনার অর্জিত দক্ষতা ও দক্ষতা স্তর নির্বাচন করুন।
-            </p>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-1">
+              <h3 className="font-bold text-slate-900 text-base">
+                প্রফেশনাল ও টেকনিক্যাল স্কিলস (Skills & Competencies)
+              </h3>
+              <p className="text-xs text-slate-500">
+                স্মার্ট জব ম্যাচিংয়ে নির্ভুল রিকমেন্ডেশন পেতে আপনার অর্জিত দক্ষতা ও দক্ষতা স্তর নির্বাচন করুন।
+              </p>
+            </div>
+            <button
+              type="button"
+              data-testid="toggle-add-skill-btn"
+              onClick={() => setShowAddSkillForm((v) => !v)}
+              className="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5 self-start sm:self-auto shrink-0 cursor-pointer"
+            >
+              {showAddSkillForm ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+              <span>{showAddSkillForm ? 'ফর্ম বন্ধ করুন' : '+ নতুন স্কিল যুক্ত করুন'}</span>
+            </button>
           </div>
 
           {/* Add Skill Form */}
+          {showAddSkillForm && (
           <form onSubmit={handleAddSkill} className="p-4 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-4">
             <h4 className="text-xs font-bold text-slate-800">নতুন স্কিল যুক্ত করুন</h4>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
@@ -2327,6 +2347,7 @@ function ProfilePageContent() {
               </Button>
             </div>
           </form>
+          )}
 
           {/* Current Skills List */}
           <div className="space-y-3">
@@ -2376,16 +2397,28 @@ function ProfilePageContent() {
       {/* Tab: Work Experience */}
       {activeTab === 'experience' && (
         <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6">
-          <div className="space-y-1">
-            <h3 className="font-bold text-slate-900 text-base">
-              কাজের অভিজ্ঞতা (Employment & Work Experience)
-            </h3>
-            <p className="text-xs text-slate-500">
-              আপনার পূর্ববর্তী বা বর্তমান চাকরির তথ্য যোগ করুন। ফ্রেশার প্রার্থীদের ক্ষেত্রে এটি পূরণ করা বাধ্যতামূলক নয়।
-            </p>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-1">
+              <h3 className="font-bold text-slate-900 text-base">
+                কাজের অভিজ্ঞতা (Employment & Work Experience)
+              </h3>
+              <p className="text-xs text-slate-500">
+                আপনার পূর্ববর্তী বা বর্তমান চাকরির তথ্য যোগ করুন। ফ্রেশার প্রার্থীদের ক্ষেত্রে এটি পূরণ করা বাধ্যতামূলক নয়।
+              </p>
+            </div>
+            <button
+              type="button"
+              data-testid="toggle-add-exp-btn"
+              onClick={() => setShowAddExpForm((v) => !v)}
+              className="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5 self-start sm:self-auto shrink-0 cursor-pointer"
+            >
+              {showAddExpForm ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+              <span>{showAddExpForm ? 'ফর্ম বন্ধ করুন' : '+ নতুন কাজের অভিজ্ঞতা যুক্ত করুন'}</span>
+            </button>
           </div>
 
           {/* Add Experience Form */}
+          {showAddExpForm && (
           <form onSubmit={handleAddExperience} className="p-5 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-4">
             <h4 className="text-xs font-bold text-slate-800">নতুন কাজের অভিজ্ঞতা যুক্ত করুন</h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
@@ -2471,6 +2504,7 @@ function ProfilePageContent() {
               </Button>
             </div>
           </form>
+          )}
 
           {/* Current Experience List */}
           <div className="space-y-3">

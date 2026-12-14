@@ -22,11 +22,12 @@ const getCandidateBackendUrls = (): string[] => {
   if (preferredBaseUrl) {
     urls.push(preferredBaseUrl);
   }
+  const isVercel = process.env.VERCEL === '1';
   const candidates = [
     process.env.INTERNAL_BACKEND_URL,
     process.env.NEXT_PUBLIC_API_BASE_URL,
     process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL.replace(/\/api\/?$/, '') : '',
-    process.env.NODE_ENV === 'production' ? 'http://127.0.0.1:5050' : '',
+    process.env.NODE_ENV === 'production' && !isVercel ? 'http://127.0.0.1:5050' : '',
     process.env.NEXT_PUBLIC_SITE_URL,
     process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '',
     process.env.NODE_ENV === 'production' ? 'https://job-portal.moshiur.pro' : 'http://localhost:6969',
@@ -34,7 +35,7 @@ const getCandidateBackendUrls = (): string[] => {
   for (const raw of candidates) {
     const clean = (raw || '').trim().replace(/\/+$/, '');
     if (clean && !urls.includes(clean)) {
-      if (process.env.NODE_ENV === 'production' && clean.includes('localhost')) continue;
+      if (process.env.NODE_ENV === 'production' && (clean.includes('localhost') || (isVercel && clean.includes('127.0.0.1')))) continue;
       urls.push(clean);
     }
   }

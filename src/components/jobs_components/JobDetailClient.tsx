@@ -602,7 +602,21 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
   const safeJobGrade = !job.grade || /\?{2,}/.test(String(job.grade)) ? 'সরকারি গ্রেড' : job.grade;
   const isPrivateJob =
     String((job as any).jobType || '').toUpperCase() === 'PRIVATE' ||
-    ['private', 'company', 'it', 'ngo'].includes(String(job.category || '').toLowerCase());
+    ['external', 'assisted', 'email'].includes(String((job as any).submissionChannel || '').toLowerCase()) ||
+    /bdjobs\.com/i.test(String((job as any).externalApplyUrl || job.officialLink || '')) ||
+    ['private', 'private-jobs', 'cat-private', 'company', 'it', 'cat-it', 'ngo', 'cat-ngo'].includes(
+      String(job.category || '').toLowerCase(),
+    );
+
+  const resolveAuditFixUrl = (reason: string): string => {
+    const r = String(reason || '').toLowerCase();
+    if (/জন্ম|বয়স|dob|age/.test(r)) return '/dashboard/profile?tab=personal&focus=dob';
+    if (/জেলা|ঠিকানা|district/.test(r)) return '/dashboard/profile?tab=personal&focus=district';
+    if (/শিক্ষা|যোগ্যতা|ডিগ্রি|স্নাতক|এইচএসসি|এসএসসি|education/.test(r)) return '/dashboard/profile?tab=education';
+    if (/কোটা|quota/.test(r)) return '/dashboard/profile?tab=quota';
+    if (/noc|অভিজ্ঞতা|ছবি|স্বাক্ষর|ভল্ট|ডকুমেন্ট|photo|signature|vault/.test(r)) return '/dashboard/vault';
+    return '/dashboard/profile?tab=personal';
+  };
   const privateAssistedFee =
     Number(job.serviceFee) > 0 && Number(job.serviceFee) <= 50 ? Number(job.serviceFee) : 40;
   const externalApplyLink =
@@ -989,8 +1003,8 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                   </div>
                 </div>
 
-                {/* Actions: 1-Click Apply if eligible, and Dropdown Toggle Button */}
-                <div className="flex items-center gap-2 self-start sm:self-center shrink-0 w-full sm:w-auto pt-1 sm:pt-0">
+                {/* Actions: 1-Click Apply if eligible, Update Profile if ineligible, and Dropdown Toggle Button */}
+                <div className="flex flex-wrap items-center gap-2 self-start sm:self-center shrink-0 w-full sm:w-auto pt-1 sm:pt-0">
                   {userEvaluation.status === 'eligible' && !isExpired && (
                     <Link
                       href={`/apply/${job.id}`}
@@ -1000,6 +1014,22 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                       <ArrowRight className="w-4 h-4" />
                     </Link>
                   )}
+
+                  {userEvaluation.status !== 'eligible' && (() => {
+                    const firstNeg = userEvaluation.reasons.find((r) =>
+                      r.includes('পূরণ হয়নি') || r.includes('অযোগ্য') || r.includes('অনুপযুক্ত') || r.includes('অনুপস্থিত') || r.includes('অসম্পূর্ণ') || r.includes('অতিরিক্ত'),
+                    );
+                    const fixHref = resolveAuditFixUrl(firstNeg || '');
+                    return (
+                      <Link
+                        href={fixHref}
+                        className="px-3.5 py-2 bg-rose-700 hover:bg-rose-800 text-white text-xs font-black rounded-xl shadow-sm transition-all flex items-center justify-center gap-1.5 shrink-0"
+                      >
+                        <span>প্রোফাইল আপডেট করুন</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+                    );
+                  })()}
 
                   <button
                     type="button"
@@ -1051,11 +1081,22 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                     {userEvaluation.reasons.map((r, rIdx) => {
                       const isNegative = r.includes('পূরণ হয়নি') || r.includes('অযোগ্য') || r.includes('অনুপযুক্ত') || r.includes('অনুপস্থিত') || r.includes('অসম্পূর্ণ') || r.includes('অতিরিক্ত');
                       if (isNegative) {
+                        const fixUrl = resolveAuditFixUrl(r);
                         return (
-                          <div key={rIdx} className="flex items-start gap-2 p-2.5 bg-rose-50 text-rose-900 border border-rose-200 rounded-xl text-xs font-semibold">
-                            <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-                            <span>{r}</span>
-                          </div>
+                          <Link
+                            key={rIdx}
+                            href={fixUrl}
+                            className="flex items-center justify-between gap-2 p-2.5 bg-rose-50 hover:bg-rose-100/90 text-rose-900 border border-rose-200 rounded-xl text-xs font-semibold transition-colors group"
+                          >
+                            <span className="flex items-start gap-2 min-w-0">
+                              <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                              <span className="break-words">{r}</span>
+                            </span>
+                            <span className="text-[11px] font-black text-rose-700 group-hover:underline whitespace-nowrap shrink-0 flex items-center gap-1">
+                              <span>আপডেট করুন</span>
+                              <ArrowRight className="w-3 h-3" />
+                            </span>
+                          </Link>
                         );
                       }
                       return (

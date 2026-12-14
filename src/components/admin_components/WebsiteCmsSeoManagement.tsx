@@ -333,10 +333,10 @@ export default function WebsiteCmsSeoManagement({
           const s = data.settings;
           if (s.general) {
             if (s.general.siteName) setSiteName(s.general.siteName);
-            if (s.general.siteDescription) {
-              setSiteTagline(s.general.siteDescription);
+            if (s.general.tagline || s.general.siteDescription) {
+              setSiteTagline(s.general.tagline || s.general.siteDescription);
               if (!(s.seo?.defaultDescription || s.seoDefaults?.defaultDescription)) {
-                setSiteDescription(s.general.siteDescription);
+                setSiteDescription(s.general.siteDescription || s.general.tagline);
               }
             }
             if (s.general.logoUrl) {
@@ -422,8 +422,9 @@ export default function WebsiteCmsSeoManagement({
       const payload = {
         general: {
           siteName,
+          tagline: siteTagline,
           siteDescription: siteTagline || siteDescription,
-          logoUrl: siteLogo || '/og-image.png',
+          logoUrl: siteLogo || '',
           faviconUrl,
           supportPhone,
           supportEmail,

@@ -43,6 +43,10 @@ import { CandidateProfile, EducationRecord, ExperienceRecord } from '@/types';
 import { emptyCandidateProfile as mockUserProfile } from '@/data/candidateDefaults';
 import { BD_DIVISIONS_EN, BD_DIVISIONS_MAP, getAllDistrictsList, getDivisionForDistrict, getDistrictsForDivision, getUpazilasForDistrict, normalizeToEnglishDistrict, normalizeToEnglishDivision } from '@/constants';
 
+const RequiredStar = () => (
+  <span className="text-rose-600 ml-0.5 font-bold" aria-hidden="true">*</span>
+);
+
 function ProfilePageContent() {
   const searchParams = useSearchParams();
   const { profile: candidateProfile, documents: candidateDocuments, refresh: refreshCandidateData } = useCandidateData();
@@ -1114,7 +1118,7 @@ function ProfilePageContent() {
         <form onSubmit={handleSaveProfile} className="bg-white/90 backdrop-blur-md p-6 sm:p-8 rounded-2xl border border-slate-200/80 shadow-xs space-y-6" suppressHydrationWarning>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-xs">
             <div className="space-y-1.5">
-              <label className="font-bold text-slate-700">পূর্ণ নাম (ইংরেজি ক্যাপিটাল লেটার)</label>
+              <label className="font-bold text-slate-700">পূর্ণ নাম (ইংরেজি ক্যাপিটাল লেটার)<RequiredStar /></label>
               <Input
                 type="text"
                 value={profile.name ?? ''}
@@ -1125,7 +1129,7 @@ function ProfilePageContent() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="font-bold text-slate-700">পূর্ণ নাম (বাংলায়)</label>
+              <label className="font-bold text-slate-700">পূর্ণ নাম (বাংলায়)<RequiredStar /></label>
               <Input
                 type="text"
                 value={profile.nameBn ?? ''}
@@ -1136,7 +1140,7 @@ function ProfilePageContent() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="font-bold text-slate-700">পিতার নাম (ইংরেজি ক্যাপিটাল)</label>
+              <label className="font-bold text-slate-700">পিতার নাম (ইংরেজি ক্যাপিটাল)<RequiredStar /></label>
               <Input
                 type="text"
                 value={profile.fatherName ?? ''}
@@ -1159,7 +1163,7 @@ function ProfilePageContent() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="font-bold text-slate-700">মাতার নাম (ইংরেজি ক্যাপিটাল)</label>
+              <label className="font-bold text-slate-700">মাতার নাম (ইংরেজি ক্যাপিটাল)<RequiredStar /></label>
               <Input
                 type="text"
                 value={profile.motherName ?? ''}
@@ -1188,7 +1192,7 @@ function ProfilePageContent() {
               }`}
             >
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <label className="font-bold text-slate-700">জন্ম তারিখ</label>
+                <label className="font-bold text-slate-700">জন্ম তারিখ<RequiredStar /></label>
                 <div className="flex items-center gap-1.5">
                   <span data-testid="profile-min-age-badge" className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
                     ন্যূনতম বয়স: ১৮ বছর
@@ -1210,7 +1214,7 @@ function ProfilePageContent() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="font-bold text-slate-700">প্রার্থীর জাতীয় পরিচয়পত্র (NID / Smart Card)</label>
+              <label className="font-bold text-slate-700">প্রার্থীর জাতীয় পরিচয়পত্র (NID / Smart Card)<RequiredStar /></label>
               <Input
                 type="text"
                 value={profile.nid ?? ''}
@@ -1244,7 +1248,7 @@ function ProfilePageContent() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="font-bold text-slate-700">মোবাইল নম্বর (এসএমএস প্রাপ্তির জন্য)</label>
+              <label className="font-bold text-slate-700">মোবাইল নম্বর (এসএমএস প্রাপ্তির জন্য)<RequiredStar /></label>
               <Input
                 type="tel"
                 value={profile.phone ?? ''}
@@ -1255,7 +1259,7 @@ function ProfilePageContent() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="font-bold text-slate-700">ইমেইল ঠিকানা</label>
+              <label className="font-bold text-slate-700">ইমেইল ঠিকানা<RequiredStar /></label>
               <Input
                 type="email"
                 value={profile.email ?? ''}
@@ -1272,7 +1276,7 @@ function ProfilePageContent() {
               }`}
             >
               <div className="flex items-center justify-between">
-                <label className="font-bold text-slate-700">নিজ জেলা (Home District — কোটা ও যোগ্যতায় জরুরি)</label>
+                <label className="font-bold text-slate-700">নিজ জেলা (Home District — কোটা ও যোগ্যতায় জরুরি)<RequiredStar /></label>
                 <button
                   type="button"
                   onClick={() => setHomeDistrictCustomMode(!homeDistrictCustomMode)}
@@ -1398,7 +1402,7 @@ function ProfilePageContent() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="font-bold text-slate-700">গ্রাম / রোড / বাসা (Village / Road — English)</label>
+                    <label className="font-bold text-slate-700">গ্রাম / রোড / বাসা (Village / Road — English)<RequiredStar /></label>
                     <Input
                       type="text"
                       value={presentVillageRoad}
@@ -1412,7 +1416,7 @@ function ProfilePageContent() {
                   {/* Row 2: Division & District */}
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <label className="font-bold text-slate-700">বিভাগ (Division — English)</label>
+                      <label className="font-bold text-slate-700">বিভাগ (Division — English)<RequiredStar /></label>
                       <button
                         type="button"
                         onClick={() => setPresentCustomDivisionMode(!presentCustomDivisionMode)}
@@ -1453,7 +1457,7 @@ function ProfilePageContent() {
 
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <label className="font-bold text-slate-700">জেলা (District — English)</label>
+                      <label className="font-bold text-slate-700">জেলা (District — English)<RequiredStar /></label>
                       <button
                         type="button"
                         onClick={() => setPresentCustomDistrictMode(!presentCustomDistrictMode)}
@@ -1495,7 +1499,7 @@ function ProfilePageContent() {
                   {/* Row 3: Upazila / Thana & Post Office / Code */}
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <label className="font-bold text-slate-700">উপজেলা / থানা (Upazila / Thana — English)</label>
+                      <label className="font-bold text-slate-700">উপজেলা / থানা (Upazila / Thana — English)<RequiredStar /></label>
                       <button
                         type="button"
                         onClick={() => setPresentCustomThanaMode(!presentCustomThanaMode)}
@@ -1827,7 +1831,7 @@ function ProfilePageContent() {
                 <form onSubmit={handleAddEducation} className="space-y-3.5 text-xs">
                   <div>
                     <div className="flex items-center justify-between mb-1">
-                      <label className="font-bold text-slate-700">পর্যায় (Level)</label>
+                      <label className="font-bold text-slate-700">পর্যায় (Level)<RequiredStar /></label>
                       <button
                         type="button"
                         onClick={() => setEduCustomLevelMode(!eduCustomLevelMode)}
@@ -1873,7 +1877,7 @@ function ProfilePageContent() {
                   </div>
 
                   <div>
-                    <label className="font-bold text-slate-700 block mb-1">ডিগ্রির নাম ও বিষয় (যেমন: বিএসসি ইন সিএসই)</label>
+                    <label className="font-bold text-slate-700 block mb-1">ডিগ্রির নাম ও বিষয় (যেমন: বিএসসি ইন সিএসই)<RequiredStar /></label>
                     <Input
                       type="text"
                       placeholder="যেমন: বিএসসি ইন কম্পিউটার সায়েন্স"
@@ -1928,7 +1932,7 @@ function ProfilePageContent() {
                       />
                     </div>
                     <div>
-                      <label className="font-bold text-slate-700 block mb-1">GPA / CGPA</label>
+                      <label className="font-bold text-slate-700 block mb-1">GPA / CGPA<RequiredStar /></label>
                       <Input
                         type="text"
                         placeholder="৩.৫০"
@@ -2291,7 +2295,7 @@ function ProfilePageContent() {
             <h4 className="text-xs font-bold text-slate-800">নতুন স্কিল যুক্ত করুন</h4>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
               <div className="sm:col-span-2 space-y-1">
-                <label className="font-semibold text-slate-700">দক্ষতার নাম</label>
+                <label className="font-semibold text-slate-700">দক্ষতার নাম<RequiredStar /></label>
                 <Input
                   type="text"
                   placeholder="যেমন: এমএস এক্সেল, পাইথন, জাভাস্ক্রিপ্ট, অ্যাকাউন্টিং..."
@@ -2423,7 +2427,7 @@ function ProfilePageContent() {
             <h4 className="text-xs font-bold text-slate-800">নতুন কাজের অভিজ্ঞতা যুক্ত করুন</h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <div className="space-y-1">
-                <label className="font-semibold text-slate-700">পদবী (Designation)</label>
+                <label className="font-semibold text-slate-700">পদবী (Designation)<RequiredStar /></label>
                 <Input
                   type="text"
                   placeholder="যেমন: সহকারী কর্মকর্তা, সফটওয়্যার ডেভেলপার..."
@@ -2435,7 +2439,7 @@ function ProfilePageContent() {
               </div>
 
               <div className="space-y-1">
-                <label className="font-semibold text-slate-700">প্রতিষ্ঠান বা কোম্পানির নাম</label>
+                <label className="font-semibold text-slate-700">প্রতিষ্ঠান বা কোম্পানির নাম<RequiredStar /></label>
                 <Input
                   type="text"
                   placeholder="যেমন: রূপালী ব্যাংক লিমিটেড, গ্রামীণফোন..."

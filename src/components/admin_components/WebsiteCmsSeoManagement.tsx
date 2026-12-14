@@ -465,7 +465,7 @@ export default function WebsiteCmsSeoManagement({
         fetch('/api/revalidate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ paths: ['/', '/jobs', '/latest-jobs', '/todays-jobs', '/rss.xml', '/sitemap.xml'] }),
+          body: JSON.stringify({ type: 'settings', paths: ['/', '/jobs', '/latest-jobs', '/todays-jobs', '/rss.xml', '/sitemap.xml'] }),
         }).catch(() => {});
         setSeoSavedToast(
           currentSubTab === 'seo-meta'

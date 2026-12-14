@@ -216,6 +216,9 @@ export default function UniversalUserWorkspace({
   const [loading, setLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isUsernameValid, setIsUsernameValid] = useState(true);
+  const [autoSavedNotice, setAutoSavedNotice] = useState(false);
+  const autoSaveTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latestSnapshotRef = React.useRef<string>('');
   const [saveSuccessToast, setSaveSuccessToast] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -298,9 +301,30 @@ export default function UniversalUserWorkspace({
   };
 
   // Track dirty changes
+  const formSnapshot = useMemo(() => JSON.stringify(formData), [formData]);
+  latestSnapshotRef.current = formSnapshot;
+
   const isDirty = useMemo(() => {
-    return JSON.stringify(formData) !== JSON.stringify(initialData);
-  }, [formData, initialData]);
+    return formSnapshot !== JSON.stringify(initialData);
+  }, [formSnapshot, initialData]);
+
+  // Auto-save any change after a short 650ms debounce (manual Save remains optional)
+  useEffect(() => {
+    if (loading || !candidateId || !isDirty || !isUsernameValid || isSaving) return;
+
+    if (autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current);
+    }
+    autoSaveTimerRef.current = setTimeout(() => {
+      void handleSave(undefined, undefined, true);
+    }, 650);
+
+    return () => {
+      if (autoSaveTimerRef.current) {
+        clearTimeout(autoSaveTimerRef.current);
+      }
+    };
+  }, [formSnapshot, loading, candidateId, isDirty, isUsernameValid, isSaving]);
 
   // Window beforeunload warning
   useEffect(() => {
@@ -424,16 +448,23 @@ export default function UniversalUserWorkspace({
     }
   };
 
-  // Save Candidate Changes
-  const handleSave = async (extraPayload?: any, customSuccessMsg?: string) => {
+  // Save Candidate Changes (auto-triggered on edits or optional manual flush)
+  const handleSave = async (extraPayload?: any, customSuccessMsg?: string, isAutoSave = false) => {
     if (!candidateId) return;
+    if (autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current);
+      autoSaveTimerRef.current = null;
+    }
     if (!extraPayload && !isUsernameValid) {
       setSaveError('অনুগ্রহ করে একটি সঠিক ও ব্যবহারযোগ্য ইউজারনেম দিন।');
       return;
     }
+    const sentSnapshot = latestSnapshotRef.current;
     setIsSaving(true);
     setSaveError(null);
-    setSaveSuccessToast(null);
+    if (!isAutoSave) {
+      setSaveSuccessToast(null);
+    }
 
     try {
       const payload = {
@@ -468,11 +499,21 @@ export default function UniversalUserWorkspace({
           ? returnedEduRaw.map(normalizeEducationRecord)
           : (formData.education || []),
       };
-      setFormData(mergedCandidate);
-      setInitialData(mergedCandidate);
-      setSaveSuccessToast(customSuccessMsg || 'প্রার্থীর সকল তথ্য সফলভাবে ডাটাবেজে সংরক্ষিত হয়েছে!');
+      // Avoid overwriting newer keystrokes typed while the auto-save request was in flight
+      if (latestSnapshotRef.current === sentSnapshot || extraPayload) {
+        setFormData(mergedCandidate);
+        setInitialData(mergedCandidate);
+      } else {
+        setInitialData(mergedCandidate);
+      }
+      if (isAutoSave) {
+        setAutoSavedNotice(true);
+        setTimeout(() => setAutoSavedNotice(false), 3000);
+      } else {
+        setSaveSuccessToast(customSuccessMsg || 'প্রার্থীর সকল তথ্য সফলভাবে ডাটাবেজে সংরক্ষিত হয়েছে!');
+        setTimeout(() => setSaveSuccessToast(null), 4000);
+      }
       onSaveSuccess(mergedCandidate);
-      setTimeout(() => setSaveSuccessToast(null), 4000);
     } catch (err: any) {
       setSaveError(err.message || 'সার্ভার এরর ঘটেছে।');
     } finally {
@@ -593,12 +634,22 @@ export default function UniversalUserWorkspace({
                     অযাচাইকৃত
                   </span>
                 )}
-                {isDirty && (
+                {isSaving ? (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200">
+                    <RefreshCw className="w-3 h-3 animate-spin" />
+                    স্বয়ংক্রিয় সংরক্ষণ হচ্ছে...
+                  </span>
+                ) : autoSavedNotice && !isDirty ? (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200">
+                    <CheckCircle2 className="w-3 h-3" />
+                    স্বয়ংক্রিয়ভাবে সংরক্ষিত
+                  </span>
+                ) : isDirty ? (
                   <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-lg border border-amber-200">
                     <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                    অসংরক্ষিত পরিবর্তন
+                    অটো-সেভ অপেক্ষমাণ...
                   </span>
-                )}
+                ) : null}
               </div>
               <h1 className="text-lg font-black text-slate-900 truncate mt-1">
                 {formData.name || 'অনির্ধারিত প্রার্থী'} {formData.nameBn ? `(${formData.nameBn})` : ''}

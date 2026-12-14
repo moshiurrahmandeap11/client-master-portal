@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
       clearServerApiCache('/api/jobs');
     }
 
-    if (type === 'settings') {
+    if (type === 'settings' || type === 'cms' || pathsToRevalidate.has('/')) {
       clearServerApiCache('/api/cms');
       revalidatePath('/', 'layout');
     }

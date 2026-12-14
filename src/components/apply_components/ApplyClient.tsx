@@ -1045,22 +1045,55 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                     })}
                   </div>
 
-                  {positionEligibilities.every((e) => !e.isEligible) && (
-                    <div
-                      data-testid="all-positions-ineligible-banner"
-                      className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-900"
-                    >
-                      <span className="font-semibold">
-                        আপনার প্রোফাইলের তথ্য (জন্মতারিখ / শিক্ষাগত যোগ্যতা / জেলা) এই পদের শর্ত পূরণ করছে না বা অসম্পূর্ণ রয়েছে।
-                      </span>
-                      <Link
-                        href="/dashboard/profile"
-                        className="px-3 py-1.5 bg-amber-700 hover:bg-amber-800 text-white rounded-lg font-bold whitespace-nowrap self-start sm:self-center"
+                  {positionEligibilities.every((e) => !e.isEligible) && (() => {
+                    const uniqueReasons = Array.from(
+                      new Set(positionEligibilities.map((e) => e.reason).filter(Boolean)),
+                    );
+                    const resolveFixHref = (reason: string) => {
+                      if (/জন্মতারিখ|বয়স/.test(reason)) return { href: '/dashboard/profile?tab=personal&focus=dob', label: 'জন্মতারিখ আপডেট করুন' };
+                      if (/জেলা/.test(reason)) return { href: '/dashboard/profile?tab=personal&focus=district', label: 'জেলা আপডেট করুন' };
+                      if (/শিক্ষা|ডিগ্রি|স্নাতক|এসএসসি|এইচএসসি|সিজিপিএ|বিভাগ/.test(reason)) return { href: '/dashboard/profile?tab=education', label: 'শিক্ষাগত যোগ্যতা যোগ করুন' };
+                      if (/ডকুমেন্ট|সনদ|ভল্ট/.test(reason)) return { href: '/dashboard/vault', label: 'ভল্টে ডকুমেন্ট আপলোড করুন' };
+                      return { href: '/dashboard/profile', label: 'প্রোফাইল আপডেট করুন' };
+                    };
+                    const primaryCta = resolveFixHref(uniqueReasons[0] || '');
+                    return (
+                      <div
+                        data-testid="all-positions-ineligible-banner"
+                        className="p-4 bg-amber-50 border border-amber-200 rounded-xl space-y-2.5 text-xs text-amber-950"
                       >
-                        প্রোফাইল সম্পূর্ণ করুন
-                      </Link>
-                    </div>
-                  )}
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <span className="font-bold text-amber-900">
+                            এই বিজ্ঞপ্তির কোনো পদেই আবেদন করার শর্ত এখনো পূরণ হয়নি:
+                          </span>
+                          <Link
+                            href={primaryCta.href}
+                            className="px-3 py-1.5 bg-amber-700 hover:bg-amber-800 text-white rounded-lg font-bold whitespace-nowrap self-start sm:self-center"
+                          >
+                            {primaryCta.label} →
+                          </Link>
+                        </div>
+                        {uniqueReasons.length > 0 && (
+                          <ul className="space-y-1.5">
+                            {uniqueReasons.slice(0, 3).map((reason, rIdx) => {
+                              const cta = resolveFixHref(reason);
+                              return (
+                                <li key={rIdx} className="flex flex-wrap items-center justify-between gap-2 bg-white/80 px-3 py-1.5 rounded-lg border border-amber-200/80">
+                                  <span className="text-amber-900 font-medium">{reason}</span>
+                                  <Link
+                                    href={cta.href}
+                                    className="text-[11px] font-bold text-emerald-700 hover:underline whitespace-nowrap"
+                                  >
+                                    {cta.label} →
+                                  </Link>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        )}
+                      </div>
+                    );
+                  })()}
 
                   <div className="flex justify-end pt-2">
                     <button

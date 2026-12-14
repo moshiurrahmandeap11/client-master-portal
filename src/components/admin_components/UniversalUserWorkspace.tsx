@@ -86,17 +86,33 @@ const formatSafeDate = (val: any, withTime = false): string => {
   return withTime ? d.toLocaleString('bn-BD') : d.toLocaleDateString('bn-BD');
 };
 
+const EDUCATION_LEVEL_OPTIONS = [
+  { value: 'জেএসসি (JSC) / জেডিসি (JDC)', label: 'জেএসসি (JSC) / জেডিসি (JDC) / ৮ম শ্রেণি' },
+  { value: 'মাধ্যমিক (SSC)', label: 'মাধ্যমিক (SSC) / দাখিল' },
+  { value: 'উচ্চ মাধ্যমিক (HSC)', label: 'উচ্চ মাধ্যমিক (HSC) / আলিম' },
+  { value: 'ডিপ্লোমা ইন ইঞ্জিনিয়ারিং', label: 'ডিপ্লোমা ইন ইঞ্জিনিয়ারিং / কারিগরি / মেডিকেল' },
+  { value: 'ডিগ্রি (পাস কোর্স)', label: 'ডিগ্রি (পাস কোর্স) - ৩ বছর মেয়াদী' },
+  { value: 'স্নাতক (অনার্স)', label: 'স্নাতক (অনার্স) / সমমান - ৪ বছর মেয়াদী' },
+  { value: 'স্নাতকোত্তর (মাস্টার্স)', label: 'স্নাতকোত্তর (মাস্টার্স) / কামিল' },
+  { value: 'উচ্চতর গবেষণা (এমফিল / পিএইচডি)', label: 'উচ্চতর গবেষণা (এমফিল / পিএইচডি)' },
+];
+
 const normalizeEduLevel = (raw?: string): string => {
   const val = String(raw || '').trim();
-  if (!val) return 'Honours';
+  if (!val) return 'স্নাতক (অনার্স)';
+  if (EDUCATION_LEVEL_OPTIONS.some((o) => o.value === val)) return val;
   const low = val.toLowerCase();
-  if (low === 'ssc' || low.includes('ssc') || low.includes('dakhil') || low.includes('এসএসসি')) return 'SSC';
-  if (low === 'hsc' || low.includes('hsc') || low.includes('alim') || low.includes('এইচএসসি')) return 'HSC';
-  if (low.includes('diploma') || low.includes('ডিপ্লোমা')) return 'Diploma';
-  if (low.includes('master') || low.includes('msc') || low.includes('ma') || low.includes('mba') || low.includes('মাস্টার্স') || low.includes('স্নাতকোত্তর')) return 'Masters';
-  if (low.includes('phd') || low.includes('doctor') || low.includes('পিএইচডি')) return 'PhD';
-  if (low.includes('honour') || low.includes('graduation') || low.includes('bachelor') || low.includes('bsc') || low.includes('bba') || low.includes('ba') || low.includes('অনার্স') || low.includes('স্নাতক')) return 'Honours';
-  return ['SSC', 'HSC', 'Diploma', 'Honours', 'Masters', 'PhD', 'Other'].includes(val) ? val : 'Other';
+  if (low.includes('jsc') || low.includes('jdc') || low.includes('জেএসসি') || low.includes('৮ম')) return 'জেএসসি (JSC) / জেডিসি (JDC)';
+  if (low === 'ssc' || low.includes('ssc') || low.includes('dakhil') || low.includes('এসএসসি') || low.includes('মাধ্যমিক')) {
+    if (!low.includes('উচ্চ') && !low.includes('hsc')) return 'মাধ্যমিক (SSC)';
+  }
+  if (low === 'hsc' || low.includes('hsc') || low.includes('alim') || low.includes('এইচএসসি') || low.includes('উচ্চ মাধ্যমিক')) return 'উচ্চ মাধ্যমিক (HSC)';
+  if (low.includes('diploma') || low.includes('ডিপ্লোমা')) return 'ডিপ্লোমা ইন ইঞ্জিনিয়ারিং';
+  if (low.includes('পাস কোর্স') || low.includes('pass course') || low === 'degree') return 'ডিগ্রি (পাস কোর্স)';
+  if (low.includes('master') || low.includes('msc') || low.includes('ma') || low.includes('mba') || low.includes('মাস্টার্স') || low.includes('স্নাতকোত্তর') || low.includes('কামিল')) return 'স্নাতকোত্তর (মাস্টার্স)';
+  if (low.includes('phd') || low.includes('mphil') || low.includes('doctor') || low.includes('পিএইচডি') || low.includes('এমফিল')) return 'উচ্চতর গবেষণা (এমফিল / পিএইচডি)';
+  if (low.includes('honour') || low.includes('graduation') || low.includes('bachelor') || low.includes('bsc') || low.includes('bba') || low.includes('ba') || low.includes('অনার্স') || low.includes('স্নাতক')) return 'স্নাতক (অনার্স)';
+  return val;
 };
 
 const VALID_RESULT_TYPES = new Set(['CGPA', 'GPA', 'DIVISION', 'CLASS', 'PASS_FAIL']);
@@ -243,6 +259,7 @@ export default function UniversalUserWorkspace({
   // Sub-forms & Modals
   const [editingEduIndex, setEditingEduIndex] = useState<number | null>(null);
   const [showEduModal, setShowEduModal] = useState(false);
+  const [eduCustomLevelMode, setEduCustomLevelMode] = useState(false);
   const [tempEdu, setTempEdu] = useState<Partial<EducationRecord>>({});
 
   const [editingExpIndex, setEditingExpIndex] = useState<number | null>(null);
@@ -1259,8 +1276,9 @@ export default function UniversalUserWorkspace({
                         return;
                       }
                       setEditingEduIndex(null);
+                      setEduCustomLevelMode(false);
                       setTempEdu({
-                        level: 'Honours',
+                        level: 'স্নাতক (অনার্স)',
                         degree: '',
                         board: '',
                         university: '',
@@ -1296,29 +1314,50 @@ export default function UniversalUserWorkspace({
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                      <div>
-                        <label className="font-bold text-slate-700 block mb-1">ডিগ্রি স্তর (Level) *</label>
-                        <CustomSelect
-                          value={tempEdu.level || 'Honours'}
-                          onChange={(val: string) => setTempEdu({ ...tempEdu, level: val })}
-                          options={[
-                            { value: 'SSC', label: 'এসএসসি / দাখিল / সমমান' },
-                            { value: 'HSC', label: 'এইচএসসি / আলিম / সমমান' },
-                            { value: 'Diploma', label: 'ডিপ্লোমা (Diploma)' },
-                            { value: 'Honours', label: "স্নাতক / অনার্স (Bachelor's)" },
-                            { value: 'Masters', label: 'স্নাতকোত্তর / মাস্টার্স' },
-                            { value: 'PhD', label: 'পিএইচডি / ডক্টরেট' },
-                            { value: 'Other', label: 'অন্যান্য' }
-                          ]}
-                        />
+                      <div className="sm:col-span-2">
+                        <div className="flex items-center justify-between mb-1">
+                          <label className="font-bold text-slate-700">পর্যায় (Level) *</label>
+                          <button
+                            type="button"
+                            onClick={() => setEduCustomLevelMode(!eduCustomLevelMode)}
+                            className="text-[11px] text-slate-600 hover:text-slate-900 hover:underline font-semibold cursor-pointer"
+                          >
+                            {eduCustomLevelMode ? 'তালিকা থেকে বাছুন' : 'কাস্টম পর্যায় লিখুন'}
+                          </button>
+                        </div>
+                        {eduCustomLevelMode ? (
+                          <input
+                            type="text"
+                            value={tempEdu.level || ''}
+                            onChange={(e) => setTempEdu({ ...tempEdu, level: e.target.value })}
+                            placeholder="যেমন: ও-লেভেল, এ-লেভেল, ডিপ্লোমা ইন নার্সিং..."
+                            className="w-full px-3 py-2 bg-white rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
+                          />
+                        ) : (
+                          <CustomSelect
+                            value={tempEdu.level || 'স্নাতক (অনার্স)'}
+                            onChange={(val: string) => {
+                              if (val === '__custom__') {
+                                setEduCustomLevelMode(true);
+                                setTempEdu({ ...tempEdu, level: '' });
+                              } else {
+                                setTempEdu({ ...tempEdu, level: val });
+                              }
+                            }}
+                            options={[
+                              ...EDUCATION_LEVEL_OPTIONS,
+                              { value: '__custom__', label: 'অন্যান্য / কাস্টম শিক্ষাগত পর্যায় লিখুন...' },
+                            ]}
+                          />
+                        )}
                       </div>
-                      <div>
-                        <label className="font-bold text-slate-700 block mb-1">ডিগ্রির নাম (Degree Name) *</label>
+                      <div className="sm:col-span-2">
+                        <label className="font-bold text-slate-700 block mb-1">ডিগ্রির নাম ও বিষয় (যেমন: বিএসসি ইন সিএসই) *</label>
                         <input
                           type="text"
                           value={tempEdu.degree || ''}
                           onChange={(e) => setTempEdu({ ...tempEdu, degree: e.target.value })}
-                          placeholder="যেমন: B.Sc in CSE বা Science"
+                          placeholder="যেমন: বিএসসি ইন কম্পিউটার সায়েন্স"
                           className="w-full px-3 py-2 bg-white rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
                         />
                       </div>
@@ -1484,8 +1523,10 @@ export default function UniversalUserWorkspace({
                           <button
                             type="button"
                             onClick={() => {
+                              const normalized = normalizeEducationRecord(edu);
                               setEditingEduIndex(idx);
-                              setTempEdu(normalizeEducationRecord(edu));
+                              setEduCustomLevelMode(!EDUCATION_LEVEL_OPTIONS.some((o) => o.value === normalized.level));
+                              setTempEdu(normalized);
                               setShowEduModal(true);
                             }}
                             className="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-800 rounded-lg border border-slate-200 font-bold transition-colors"

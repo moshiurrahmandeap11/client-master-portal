@@ -26,6 +26,32 @@ import { useCandidateData } from '@/components/shared/CandidateDataProvider';
 import { usePlatformSettings, getPlatformContacts } from '@/hooks/usePlatformQueries';
 import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 
+const formatDateBn = (raw?: string): string => {
+  if (!raw) return 'সাম্প্রতিক';
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return raw;
+  return parsed.toLocaleDateString('bn-BD', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
+
+const formatTxDescriptionBn = (tx: any): string => {
+  const desc = String(tx?.description || '').trim();
+  const status = String(tx?.status || '').toLowerCase();
+  const type = String(tx?.type || '').toLowerCase();
+  if (type === 'recharge' && (status === 'completed' || status === 'approved') && /অপেক্ষমান|pending/i.test(desc)) {
+    return 'ওয়ালেট রিচার্জ সফল';
+  }
+  if (!desc) {
+    return type === 'recharge' ? 'ওয়ালেট রিচার্জ' : 'আবেদন ফি পরিশোধ';
+  }
+  return desc.replace(/bKash/gi, 'বিকাশ').replace(/Nagad/gi, 'নগদ').replace(/Wallet/gi, 'ওয়ালেট');
+};
+
 export default function WalletPage() {
   const candidateData = useCandidateData();
   const { data: platformSettings } = usePlatformSettings();
@@ -379,6 +405,10 @@ export default function WalletPage() {
                   method === 'bKash' ? 'bg-pink-50 border-pink-400 text-pink-900 shadow-2xs font-black' : 'bg-slate-50 border-slate-200 text-slate-600'
                 }`}
               >
+                <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0" aria-hidden="true">
+                  <rect width="24" height="24" rx="6" fill="#E2136E" />
+                  <path d="M12.5 5.5L7.5 11.5h4.2l-1.4 7L16.5 12h-4.1l.1-6.5z" fill="#FFFFFF" />
+                </svg>
                 <span>বিকাশ (bKash)</span>
               </button>
               <button
@@ -388,6 +418,11 @@ export default function WalletPage() {
                   method === 'Nagad' ? 'bg-orange-50 border-orange-400 text-orange-900 shadow-2xs font-black' : 'bg-slate-50 border-slate-200 text-slate-600'
                 }`}
               >
+                <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0" aria-hidden="true">
+                  <rect width="24" height="24" rx="6" fill="#F26522" />
+                  <circle cx="12" cy="12" r="5.5" fill="none" stroke="#FFFFFF" strokeWidth="2.2" />
+                  <path d="M9.5 14.5V9.5l5 5V9.5" fill="none" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
                 <span>নগদ (Nagad)</span>
               </button>
             </div>
@@ -457,25 +492,31 @@ export default function WalletPage() {
       {/* Recent Transactions Snapshot */}
       {transactions.length > 0 ? (
         <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
             <h2 className="text-base font-black text-slate-900 flex items-center gap-2">
-              <History className="w-4 h-4 text-slate-800" />
+              <History className="w-4 h-4 text-slate-800 shrink-0" />
               <span>সাম্প্রতিক ওয়ালেট লেনদেন ও স্ট্যাটাস ({toBanglaNumber(transactions.length)} টি)</span>
             </h2>
-            <Link href="/dashboard/transactions" className="text-xs font-bold text-slate-800 hover:underline">
+            <Link href="/dashboard/transactions" className="text-xs font-bold text-slate-800 hover:underline self-start sm:self-auto">
               সম্পূর্ণ হিস্ট্রি ও রিসিপ্ট দেখুন →
             </Link>
           </div>
           <div className="divide-y divide-slate-100">
             {transactions.slice(0, 5).map(tx => (
               <div key={tx.id} className="py-3 flex items-center justify-between gap-3 text-xs">
-                <div className="space-y-0.5">
-                  <div className="font-bold text-slate-800">{tx.description}</div>
-                  <div className="text-[11px] text-slate-400">TrxID: {tx.trxId} • {tx.method} • {tx.date}</div>
+                <div className="space-y-0.5 min-w-0">
+                  <div className="font-bold text-slate-800 truncate">{formatTxDescriptionBn(tx)}</div>
+                  <div className="text-[11px] text-slate-400 flex flex-wrap items-center gap-1.5">
+                    <span className="font-mono">TrxID: {tx.trxId}</span>
+                    <span>•</span>
+                    <span>{tx.method === 'bKash' ? 'বিকাশ' : tx.method === 'Nagad' ? 'নগদ' : tx.method || 'ওয়ালেট'}</span>
+                    <span>•</span>
+                    <span>{formatDateBn(tx.date)}</span>
+                  </div>
                 </div>
-                <div className="text-right">
+                <div className="text-right shrink-0">
                   <div className={`font-black text-sm ${tx.type === 'recharge' ? 'text-slate-800' : 'text-slate-900'}`}>
-                    {tx.type === 'recharge' ? '+' : '-'}৳{tx.amount}
+                    {tx.type === 'recharge' ? '+' : '-'}৳{toBanglaNumber(tx.amount)}
                   </div>
                   <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
                     tx.status === 'pending'

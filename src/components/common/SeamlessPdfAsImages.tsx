@@ -24,6 +24,7 @@ export default function SeamlessPdfAsImages({ src, alt = 'নিয়োগ বি
     const renderPdfToImages = async () => {
       setLoading(true);
       setFailed(false);
+      setPageImages([]);
       setCanIframeFallback(false);
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 12000);
@@ -59,13 +60,12 @@ export default function SeamlessPdfAsImages({ src, alt = 'নিয়োগ বি
           data: pdfBytes,
         });
         const pdf = await loadingTask.promise;
-        const rendered: string[] = [];
 
         for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
           if (cancelled) return;
           const page = await pdf.getPage(pageNum);
-          // Render at crisp high resolution so Bengali small text is razor sharp
-          const viewport = page.getViewport({ scale: 2.2 });
+          // Render progressively so Page 1 appears immediately while remaining pages finish
+          const viewport = page.getViewport({ scale: 1.8 });
           const canvas = document.createElement('canvas');
           const context = canvas.getContext('2d');
           if (!context) continue;
@@ -79,11 +79,12 @@ export default function SeamlessPdfAsImages({ src, alt = 'নিয়োগ বি
             canvas,
           } as any).promise;
 
-          rendered.push(canvas.toDataURL('image/webp', 0.92));
-        }
-
-        if (!cancelled) {
-          setPageImages(rendered);
+          const dataUrl = canvas.toDataURL('image/webp', 0.9);
+          if (cancelled) return;
+          setPageImages((prev) => [...prev, dataUrl]);
+          if (pageNum === 1) {
+            setLoading(false);
+          }
         }
       } catch (err) {
         clearTimeout(timeout);

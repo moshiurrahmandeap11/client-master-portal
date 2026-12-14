@@ -723,16 +723,23 @@ export const storage = {
       };
     }
 
+    const toBn = (v: number | string) => String(v).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)]);
+    const formatCutOffBn = (raw: string) => {
+      const parsed = new Date(raw);
+      if (Number.isNaN(parsed.getTime())) return toBn(raw);
+      return parsed.toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' });
+    };
+
     // Quota considerations (Departmental gets 35 years, Freedom fighter/disabled/ethnic minority get 32 years limit)
     const minAge = Number(job.minAge ?? 18);
     const baseMaxAge = Number(job.maxAge ?? 30);
     let maxAllowed = baseMaxAge;
     if (/(departmental|বিভাগীয়|বিভাগীয়)/i.test(profile.quota || '')) {
       maxAllowed = Math.max(baseMaxAge, 35);
-      reasons.push('বিভাগীয় প্রার্থী কোটা প্রযোজ্য: সর্বোচ্চ বয়সসীমা ' + maxAllowed + ' বছর পর্যন্ত বর্ধিত');
+      reasons.push('বিভাগীয় প্রার্থী কোটা প্রযোজ্য: সর্বোচ্চ বয়সসীমা ' + toBn(maxAllowed) + ' বছর পর্যন্ত বর্ধিত');
     } else if (/(freedom|মুক্তিযোদ্ধা|disabled|প্রতিবন্ধী|ethnic|ক্ষুদ্র|নৃগোষ্ঠী|tribal)/i.test(profile.quota || '')) {
       maxAllowed = Math.max(baseMaxAge, 32);
-      reasons.push('সরকারি কোটা সুবিধা প্রযোজ্য: সর্বোচ্চ বয়সসীমা ' + maxAllowed + ' বছর পর্যন্ত বর্ধিত');
+      reasons.push('সরকারি কোটা সুবিধা প্রযোজ্য: সর্বোচ্চ বয়সসীমা ' + toBn(maxAllowed) + ' বছর পর্যন্ত বর্ধিত');
     }
 
     // Age bounds check
@@ -741,13 +748,13 @@ export const storage = {
     const ageMeets = !isTooYoung && !isTooOld;
 
     if (ageMeets) {
-      reasons.push('বয়সের শর্ত পূরণ হয়েছে (হিসাবকৃত বয়স: ' + ageResult.years + ' বছর ' + ageResult.months + ' মাস ' + ageResult.days + ' দিন; অনুমোদিত সীমা: ' + minAge + '-' + maxAllowed + ' বছর; কাট-অফ ডেট: ' + cutOffDateStr + ')');
+      reasons.push('বয়সের শর্ত পূরণ হয়েছে (হিসাবকৃত বয়স: ' + toBn(ageResult.years) + ' বছর ' + toBn(ageResult.months) + ' মাস ' + toBn(ageResult.days) + ' দিন; অনুমোদিত সীমা: ' + toBn(minAge) + '–' + toBn(maxAllowed) + ' বছর; কাট-অফ ডেট: ' + formatCutOffBn(cutOffDateStr) + ')');
     } else if (isTooOld) {
       isEligible = false;
-      reasons.push('বয়সসীমা অতিক্রম হয়েছে (কাট-অফ ডেটে বয়স: ' + ageResult.years + ' বছর ' + ageResult.months + ' মাস ' + ageResult.days + ' দিন; অনুমোদিত সর্বোচ্চ: ' + maxAllowed + ' বছর)');
+      reasons.push('বয়সসীমা অতিক্রম হয়েছে (কাট-অফ ডেটে বয়স: ' + toBn(ageResult.years) + ' বছর ' + toBn(ageResult.months) + ' মাস ' + toBn(ageResult.days) + ' দিন; অনুমোদিত সর্বোচ্চ: ' + toBn(maxAllowed) + ' বছর)');
     } else {
       isEligible = false;
-      reasons.push('ন্যূনতম বয়স পূর্ণ হয়নি (কাট-অফ ডেটে বয়স: ' + ageResult.years + ' বছর ' + ageResult.months + ' মাস ' + ageResult.days + ' দিন; প্রয়োজনীয় ন্যূনতম: ' + minAge + ' বছর)');
+      reasons.push('ন্যূনতম বয়স পূর্ণ হয়নি (কাট-অফ ডেটে বয়স: ' + toBn(ageResult.years) + ' বছর ' + toBn(ageResult.months) + ' মাস ' + toBn(ageResult.days) + ' দিন; প্রয়োজনীয় ন্যূনতম: ' + toBn(minAge) + ' বছর)');
     }
 
     // 3. Education Helper Check function (Safe against undefined level/degree)

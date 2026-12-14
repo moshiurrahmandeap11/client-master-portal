@@ -6,6 +6,21 @@ import { JobCircular } from '@/types';
 import JobDetailClient from '@/components/jobs_components/JobDetailClient';
 
 export const revalidate = 60;
+export const dynamicParams = true;
+
+export async function generateStaticParams() {
+  try {
+    const jobs = await serverApi.getPublicJobs(10);
+    const params: { id: string }[] = [];
+    for (const j of jobs) {
+      if (j?.id) params.push({ id: String(j.id) });
+      if (j?.slug && j.slug !== j.id) params.push({ id: String(j.slug) });
+    }
+    return params.slice(0, 12);
+  } catch {
+    return [];
+  }
+}
 
 interface Props {
   params: Promise<{ id: string }>;

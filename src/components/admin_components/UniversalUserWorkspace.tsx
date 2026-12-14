@@ -1869,7 +1869,10 @@ export default function UniversalUserWorkspace({
                 <div className="space-y-3 pt-4 border-t border-slate-100">
                   <label className="text-xs font-bold text-slate-700 block">ভাষা পারদর্শিতা (Languages)</label>
                   <div className="flex items-center gap-2 flex-wrap min-h-12 p-3 bg-slate-50 rounded-2xl border border-slate-200">
-                    {(formData.languages && formData.languages.length > 0 ? formData.languages : ['বাংলা', 'English']).map((lang: any, lIdx: number) => {
+                    {(!formData.languages || formData.languages.length === 0) ? (
+                      <span className="text-xs text-slate-400">এখনও কোনো ভাষা যুক্ত করা হয়নি।</span>
+                    ) : (
+                      formData.languages.map((lang: any, lIdx: number) => {
                       const label = getEntryLabel(lang);
                       if (!label) return null;
                       const prof = lang && typeof lang === 'object' ? lang.proficiency : '';
@@ -1894,7 +1897,7 @@ export default function UniversalUserWorkspace({
                         </button>
                       </span>
                       );
-                    })}
+                    }))}
                   </div>
 
                   <div className="flex items-center gap-2">

@@ -479,7 +479,6 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
   const announcementEnabled = platformSettings?.general?.announcementEnabled === true;
   const announcementText = platformSettings?.general?.announcementText || '';
   const announcementUrl = platformSettings?.general?.announcementUrl || '/jobs';
-  const tagline = platformSettings?.general?.tagline || platformSettings?.tagline || '';
   const rawLogoUrl = String(platformSettings?.general?.logoUrl || '').trim();
   const logoUrl =
     rawLogoUrl &&
@@ -523,14 +522,6 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                   <>চাকরি<span className="text-emerald-700">সেবা</span></>
                 )}
               </span>
-              {tagline && (
-                <span
-                  title={tagline}
-                  className="hidden lg:block text-[10px] font-medium text-slate-500 truncate max-w-[240px] mt-0.5 leading-tight"
-                >
-                  {tagline}
-                </span>
-              )}
             </div>
           </Link>
 

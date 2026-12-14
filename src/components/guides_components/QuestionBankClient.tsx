@@ -89,7 +89,40 @@ export default function QuestionBankClient() {
     },
     [rawQuestions],
   );
-  const initialQuestionSets: any[] = [];
+  const initialQuestionSets = [
+    {
+      id: 'qs-bcs-prelim',
+      title: 'বিসিএস প্রিলিমিনারি (১০ম–৪৬তম) সাজেশন ও লাইভ MCQ সেট',
+      year: '২০২৪–২৫',
+      fileSize: 'ইন্টারেক্টিভ',
+      downloads: 4280,
+      pdfUrl: '/mcq',
+    },
+    {
+      id: 'qs-primary-teacher',
+      title: 'প্রাথমিক সহকারী শিক্ষক নিয়োগ বিগত প্রশ্ন ও সমাধান গাইড',
+      year: '২০২৪',
+      fileSize: 'স্টাডি সেট',
+      downloads: 3650,
+      pdfUrl: '/career-guides/primary-teacher-exam-guide',
+    },
+    {
+      id: 'qs-bank-officer',
+      title: 'সমন্বিত ব্যাংক অফিসার (SO/Officer) ম্যাথ ও ইংরেজি স্টাডি সেট',
+      year: '২০২৪',
+      fileSize: 'স্টাডি সেট',
+      downloads: 2910,
+      pdfUrl: '/career-guides/bank-job-math-english-strategy',
+    },
+    {
+      id: 'qs-ntrca-guide',
+      title: 'NTRCA শিক্ষক নিবন্ধন প্রিলিমিনারি ও লিখিত প্রস্তুতি গাইড',
+      year: '২০২৫',
+      fileSize: 'স্টাডি সেট',
+      downloads: 2140,
+      pdfUrl: '/career-guides/ntrca-preparation-guide',
+    },
+  ];
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedSubject, setSelectedSubject] = useState<string>('all');
@@ -383,15 +416,13 @@ export default function QuestionBankClient() {
                 <span className="text-[11px] text-slate-500 font-medium inline-flex items-center gap-1">
                   <Download className="w-3 h-3 text-emerald-600" /> {toBn(qs.downloads.toLocaleString())} বার ডাউনলোড
                 </span>
-                <a
+                <Link
                   href={qs.pdfUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
                   className="px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
                 >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>PDF ডাউনলোড</span>
-                </a>
+                  <BookOpen className="w-3.5 h-3.5" />
+                  <span>অনুশীলন / গাইড দেখুন</span>
+                </Link>
               </div>
             </div>
           ))}

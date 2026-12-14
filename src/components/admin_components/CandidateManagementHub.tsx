@@ -750,8 +750,8 @@ export default function CandidateManagementHub({
               </div>
             </div>
 
-            {/* Mobile & Tablet Card View (< lg) */}
-            <div className="lg:hidden space-y-3 pt-2">
+            {/* Mobile & Tablet / Compact Laptop Card View (< xl) */}
+            <div className="xl:hidden space-y-3 pt-2">
               {filteredCandidates.length === 0 ? (
                 <div className="py-10 text-center text-slate-400 text-xs font-medium bg-slate-50 rounded-xl border border-dashed border-slate-200">
                   নির্বাচিত ফিল্টারে কোনো প্রার্থী পাওয়া যায়নি।
@@ -882,25 +882,22 @@ export default function CandidateManagementHub({
               )}
             </div>
 
-            {/* Candidates Master Table (Desktop >= lg) */}
-            <div className="hidden lg:block overflow-x-auto pt-2">
+            {/* Candidates Master Table (Desktop >= xl, 5 clean columns to prevent horizontal clipping) */}
+            <div className="hidden xl:block overflow-x-auto pt-2">
               <table className="w-full text-left text-xs text-slate-700">
                 <thead className="bg-slate-50 text-slate-600 uppercase font-black text-[10px] tracking-wider border-b border-slate-200">
                   <tr>
-                    <th className="py-2.5 px-3">প্রার্থীর নাম ও যোগাযোগ</th>
-                    <th className="py-2.5 px-3">মোবাইল ও ইউজারনেম</th>
-                    <th className="py-2.5 px-3">জেলা ও বিভাগ</th>
-                    <th className="py-2.5 px-3">জাতীয় পরিচয়পত্র (NID)</th>
+                    <th className="py-2.5 px-3">প্রার্থী ও যোগাযোগ</th>
+                    <th className="py-2.5 px-3">জেলা ও NID</th>
                     <th className="py-2.5 px-3">কোটা ও ডিগ্রি</th>
-                    <th className="py-2.5 px-3">ওয়ালেট ও মোট ব্যয়</th>
-                    <th className="py-2.5 px-3">স্ট্যাটাস</th>
+                    <th className="py-2.5 px-3">ওয়ালেট ও স্ট্যাটাস</th>
                     <th className="py-2.5 px-3 text-right">অ্যাকশন</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-medium">
                   {filteredCandidates.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="py-10 text-center text-slate-400 font-medium">
+                      <td colSpan={5} className="py-10 text-center text-slate-400 font-medium">
                         নির্বাচিত ফিল্টারে কোনো প্রার্থী পাওয়া যায়নি।
                       </td>
                     </tr>
@@ -916,35 +913,28 @@ export default function CandidateManagementHub({
                             <div className="w-8 h-8 rounded-full bg-emerald-700 text-white font-black flex items-center justify-center text-xs shrink-0 shadow-2xs">
                               {c.name?.slice(0, 2) || 'CS'}
                             </div>
-                            <div>
+                            <div className="min-w-0">
                               <div className="font-bold text-slate-900 flex items-center gap-1.5">
-                                <span>{c.name}</span>
+                                <span className="truncate max-w-[180px]">{c.name}</span>
                                 {isVerified && (
-                                  <span className="text-emerald-700 inline-flex items-center" title="ভেরিফাইড চাকরিপ্রার্থী">
+                                  <span className="text-emerald-700 inline-flex items-center shrink-0" title="ভেরিফাইড চাকরিপ্রার্থী">
                                     <CheckCircle2 className="w-3.5 h-3.5" />
                                   </span>
                                 )}
                               </div>
-                              <div className="text-[11px] text-slate-400">{c.email}</div>
+                              <div className="text-[11px] text-slate-500 truncate max-w-[200px]">{c.email}</div>
+                              <div className="flex items-center gap-2 text-[10px] font-mono text-slate-500 mt-0.5">
+                                <span className="font-bold text-slate-700">{c.phone || 'ফোন নেই'}</span>
+                                <span className="text-slate-400 truncate max-w-[140px]">@{c.username || c.id}</span>
+                              </div>
                             </div>
                           </div>
                         </td>
 
                         <td className="py-2.5 px-3">
-                          <div className="font-mono font-bold text-slate-900">
-                            {c.phone || <span className="text-slate-400 font-sans font-normal">ফোন যুক্ত নেই</span>}
-                          </div>
-                          <div className="text-[10px] text-slate-400 font-mono">@{c.username || c.id}</div>
-                        </td>
-
-                        <td className="py-2.5 px-3">
-                          <span className="font-bold text-slate-800">{c.district || 'ঢাকা'}</span>
-                          <span className="block text-[10px] text-slate-400">{c.division || 'ঢাকা বিভাগ'}</span>
-                        </td>
-
-                        <td className="py-2.5 px-3">
-                          <div className="flex items-center gap-1 font-mono text-slate-800">
-                            <span>{c.nid || 'সংযুক্ত নেই'}</span>
+                          <div className="font-bold text-slate-800">{c.district || 'ঢাকা'}</div>
+                          <div className="flex items-center gap-1 font-mono text-[11px] text-slate-500 mt-0.5">
+                            <span>{c.nid || 'NID নেই'}</span>
                             {c.nid && (
                               <button
                                 type="button"
@@ -960,7 +950,7 @@ export default function CandidateManagementHub({
 
                         <td className="py-2.5 px-3">
                           <div className="flex flex-col gap-0.5">
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 w-fit">
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 w-fit whitespace-nowrap">
                               {c.quota === 'freedom_fighter' ? 'মুক্তিযোদ্ধা কোটা' :
                                c.quota === 'disabled' ? 'প্রতিবন্ধী কোটা' :
                                (c.quota === 'tribal' || c.quota === 'ethnic_minority') ? 'ক্ষুদ্র নৃগোষ্ঠী কোটা' :
@@ -974,66 +964,64 @@ export default function CandidateManagementHub({
                           </div>
                         </td>
 
-                        <td className="py-2.5 px-3">
-                          <div className="font-mono font-bold text-emerald-700">৳{toBanglaNumber(c.walletBalance || 0)}</div>
-                          <div className="text-[10px] text-slate-500 font-mono">
+                        <td className="py-2.5 px-3 whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono font-bold text-emerald-700">৳{toBanglaNumber(c.walletBalance || 0)}</span>
+                            {isSuspended ? (
+                              <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-rose-100 text-rose-800">
+                                স্থগিত
+                              </span>
+                            ) : isVerified ? (
+                              <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-100 text-emerald-800 inline-flex items-center gap-1">
+                                <Check className="w-3 h-3" /> ভেরিফাইড
+                              </span>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-700">
+                                সক্রিয়
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[10px] text-slate-500 font-mono mt-0.5">
                             মোট ব্যয়: ৳{toBanglaNumber(c.totalSpent || 0)}
                           </div>
                         </td>
 
-                        <td className="py-2.5 px-3">
-                          {isSuspended ? (
-                            <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-rose-100 text-rose-800">
-                              স্থগিত
-                            </span>
-                          ) : isVerified ? (
-                            <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-100 text-emerald-800 inline-flex items-center gap-1">
-                              <Check className="w-3 h-3" /> ভেরিফাইড
-                            </span>
-                          ) : (
-                            <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-700">
-                              সক্রিয়
-                            </span>
-                          )}
-                        </td>
-
                         <td className="py-2.5 px-3 text-right">
-                          <div className="flex items-center justify-end gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => handleImpersonateCandidate(c.id)}
-                              className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-medium transition-colors flex items-center gap-1"
-                              title="প্রার্থী পোর্টালে সরাসরি লগইন করুন"
-                            >
-                              <LogIn className="w-3 h-3 text-slate-500" />
-                              <span>পোর্টাল</span>
-                            </button>
-
+                          <div className="flex items-center justify-end gap-1">
                             <Link
                               href={`/admin/candidates/${c.id}`}
-                              className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white transition-colors inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold"
+                              className="p-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-colors inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold shrink-0"
                               title="প্রার্থী সম্পাদনা পেজে যান"
                             >
                               <Edit3 className="w-3.5 h-3.5" />
                               <span>এডিট</span>
                             </Link>
+
                             <button
                               type="button"
                               onClick={() => {
                                 setSelectedCandidateId(c.id);
                                 handleSubTabSwitch('candidate-details');
                               }}
-                              className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[11px] font-semibold transition-colors flex items-center gap-1 border border-emerald-200/60"
+                              className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 transition-colors border border-emerald-200/60 shrink-0"
                               title="৩৬০° প্রোফাইল ও ভল্ট ইন্সপেক্টর"
                             >
-                              <UserCheck className="w-3 h-3" />
-                              <span>৩৬০° ভিউ</span>
+                              <UserCheck className="w-3.5 h-3.5" />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleImpersonateCandidate(c.id)}
+                              className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors shrink-0"
+                              title="প্রার্থী পোর্টালে সরাসরি লগইন করুন"
+                            >
+                              <LogIn className="w-3.5 h-3.5" />
                             </button>
 
                             <button
                               type="button"
                               onClick={() => setQuickCopierCandidate(c)}
-                              className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors"
+                              className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors shrink-0"
                               title="টেলিটক ফর্ম-ফিল কুইক কপি"
                             >
                               <Copy className="w-3.5 h-3.5" />
@@ -1045,7 +1033,7 @@ export default function CandidateManagementHub({
                                 setSmsCandidate(c);
                                 setSmsMessage(`চাকরি সেবা: জনাব ${c.name}, আপনার প্রোফাইল সংক্রান্ত জরুরি নোটিশ...`);
                               }}
-                              className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors"
+                              className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors shrink-0"
                               title="এসএমএস পাঠান"
                             >
                               <Send className="w-3.5 h-3.5" />
@@ -1054,7 +1042,7 @@ export default function CandidateManagementHub({
                             <button
                               type="button"
                               onClick={() => handleDeleteCandidate(c)}
-                              className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition-colors"
+                              className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition-colors shrink-0"
                               title="প্রার্থী অ্যাকাউন্ট ডিলিট করুন"
                             >
                               <Trash2 className="w-3.5 h-3.5" />

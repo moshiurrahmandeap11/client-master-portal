@@ -81,10 +81,6 @@ function parseSalaryRange(salaryStr?: string): { min?: number; max?: number } | 
   return null;
 }
 
-async function fetchJobFromBackend(idOrSlug: string): Promise<JobCircular | null> {
-  return await serverApi.getJobByIdOrSlug(idOrSlug);
-}
-
 const resolveJob = cache(async (idOrSlug: string): Promise<JobCircular | null> => {
   let decoded = idOrSlug;
   try {
@@ -409,19 +405,33 @@ export default async function SingleJobPage(props: Props) {
   };
 
   // 5. Semantic Internal Related Jobs (Topic Clusters) - Top 3 Scored
-  const allJobs = await serverApi.getPublicJobs(60);
-  const activeJobs = allJobs.filter(j => j.id !== job.id && (j.status === 'OPEN' || j.status === 'PUBLISHED' || (j as any).publicationStatus === 'PUBLISHED'));
+  const precomputedRelated = Array.isArray((job as any).relatedJobs)
+    ? ((job as any).relatedJobs as JobCircular[])
+    : null;
 
-  const scoredJobs = activeJobs.map(other => {
-    let score = 0;
-    if (other.organization === job.organization) score += 4;
-    if (other.category === job.category) score += 2;
-    if (other.minEducation === job.minEducation) score += 1;
-    return { job: other, score };
-  });
+  let relatedJobs: JobCircular[] = [];
+  if (precomputedRelated) {
+    relatedJobs = precomputedRelated.filter((j) => j && j.id !== job.id).slice(0, 3);
+  } else {
+    const allJobs = await serverApi.getPublicJobs(24);
+    const activeJobs = allJobs.filter(
+      (j) =>
+        j.id !== job.id &&
+        (j.status === 'OPEN' || j.status === 'PUBLISHED' || (j as any).publicationStatus === 'PUBLISHED'),
+    );
 
-  scoredJobs.sort((a, b) => b.score - a.score);
-  const relatedJobs = (scoredJobs.length > 0 ? scoredJobs.slice(0, 3).map(item => item.job) : activeJobs.slice(0, 3));
+    const scoredJobs = activeJobs.map((other) => {
+      let score = 0;
+      if (other.organization === job.organization) score += 4;
+      if (other.category === job.category) score += 2;
+      if (other.minEducation === job.minEducation) score += 1;
+      return { job: other, score };
+    });
+
+    scoredJobs.sort((a, b) => b.score - a.score);
+    relatedJobs =
+      scoredJobs.length > 0 ? scoredJobs.slice(0, 3).map((item) => item.job) : activeJobs.slice(0, 3);
+  }
 
   return (
     <>

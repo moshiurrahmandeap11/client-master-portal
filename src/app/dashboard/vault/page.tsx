@@ -2,6 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import { showAlert, showConfirm } from '@/lib/sweetalert';
+import { getAuthHeaders } from '@/lib/utils';
 import { 
   FileBox, 
   Upload, 
@@ -33,7 +34,7 @@ import { useCandidateData } from '@/components/shared/CandidateDataProvider';
 import { UiIcon } from '@/components/shared/UiIcon';
 import ImageCropperModal from '@/components/shared/ImageCropperModal';
 import { CustomSelect } from '@/components/ui/Select';
-import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { toBanglaNumber } from '@/lib/utils';
 
 export default function DocumentVaultPage() {
   const candidateData = useCandidateData();
@@ -68,15 +69,6 @@ export default function DocumentVaultPage() {
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const resizerSectionRef = useRef<HTMLDivElement | null>(null);
-
-  const getAuthHeaders = (): Record<string, string> => {
-    const headers: Record<string, string> = {};
-    if (typeof window !== 'undefined') {
-      const token = localStorage.getItem('cs_access_token') || localStorage.getItem('accessToken');
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-    }
-    return headers;
-  };
 
   const parseJsonSafe = async (res: Response): Promise<any> => {
     const rawText = await res.text();

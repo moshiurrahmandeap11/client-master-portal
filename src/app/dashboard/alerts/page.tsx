@@ -5,7 +5,7 @@ import { Briefcase, Bell, Check, Save, MessageSquare, Mail, Phone, MapPin, Spark
 import { storage } from '@/lib/store';
 import { fetchWithAuth } from '@/lib/axios';
 import { CustomSelect } from '@/components/ui/Select';
-import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { toBanglaNumber } from '@/lib/utils';
 
 export default function JobAlertsPage() {
   const [categories, setCategories] = useState<string[]>([

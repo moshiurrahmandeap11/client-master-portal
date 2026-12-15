@@ -27,7 +27,7 @@ import {
 import { JobReportItem } from '@/types';
 import { getAdminHeaders } from '@/lib/axios';
 import FluidTabBar from './layout/FluidTabBar';
-import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { toBanglaNumber } from '@/lib/utils';
 
 export default function JobReportsManagement() {
   const [reports, setReports] = useState<JobReportItem[]>([]);

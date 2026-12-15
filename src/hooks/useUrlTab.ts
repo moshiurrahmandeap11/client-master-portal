@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface UseUrlTabOptions<T extends string> {
   paramName?: string;
@@ -18,6 +18,8 @@ export function useUrlTab<T extends string>(
   const paramName = options?.paramName || 'tab';
   const validTabs = options?.validTabs;
   const [activeTab, setActiveTabState] = useState<T>(defaultTab);
+  const activeTabRef = useRef<T>(activeTab);
+  activeTabRef.current = activeTab;
 
   const readFromUrl = useCallback((): T | null => {
     if (typeof window === 'undefined') return null;
@@ -29,13 +31,15 @@ export function useUrlTab<T extends string>(
 
   useEffect(() => {
     const initial = readFromUrl();
-    if (initial && initial !== activeTab) {
+    if (initial && initial !== activeTabRef.current) {
       setActiveTabState(initial);
     }
 
     const handlePopState = () => {
       const next = readFromUrl() || defaultTab;
-      setActiveTabState(next);
+      if (next !== activeTabRef.current) {
+        setActiveTabState(next);
+      }
     };
 
     window.addEventListener('popstate', handlePopState);
@@ -45,23 +49,28 @@ export function useUrlTab<T extends string>(
 
   const setActiveTab = useCallback(
     (next: T | ((prev: T) => T)) => {
-      setActiveTabState((prev) => {
-        const resolved = typeof next === 'function' ? (next as (p: T) => T)(prev) : next;
-        if (typeof window !== 'undefined') {
-          try {
-            const url = new URL(window.location.href);
-            if (resolved === defaultTab && !url.searchParams.has(paramName)) {
-              // Keep URL clean if still on default tab and param wasn't set
-            } else {
-              url.searchParams.set(paramName, resolved);
-              window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
-            }
-          } catch {
-            // Ignore invalid URL errors in restricted environments
+      const resolved = typeof next === 'function' ? (next as (p: T) => T)(activeTabRef.current) : next;
+      if (resolved !== activeTabRef.current) {
+        activeTabRef.current = resolved;
+        setActiveTabState(resolved);
+      }
+
+      if (typeof window !== 'undefined') {
+        try {
+          const url = new URL(window.location.href);
+          const current = url.searchParams.get(paramName);
+          if (resolved === defaultTab && !current) {
+            return;
           }
+          if (current === resolved) {
+            return;
+          }
+          url.searchParams.set(paramName, resolved);
+          window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+        } catch {
+          // Ignore invalid URL errors in restricted environments
         }
-        return resolved;
-      });
+      }
     },
     [defaultTab, paramName],
   );

@@ -608,10 +608,11 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
       String(job.category || '').toLowerCase(),
     );
 
-  const isAuditNegativeReason = (reason: string): boolean =>
-    /পূরণ হয়নি|অযোগ্য|অনুপযুক্ত|অনুপস্থিত|অসম্পূর্ণ|অতিরিক্ত|প্রয়োজন|দেওয়া হয়নি|যুক্ত করা হয়নি|সতর্কতা|বাকি|missing|required|not eligible/i.test(
-      String(reason || ''),
-    );
+  const isAuditNegativeReason = (reason: string): boolean => {
+    const s = String(reason || '');
+    if (/পূরণ হয়েছে|মিলেছে|যাচাইকৃত|প্রযোজ্য|আবেদনযোগ্য/i.test(s)) return false;
+    return /পূরণ হয়নি|অযোগ্য|অনুপযুক্ত|অনুপস্থিত|অসম্পূর্ণ|অতিরিক্ত|প্রয়োজন|দেওয়া হয়নি|যুক্ত করা হয়নি|সতর্কতা|বাকি|missing|required|not eligible/i.test(s);
+  };
 
   const resolveAuditFixUrl = (reason: string): string => {
     const r = String(reason || '').toLowerCase();
@@ -995,9 +996,17 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
 
         {/* Smart Candidate Eligibility Audit Section (Logged-in Users Only) */}
         {auth.isLoggedIn && userEvaluation && (() => {
-          const hasNegReason = userEvaluation.reasons.some(isAuditNegativeReason);
-          const needsProfileUpdate = userEvaluation.status !== 'eligible' || hasNegReason;
-          const firstNegReason = userEvaluation.reasons.find(isAuditNegativeReason) || '';
+          const auditItems = Array.isArray(userEvaluation.reasonItems) && userEvaluation.reasonItems.length > 0
+            ? userEvaluation.reasonItems
+            : userEvaluation.reasons.map((r) => ({
+                text: r,
+                status: (isAuditNegativeReason(r) ? 'fail' : 'pass') as 'pass' | 'fail' | 'warning',
+                fixUrl: resolveAuditFixUrl(r),
+              }));
+          const failedItems = auditItems.filter((item) => item.status === 'fail');
+          const hasNegReason = failedItems.length > 0;
+          const needsProfileUpdate = userEvaluation.status === 'not_eligible' || userEvaluation.status === 'need_info' || hasNegReason;
+          const firstNegReason = failedItems[0]?.text || '';
           const headerFixHref = resolveAuditFixUrl(firstNegReason);
           return (
           <div className="mt-5 sm:mt-8 pt-4 sm:pt-6 border-t border-slate-100">
@@ -1100,10 +1109,9 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
 
                   {/* Small Red Warning Badges & Green Chips */}
                   <div className="space-y-1.5">
-                    {userEvaluation.reasons.map((r, rIdx) => {
-                      const isNegative = isAuditNegativeReason(r);
-                      if (isNegative) {
-                        const fixUrl = resolveAuditFixUrl(r);
+                    {auditItems.map((item, rIdx) => {
+                      if (item.status === 'fail') {
+                        const fixUrl = item.fixUrl || resolveAuditFixUrl(item.text);
                         return (
                           <Link
                             key={rIdx}
@@ -1112,7 +1120,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                           >
                             <span className="flex items-start gap-2 min-w-0">
                               <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-                              <span className="break-words">{toBn(r)}</span>
+                              <span className="break-words">{toBn(item.text)}</span>
                             </span>
                             <span className="text-[11px] font-black text-rose-700 group-hover:underline whitespace-nowrap shrink-0 flex items-center gap-1">
                               <span>আপডেট করুন</span>
@@ -1124,7 +1132,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                       return (
                         <div key={rIdx} className="flex items-start gap-2 p-2 bg-emerald-50/90 text-emerald-950 border border-emerald-200 rounded-xl text-xs font-medium">
                           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                          <span>{toBn(r)}</span>
+                          <span>{toBn(item.text)}</span>
                         </div>
                       );
                     })}

@@ -679,14 +679,31 @@ export const storage = {
   // Smart Engine: Rigorous Job Eligibility Checker
   checkEligibility(profile: CandidateProfile, job: JobCircular, documents?: any[]): EligibilityResult {
     const reasons: string[] = [];
+    const reasonItems: Array<{ text: string; status: 'pass' | 'fail' | 'warning'; fixUrl?: string }> = [];
+    const addReason = (
+      text: string,
+      status: 'pass' | 'fail' | 'warning',
+      fixUrl?: string,
+      prepend = false,
+    ) => {
+      if (prepend) {
+        reasons.unshift(text);
+        reasonItems.unshift({ text, status, fixUrl });
+      } else {
+        reasons.push(text);
+        reasonItems.push({ text, status, fixUrl });
+      }
+    };
     let isEligible = true;
 
     // 1. Missing Data Checks
     if (!profile.dob || profile.dob.trim() === '') {
+      const msg = 'প্রার্থীর জন্মতারিখ প্রোফাইলে যুক্ত করা হয়নি। চাকরির বয়সসীমা যাচাইয়ের জন্য প্রোফাইল এডিট করে জন্মতারিখ প্রদান করুন।';
       return {
         status: 'need_info',
         statusLabel: 'তথ্য অনুপস্থিত (জন্মতারিখ প্রয়োজন)',
-        reasons: ['প্রার্থীর জন্মতারিখ প্রোফাইলে যুক্ত করা হয়নি। চাকরির বয়সসীমা যাচাইয়ের জন্য প্রোফাইল এডিট করে জন্মতারিখ প্রদান করুন।'],
+        reasons: [msg],
+        reasonItems: [{ text: msg, status: 'fail', fixUrl: '/dashboard/profile?tab=personal&focus=dob' }],
         ageCalculated: undefined,
         educationMatch: {
           matched: false,
@@ -697,10 +714,12 @@ export const storage = {
     }
 
     if (!profile.education || profile.education.length === 0) {
+      const msg = 'শিক্ষাগত যোগ্যতার কোনো রেকর্ড প্রোফাইলে পাওয়া যায়নি। বিজ্ঞপ্তির ন্যূনতম শর্ত যাচাইয়ের জন্য আপনার এসএসসি/এইচএসসি/স্নাতক তথ্য যোগ করুন।';
       return {
         status: 'need_info',
         statusLabel: 'তথ্য অনুপস্থিত (শিক্ষাগত সনদ প্রয়োজন)',
-        reasons: ['শিক্ষাগত যোগ্যতার কোনো রেকর্ড প্রোফাইলে পাওয়া যায়নি। বিজ্ঞপ্তির ন্যূনতম শর্ত যাচাইয়ের জন্য আপনার এসএসসি/এইচএসসি/স্নাতক তথ্য যোগ করুন।'],
+        reasons: [msg],
+        reasonItems: [{ text: msg, status: 'fail', fixUrl: '/dashboard/profile?tab=education' }],
         ageCalculated: undefined,
         educationMatch: {
           matched: false,
@@ -716,10 +735,12 @@ export const storage = {
     const ageResult = calculateExactAge(profile.dob, cutOffDateStr);
     
     if (!ageResult) {
+      const msg = 'জন্মতারিখের ফরম্যাট সঠিক নয়। অনুগ্রহ করে YYYY-MM-DD ফরম্যাটে জন্মতারিখ দিন।';
       return {
         status: 'need_info',
         statusLabel: 'ত্রুটিপূর্ণ জন্মতারিখ',
-        reasons: ['জন্মতারিখের ফরম্যাট সঠিক নয়। অনুগ্রহ করে YYYY-MM-DD ফরম্যাটে জন্মতারিখ দিন।']
+        reasons: [msg],
+        reasonItems: [{ text: msg, status: 'fail', fixUrl: '/dashboard/profile?tab=personal&focus=dob' }]
       };
     }
 
@@ -736,10 +757,10 @@ export const storage = {
     let maxAllowed = baseMaxAge;
     if (/(departmental|বিভাগীয়|বিভাগীয়)/i.test(profile.quota || '')) {
       maxAllowed = Math.max(baseMaxAge, 35);
-      reasons.push('বিভাগীয় প্রার্থী কোটা প্রযোজ্য: সর্বোচ্চ বয়সসীমা ' + toBn(maxAllowed) + ' বছর পর্যন্ত বর্ধিত');
+      addReason('বিভাগীয় প্রার্থী কোটা প্রযোজ্য: সর্বোচ্চ বয়সসীমা ' + toBn(maxAllowed) + ' বছর পর্যন্ত বর্ধিত', 'pass');
     } else if (/(freedom|মুক্তিযোদ্ধা|disabled|প্রতিবন্ধী|ethnic|ক্ষুদ্র|নৃগোষ্ঠী|tribal)/i.test(profile.quota || '')) {
       maxAllowed = Math.max(baseMaxAge, 32);
-      reasons.push('সরকারি কোটা সুবিধা প্রযোজ্য: সর্বোচ্চ বয়সসীমা ' + toBn(maxAllowed) + ' বছর পর্যন্ত বর্ধিত');
+      addReason('সরকারি কোটা সুবিধা প্রযোজ্য: সর্বোচ্চ বয়সসীমা ' + toBn(maxAllowed) + ' বছর পর্যন্ত বর্ধিত', 'pass');
     }
 
     // Age bounds check
@@ -748,13 +769,13 @@ export const storage = {
     const ageMeets = !isTooYoung && !isTooOld;
 
     if (ageMeets) {
-      reasons.push('বয়সের শর্ত পূরণ হয়েছে (হিসাবকৃত বয়স: ' + toBn(ageResult.years) + ' বছর ' + toBn(ageResult.months) + ' মাস ' + toBn(ageResult.days) + ' দিন; অনুমোদিত সীমা: ' + toBn(minAge) + '–' + toBn(maxAllowed) + ' বছর; কাট-অফ ডেট: ' + formatCutOffBn(cutOffDateStr) + ')');
+      addReason('বয়সের শর্ত পূরণ হয়েছে (হিসাবকৃত বয়স: ' + toBn(ageResult.years) + ' বছর ' + toBn(ageResult.months) + ' মাস ' + toBn(ageResult.days) + ' দিন; অনুমোদিত সীমা: ' + toBn(minAge) + '–' + toBn(maxAllowed) + ' বছর; কাট-অফ ডেট: ' + formatCutOffBn(cutOffDateStr) + ')', 'pass');
     } else if (isTooOld) {
       isEligible = false;
-      reasons.push('বয়সসীমা অতিক্রম হয়েছে (কাট-অফ ডেটে বয়স: ' + toBn(ageResult.years) + ' বছর ' + toBn(ageResult.months) + ' মাস ' + toBn(ageResult.days) + ' দিন; অনুমোদিত সর্বোচ্চ: ' + toBn(maxAllowed) + ' বছর)');
+      addReason('বয়সসীমা অতিক্রম হয়েছে (কাট-অফ ডেটে বয়স: ' + toBn(ageResult.years) + ' বছর ' + toBn(ageResult.months) + ' মাস ' + toBn(ageResult.days) + ' দিন; অনুমোদিত সর্বোচ্চ: ' + toBn(maxAllowed) + ' বছর)', 'fail', '/dashboard/profile?tab=personal&focus=dob');
     } else {
       isEligible = false;
-      reasons.push('ন্যূনতম বয়স পূর্ণ হয়নি (কাট-অফ ডেটে বয়স: ' + toBn(ageResult.years) + ' বছর ' + toBn(ageResult.months) + ' মাস ' + toBn(ageResult.days) + ' দিন; প্রয়োজনীয় ন্যূনতম: ' + toBn(minAge) + ' বছর)');
+      addReason('ন্যূনতম বয়স পূর্ণ হয়নি (কাট-অফ ডেটে বয়স: ' + toBn(ageResult.years) + ' বছর ' + toBn(ageResult.months) + ' মাস ' + toBn(ageResult.days) + ' দিন; প্রয়োজনীয় ন্যূনতম: ' + toBn(minAge) + ' বছর)', 'fail', '/dashboard/profile?tab=personal&focus=dob');
     }
 
     // 3. Education Helper Check function (Safe against undefined level/degree)
@@ -793,10 +814,10 @@ export const storage = {
       .join(' ');
     const eduMeets = checkDegreeMeets(jobMinEdu);
     if (eduMeets) {
-      reasons.push('প্রয়োজনীয় শিক্ষাগত ডিগ্রির যোগ্যতা পূরণ হয়েছে (প্রয়োজন: ' + (job.minEducation || 'নির্ধারিত') + ')');
+      addReason('প্রয়োজনীয় শিক্ষাগত ডিগ্রির যোগ্যতা পূরণ হয়েছে (প্রয়োজন: ' + (job.minEducation || 'নির্ধারিত') + ')', 'pass');
     } else {
       isEligible = false;
-      reasons.push('ন্যূনতম শিক্ষাগত ডিগ্রি মেলেনি (প্রয়োজন: ' + (job.minEducation || 'স্নাতক/সমমান') + ')');
+      addReason('ন্যূনতম শিক্ষাগত ডিগ্রি মেলেনি (প্রয়োজন: ' + (job.minEducation || 'স্নাতক/সমমান') + ')', 'fail', '/dashboard/profile?tab=education');
     }
 
     // 3.5 District Quota Check
@@ -809,9 +830,9 @@ export const storage = {
       if (!districtsStr.toLowerCase().includes(userDist)) {
         isEligible = false;
         districtMeets = false;
-        reasons.push(`জেলা কোটা সীমাবদ্ধ: আপনার জেলা (${profile.district}) এই বিজ্ঞপ্তির অনুমোদিত জেলা তালিকায় (${districtsStr}) নেই`);
+        addReason(`জেলা কোটা সীমাবদ্ধ: আপনার জেলা (${profile.district}) এই বিজ্ঞপ্তির অনুমোদিত জেলা তালিকায় (${districtsStr}) নেই`, 'fail', '/dashboard/profile?tab=personal&focus=district');
       } else {
-        reasons.push(`জেলা কোটা পূরণ হয়েছে (${profile.district})`);
+        addReason(`জেলা কোটা পূরণ হয়েছে (${profile.district})`, 'pass');
       }
     }
 
@@ -832,7 +853,7 @@ export const storage = {
     if (disallowThird && hasThirdDivision) {
       isEligible = false;
       const thirdLevels = evaluatedResults.filter(r => r.result.isThird).map(r => r.level).join(', ');
-      reasons.push('কোনো পর্যায়ে ৩য় বিভাগ/শ্রেণি গ্রহণযোগ্য নয় (আপনার ' + thirdLevels + '-এ ৩য় বিভাগ/শ্রেণি রয়েছে)');
+      addReason('কোনো পর্যায়ে ৩য় বিভাগ/শ্রেণি গ্রহণযোগ্য নয় (আপনার ' + thirdLevels + '-এ ৩য় বিভাগ/শ্রেণি রয়েছে)', 'fail', '/dashboard/profile?tab=education');
     }
 
     // Minimum required 1st divisions count
@@ -841,7 +862,7 @@ export const storage = {
 
     if (requiredFirsts > 0 && firstDivisionsCount < requiredFirsts) {
       isEligible = false;
-      reasons.push('ন্যূনতম ' + requiredFirsts + 'টি পরীক্ষায় প্রথম বিভাগ/শ্রেণি প্রয়োজন (আপনার রয়েছে ' + firstDivisionsCount + 'টি)');
+      addReason('ন্যূনতম ' + requiredFirsts + 'টি পরীক্ষায় প্রথম বিভাগ/শ্রেণি প্রয়োজন (আপনার রয়েছে ' + firstDivisionsCount + 'টি)', 'fail', '/dashboard/profile?tab=education');
     }
 
     // Qualifying graduation result (Min 2nd class or min CGPA)
@@ -856,12 +877,12 @@ export const storage = {
       if (graduationRecord.result.gpa > 0 && graduationRecord.result.gpa < requiredMinCgpa) {
         isEligible = false;
         resultCriteriaPassed = false;
-        reasons.push('ন্যূনতম ফলাফল মেলেনি (প্রয়োজন সিজিপিএ: ' + requiredMinCgpa.toFixed(2) + ' বা ২য় শ্রেণি; আপনার অর্জিত: ' + graduationRecord.result.gpa.toFixed(2) + ')');
+        addReason('ন্যূনতম ফলাফল মেলেনি (প্রয়োজন সিজিপিএ: ' + requiredMinCgpa.toFixed(2) + ' বা ২য় শ্রেণি; আপনার অর্জিত: ' + graduationRecord.result.gpa.toFixed(2) + ')', 'fail', '/dashboard/profile?tab=education');
       } else {
-        reasons.push('শিক্ষাগত ফলাফলের শর্ত পূরণ হয়েছে (' + graduationRecord.result.divisionBn + ')');
+        addReason('শিক্ষাগত ফলাফলের শর্ত পূরণ হয়েছে (' + graduationRecord.result.divisionBn + ')', 'pass');
       }
     } else if (!hasThirdDivision && (requiredFirsts === 0 || firstDivisionsCount >= requiredFirsts)) {
-      reasons.push('ফলাফলের শর্তাবলী যাচাইকৃত (কোনো ৩য় বিভাগ নেই, ' + firstDivisionsCount + 'টি ১ম বিভাগ রয়েছে)');
+      addReason('ফলাফলের শর্তাবলী যাচাইকৃত (কোনো ৩য় বিভাগ নেই, ' + firstDivisionsCount + 'টি ১ম বিভাগ রয়েছে)', 'pass');
     }
 
     // 6. Multi-Position Granular Evaluation (If circular has multiple positions)
@@ -901,7 +922,7 @@ export const storage = {
       if (positionsEvaluated.length > 0) {
         if (eligiblePositionsCount > 0 && districtMeets) {
           isEligible = true;
-          reasons.unshift('এই বিজ্ঞপ্তির ' + positionsEvaluated.length + 'টি পদের মধ্যে ' + eligiblePositionsCount + 'টি পদে আপনি আবেদনযোগ্য!');
+          addReason('এই বিজ্ঞপ্তির ' + positionsEvaluated.length + 'টি পদের মধ্যে ' + eligiblePositionsCount + 'টি পদে আপনি আবেদনযোগ্য!', 'pass', undefined, true);
         } else {
           isEligible = false;
         }
@@ -912,10 +933,12 @@ export const storage = {
     const candidateDocs = documents || (profile as any).documents || [];
     if (job.documentsRequired && job.documentsRequired.length > 0 && isEligible) {
       if (candidateDocs.length === 0) {
+        const docMsg = 'বিজ্ঞপ্তির আবেদনের জন্য প্রয়োজনীয় সনদ ও কাগজপত্র আপলোড করা হয়নি। প্রোফাইলে সিভি ও সনদ যুক্ত করুন।';
         return {
           status: 'need_info',
           statusLabel: 'তথ্য/কাগজপত্র অসম্পূর্ণ (ডকুমেন্ট অনুপস্থিত)',
-          reasons: [...reasons, 'বিজ্ঞপ্তির আবেদনের জন্য প্রয়োজনীয় সনদ ও কাগজপত্র আপলোড করা হয়নি। প্রোফাইলে সিভি ও সনদ যুক্ত করুন।'],
+          reasons: [...reasons, docMsg],
+          reasonItems: [...reasonItems, { text: docMsg, status: 'fail', fixUrl: '/dashboard/vault' }],
           ageCalculated: { years: ageResult.years, months: ageResult.months, days: ageResult.days, meetsAge: ageMeets },
           educationMatch: { matched: eduMeets, required: job.minEducation, provided: profile.education[0]?.degree || 'স্নাতক' }
         };
@@ -924,10 +947,12 @@ export const storage = {
       const hasCertificate = candidateDocs.some((d: any) => /সনদ|সার্টিফিকেট|cert|transcript|ডিগ্রি|degree/i.test(d.title + ' ' + (d.fileName || '')));
       const reqRequiresCert = job.documentsRequired.some((r: string) => /সনদ|সার্টিফিকেট|cert|ট্রান্সক্রিপ্ট/i.test(r));
       if (reqRequiresCert && !hasCertificate) {
+        const certMsg = 'শিক্ষাগত সনদের কপি সংযুক্ত করা হয়নি। অনুগ্রহ করে প্রোফাইলে শিক্ষাগত সনদ আপলোড করুন।';
         return {
           status: 'need_info',
           statusLabel: 'তথ্য/কাগজপত্র অসম্পূর্ণ (শিক্ষাগত সনদ প্রয়োজন)',
-          reasons: [...reasons, 'শিক্ষাগত সনদের কপি সংযুক্ত করা হয়নি। অনুগ্রহ করে প্রোফাইলে শিক্ষাগত সনদ আপলোড করুন।'],
+          reasons: [...reasons, certMsg],
+          reasonItems: [...reasonItems, { text: certMsg, status: 'fail', fixUrl: '/dashboard/vault' }],
           ageCalculated: { years: ageResult.years, months: ageResult.months, days: ageResult.days, meetsAge: ageMeets },
           educationMatch: { matched: eduMeets, required: job.minEducation, provided: profile.education[0]?.degree || 'স্নাতক' }
         };
@@ -935,10 +960,12 @@ export const storage = {
 
       const hasUnverifiedDocs = candidateDocs.some((d: any) => d.isVerified === false);
       if (hasUnverifiedDocs) {
+        const reviewMsg = 'আপলোডকৃত কাগজপত্র যাচাইয়ের অপেক্ষায় রয়েছে। অ্যাডমিন রিভিউ সম্পন্ন হলে চূড়ান্ত যোগ্যতা নিশ্চিত হবে।';
         return {
           status: 'needs_review',
           statusLabel: 'কাগজপত্র অ্যাডমিন পর্যালোচনার অপেক্ষায়',
-          reasons: [...reasons, 'আপলোডকৃত কাগজপত্র যাচাইয়ের অপেক্ষায় রয়েছে। অ্যাডমিন রিভিউ সম্পন্ন হলে চূড়ান্ত যোগ্যতা নিশ্চিত হবে।'],
+          reasons: [...reasons, reviewMsg],
+          reasonItems: [...reasonItems, { text: reviewMsg, status: 'warning', fixUrl: '/dashboard/vault' }],
           ageCalculated: { years: ageResult.years, months: ageResult.months, days: ageResult.days, meetsAge: ageMeets },
           educationMatch: { matched: eduMeets, required: job.minEducation, provided: profile.education[0]?.degree || 'স্নাতক' }
         };
@@ -951,10 +978,12 @@ export const storage = {
       const requiredExpYears = parseInt(requiredExpMatch[1], 10);
       const candidateExpYears = (profile as any).experienceYears || 0;
       if (candidateExpYears < requiredExpYears) {
+        const expMsg = `বিজ্ঞপ্তিতে ${requiredExpYears} বছরের অভিজ্ঞতা চাওয়া হয়েছে; আপনার প্রোফাইলে ${candidateExpYears} বছর নথিভুক্ত। অ্যাডমিন পর্যালোচনার জন্য চিহ্নিত।`;
         return {
           status: 'needs_review',
           statusLabel: 'অভিজ্ঞতা ম্যানুয়াল পর্যালোচনার অপেক্ষায়',
-          reasons: [...reasons, `বিজ্ঞপ্তিতে ${requiredExpYears} বছরের অভিজ্ঞতা চাওয়া হয়েছে; আপনার প্রোফাইলে ${candidateExpYears} বছর নথিভুক্ত। অ্যাডমিন পর্যালোচনার জন্য চিহ্নিত।`],
+          reasons: [...reasons, expMsg],
+          reasonItems: [...reasonItems, { text: expMsg, status: 'warning', fixUrl: '/dashboard/profile?tab=experience' }],
           ageCalculated: { years: ageResult.years, months: ageResult.months, days: ageResult.days, meetsAge: ageMeets },
           educationMatch: { matched: eduMeets, required: job.minEducation, provided: profile.education[0]?.degree || 'স্নাতক' }
         };
@@ -976,6 +1005,7 @@ export const storage = {
       status: isEligible ? 'eligible' : 'not_eligible',
       statusLabel,
       reasons,
+      reasonItems,
       ageCalculated: {
         years: ageResult.years,
         months: ageResult.months,

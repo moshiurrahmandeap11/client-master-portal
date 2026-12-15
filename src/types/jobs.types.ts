@@ -222,6 +222,12 @@ export interface JobCircular {
   }>;
 }
 
+export interface EligibilityReasonItem {
+  text: string;
+  status: 'pass' | 'fail' | 'warning';
+  fixUrl?: string;
+}
+
 export interface EligibilityResult {
 
 
@@ -232,6 +238,9 @@ export interface EligibilityResult {
 
 
   reasons: string[];
+
+
+  reasonItems?: EligibilityReasonItem[];
 
 
   ageCalculated?: {

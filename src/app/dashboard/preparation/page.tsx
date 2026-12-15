@@ -13,9 +13,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { useCandidatePerformance } from '@/hooks/usePlatformQueries';
-
-const toBn = (n: number | string) =>
-  String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)]);
+import { toBn } from '@/lib/utils';
 
 export default function PreparationPage() {
   const { data, isLoading, isError, refetch } = useCandidatePerformance();

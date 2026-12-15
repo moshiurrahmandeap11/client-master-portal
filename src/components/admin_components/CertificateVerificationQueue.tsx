@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 
 import { getAdminHeaders } from '@/lib/axios';
-import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { toBanglaNumber } from '@/lib/utils';
 
 interface QueueItem {
   candidateId: string;

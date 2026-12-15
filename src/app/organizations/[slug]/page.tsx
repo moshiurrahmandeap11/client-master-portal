@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { toBn } from '@/lib/utils';
 import { 
   Building2, 
   ExternalLink, 
@@ -29,11 +30,7 @@ interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
-// Bengali numeral helper
-const toBn = (n: number | string | undefined | null) => {
-  if (n === undefined || n === null) return '';
-  return String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[+d]);
-};
+
 
 function normalizeStr(str: string): string {
   return str.toLowerCase().replace(/[^a-z0-9\u0980-\u09FF]/g, '');

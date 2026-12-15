@@ -30,8 +30,7 @@ import { JobCircular } from '@/types';
 import { getAdminHeaders } from '@/lib/axios';
 import { CustomSelect } from '@/components/ui/Select';
 import FluidTabBar from './layout/FluidTabBar';
-
-const toBn = (n: number | string) => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[+d]);
+import { toBn } from '@/lib/utils';
 
 export default function JobFeedManager() {
   const [activeTab, setActiveTab] = useState<'metrics' | 'featured' | 'config' | 'preview' | 'audit'>('metrics');

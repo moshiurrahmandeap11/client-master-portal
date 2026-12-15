@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
+import { CustomSelect } from '@/components/ui/Select';
 import { 
   Search, 
   Filter, 
@@ -125,16 +126,19 @@ export default function CategoryJobsClient({ categorySlug, initialResult }: Prop
 
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold text-slate-500 whitespace-nowrap hidden sm:inline">সর্ট করুন:</span>
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              className="text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-            >
-              <option value="latest">সর্বশেষ প্রকাশিত</option>
-              <option value="deadline_soon">আবেদনের শেষ সময় (নিকটবর্তী)</option>
-              <option value="relevance">সর্বাধিক প্রাসঙ্গিক</option>
-              <option value="org_asc">প্রতিষ্ঠান (A to Z)</option>
-            </select>
+            <div className="min-w-[200px]">
+              <CustomSelect
+                value={sortBy}
+                onChange={(val) => setSortBy(val)}
+                options={[
+                  { value: 'latest', label: 'সর্বশেষ প্রকাশিত' },
+                  { value: 'deadline_soon', label: 'আবেদনের শেষ সময় (নিকটবর্তী)' },
+                  { value: 'relevance', label: 'সর্বাধিক প্রাসঙ্গিক' },
+                  { value: 'org_asc', label: 'প্রতিষ্ঠান (A to Z)' },
+                ]}
+                buttonClassName="h-9 rounded-xl bg-slate-50 border-slate-200 text-xs font-bold text-slate-700"
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -162,67 +166,68 @@ export default function CategoryJobsClient({ categorySlug, initialResult }: Prop
           {/* Division Filter */}
           <div className="space-y-2">
             <label className="text-xs font-bold text-slate-700">বিভাগ / লোকেশন</label>
-            <select
+            <CustomSelect
               value={selectedDivision}
-              onChange={(e) => setSelectedDivision(e.target.value)}
-              className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-            >
-              <option value="all">সকল বিভাগ (All Divisions)</option>
-              {result.facets.divisions.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name_bn} ({d.count})
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setSelectedDivision(val)}
+              options={[
+                { value: 'all', label: 'সকল বিভাগ (All Divisions)' },
+                ...result.facets.divisions.map((d) => ({
+                  value: d.id,
+                  label: `${d.name_bn} (${d.count})`,
+                })),
+              ]}
+              buttonClassName="h-10 rounded-xl bg-slate-50 border-slate-200 text-xs text-slate-700"
+            />
           </div>
 
           {/* Education Filter */}
           <div className="space-y-2">
             <label className="text-xs font-bold text-slate-700">শিক্ষাগত যোগ্যতা</label>
-            <select
+            <CustomSelect
               value={selectedEducation}
-              onChange={(e) => setSelectedEducation(e.target.value)}
-              className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-            >
-              <option value="all">সকল শিক্ষাগত যোগ্যতা</option>
-              {result.facets.educationLevels.map((edu) => (
-                <option key={edu.id} value={edu.id}>
-                  {edu.name_bn} ({edu.count})
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setSelectedEducation(val)}
+              options={[
+                { value: 'all', label: 'সকল শিক্ষাগত যোগ্যতা' },
+                ...result.facets.educationLevels.map((edu) => ({
+                  value: edu.id,
+                  label: `${edu.name_bn} (${edu.count})`,
+                })),
+              ]}
+              buttonClassName="h-10 rounded-xl bg-slate-50 border-slate-200 text-xs text-slate-700"
+            />
           </div>
 
           {/* Job Type Filter */}
           <div className="space-y-2">
             <label className="text-xs font-bold text-slate-700">চাকরির ধরন</label>
-            <select
+            <CustomSelect
               value={selectedJobType}
-              onChange={(e) => setSelectedJobType(e.target.value)}
-              className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-            >
-              <option value="all">সকল ধরন</option>
-              {result.facets.jobTypes.map((jt) => (
-                <option key={jt.id} value={jt.id}>
-                  {jt.name_bn} ({jt.count})
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setSelectedJobType(val)}
+              options={[
+                { value: 'all', label: 'সকল ধরন' },
+                ...result.facets.jobTypes.map((jt) => ({
+                  value: jt.id,
+                  label: `${jt.name_bn} (${jt.count})`,
+                })),
+              ]}
+              buttonClassName="h-10 rounded-xl bg-slate-50 border-slate-200 text-xs text-slate-700"
+            />
           </div>
 
           {/* Status Filter */}
           <div className="space-y-2">
             <label className="text-xs font-bold text-slate-700">আবেদনের অবস্থা</label>
-            <select
+            <CustomSelect
               value={selectedStatus}
-              onChange={(e) => setSelectedStatus(e.target.value)}
-              className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-            >
-              <option value="all">সকল অবস্থা</option>
-              <option value="open">আবেদন চলছে (Open)</option>
-              <option value="closing_soon">আবেদনের শেষ সময় সমাগত</option>
-              <option value="closed">আবেদন সম্পন্ন (Closed)</option>
-            </select>
+              onChange={(val) => setSelectedStatus(val)}
+              options={[
+                { value: 'all', label: 'সকল অবস্থা' },
+                { value: 'open', label: 'আবেদন চলছে (Open)' },
+                { value: 'closing_soon', label: 'আবেদনের শেষ সময় সমাগত' },
+                { value: 'closed', label: 'আবেদন সম্পন্ন (Closed)' },
+              ]}
+              buttonClassName="h-10 rounded-xl bg-slate-50 border-slate-200 text-xs text-slate-700"
+            />
           </div>
         </aside>
 

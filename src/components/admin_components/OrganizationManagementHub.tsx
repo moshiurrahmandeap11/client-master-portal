@@ -34,7 +34,8 @@ import { CompanyProfile, JobCircular } from '@/types';
 
 import { fetchAdmin, getAdminHeaders } from '@/lib/axios';
 import { CustomSelect } from '@/components/ui/Select';
-import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { toBanglaNumber } from '@/lib/utils';
+import { ORG_TYPE_OPTIONS } from '@/constants';
 
 const ORG_TYPE_LABELS: Record<string, string> = {
   government: 'সরকারি',
@@ -495,14 +496,7 @@ export default function OrganizationManagementHub({ onRefreshData, activeTab }: 
                 <CustomSelect
                   value={typeFilter}
                   onChange={(val: string) => setTypeFilter(val)}
-                  options={[
-                    { value: 'all', label: 'সকল ধরন' },
-                    { value: 'government', label: 'সরকারি মন্ত্রণালয়/বিভাগ' },
-                    { value: 'bank', label: 'ব্যাংক ও আর্থিক প্রতিষ্ঠান' },
-                    { value: 'autonomous', label: 'স্বায়ত্তশাসিত সংস্থা' },
-                    { value: 'private', label: 'বেসরকারি করপোরেট' },
-                    { value: 'ngo', label: 'এনজিও / উন্নয়ন সংস্থা' }
-                  ]}
+                  options={[{ value: 'all', label: 'সকল ধরন' }, ...ORG_TYPE_OPTIONS]}
                 />
               </div>
 
@@ -806,14 +800,7 @@ export default function OrganizationManagementHub({ onRefreshData, activeTab }: 
                 <CustomSelect
                   value={typeFilter}
                   onChange={(val: string) => setTypeFilter(val)}
-                  options={[
-                    { value: 'all', label: 'সকল ধরন' },
-                    { value: 'government', label: 'সরকারি মন্ত্রণালয়/বিভাগ' },
-                    { value: 'bank', label: 'ব্যাংক ও আর্থিক প্রতিষ্ঠান' },
-                    { value: 'autonomous', label: 'স্বায়ত্তশাসিত সংস্থা' },
-                    { value: 'private', label: 'বেসরকারি করপোরেট' },
-                    { value: 'ngo', label: 'এনজিও / উন্নয়ন সংস্থা' }
-                  ]}
+                  options={[{ value: 'all', label: 'সকল ধরন' }, ...ORG_TYPE_OPTIONS]}
                 />
               </div>
 
@@ -1103,13 +1090,7 @@ export default function OrganizationManagementHub({ onRefreshData, activeTab }: 
                   <CustomSelect
                     value={formOrgType || 'government'}
                     onChange={(val: string) => setFormOrgType(val as any)}
-                    options={[
-                      { value: 'government', label: 'সরকারি মন্ত্রণালয় / বিভাগ' },
-                      { value: 'bank', label: 'ব্যাংক ও আর্থিক প্রতিষ্ঠান' },
-                      { value: 'autonomous', label: 'স্বায়ত্তশাসিত সংস্থা' },
-                      { value: 'private', label: 'বেসরকারি কোম্পানি' },
-                      { value: 'ngo', label: 'এনজিও / উন্নয়ন সংস্থা' }
-                    ]}
+                    options={[...ORG_TYPE_OPTIONS]}
                   />
                 </div>
 

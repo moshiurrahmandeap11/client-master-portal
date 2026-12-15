@@ -6,6 +6,7 @@ import React, { useState, useEffect, useMemo, Suspense } from 'react';
 import Link from 'next/link';
 import { getDivisionForDistrict, normalizeToEnglishDistrict, normalizeToEnglishDivision } from '@/constants';
 import { useSearchParams, useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { 
   ShieldCheck,
   PenTool, 
@@ -68,42 +69,50 @@ import {
   Lightbulb
 } from 'lucide-react';
 import { FaLandmarkFlag, FaBuildingColumns } from 'react-icons/fa6';
-import CouponsRaffleManagement from '@/components/admin_components/CouponsRaffleManagement';
-import WebsiteBuilder from '@/components/admin_components/WebsiteBuilder';
-import SourceRegistryManagement from '@/components/admin_components/SourceRegistryManagement';
-import SmsNotificationsManagement from '@/components/admin_components/SmsNotificationsManagement';
-import SystemSettingsDiagnostics from '@/components/admin_components/SystemSettingsDiagnostics';
-import DynamicContentManager from '@/components/admin_components/DynamicContentManager';
-import WebsiteCmsSeoManagement from '@/components/admin_components/WebsiteCmsSeoManagement';
-import FinancialTransactionsLedger from '@/components/admin_components/FinancialTransactionsLedger';
-import CandidateManagementHub from '@/components/admin_components/CandidateManagementHub';
-import JobVerificationCenter from '@/components/admin_components/JobVerificationCenter';
-import JobReportsManagement from '@/components/admin_components/JobReportsManagement';
-import SupportTicketsManagement from '@/components/admin_components/SupportTicketsManagement';
-import JobContentStudio from '@/components/admin_components/JobContentStudio';
-import JobPublishingCenter from '@/components/admin_components/JobPublishingCenter';
-import JobCategorySearchManager from '@/components/admin_components/JobCategorySearchManager';
-import JobFeedManager from '@/components/admin_components/JobFeedManager';
-import DeadlineAlertManager from '@/components/admin_components/DeadlineAlertManager';
-import SmartMatchingAdmin from '@/components/admin_components/SmartMatchingAdmin';
-import PlatformOperationsHub from '@/components/admin_components/PlatformOperationsHub';
 import AdminGlobalSearchModal from '@/components/admin_components/AdminGlobalSearchModal';
-import PlatformGovernanceOverview from '@/components/admin_components/PlatformGovernanceOverview';
-import UniversalJobWorkspace from '@/components/admin_components/UniversalJobWorkspace';
-import MediaLibraryManager from '@/components/admin_components/MediaLibraryManager';
-import OrganizationManagementHub from '@/components/admin_components/OrganizationManagementHub';
-import CentralAutomationManager from '@/components/admin_components/CentralAutomationManager';
-import SocialAutoPostSettings from '@/components/admin_components/SocialAutoPostSettings';
-import RedirectsManager from '@/components/admin_components/RedirectsManager';
-import AnalyticsIntelligenceHub from '@/components/admin_components/AnalyticsIntelligenceHub';
-import TestingSpiderHub from '@/components/admin_components/TestingSpiderHub';
-import GeminiBrowserSpiderHub from '@/components/admin_components/GeminiBrowserSpiderHub';
 import AdminLayout from '@/components/admin_components/layout/AdminLayout';
-import AdminDashboardOverview, { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import AdminDashboardOverview from '@/components/admin_components/dashboard/AdminDashboardOverview';
 import SubHubNavBar from '@/components/admin_components/layout/SubHubNavBar';
-import CertificateVerificationQueue from '@/components/admin_components/CertificateVerificationQueue';
 import { CustomSelect } from '@/components/ui/Select';
 import { fetchAdmin, getAdminHeaders } from '@/lib/axios';
+import { toBanglaNumber } from '@/lib/utils';
+
+const AdminTabLoader = () => (
+  <div className="p-8 text-center text-xs font-bold text-slate-500">মডিউল লোড হচ্ছে...</div>
+);
+
+const CouponsRaffleManagement = dynamic(() => import('@/components/admin_components/CouponsRaffleManagement'), { ssr: false, loading: AdminTabLoader });
+const WebsiteBuilder = dynamic(() => import('@/components/admin_components/WebsiteBuilder'), { ssr: false, loading: AdminTabLoader });
+const SourceRegistryManagement = dynamic(() => import('@/components/admin_components/SourceRegistryManagement'), { ssr: false, loading: AdminTabLoader });
+const SmsNotificationsManagement = dynamic(() => import('@/components/admin_components/SmsNotificationsManagement'), { ssr: false, loading: AdminTabLoader });
+const SystemSettingsDiagnostics = dynamic(() => import('@/components/admin_components/SystemSettingsDiagnostics'), { ssr: false, loading: AdminTabLoader });
+const DynamicContentManager = dynamic(() => import('@/components/admin_components/DynamicContentManager'), { ssr: false, loading: AdminTabLoader });
+const WebsiteCmsSeoManagement = dynamic(() => import('@/components/admin_components/WebsiteCmsSeoManagement'), { ssr: false, loading: AdminTabLoader });
+const FinancialTransactionsLedger = dynamic(() => import('@/components/admin_components/FinancialTransactionsLedger'), { ssr: false, loading: AdminTabLoader });
+const CandidateManagementHub = dynamic(() => import('@/components/admin_components/CandidateManagementHub'), { ssr: false, loading: AdminTabLoader });
+const JobVerificationCenter = dynamic(() => import('@/components/admin_components/JobVerificationCenter'), { ssr: false, loading: AdminTabLoader });
+const JobReportsManagement = dynamic(() => import('@/components/admin_components/JobReportsManagement'), { ssr: false, loading: AdminTabLoader });
+const SupportTicketsManagement = dynamic(() => import('@/components/admin_components/SupportTicketsManagement'), { ssr: false, loading: AdminTabLoader });
+const AdminSystemHealthTab = dynamic(() => import('@/components/admin_components/AdminSystemHealthTab'), { ssr: false, loading: AdminTabLoader });
+const AdminPrintableReceiptModal = dynamic(() => import('@/components/admin_components/AdminPrintableReceiptModal'), { ssr: false });
+const JobContentStudio = dynamic(() => import('@/components/admin_components/JobContentStudio'), { ssr: false, loading: AdminTabLoader });
+const JobPublishingCenter = dynamic(() => import('@/components/admin_components/JobPublishingCenter'), { ssr: false, loading: AdminTabLoader });
+const JobCategorySearchManager = dynamic(() => import('@/components/admin_components/JobCategorySearchManager'), { ssr: false, loading: AdminTabLoader });
+const JobFeedManager = dynamic(() => import('@/components/admin_components/JobFeedManager'), { ssr: false, loading: AdminTabLoader });
+const DeadlineAlertManager = dynamic(() => import('@/components/admin_components/DeadlineAlertManager'), { ssr: false, loading: AdminTabLoader });
+const SmartMatchingAdmin = dynamic(() => import('@/components/admin_components/SmartMatchingAdmin'), { ssr: false, loading: AdminTabLoader });
+const PlatformOperationsHub = dynamic(() => import('@/components/admin_components/PlatformOperationsHub'), { ssr: false, loading: AdminTabLoader });
+const PlatformGovernanceOverview = dynamic(() => import('@/components/admin_components/PlatformGovernanceOverview'), { ssr: false, loading: AdminTabLoader });
+const UniversalJobWorkspace = dynamic(() => import('@/components/admin_components/UniversalJobWorkspace'), { ssr: false, loading: AdminTabLoader });
+const MediaLibraryManager = dynamic(() => import('@/components/admin_components/MediaLibraryManager'), { ssr: false, loading: AdminTabLoader });
+const OrganizationManagementHub = dynamic(() => import('@/components/admin_components/OrganizationManagementHub'), { ssr: false, loading: AdminTabLoader });
+const CentralAutomationManager = dynamic(() => import('@/components/admin_components/CentralAutomationManager'), { ssr: false, loading: AdminTabLoader });
+const SocialAutoPostSettings = dynamic(() => import('@/components/admin_components/SocialAutoPostSettings'), { ssr: false, loading: AdminTabLoader });
+const RedirectsManager = dynamic(() => import('@/components/admin_components/RedirectsManager'), { ssr: false, loading: AdminTabLoader });
+const AnalyticsIntelligenceHub = dynamic(() => import('@/components/admin_components/AnalyticsIntelligenceHub'), { ssr: false, loading: AdminTabLoader });
+const TestingSpiderHub = dynamic(() => import('@/components/admin_components/TestingSpiderHub'), { ssr: false, loading: AdminTabLoader });
+const GeminiBrowserSpiderHub = dynamic(() => import('@/components/admin_components/GeminiBrowserSpiderHub'), { ssr: false, loading: AdminTabLoader });
+const CertificateVerificationQueue = dynamic(() => import('@/components/admin_components/CertificateVerificationQueue'), { ssr: false, loading: AdminTabLoader });
 
 
 import { ApplicationRequest, JobCircular, JobSource, CircularDraft, CompanyProfile } from '@/types';
@@ -2375,138 +2384,11 @@ function AdminContent() {
 
           {/* TAB 2: OVERVIEW -> SYSTEM HEALTH (Enhanced with Live Diagnostic Engine) */}
           {activeTab === 'system-health' && (
-            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 sm:p-6 space-y-6">
-              
-              {/* Header with Live Action Button */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
-                <div>
-                  <h2 className="font-black text-base sm:text-lg text-slate-900 flex items-center gap-2">
-                    <Activity className="w-5 h-5 text-emerald-700" />
-                    <span>সিস্টেম হেলথ ও ডায়াগনস্টিক রিপোর্ট</span>
-                  </h2>
-                  <p className="text-xs text-slate-500 font-medium mt-0.5">
-                    সার্ভার লেটেন্সি, ডাটাবেজ ফাইল অখণ্ডতা ও লাইভ এপিআই নেটওয়ার্ক ডায়াগনস্টিক
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={runLiveDiagnostics}
-                  disabled={isRunningDiagnostics}
-                  className="px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 active:scale-95 text-white rounded-xl text-xs font-bold shadow-xs transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 whitespace-nowrap"
-                >
-                  <RefreshCw className={`w-4 h-4 ${isRunningDiagnostics ? 'animate-spin' : ''}`} />
-                  <span>{isRunningDiagnostics ? 'ডায়াগনস্টিক চলছে...' : 'লাইভ ডায়াগনস্টিক টেস্ট চালান'}</span>
-                </button>
-              </div>
-              
-              {/* 3 Core Overview Cards */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-500 font-medium">প্রাইমারি ডাটাবেস</span>
-                    <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                  </div>
-                  <div className="text-lg font-black text-emerald-700">PostgreSQL (Prisma) সক্রিয়</div>
-                  <p className="text-[11px] text-slate-600">ক্লাউড ও ভিপিএস ডাটাবেস সংযোগ যাচাইকৃত।</p>
-                </div>
-
-                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-500 font-medium">রানটাইম এনভায়রনমেন্ট</span>
-                    <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                  </div>
-                  <div className="text-lg font-black text-slate-900">Next.js 16 (App Router)</div>
-                  <p className="text-[11px] text-slate-600">App Router, সার্ভার সিঙ্ক ও রিয়েল-টাইম এপিআই।</p>
-                </div>
-
-                <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-500 font-medium">নিরাপত্তা ও অথেন্টিকেশন</span>
-                    <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                  </div>
-                  <div className="text-lg font-black text-emerald-700">AES / Scrypt সুরক্ষিত</div>
-                  <p className="text-[11px] text-slate-600">রেট লিমিটিং ও সেশন আইসোলেশন সক্রিয়।</p>
-                </div>
-              </div>
-
-              {/* Live Test Results Card (Displayed immediately after running test) */}
-              {diagnosticResult && (
-                <div className="bg-slate-50/90 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4 animate-in fade-in duration-200">
-                  <div className="flex items-center justify-between border-b border-slate-200/80 pb-3">
-                    <div className="flex items-center gap-2">
-                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-                      <span className="text-xs font-black text-slate-900">
-                        লাইভ টেস্ট ফলাফল (পরীক্ষা সময়: {diagnosticResult.timestamp})
-                      </span>
-                    </div>
-                    <span className="px-2.5 py-0.5 bg-emerald-100 text-emerald-800 text-[11px] font-bold rounded-full">
-                      {toBanglaNumber(diagnosticResult.passed)}/{toBanglaNumber(diagnosticResult.total)} সফল
-                    </span>
-                  </div>
-
-                  {/* 4 Summary Metric Badges */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-                    <div className="bg-white p-3 rounded-xl border border-slate-200/80 shadow-2xs">
-                      <div className="text-xs text-slate-500 font-bold">গড় রেসপন্স টাইম</div>
-                      <div className="text-lg font-black text-emerald-700 mt-0.5">{toBanglaNumber(diagnosticResult.avgLatency)} ms</div>
-                    </div>
-                    <div className="bg-white p-3 rounded-xl border border-slate-200/80 shadow-2xs">
-                      <div className="text-xs text-slate-500 font-bold">সক্রিয় প্রার্থী রেকর্ড</div>
-                      <div className="text-lg font-black text-blue-700 mt-0.5">{toBanglaNumber(diagnosticResult.dbCounts.candidates)} জন</div>
-                    </div>
-                    <div className="bg-white p-3 rounded-xl border border-slate-200/80 shadow-2xs">
-                      <div className="text-xs text-slate-500 font-bold">সক্রিয় চাকরির আবেদন</div>
-                      <div className="text-lg font-black text-purple-700 mt-0.5">{toBanglaNumber(diagnosticResult.dbCounts.applications)} টি</div>
-                    </div>
-                    <div className="bg-white p-3 rounded-xl border border-slate-200/80 shadow-2xs">
-                      <div className="text-xs text-slate-500 font-bold">লাইভ সার্কুলার ও সোর্স</div>
-                      <div className="text-lg font-black text-amber-700 mt-0.5">{toBanglaNumber(diagnosticResult.dbCounts.jobs + diagnosticResult.dbCounts.sources)} টি</div>
-                    </div>
-                  </div>
-
-                  {/* Endpoint-by-endpoint Checklist */}
-                  <div className="space-y-2 pt-1">
-                    <div className="text-xs font-bold text-slate-700 mb-1">পরীক্ষিত এপিআই এন্ডপয়েন্ট ও লেটেন্সি বিবরণী:</div>
-                    <div className="divide-y divide-slate-200/70 bg-white rounded-xl border border-slate-200/80 overflow-hidden text-xs">
-                      {diagnosticResult.checks.map((chk, idx) => (
-                        <div key={idx} className="p-3 flex items-center justify-between gap-3 hover:bg-slate-50/50">
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            {chk.status === 'ok' ? (
-                              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                            ) : (
-                              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-                            )}
-                            <div className="truncate">
-                              <span className="font-bold text-slate-800">{chk.name}</span>
-                              <span className="text-[11px] font-mono text-slate-400 ml-2 hidden sm:inline">({chk.url})</span>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-2.5 shrink-0">
-                            <span className="font-mono text-[11px] font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md">
-                              {chk.latency} ms
-                            </span>
-                            <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
-                              chk.status === 'ok' ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'
-                            }`}>
-                              {chk.status === 'ok' ? 'সফল' : 'ব্যর্থ'}
-                            </span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Status Banner */}
-              <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-900 flex items-start gap-2.5">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                <div>
-                  <span className="font-bold">সিস্টেম সম্পূর্ণ ত্রুটিমুক্ত:</span> চাকরিসেবা সিস্টেমের সকল এপিআই, প্রার্থী ডেটাবেস, টেলিটক সার্ভিস ও ওয়েবসাইট বিল্ডার সফলভাবে সিঙ্ক্রোনাইজড রয়েছে।
-                </div>
-              </div>
-            </div>
+            <AdminSystemHealthTab
+              isRunningDiagnostics={isRunningDiagnostics}
+              diagnosticResult={diagnosticResult}
+              onRunLiveDiagnostics={runLiveDiagnostics}
+            />
           )}
 
           {/* TAB 3: APPLICATIONS -> ALL APPLICATIONS, PAYMENT VERIFICATION, PROCESSING QUEUE, COMPLETED/REJECTED */}
@@ -7113,255 +6995,12 @@ function AdminContent() {
       )}
 
       {printableReceiptApp && (
-        <div
-          id="official-printable-receipt-modal"
-          className="fixed inset-0 z-[60] bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setPrintableReceiptApp(null);
-          }}
-        >
-          <div
-            className="bg-white rounded-2xl max-w-3xl w-full max-h-[92vh] shadow-2xl border border-slate-200 overflow-hidden flex flex-col"
-            role="dialog"
-            aria-modal="true"
-            aria-label="অফিসিয়াল মানি রিসিট"
-          >
-            {/* Top Toolbar (Non-printable, pinned) */}
-            <div className="px-4 py-3 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2 no-print shrink-0">
-              <div className="flex items-center gap-2">
-                <Printer className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span className="font-bold text-xs sm:text-sm">অফিসিয়াল মানি রিসিট ও ভাউচার</span>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  disabled={isSendingEmail}
-                  onClick={() => handleEmailCandidate(printableReceiptApp)}
-                  className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
-                >
-                  {isSendingEmail ? (
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <Mail className="w-3.5 h-3.5" />
-                  )}
-                  <span>{isSendingEmail ? 'পাঠানো হচ্ছে...' : 'ইমেইল পাঠান'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>প্রিন্ট করুন</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPrintableReceiptApp(null)}
-                  className="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-white rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1"
-                >
-                  <X className="w-3.5 h-3.5" /> বন্ধ করুন
-                </button>
-              </div>
-            </div>
-
-            {/* Printable Paper Area (Scrollable inside modal) */}
-            <div id="official-printable-receipt" className="p-5 sm:p-8 space-y-6 bg-white text-slate-900 font-sans overflow-y-auto flex-1">
-              
-              {/* Header with Official Logo & Contact */}
-              <div className="flex items-start justify-between border-b-2 border-emerald-800 pb-5">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <div className="w-10 h-10 rounded-xl bg-emerald-800 text-white flex items-center justify-center font-black text-lg">
-                      চস
-                    </div>
-                    <div>
-                      <h1 className="text-xl font-black text-slate-900 tracking-tight">চাকরি সেবা (Chakri Sheba)</h1>
-                      <p className="text-[11px] text-slate-500 font-medium">স্মার্ট রিক্রুটমেন্ট ও ডিজিটাল আবেদন সহায়তা প্ল্যাটফর্ম</p>
-                    </div>
-                  </div>
-                  <p className="text-[10px] text-slate-500 mt-2">
-                    হেল্পলাইন: ০১৭০০-০০০০০০ • ওয়েবসাইট: job-portal.moshiur.pro • ইমেইল: support@moshiur.pro
-                  </p>
-                </div>
-
-                <div className="text-right">
-                  <span className="inline-block px-3 py-1 bg-emerald-100 text-emerald-900 text-xs font-black rounded-lg uppercase tracking-wider mb-1">
-                    মানি রিসিট / পেইড ভাউচার
-                  </span>
-                  <div className="text-xs font-mono font-bold text-slate-800">
-                    রসিদ নং: CS-{printableReceiptApp.id}
-                  </div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">
-                    তারিখ: {printableReceiptApp.date || new Date().toLocaleDateString('bn-BD')}
-                  </div>
-                </div>
-              </div>
-
-              {/* Candidate & Job Two-Column Summary */}
-              <div className="grid grid-cols-2 gap-6 text-xs bg-slate-50 p-4 rounded-2xl border border-slate-200">
-                <div className="space-y-1.5 border-r border-slate-200 pr-4">
-                  <div className="font-black text-slate-900 uppercase text-[10px] tracking-wider text-emerald-800 mb-1">
-                    প্রার্থীর তথ্য (Candidate Information)
-                  </div>
-                  <div>
-                    <span className="text-slate-500">নাম:</span>{' '}
-                    <strong className="text-slate-900 font-bold">{printableReceiptApp.candidateName}</strong>
-                  </div>
-                  <div>
-                    <span className="text-slate-500">মোবাইল:</span>{' '}
-                    <strong className="text-slate-900 font-mono">{printableReceiptApp.candidatePhone}</strong>
-                  </div>
-                  <div>
-                    <span className="text-slate-500">নিজ জেলা:</span>{' '}
-                    <strong className="text-slate-900">{printableReceiptApp.candidateDistrict || 'ঢাকা'}</strong>
-                  </div>
-                  <div>
-                    <span className="text-slate-500">ট্র্যাকিং / ইউজার আইডি:</span>{' '}
-                    <strong className="text-emerald-800 font-mono font-bold">
-                      {printableReceiptApp.teleTalkTrackingId || printableReceiptApp.corporateTrackingId || 'প্রসেসিং সম্পন্ন'}
-                    </strong>
-                  </div>
-                </div>
-
-                <div className="space-y-1.5 pl-2">
-                  <div className="font-black text-slate-900 uppercase text-[10px] tracking-wider text-emerald-800 mb-1">
-                    আবেদন ও সার্কুলার বিবরণ (Job Details)
-                  </div>
-                  <div>
-                    <span className="text-slate-500">বিজ্ঞপ্তি:</span>{' '}
-                    <strong className="text-slate-900 block truncate">{printableReceiptApp.jobTitle}</strong>
-                  </div>
-                  <div>
-                    <span className="text-slate-500">প্রতিষ্ঠান:</span>{' '}
-                    <strong className="text-slate-900">{printableReceiptApp.organization}</strong>
-                  </div>
-                  <div>
-                    <span className="text-slate-500">পদের নাম:</span>{' '}
-                    <strong className="text-slate-900">{printableReceiptApp.postName}</strong>
-                  </div>
-                  <div>
-                    <span className="text-slate-500">আবেদন মাধ্যম:</span>{' '}
-                    <strong className="text-slate-800">
-                      {printableReceiptApp.submissionChannel === 'bank_erecruitment' ? 'বাংলাদেশ ব্যাংক ই-রিক্রুটমেন্ট' :
-                       printableReceiptApp.submissionChannel === 'corporate_portal' ? 'কর্পোরেট / Bdjobs' :
-                       printableReceiptApp.submissionChannel === 'custom_portal' ? 'বিশ্ববিদ্যালয় পোর্টাল' :
-                       printableReceiptApp.submissionChannel === 'postal_offline' ? 'ডাকযোগে ও চালান' :
-                       printableReceiptApp.submissionChannel === 'hr_email' ? 'সরাসরি এইচআর ইমেইল' :
-                       'টেলিটক সরকারি পোর্টাল'}
-                    </strong>
-                  </div>
-                </div>
-              </div>
-
-              {/* Itemized Fees Ledger */}
-              <div className="space-y-2">
-                <table className="w-full text-xs text-left border border-slate-200 rounded-xl overflow-hidden">
-                  <thead className="bg-slate-100 text-slate-700 font-black text-[11px] uppercase border-b border-slate-200">
-                    <tr>
-                      <th className="py-2.5 px-3">বিবরণ (Particulars)</th>
-                      <th className="py-2.5 px-3">পদ্ধতি</th>
-                      <th className="py-2.5 px-3 text-right">পরিমাণ (টাকা)</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 font-medium">
-                    <tr>
-                      <td className="py-2 px-3">সরকারি পরীক্ষার মূল আবেদন ফি (Government Application Fee)</td>
-                      <td className="py-2 px-3 text-slate-500">টেলিটক / চালানের মাধ্যমে পরিশোধিত</td>
-                      <td className="py-2 px-3 text-right font-mono font-bold">৳{printableReceiptApp.governmentFee ?? (printableReceiptApp.totalAmount > 80 ? printableReceiptApp.totalAmount - 80 : 200)}</td>
-                    </tr>
-                    <tr>
-                      <td className="py-2 px-3">চাকরি সেবা আবেদন প্রসেসিং ও ভেরিফিকেশন চার্জ (Service Fee)</td>
-                      <td className="py-2 px-3 text-slate-500">প্ল্যাটফর্ম অটোমেশন ও মনিটরিং</td>
-                      <td className="py-2 px-3 text-right font-mono font-bold">৳{printableReceiptApp.serviceCharge ?? 80}</td>
-                    </tr>
-                    {Boolean(printableReceiptApp.couponDiscount) && (
-                      <tr className="text-emerald-700 font-bold bg-emerald-50/50">
-                        <td className="py-2 px-3">বিশেষ প্রমোশনাল ডিসকাউন্ট (Coupon / Offer)</td>
-                        <td className="py-2 px-3">সরাসরি ছাড়</td>
-                        <td className="py-2 px-3 text-right font-mono">-৳{printableReceiptApp.couponDiscount}</td>
-                      </tr>
-                    )}
-                  </tbody>
-                  <tfoot className="bg-slate-100/80 font-black border-t-2 border-slate-300">
-                    <tr>
-                      <td colSpan={2} className="py-2.5 px-3 text-slate-900 text-right">সর্বমোট পরিশোধিত অর্থ (Net Amount Paid):</td>
-                      <td className="py-2.5 px-3 text-right text-emerald-800 text-sm font-mono font-black">৳{printableReceiptApp.totalAmount}</td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
-
-              {/* Payment Verification TrxID & Barcode */}
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-2xl border border-dashed border-slate-300 bg-slate-50/50 text-xs">
-                <div>
-                  <div className="text-[11px] text-slate-500">পেমেন্ট মেথড ও লেনদেন ট্র্যাকিং:</div>
-                  <div className="font-bold text-slate-900 mt-0.5">
-                    {printableReceiptApp.paymentMethod} (TrxID: <span className="font-mono text-emerald-800">{printableReceiptApp.trxId || 'N/A'}</span>)
-                  </div>
-                  <div className="text-[10px] text-emerald-700 font-bold mt-1 flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3" /> পেমেন্ট অনুমোদিত ও লেজারে অন্তর্ভুক্ত
-                  </div>
-                </div>
-
-                <div className="text-center sm:text-right">
-                  <div className="font-mono text-[9px] tracking-widest text-slate-400 select-none">
-                    ||| | ||||| || |||||| | |||| ||| |||||
-                  </div>
-                  <div className="text-[10px] font-mono text-slate-500">SEC-ID: {printableReceiptApp.id}-VERIFIED</div>
-                </div>
-              </div>
-
-              {/* Official Seal and Signatures */}
-              <div className="flex items-end justify-between pt-8 border-t border-slate-200 text-xs">
-                <div className="space-y-1">
-                  <div className="w-24 h-10 border-2 border-dashed border-emerald-300 rounded-lg flex items-center justify-center text-[10px] font-bold text-emerald-700 bg-emerald-50/40">
-                    [ডিজিটাল সিল]
-                  </div>
-                  <p className="text-[10px] text-slate-400">সিস্টেম জেনারেটেড ডিজিটাল ডকুমেন্ট</p>
-                </div>
-
-                <div className="text-right space-y-1">
-                  <div className="h-6 w-32 border-b border-slate-400 ml-auto" />
-                  <p className="font-bold text-slate-800 text-[11px]">অনুমোদিত স্বাক্ষর</p>
-                  <p className="text-[10px] text-slate-400">চাকরি সেবা অ্যাডমিন কর্তৃপক্ষ</p>
-                </div>
-              </div>
-
-              {/* Receipt Footer */}
-              <div className="text-center text-[10px] text-slate-400 pt-2">
-                এই ভাউচারটি কম্পিউটার জেনারেটেড এবং এতে কোনো ম্যানুয়াল স্বাক্ষরের প্রয়োজন নেই। আপনার ট্র্যাকিং আইডির মাধ্যমে ওয়েবসাইটে আবেদনের স্ট্যাটাস যাচাই করতে পারেন।
-              </div>
-            </div>
-
-            {/* Print CSS styles to ensure pixel-perfect A4 printing */}
-            <style jsx global>{`
-              @media print {
-                body * {
-                  visibility: hidden !important;
-                }
-                #official-printable-receipt, #official-printable-receipt * {
-                  visibility: visible !important;
-                }
-                #official-printable-receipt {
-                  position: absolute !important;
-                  left: 0 !important;
-                  top: 0 !important;
-                  width: 100% !important;
-                  max-width: 100% !important;
-                  margin: 0 !important;
-                  padding: 20mm !important;
-                  background: white !important;
-                  color: black !important;
-                  box-shadow: none !important;
-                  border: none !important;
-                }
-                .no-print {
-                  display: none !important;
-                }
-              }
-            `}</style>
-          </div>
-        </div>
+        <AdminPrintableReceiptModal
+          app={printableReceiptApp}
+          isSendingEmail={isSendingEmail}
+          onEmailCandidate={handleEmailCandidate}
+          onClose={() => setPrintableReceiptApp(null)}
+        />
       )}
                 {/* CORRIGENDUM / EXTEND DEADLINE MODAL */}
       {corrigendumJob && (

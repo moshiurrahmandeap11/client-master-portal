@@ -1,4 +1,5 @@
 import { emptyCandidateProfile } from '@/data/candidateDefaults';
+import { toBn } from '@/lib/utils';
 import { 
   JobCircular, 
   CandidateProfile, 
@@ -744,7 +745,6 @@ export const storage = {
       };
     }
 
-    const toBn = (v: number | string) => String(v).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)]);
     const formatCutOffBn = (raw: string) => {
       const parsed = new Date(raw);
       if (Number.isNaN(parsed.getTime())) return toBn(raw);

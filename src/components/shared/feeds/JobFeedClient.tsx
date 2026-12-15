@@ -22,10 +22,7 @@ import {
 } from 'lucide-react';
 import { FeedType, FeedResult } from '@/types/feeds.types';
 import JobCard from '@/components/shared/JobCard';
-
-// Bengali numeral converter
-const toBn = (n: number | string | null | undefined) =>
-  String(n ?? 0).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[+d]);
+import { toBn } from '@/lib/utils';
 
 interface Props {
   feedType: FeedType;

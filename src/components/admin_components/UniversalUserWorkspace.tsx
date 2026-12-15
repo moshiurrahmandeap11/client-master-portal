@@ -1929,70 +1929,246 @@ export default function UniversalUserWorkspace({
           {/* ------------------------------------------------------------ */}
           {/* TAB 7: CAREER PREFERENCES */}
           {/* ------------------------------------------------------------ */}
-          {activeTab === 'preferences' && (
-            <div className="space-y-6 w-full">
-              <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-2xs space-y-4">
-                <h3 className="text-sm font-black text-slate-900 flex items-center gap-2 pb-3 border-b border-slate-100">
-                  <Heart className="w-4 h-4 text-emerald-600" />
-                  <span>ক্যারিয়ার পছন্দ ও স্মার্ট ম্যাচিং সেটিংস (Career Preferences)</span>
-                </h3>
+          {activeTab === 'preferences' && (() => {
+            const prefs = ((formData as any).careerPreferences && typeof (formData as any).careerPreferences === 'object')
+              ? (formData as any).careerPreferences
+              : {};
+            const prefCategories: string[] = Array.isArray(prefs.preferredCategories)
+              ? prefs.preferredCategories
+              : Array.isArray(prefs.categories)
+              ? prefs.categories
+              : [];
+            const prefOrgTypes: string[] = Array.isArray(prefs.preferredOrgTypes)
+              ? prefs.preferredOrgTypes
+              : Array.isArray(prefs.jobTypes)
+              ? prefs.jobTypes
+              : [];
+            const prefDivisions: string[] = Array.isArray(prefs.preferredDivisions)
+              ? prefs.preferredDivisions
+              : Array.isArray(prefs.preferredLocations)
+              ? prefs.preferredLocations
+              : [];
+            const prefSalaryMin =
+              prefs.preferredSalaryMin !== undefined && prefs.preferredSalaryMin !== null && prefs.preferredSalaryMin !== ''
+                ? String(prefs.preferredSalaryMin)
+                : prefs.expectedSalary !== undefined && prefs.expectedSalary !== null
+                ? String(prefs.expectedSalary)
+                : '';
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">পছন্দের চাকরির ক্যাটাগরি (কমা দিয়ে পৃথক)</label>
-                    <input
-                      type="text"
-                      value={(formData.careerPreferences as any)?.categories?.join(', ') || ''}
-                      placeholder="যেমন: সরকারি চাকরি, ব্যাংক জব"
-                      onChange={(e) => {
-                        const arr = e.target.value.split(',').map(s => s.trim()).filter(Boolean);
-                        updateField('careerPreferences', { ...formData.careerPreferences, categories: arr });
-                      }}
-                      className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
-                    />
+            const updatePrefs = (patch: Record<string, any>) => {
+              updateField('careerPreferences', {
+                ...prefs,
+                preferredCategories: prefCategories,
+                preferredOrgTypes: prefOrgTypes,
+                preferredDivisions: prefDivisions,
+                preferredSalaryMin: prefSalaryMin ? Number(prefSalaryMin) : undefined,
+                ...patch,
+              });
+            };
+
+            return (
+              <div className="space-y-6 w-full">
+                <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-2xs space-y-6">
+                  <div className="space-y-1 pb-3 border-b border-slate-100">
+                    <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                      <Heart className="w-4 h-4 text-emerald-600" />
+                      <span>ক্যারিয়ার ও কর্মসংস্থান অগ্রাধিকার (Career Preferences)</span>
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      প্রার্থীর পছন্দের ক্যাটাগরি, প্রতিষ্ঠানের ধরন এবং প্রত্যাশিত বেতন নির্ধারণ করুন যাতে স্মার্ট ম্যাচিং ইঞ্জিন প্রাসঙ্গিক চাকরিগুলোকে তালিকার শীর্ষে প্রদর্শন করতে পারে।
+                    </p>
                   </div>
-                  <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">পছন্দের কর্মস্থল / জেলাসমূহ (কমা দিয়ে পৃথক)</label>
-                    <input
-                      type="text"
-                      value={(formData.careerPreferences as any)?.preferredLocations?.join(', ') || ''}
-                      placeholder="যেমন: ঢাকা, চট্টগ্রাম"
-                      onChange={(e) => {
-                        const arr = e.target.value.split(',').map(s => s.trim()).filter(Boolean);
-                        updateField('careerPreferences', { ...formData.careerPreferences, preferredLocations: arr });
-                      }}
-                      className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">চাকরির ধরন (Job Types, কমা দিয়ে পৃথক)</label>
-                    <input
-                      type="text"
-                      value={(formData.careerPreferences as any)?.jobTypes?.join(', ') || ''}
-                      placeholder="যেমন: পূর্ণকালীন, সরকারি, বেসরকারি"
-                      onChange={(e) => {
-                        const arr = e.target.value.split(',').map(s => s.trim()).filter(Boolean);
-                        updateField('careerPreferences', { ...formData.careerPreferences, jobTypes: arr });
-                      }}
-                      className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">প্রত্যাশিত বেতন (Expected Salary)</label>
-                    <input
-                      type="text"
-                      value={(formData.careerPreferences as any)?.expectedSalary || ''}
-                      placeholder="যেমন: ২৫,০০০ - ৩৫,০০০ টাকা"
-                      onChange={(e) => {
-                        updateField('careerPreferences', { ...formData.careerPreferences, expectedSalary: e.target.value });
-                      }}
-                      className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
-                    />
+
+                  <div className="space-y-5 text-xs">
+                    {/* Preferred Categories */}
+                    <div className="space-y-2">
+                      <label className="font-bold text-slate-800 block">পছন্দের চাকরির ক্ষেত্র বা ক্যাটাগরি (একাধিক নির্বাচনযোগ্য)</label>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        {[
+                          { id: 'govt', label: 'সরকারি চাকরি' },
+                          { id: 'bank', label: 'ব্যাংক ও আর্থিক' },
+                          { id: 'teacher', label: 'শিক্ষক নিয়োগ' },
+                          { id: 'defense', label: 'প্রতিরক্ষা ও বাহিনী' },
+                          { id: 'railway', label: 'বাংলাদেশ রেলওয়ে' },
+                          { id: 'ngo', label: 'এনজিও ও উন্নয়ন' },
+                          { id: 'private', label: 'প্রাইভেট ও কর্পোরেট' },
+                          { id: 'engineer', label: 'প্রকৌশল ও কারিগরি' },
+                        ].map((cat) => {
+                          const isChecked = prefCategories.includes(cat.id);
+                          return (
+                            <label
+                              key={cat.id}
+                              className={`p-3 rounded-xl border cursor-pointer font-bold transition-all flex items-center gap-2 ${
+                                isChecked
+                                  ? 'bg-white border-slate-400 text-slate-950 shadow-xs ring-1 ring-slate-900/5'
+                                  : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={isChecked}
+                                onChange={(e) => {
+                                  const next = e.target.checked
+                                    ? [...prefCategories, cat.id]
+                                    : prefCategories.filter((c) => c !== cat.id);
+                                  updatePrefs({ preferredCategories: next });
+                                }}
+                                className="accent-slate-800 rounded"
+                              />
+                              <span>{cat.label}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Preferred Org Types */}
+                    <div className="space-y-2">
+                      <label className="font-bold text-slate-800 block">পছন্দের প্রতিষ্ঠানের ধরন</label>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                        {[
+                          { id: 'government', label: 'সরকারি প্রতিষ্ঠান' },
+                          { id: 'bank', label: 'ব্যাংক ও আর্থিক প্রতিষ্ঠান' },
+                          { id: 'autonomous', label: 'স্বায়ত্তশাসিত সংস্থা' },
+                          { id: 'ngo', label: 'এনজিও ও আন্তর্জাতিক সংস্থা' },
+                          { id: 'private_company', label: 'প্রাইভেট ও করপোরেট কোম্পানি' },
+                          { id: 'multinational', label: 'মাল্টিন্যাশনাল কোম্পানি' },
+                        ].map((org) => {
+                          const isChecked = prefOrgTypes.includes(org.id);
+                          return (
+                            <label
+                              key={org.id}
+                              className={`p-3 rounded-xl border cursor-pointer font-bold transition-all flex items-center gap-2 ${
+                                isChecked
+                                  ? 'bg-white border-slate-400 text-slate-950 shadow-xs ring-1 ring-slate-900/5'
+                                  : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={isChecked}
+                                onChange={(e) => {
+                                  const next = e.target.checked
+                                    ? [...prefOrgTypes, org.id]
+                                    : prefOrgTypes.filter((o) => o !== org.id);
+                                  updatePrefs({ preferredOrgTypes: next });
+                                }}
+                                className="accent-slate-800 rounded"
+                              />
+                              <span>{org.label}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Professional Summary & Career Objectives */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-slate-50 rounded-2xl border border-slate-200">
+                      <div className="space-y-1.5 md:col-span-2">
+                        <label className="font-bold text-slate-800 block">ক্যারিয়ার উদ্দেশ্য (Career Objective)</label>
+                        <textarea
+                          rows={2}
+                          placeholder="যেমন: সরকারি বা স্বায়ত্তশাসিত প্রতিষ্ঠানে আইসিটি বা সাধারণ প্রশাসনিক পদে দায়িত্বশীল ভূমিকা পালন করা..."
+                          value={formData.careerObjective || ''}
+                          onChange={(e) => updateField('careerObjective', e.target.value)}
+                          className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-medium focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none text-xs"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5 md:col-span-2">
+                        <label className="font-bold text-slate-800 block">পেশাগত সারসংক্ষেপ (Professional Summary)</label>
+                        <textarea
+                          rows={2}
+                          placeholder="আপনার পূর্ববর্তী কাজের অভিজ্ঞতা বা সামগ্রিক দক্ষতার সংক্ষিপ্ত বিবরণ..."
+                          value={formData.professionalSummary || ''}
+                          onChange={(e) => updateField('professionalSummary', e.target.value)}
+                          className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-medium focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none text-xs"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="font-bold text-slate-800 block">বর্তমান পদবি (Current Position — যদি থাকে)</label>
+                        <input
+                          type="text"
+                          placeholder="যেমন: কম্পিউটার অপারেটর / ডাটা এন্ট্রি অ্যাসিস্ট্যান্ট"
+                          value={formData.currentPosition || ''}
+                          onChange={(e) => updateField('currentPosition', e.target.value)}
+                          className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-medium focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none text-xs"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="font-bold text-slate-800 block">বর্তমান প্রতিষ্ঠান (Current Organization — যদি থাকে)</label>
+                        <input
+                          type="text"
+                          placeholder="যেমন: বাংলাদেশ কম্পিউটার কাউন্সিল / ফ্রিল্যান্সার"
+                          value={formData.currentOrganization || ''}
+                          onChange={(e) => updateField('currentOrganization', e.target.value)}
+                          className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-medium focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none text-xs"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Preferred Divisions & Minimum Salary */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <label className="font-bold text-slate-800 block">পছন্দের কর্মসংস্থান বিভাগ</label>
+                        <div className="grid grid-cols-2 gap-2">
+                          {['DHAKA', 'CHITTAGONG', 'RAJSHAHI', 'KHULNA', 'BARISAL', 'SYLHET', 'RANGPUR', 'MYMENSINGH'].map((div) => {
+                            const isChecked = prefDivisions.includes(div);
+                            return (
+                              <label
+                                key={div}
+                                className={`p-2.5 rounded-xl border cursor-pointer font-bold transition-all flex items-center gap-2 text-[11px] ${
+                                  isChecked
+                                    ? 'bg-white border-slate-400 text-slate-950 shadow-xs ring-1 ring-slate-900/5'
+                                    : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                                }`}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={isChecked}
+                                  onChange={(e) => {
+                                    const next = e.target.checked
+                                      ? [...prefDivisions, div]
+                                      : prefDivisions.filter((d) => d !== div);
+                                    updatePrefs({ preferredDivisions: next });
+                                  }}
+                                  className="accent-slate-800 rounded"
+                                />
+                                <span>{BD_DIVISIONS_MAP[div]?.bn || div}</span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="space-y-4">
+                        <div className="space-y-1.5">
+                          <label className="font-bold text-slate-800 block">প্রত্যাশিত সর্বনিম্ন মাসিক মূল বেতন (BDT)</label>
+                          <input
+                            type="number"
+                            placeholder="যেমন: ২৫০০০"
+                            value={prefSalaryMin}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              updatePrefs({ preferredSalaryMin: val ? Number(val) : undefined });
+                            }}
+                            className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none text-xs"
+                          />
+                          <p className="text-[11px] text-slate-400">সরকারি চাকরির ক্ষেত্রে স্কেল অনুযায়ী স্বয়ংক্রিয়ভাবে গণনা হবে।</p>
+                        </div>
+
+                        <div className="p-4 bg-slate-50 rounded-xl border border-slate-200/80 text-[11px] text-slate-700 leading-relaxed">
+                          <strong>টিপস:</strong> প্রার্থী যে ক্যাটাগরি ও বিভাগগুলো নির্বাচন করবেন, সেই ফিল্ডের নতুন সার্কুলার প্রকাশিত হওয়ামাত্রই প্রার্থীর ড্যাশবোর্ডে অগ্রাধিকার ভিত্তিতে নোটিফিকেশন পৌঁছাবে।
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* ------------------------------------------------------------ */}
           {/* TAB 8: DOCUMENTS & CERTIFICATES */}

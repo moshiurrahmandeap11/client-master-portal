@@ -24,7 +24,7 @@ import {
 import { fetchAdmin } from '@/lib/axios';
 import { CircularDraft } from '@/types';
 import FluidTabBar from './layout/FluidTabBar';
-import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { toBanglaNumber } from '@/lib/utils';
 
 interface JobVerificationCenterProps {
   drafts: CircularDraft[];

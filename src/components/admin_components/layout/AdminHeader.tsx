@@ -14,7 +14,7 @@ import {
   Sparkles,
   CheckCircle2
 } from 'lucide-react';
-import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { toBanglaNumber } from '@/lib/utils';
 
 interface AdminHeaderProps {
   onToggleSidebar: () => void;

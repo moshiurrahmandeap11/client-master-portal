@@ -28,7 +28,7 @@ import { fetchAdmin } from '@/lib/axios';
 import { CustomSelect } from '@/components/ui/Select';
 import { JobSource, SourceClassification, CollectionMethod, SourceHealthStatus, SpiderRun } from '@/types';
 import FluidTabBar from './layout/FluidTabBar';
-import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { toBanglaNumber } from '@/lib/utils';
 
 const CLASSIFICATION_LABELS: Record<SourceClassification, { label: string; color: string }> = {
   official: { label: 'সরকারি পোর্টাল', color: 'bg-slate-100 text-slate-800 border-slate-200' },

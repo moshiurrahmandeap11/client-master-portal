@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { CustomSelect } from '@/components/ui/Select';
 import { usePlatformSettings } from '@/hooks/usePlatformQueries';
+import { isValidBdPhone, normalizeBdPhone } from '@/lib/utils';
 import { 
   Phone, 
   MessageSquare, 
@@ -98,12 +99,8 @@ export default function ContactPage() {
       setErrorMessage('অনুগ্রহ করে আপনার নাম প্রদান করুন।');
       return;
     }
-    const normalizedPhone = phone
-      .trim()
-      .replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)))
-      .replace(/[\s\-+]/g, '')
-      .replace(/^88/, '');
-    if (!/^01[3-9]\d{8}$/.test(normalizedPhone)) {
+    const normalizedPhone = normalizeBdPhone(phone);
+    if (!isValidBdPhone(normalizedPhone)) {
       setErrorMessage('সঠিক ১১ সংখ্যার বাংলাদেশী মোবাইল নম্বর প্রদান করুন (যেমন: 017XXXXXXXX)।');
       return;
     }
@@ -165,12 +162,8 @@ export default function ContactPage() {
       const isTicketCode = trackQuery.trim().toUpperCase().startsWith('TCK-');
       const normalizedTrack = isTicketCode
         ? trackQuery.trim()
-        : trackQuery
-            .trim()
-            .replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)))
-            .replace(/[\s\-+]/g, '')
-            .replace(/^88/, '');
-      if (!isTicketCode && !/^01[3-9]\d{8}$/.test(normalizedTrack)) {
+        : normalizeBdPhone(trackQuery);
+      if (!isTicketCode && !isValidBdPhone(normalizedTrack)) {
         setTrackError('সঠিক টিকেট আইডি (TCK-...) অথবা ১১ সংখ্যার মোবাইল নম্বর দিন।');
         setIsSearching(false);
         return;

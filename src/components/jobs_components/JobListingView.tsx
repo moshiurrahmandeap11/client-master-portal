@@ -30,6 +30,8 @@ import {
 import { JobCircular } from '@/types';
 import { storage } from '@/lib/store';
 import JobCard from '@/components/shared/JobCard';
+import { CustomSelect } from '@/components/ui/Select';
+import { getAllDistrictsList } from '@/constants';
 import { matchJobQuery, matchGradeComprehensive, matchDistrictComprehensive, normalizeBangla, parseSalaryRange, toBn } from '@/lib/search-helper';
 import { useQuery } from '@tanstack/react-query';
 import { fetchPublicJobs, jobsService } from '@/services/jobs.service';
@@ -156,26 +158,116 @@ function JobListingViewContent({
     refetchOnWindowFocus: false,
   });
 
+  const GOVT_EXCLUDED_SLUGS = new Set([
+    'private',
+    'private-jobs',
+    'private-bank',
+    'private-commercial-bank',
+    'ngo',
+    'ngo-jobs',
+    'it',
+    'it-jobs',
+    'corporate',
+    'company',
+    'marketing',
+    'part-time',
+    'internship',
+    'tutoring',
+    'international',
+    'fresher',
+  ]);
+
+  const isGovtJobRecord = (job: JobCircular): boolean => {
+    const jobTypeUpper = String((job as any).jobType || '').toUpperCase();
+    if (jobTypeUpper === 'PRIVATE' || jobTypeUpper === 'NGO') return false;
+    const cat = normalizeBangla(job.category);
+    const catLbl = normalizeBangla(job.categoryLabel);
+    if (['private', 'ngo', 'it', 'marketing', 'internship', 'part-time', 'tutoring'].includes(cat)) {
+      return false;
+    }
+    const org = normalizeBangla(job.organization || '');
+    const titleN = normalizeBangla(job.title || '');
+    return (
+      jobTypeUpper === 'GOVERNMENT' ||
+      ['govt', 'railway', 'defense', 'bcs', 'ministry', 'directorate', 'autonomous'].includes(cat) ||
+      catLbl.includes('সরকারি') ||
+      catLbl.includes('বিসিএস') ||
+      catLbl.includes('মন্ত্রণালয়') ||
+      catLbl.includes('অধিদপ্তর') ||
+      catLbl.includes('স্বায়ত্তশাসিত') ||
+      org.includes('মন্ত্রণালয়') ||
+      org.includes('অধিদপ্তর') ||
+      org.includes('পরিদপ্তর') ||
+      org.includes('কমিশন') ||
+      org.includes('সচিবালয়') ||
+      org.includes('রেলওয়ে') ||
+      org.includes('জেলা প্রশাসক') ||
+      org.includes('বাংলাদেশ ব্যাংক') ||
+      titleN.includes('সরকারি') ||
+      titleN.includes('বিসিএস')
+    );
+  };
+
   const dynamicCategoryOptions = useMemo(() => {
-    const defaults = [
-      { value: 'govt', label: 'সরকারি চাকরি' },
-      { value: 'company', label: 'কোম্পানি ও স্বায়ত্তশাসিত' },
-      { value: 'defense', label: 'প্রতিরক্ষা ও পুলিশ' },
-      { value: 'bank', label: 'ব্যাংক ও আর্থিক' },
-      { value: 'health', label: 'স্বাস্থ্য ও চিকিৎসা' },
-      { value: 'engineer', label: 'প্রকৌশল ও টেকনিক্যাল' },
-      { value: 'teacher', label: 'শিক্ষক নিয়োগ' },
-      { value: 'railway', label: 'বাংলাদেশ রেলওয়ে' },
-    ];
+    const defaults =
+      filterType === 'govt'
+        ? [
+            { value: 'govt', label: 'সরকারি চাকরি' },
+            { value: 'bcs', label: 'বিসিএস নিয়োগ (BCS)' },
+            { value: 'ministry', label: 'মন্ত্রণালয় ও বিভাগীয় চাকরি' },
+            { value: 'directorate', label: 'অধিদপ্তর ও পরিদপ্তর' },
+            { value: 'autonomous', label: 'স্বায়ত্তশাসিত ও রাষ্ট্রীয় প্রতিষ্ঠান' },
+            { value: 'defense', label: 'প্রতিরক্ষা ও বাহিনী' },
+            { value: 'railway', label: 'বাংলাদেশ রেলওয়ে' },
+            { value: 'teacher', label: 'সরকারি শিক্ষক নিয়োগ' },
+            { value: 'health', label: 'স্বাস্থ্য ও চিকিৎসা' },
+            { value: 'engineer', label: 'প্রকৌশল ও কারিগরি' },
+          ]
+        : [
+            { value: 'govt', label: 'সরকারি চাকরি' },
+            { value: 'company', label: 'কোম্পানি ও স্বায়ত্তশাসিত' },
+            { value: 'defense', label: 'প্রতিরক্ষা ও পুলিশ' },
+            { value: 'bank', label: 'ব্যাংক ও আর্থিক' },
+            { value: 'health', label: 'স্বাস্থ্য ও চিকিৎসা' },
+            { value: 'engineer', label: 'প্রকৌশল ও টেকনিক্যাল' },
+            { value: 'teacher', label: 'শিক্ষক নিয়োগ' },
+            { value: 'railway', label: 'বাংলাদেশ রেলওয়ে' },
+          ];
+
     const active = Array.isArray(liveCategories)
       ? liveCategories.filter((c: any) => c.is_active !== false && c.isActive !== false)
       : [];
     if (active.length === 0) return defaults;
-    return active.map((c: any) => ({
-      value: c.slug,
-      label: c.name_bn || c.titleBn || c.name_en || c.slug,
+
+    const mapped = active.map((c: any) => ({
+      value: String(c.slug || ''),
+      label: String(c.name_bn || c.titleBn || c.name_en || c.slug || ''),
     }));
-  }, [liveCategories]);
+
+    if (filterType === 'govt') {
+      const govtOnly = mapped.filter((opt) => {
+        const slugLower = opt.value.toLowerCase();
+        const labelN = normalizeBangla(opt.label);
+        if (GOVT_EXCLUDED_SLUGS.has(slugLower)) return false;
+        if (
+          labelN.includes('বেসরকারি') ||
+          labelN.includes('প্রাইভেট') ||
+          labelN.includes('এনজিও') ||
+          labelN.includes('কর্পোরেট') ||
+          labelN.includes('ইন্টার্ন') ||
+          labelN.includes('পার্ট-টাইম') ||
+          labelN.includes('টিউটরিং') ||
+          labelN.includes('আইটি')
+        ) {
+          return false;
+        }
+        return true;
+      });
+      return govtOnly.length > 0 ? govtOnly : defaults;
+    }
+
+    return mapped;
+  }, [liveCategories, filterType]);
 
   // Filter jobs based on filterType and active interactive selectors
   const filteredJobs = useMemo(() => {
@@ -194,16 +286,7 @@ function JobListingViewContent({
           break;
         }
         case 'govt': {
-          const org = (job.organization || '').toLowerCase();
-          const isGovt = ['govt', 'railway', 'defense'].includes(job.category) ||
-            org.includes('মন্ত্রণালয়') ||
-            org.includes('অধিদপ্তর') ||
-            org.includes('পরিদপ্তর') ||
-            org.includes('কমিশন') ||
-            org.includes('সচিবালয়') ||
-            org.includes('রেলওয়ে') ||
-            org.includes('জেলা প্রশাসক');
-          if (!isGovt) return false;
+          if (!isGovtJobRecord(job)) return false;
           break;
         }
         case 'private': {
@@ -645,6 +728,10 @@ function JobListingViewContent({
       // 5. Interactive Salary Range Filter
       if (selectedSalary !== 'all') {
         const { min, max } = parseSalaryRange(job.salary);
+        const gradeN = normalizeBangla(job.grade || '');
+        if (selectedSalary === 'govt_17_20' && !/(১৭|১৮|১৯|২০|17|18|19|20)/.test(gradeN) && (min === 0 || min > 21000)) return false;
+        if (selectedSalary === 'govt_11_16' && !/(১১|১২|১৩|১৪|১৫|১৬|11|12|13|14|15|16)/.test(gradeN) && (max < 9300 || min > 31000)) return false;
+        if (selectedSalary === 'govt_9_10' && !/(৯|১০|9|10)/.test(gradeN) && (max < 16000 || min > 54000)) return false;
         if (selectedSalary === 'under_25k' && (min === 0 || min > 25000)) return false;
         if (selectedSalary === '25k_50k' && (max < 25000 || min > 50000)) return false;
         if (selectedSalary === 'above_35k' && max < 35000) return false;
@@ -856,30 +943,14 @@ function JobListingViewContent({
         </div>
       )}
 
-      {/* 2. Hero Header */}
-      <div className="bg-slate-900 rounded-3xl p-6 sm:p-10 text-white relative overflow-hidden shadow-sm border border-slate-800">
-        <div className="relative z-10 space-y-3 max-w-3xl">
-          <div className="inline-flex items-center gap-2 px-3 py-1 bg-slate-800 border border-slate-700 rounded-full text-xs font-bold text-emerald-400">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>{badge}</span>
-          </div>
-          <h1 className="text-2xl sm:text-4xl font-black tracking-tight leading-tight">
-            {title}
-          </h1>
-          <p className="text-slate-300 text-sm sm:text-base leading-relaxed">
-            {subtitle}
-          </p>
-          <div className="pt-2 flex flex-wrap items-center gap-4 text-xs text-emerald-200">
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-              <span>১০০% অফিসিয়াল গ্যাজেট ও যাচাইকৃত বিজ্ঞপ্তি</span>
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Clock className="w-4 h-4 text-emerald-400" />
-              <span>প্রতিদিন নিয়মিত আপডেট</span>
-            </span>
-          </div>
-        </div>
+      {/* 2. Clean Professional Header */}
+      <div className="space-y-1.5 pb-3 border-b border-slate-200/80">
+        <h1 className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight leading-tight">
+          {title}
+        </h1>
+        <p className="text-slate-600 text-xs sm:text-sm leading-relaxed max-w-3xl">
+          {subtitle}
+        </p>
       </div>
 
       {/* 3. Search & Multi-Level Filter Panel */}
@@ -908,110 +979,117 @@ function JobListingViewContent({
             )}
           </div>
 
-          {/* Sort By Dropdown */}
-          <div className="flex items-center gap-2 w-full md:w-auto justify-end">
+          {/* Sort By CustomSelect */}
+          <div className="flex items-center gap-2 w-full md:w-64 justify-end">
             <span className="text-xs font-semibold text-slate-500 whitespace-nowrap hidden sm:inline">সর্টিং:</span>
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
-              className="w-full sm:w-auto px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-600/30 cursor-pointer"
-            >
-              <option value="deadline">আবেদনের শেষ সময় (নিকটবর্তী)</option>
-              <option value="recent">সর্বশেষ প্রকাশিত</option>
-              <option value="posts">সর্বোচ্চ পদসংখ্যা</option>
-            </select>
+            <div className="w-full">
+              <CustomSelect
+                value={sortBy}
+                onChange={(val) => setSortBy(val as any)}
+                options={[
+                  { value: 'deadline', label: 'আবেদনের শেষ সময় (নিকটবর্তী)' },
+                  { value: 'recent', label: 'সর্বশেষ প্রকাশিত' },
+                  { value: 'posts', label: 'সর্বোচ্চ পদসংখ্যা' },
+                ]}
+                buttonClassName="h-10 rounded-xl bg-slate-50 border-slate-200 text-xs font-semibold text-slate-700"
+              />
+            </div>
           </div>
         </div>
 
         {/* Multi-Level Filter Controls (Category, Grade, District, Salary) */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-3 border-t border-slate-100 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-3 border-t border-slate-100 text-xs">
           {/* 1. Category */}
           <div>
-            <label className="block text-[11px] font-bold text-slate-600 mb-1 flex items-center gap-1">
+            <label className="text-[11px] font-bold text-slate-600 mb-1 flex items-center gap-1">
               <Briefcase className="w-3 h-3 text-emerald-600" />
               <span>ক্যাটাগরি</span>
             </label>
-            <select
+            <CustomSelect
               value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              className="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-600/30 cursor-pointer text-xs"
-            >
-              <option value="all">সকল ক্যাটাগরি</option>
-              {dynamicCategoryOptions.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setSelectedCategory(val)}
+              options={[
+                { value: 'all', label: filterType === 'govt' ? 'সকল সরকারি ক্যাটাগরি' : 'সকল ক্যাটাগরি' },
+                ...dynamicCategoryOptions,
+              ]}
+              buttonClassName="h-9 rounded-xl bg-slate-50 border-slate-200 text-xs font-semibold text-slate-700"
+            />
           </div>
 
           {/* 2. Grade */}
           <div>
-            <label className="block text-[11px] font-bold text-slate-600 mb-1 flex items-center gap-1">
+            <label className="text-[11px] font-bold text-slate-600 mb-1 flex items-center gap-1">
               <Award className="w-3 h-3 text-emerald-600" />
-              <span>বেতন স্কেল গ্রেড</span>
+              <span>{filterType === 'govt' ? 'সরকারি বেতন স্কেল গ্রেড' : 'বেতন স্কেল গ্রেড'}</span>
             </label>
-            <select
+            <CustomSelect
               value={selectedGrade}
-              onChange={(e) => setSelectedGrade(e.target.value)}
-              className="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-600/30 cursor-pointer text-xs"
-            >
-              <option value="all">সকল গ্রেড</option>
-              <option value="৯ম গ্রেড">৯ম গ্রেড (১ম শ্রেণি)</option>
-              <option value="১০ম গ্রেড">১০ম গ্রেড (২য় শ্রেণি)</option>
-              <option value="১১তম - ১৬তম">১১তম - ১৬তম গ্রেড</option>
-              <option value="১৭তম - ২০তম">১৭তম - ২০তম গ্রেড</option>
-            </select>
+              onChange={(val) => setSelectedGrade(val)}
+              options={
+                filterType === 'govt'
+                  ? [
+                      { value: 'all', label: 'সকল সরকারি গ্রেড' },
+                      { value: '৯ম গ্রেড', label: '৯ম গ্রেড (১ম শ্রেণি)' },
+                      { value: '১০ম গ্রেড', label: '১০ম গ্রেড (২য় শ্রেণি)' },
+                      { value: '১১তম - ১৬তম', label: '১১তম - ১৬তম গ্রেড (৩য় শ্রেণি)' },
+                      { value: '১৭তম - ২০তম', label: '১৭তম - ২০তম গ্রেড (৪র্থ শ্রেণি)' },
+                    ]
+                  : [
+                      { value: 'all', label: 'সকল গ্রেড' },
+                      { value: '৯ম গ্রেড', label: '৯ম গ্রেড (১ম শ্রেণি)' },
+                      { value: '১০ম গ্রেড', label: '১০ম গ্রেড (২য় শ্রেণি)' },
+                      { value: '১১তম - ১৬তম', label: '১১তম - ১৬তম গ্রেড' },
+                      { value: '১৭তম - ২০তম', label: '১৭তম - ২০তম গ্রেড' },
+                    ]
+              }
+              buttonClassName="h-9 rounded-xl bg-slate-50 border-slate-200 text-xs font-semibold text-slate-700"
+            />
           </div>
 
           {/* 3. District */}
           <div>
-            <label className="block text-[11px] font-bold text-slate-600 mb-1 flex items-center gap-1">
+            <label className="text-[11px] font-bold text-slate-600 mb-1 flex items-center gap-1">
               <MapPin className="w-3 h-3 text-emerald-600" />
               <span>কর্মস্থল / জেলা</span>
             </label>
-            <select
+            <CustomSelect
               value={selectedDistrict}
-              onChange={(e) => setSelectedDistrict(e.target.value)}
-              className="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-600/30 cursor-pointer text-xs"
-            >
-              <option value="all">সকল জেলা</option>
-              <option value="ঢাকা">ঢাকা</option>
-              <option value="চট্টগ্রাম">চট্টগ্রাম</option>
-              <option value="রাজশাহী">রাজশাহী</option>
-              <option value="খুলনা">খুলনা</option>
-              <option value="বরিশাল">বরিশাল</option>
-              <option value="সিলেট">সিলেট</option>
-              <option value="রংপুর">রংপুর</option>
-              <option value="ময়মনসিংহ">ময়মনসিংহ</option>
-              <option value="কুমিল্লা">কুমিল্লা</option>
-              <option value="বগুড়া">বগুড়া</option>
-              <option value="নোয়াখালী">নোয়াখালী</option>
-              <option value="বাগেরহাট">বাগেরহাট</option>
-              <option value="জামালপুর">জামালপুর</option>
-              <option value="ঝিনাইদহ">ঝিনাইদহ</option>
-              <option value="চুয়াডাঙ্গা">চুয়াডাঙ্গা</option>
-              <option value="শেরপুর">শেরপুর</option>
-              <option value="দিনাজপুর">দিনাজপুর</option>
-            </select>
+              onChange={(val) => setSelectedDistrict(val)}
+              options={[
+                { value: 'all', label: filterType === 'govt' ? 'সকল জেলা (জাতীয় ও কোটা)' : 'সকল জেলা' },
+                ...getAllDistrictsList().map((d) => ({ value: d.bn, label: d.bn })),
+              ]}
+              buttonClassName="h-9 rounded-xl bg-slate-50 border-slate-200 text-xs font-semibold text-slate-700"
+            />
           </div>
 
           {/* 4. Salary */}
           <div>
-            <label className="block text-[11px] font-bold text-slate-600 mb-1 flex items-center gap-1">
+            <label className="text-[11px] font-bold text-slate-600 mb-1 flex items-center gap-1">
               <Banknote className="w-3 h-3 text-emerald-600" />
-              <span>বেতন পরিসীমা</span>
+              <span>{filterType === 'govt' ? 'সরকারি বেতন পরিসীমা' : 'বেতন পরিসীমা'}</span>
             </label>
-            <select
+            <CustomSelect
               value={selectedSalary}
-              onChange={(e) => setSelectedSalary(e.target.value)}
-              className="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-600/30 cursor-pointer text-xs"
-            >
-              <option value="all">সকল বেতন স্কেল</option>
-              <option value="under_25k">২৫,০০০ টাকার নিচে</option>
-              <option value="25k_50k">২৫,০০০ - ৫০,০০০ টাকা</option>
-              <option value="above_35k">৩৫,০০০ টাকার উপরে</option>
-            </select>
+              onChange={(val) => setSelectedSalary(val)}
+              options={
+                filterType === 'govt'
+                  ? [
+                      { value: 'all', label: 'সকল সরকারি বেতন স্কেল' },
+                      { value: 'govt_9_10', label: '১৬,০০০ – ৫৩,০৬০ টাকা (৯ম–১০ম গ্রেড)' },
+                      { value: 'govt_11_16', label: '৯,৩০০ – ৩০,২৩০ টাকা (১১তম–১৬তম গ্রেড)' },
+                      { value: 'govt_17_20', label: '৮,২৫০ – ২০,০১০ টাকা (১৭তম–২০তম গ্রেড)' },
+                      { value: 'above_35k', label: '৩৫,০০০ টাকার উপরে' },
+                    ]
+                  : [
+                      { value: 'all', label: 'সকল বেতন স্কেল' },
+                      { value: 'under_25k', label: '২৫,০০০ টাকার নিচে' },
+                      { value: '25k_50k', label: '২৫,০০০ - ৫০,০০০ টাকা' },
+                      { value: 'above_35k', label: '৩৫,০০০ টাকার উপরে' },
+                    ]
+              }
+              buttonClassName="h-9 rounded-xl bg-slate-50 border-slate-200 text-xs font-semibold text-slate-700"
+            />
           </div>
         </div>
 

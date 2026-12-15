@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { toBanglaNumber } from '@/lib/utils';
 import {
   Bookmark,
   Clock,
@@ -120,7 +121,7 @@ export default function PublicSavedJobsPage() {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-black text-slate-900">
-              আপনার ব্রাউজারে সংরক্ষিত চাকরি ({jobs.length} টি)
+              আপনার ব্রাউজারে সংরক্ষিত চাকরি ({toBanglaNumber(jobs.length)} টি)
             </h2>
             <span className="text-xs text-slate-500">স্থায়ীভাবে সংরক্ষণ করতে লগইন করুন</span>
           </div>
@@ -145,7 +146,7 @@ export default function PublicSavedJobsPage() {
                   <div className="text-xs text-slate-500 flex flex-wrap items-center gap-3">
                     <span>{job.organization}</span>
                     <span>•</span>
-                    <span>পদসংখ্যা: {job.totalPosts} টি</span>
+                    <span>পদসংখ্যা: {toBanglaNumber(job.totalPosts)} টি</span>
                     <span>•</span>
                     <DeadlineCountdown jobId={job.id} deadlineText={job.deadline} initialDaysRemaining={job.daysRemaining} compact={true} />
                   </div>

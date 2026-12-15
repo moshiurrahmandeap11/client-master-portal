@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Calendar, ArrowRight, Sparkles, Clock, CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
+import { toBanglaNumber } from '@/lib/utils';
 
 interface QuickDate {
   date: string;
@@ -84,7 +85,7 @@ export default function DailyDateJumpPicker({
                 <span>{item.label}</span>
                 {typeof item.count === 'number' && item.count > 0 && (
                   <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-1.5 py-0.2 rounded-full">
-                    {item.count}টি
+                    {toBanglaNumber(item.count)}টি
                   </span>
                 )}
               </Link>

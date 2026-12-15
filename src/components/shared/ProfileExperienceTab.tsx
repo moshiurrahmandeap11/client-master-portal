@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import ProfileLanguagesSection from '@/components/shared/ProfileLanguagesSection';
 import { CandidateProfile } from '@/types';
+import { toBanglaNumber } from '@/lib/utils';
 
 export interface ProfileExperienceTabProps {
   profile: CandidateProfile;
@@ -168,7 +169,7 @@ export default function ProfileExperienceTab({
 
       {/* Current Experience List */}
       <div className="space-y-3">
-        <h4 className="text-xs font-bold text-slate-800">সংরক্ষিত অভিজ্ঞতার তালিকা ({(profile.experiences || []).length} টি)</h4>
+        <h4 className="text-xs font-bold text-slate-800">সংরক্ষিত অভিজ্ঞতার তালিকা ({toBanglaNumber((profile.experiences || []).length)} টি)</h4>
         {(profile.experiences || []).length === 0 ? (
           <div className="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-xs text-slate-500">
             কোনো কাজের অভিজ্ঞতা যুক্ত নেই। প্রযোজ্য হলে উপরের ফর্ম ব্যবহার করে অভিজ্ঞতা যোগ করুন।

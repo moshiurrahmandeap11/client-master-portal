@@ -348,7 +348,7 @@ export default function DashboardOverview() {
                     <div className="space-y-1.5 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-md border ${badgeColor}`}>
-                          {score}% স্মার্ট ম্যাচ
+                          {toBanglaNumber(score)}% স্মার্ট ম্যাচ
                         </span>
                         {categoryText && (
                           <span className="text-xs font-medium px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200">
@@ -368,7 +368,7 @@ export default function DashboardOverview() {
                       <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
                         <span>{job.organization}</span>
                         <span>•</span>
-                        {job.totalPosts && <span>পদসংখ্যা: {job.totalPosts} টি • </span>}
+                        {job.totalPosts && <span>পদসংখ্যা: {toBanglaNumber(job.totalPosts)} টি • </span>}
                         {deadlineDisplay && <span className="text-rose-600 font-semibold">শেষ সময়: {deadlineDisplay}</span>}
                       </div>
                       {eligiblePositions.length > 0 && (
@@ -517,7 +517,7 @@ export default function DashboardOverview() {
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-slate-900 truncate max-w-[170px]">{job.organization}</span>
                       <span className="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold shadow-2xs">
-                        {job.daysRemaining <= 1 ? 'আজই শেষ দিন' : `${job.daysRemaining} দিন বাকি`}
+                        {job.daysRemaining <= 1 ? 'আজই শেষ দিন' : `${toBanglaNumber(job.daysRemaining)} দিন বাকি`}
                       </span>
                     </div>
                     <p className="text-slate-700 line-clamp-1 font-semibold">{job.title}</p>

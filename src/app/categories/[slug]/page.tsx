@@ -2,6 +2,7 @@ import React from 'react';
 import { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
+import { toBanglaNumber } from '@/lib/utils';
 import { 
   Building2, 
   Briefcase, 
@@ -234,7 +235,7 @@ export default async function CategoryLandingPage(props: Props) {
                 </Link>
               )}
               <span className="text-xs text-emerald-300 font-bold bg-emerald-950/80 px-2.5 py-1 rounded-full border border-emerald-800/60">
-                {initialResult.total}টি সক্রিয় সার্কুলার
+                {toBanglaNumber(initialResult.total)}টি সক্রিয় সার্কুলার
               </span>
             </div>
             <h1 className="text-2xl sm:text-4xl font-black text-white">
@@ -251,7 +252,7 @@ export default async function CategoryLandingPage(props: Props) {
           <div className="mt-6 pt-5 border-t border-emerald-900/40">
             <div className="text-xs font-bold text-emerald-400 mb-2.5 flex items-center gap-1.5">
               <Layers className="w-3.5 h-3.5" />
-              <span>উপ-ক্যাটাগরিসমূহ ({subcategories.length}টি বিশেষ শাখা):</span>
+              <span>উপ-ক্যাটাগরিসমূহ ({toBanglaNumber(subcategories.length)}টি বিশেষ শাখা):</span>
             </div>
             <div className="flex flex-wrap gap-2">
               {subcategories.map((sub) => (

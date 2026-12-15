@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { toBanglaNumber } from '@/lib/utils';
 import { 
   X, 
   Sparkles, 
@@ -110,7 +111,7 @@ export default function MatchBreakdownModal({
           <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">
               <div className="w-16 h-16 rounded-2xl bg-emerald-600 text-white flex flex-col items-center justify-center font-black shadow-md shadow-emerald-600/20">
-                <span className="text-2xl leading-none">{match.overallScore}%</span>
+                <span className="text-2xl leading-none">{toBanglaNumber(match.overallScore)}%</span>
                 <span className="text-[10px] font-semibold text-emerald-100 uppercase tracking-wider">ম্যাচ</span>
               </div>
               <div className="space-y-1">
@@ -178,9 +179,9 @@ export default function MatchBreakdownModal({
               <div className="p-3 rounded-2xl border border-slate-200/80 bg-slate-50/40 space-y-1.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                    <GraduationCap className="w-4 h-4 text-blue-600" /> শিক্ষাগত যোগ্যতা ({eduBreakdown.effectiveWeight}%)
+                    <GraduationCap className="w-4 h-4 text-blue-600" /> শিক্ষাগত যোগ্যতা ({toBanglaNumber(eduBreakdown.effectiveWeight)}%)
                   </span>
-                  <span className="text-xs font-bold text-slate-900">{eduBreakdown.score}%</span>
+                  <span className="text-xs font-bold text-slate-900">{toBanglaNumber(eduBreakdown.score)}%</span>
                 </div>
                 <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
                   <div className={`h-full ${getProgressColor(eduBreakdown.score)}`} style={{ width: `${eduBreakdown.score}%` }}></div>
@@ -194,9 +195,9 @@ export default function MatchBreakdownModal({
               <div className="p-3 rounded-2xl border border-slate-200/80 bg-slate-50/40 space-y-1.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                    <Award className="w-4 h-4 text-emerald-600" /> বিশেষ দক্ষতা ({skillsBreakdown.effectiveWeight}%)
+                    <Award className="w-4 h-4 text-emerald-600" /> বিশেষ দক্ষতা ({toBanglaNumber(skillsBreakdown.effectiveWeight)}%)
                   </span>
-                  <span className="text-xs font-bold text-slate-900">{skillsBreakdown.score}%</span>
+                  <span className="text-xs font-bold text-slate-900">{toBanglaNumber(skillsBreakdown.score)}%</span>
                 </div>
                 <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
                   <div className={`h-full ${getProgressColor(skillsBreakdown.score)}`} style={{ width: `${skillsBreakdown.score}%` }}></div>
@@ -210,9 +211,9 @@ export default function MatchBreakdownModal({
               <div className="p-3 rounded-2xl border border-slate-200/80 bg-slate-50/40 space-y-1.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                    <Briefcase className="w-4 h-4 text-purple-600" /> কাজের অভিজ্ঞতা ({expBreakdown.effectiveWeight}%)
+                    <Briefcase className="w-4 h-4 text-purple-600" /> কাজের অভিজ্ঞতা ({toBanglaNumber(expBreakdown.effectiveWeight)}%)
                   </span>
-                  <span className="text-xs font-bold text-slate-900">{expBreakdown.score}%</span>
+                  <span className="text-xs font-bold text-slate-900">{toBanglaNumber(expBreakdown.score)}%</span>
                 </div>
                 <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
                   <div className={`h-full ${getProgressColor(expBreakdown.score)}`} style={{ width: `${expBreakdown.score}%` }}></div>
@@ -226,9 +227,9 @@ export default function MatchBreakdownModal({
               <div className="p-3 rounded-2xl border border-slate-200/80 bg-slate-50/40 space-y-1.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                    <MapPin className="w-4 h-4 text-rose-600" /> কর্মস্থল/এলাকা ({locBreakdown.effectiveWeight}%)
+                    <MapPin className="w-4 h-4 text-rose-600" /> কর্মস্থল/এলাকা ({toBanglaNumber(locBreakdown.effectiveWeight)}%)
                   </span>
-                  <span className="text-xs font-bold text-slate-900">{locBreakdown.score}%</span>
+                  <span className="text-xs font-bold text-slate-900">{toBanglaNumber(locBreakdown.score)}%</span>
                 </div>
                 <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
                   <div className={`h-full ${getProgressColor(locBreakdown.score)}`} style={{ width: `${locBreakdown.score}%` }}></div>
@@ -242,9 +243,9 @@ export default function MatchBreakdownModal({
               <div className="p-3 rounded-2xl border border-slate-200/80 bg-slate-50/40 space-y-1.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                    <Layers className="w-4 h-4 text-amber-600" /> পছন্দের ক্যাটাগরি ({catBreakdown.effectiveWeight}%)
+                    <Layers className="w-4 h-4 text-amber-600" /> পছন্দের ক্যাটাগরি ({toBanglaNumber(catBreakdown.effectiveWeight)}%)
                   </span>
-                  <span className="text-xs font-bold text-slate-900">{catBreakdown.score}%</span>
+                  <span className="text-xs font-bold text-slate-900">{toBanglaNumber(catBreakdown.score)}%</span>
                 </div>
                 <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
                   <div className={`h-full ${getProgressColor(catBreakdown.score)}`} style={{ width: `${catBreakdown.score}%` }}></div>
@@ -258,9 +259,9 @@ export default function MatchBreakdownModal({
               <div className="p-3 rounded-2xl border border-slate-200/80 bg-slate-50/40 space-y-1.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                    <Banknote className="w-4 h-4 text-teal-600" /> বেতন স্কেল ({salBreakdown.effectiveWeight}%)
+                    <Banknote className="w-4 h-4 text-teal-600" /> বেতন স্কেল ({toBanglaNumber(salBreakdown.effectiveWeight)}%)
                   </span>
-                  <span className="text-xs font-bold text-slate-900">{salBreakdown.score}%</span>
+                  <span className="text-xs font-bold text-slate-900">{toBanglaNumber(salBreakdown.score)}%</span>
                 </div>
                 <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
                   <div className={`h-full ${getProgressColor(salBreakdown.score)}`} style={{ width: `${salBreakdown.score}%` }}></div>

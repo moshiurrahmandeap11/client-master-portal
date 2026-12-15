@@ -926,7 +926,7 @@ export default function DocumentVaultPage() {
         <div className="flex items-center justify-between">
           <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
             <FileText className="w-5 h-5 text-slate-800" />
-            <span>সংরক্ষিত ডকুমেন্টস ({documents.length} টি)</span>
+            <span>সংরক্ষিত ডকুমেন্টস ({toBanglaNumber(documents.length)} টি)</span>
           </h2>
           <span className="text-xs text-slate-500">শুধুমাত্র আপনি এই ফাইলগুলো দেখতে পারেন</span>
         </div>

@@ -26,7 +26,7 @@ import {
 import { MediaItem } from '@/types';
 import { fetchAdmin, getAdminHeaders } from '@/lib/axios';
 import { CustomSelect } from '@/components/ui/Select';
-import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { toBanglaNumber } from '@/lib/utils';
 
 export default function MediaLibraryManager() {
   const [mediaItems, setMediaItems] = useState<MediaItem[]>([]);

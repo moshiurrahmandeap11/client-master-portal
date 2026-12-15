@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import { CustomSelect } from '@/components/ui/Select';
+import { BD_DIVISION_FILTER_OPTIONS, EDUCATION_LEVEL_FILTER_OPTIONS } from '@/constants';
 import { 
   Search, 
   Filter, 
@@ -214,69 +216,60 @@ export default function JobFeedClient({
           {/* Category Filter */}
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">ক্যাটাগরি</label>
-            <select
+            <CustomSelect
               value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              className="w-full p-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
-            >
-              <option value="all">সকল ক্যাটাগরি</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.slug || c.id}>{c.name_bn}</option>
-              ))}
-            </select>
+              onChange={(val) => setSelectedCategory(val)}
+              options={[
+                { value: 'all', label: 'সকল ক্যাটাগরি' },
+                ...categories.map((c) => ({ value: String(c.slug || c.id), label: c.name_bn })),
+              ]}
+              buttonClassName="h-10 rounded-xl border-slate-200 text-sm"
+            />
           </div>
 
           {/* Education Level */}
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">শিক্ষাগত যোগ্যতা</label>
-            <select
+            <CustomSelect
               value={selectedEducation}
-              onChange={(e) => setSelectedEducation(e.target.value)}
-              className="w-full p-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
-            >
-              <option value="all">সকল শিক্ষাগত যোগ্যতা</option>
-              <option value="এসএসসি">এসএসসি / সমমান</option>
-              <option value="এইচএসসি">এইচএসসি / সমমান</option>
-              <option value="স্নাতক">স্নাতক / ডিগ্রি / অনার্স</option>
-              <option value="স্নাতকোত্তর">স্নাতকোত্তর / মাস্টার্স</option>
-              <option value="ডিপ্লোমা">ডিপ্লোমা ইঞ্জিনিয়ারিং</option>
-            </select>
+              onChange={(val) => setSelectedEducation(val)}
+              options={[
+                { value: 'all', label: 'সকল শিক্ষাগত যোগ্যতা' },
+                ...EDUCATION_LEVEL_FILTER_OPTIONS,
+              ]}
+              buttonClassName="h-10 rounded-xl border-slate-200 text-sm"
+            />
           </div>
 
           {/* Division Filter */}
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">বিভাগ / অঞ্চল</label>
-            <select
+            <CustomSelect
               value={selectedDivision}
-              onChange={(e) => setSelectedDivision(e.target.value)}
-              className="w-full p-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
-            >
-              <option value="all">সমগ্র বাংলাদেশ</option>
-              <option value="ঢাকা">ঢাকা বিভাগ</option>
-              <option value="চট্টগ্রাম">চট্টগ্রাম বিভাগ</option>
-              <option value="রাজশাহী">রাজশাহী বিভাগ</option>
-              <option value="খুলনা">খুলনা বিভাগ</option>
-              <option value="বরিশাল">বরিশাল বিভাগ</option>
-              <option value="সিলেট">সিলেট বিভাগ</option>
-              <option value="রংপুর">রংপুর বিভাগ</option>
-              <option value="ময়মনসিংহ">ময়মনসিংহ বিভাগ</option>
-            </select>
+              onChange={(val) => setSelectedDivision(val)}
+              options={[
+                { value: 'all', label: 'সমগ্র বাংলাদেশ' },
+                ...BD_DIVISION_FILTER_OPTIONS,
+              ]}
+              buttonClassName="h-10 rounded-xl border-slate-200 text-sm"
+            />
           </div>
 
           {/* Sorting */}
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">সাজানোর ক্রম</label>
-            <select
+            <CustomSelect
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              className="w-full p-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
-            >
-              <option value="latest">নতুন প্রকাশিত আগে</option>
-              <option value="deadline_soon">আবেদন শেষ হবে শীঘ্রই</option>
-              <option value="deadline_later">সর্বোচ্চ সময় বাকি আগে</option>
-              <option value="oldest">পুরাতন বিজ্ঞপ্তি আগে</option>
-              {feedType === 'featured' && <option value="priority">অগ্রাধিকার ক্রম (Priority)</option>}
-            </select>
+              onChange={(val) => setSortBy(val)}
+              options={[
+                { value: 'latest', label: 'নতুন প্রকাশিত আগে' },
+                { value: 'deadline_soon', label: 'আবেদন শেষ হবে শীঘ্রই' },
+                { value: 'deadline_later', label: 'সর্বোচ্চ সময় বাকি আগে' },
+                { value: 'oldest', label: 'পুরাতন বিজ্ঞপ্তি আগে' },
+                ...(feedType === 'featured' ? [{ value: 'priority', label: 'অগ্রাধিকার ক্রম (Priority)' }] : []),
+              ]}
+              buttonClassName="h-10 rounded-xl border-slate-200 text-sm"
+            />
           </div>
         </div>
 
@@ -321,51 +314,42 @@ export default function JobFeedClient({
                 placeholder="পদ বা প্রতিষ্ঠান খুঁজুন..."
                 className="w-full p-2 text-sm border border-slate-200 rounded-lg"
               />
-              <select
+              <CustomSelect
                 value={selectedCategory}
-                onChange={(e) => setSelectedCategory(e.target.value)}
-                className="w-full p-2 text-sm border border-slate-200 rounded-lg"
-              >
-                <option value="all">সকল ক্যাটাগরি</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.slug || c.id}>{c.name_bn}</option>
-                ))}
-              </select>
-              <select
+                onChange={(val) => setSelectedCategory(val)}
+                options={[
+                  { value: 'all', label: 'সকল ক্যাটাগরি' },
+                  ...categories.map((c) => ({ value: String(c.slug || c.id), label: c.name_bn })),
+                ]}
+                buttonClassName="h-10 rounded-lg border-slate-200 text-sm"
+              />
+              <CustomSelect
                 value={selectedEducation}
-                onChange={(e) => setSelectedEducation(e.target.value)}
-                className="w-full p-2 text-sm border border-slate-200 rounded-lg"
-              >
-                <option value="all">সকল শিক্ষাগত যোগ্যতা</option>
-                <option value="এসএসসি">এসএসসি / সমমান</option>
-                <option value="এইচএসসি">এইচএসসি / সমমান</option>
-                <option value="স্নাতক">স্নাতক / ডিগ্রি / অনার্স</option>
-                <option value="স্নাতকোত্তর">স্নাতকোত্তর / মাস্টার্স</option>
-                <option value="ডিপ্লোমা">ডিপ্লোমা ইঞ্জিনিয়ারিং</option>
-              </select>
-              <select
+                onChange={(val) => setSelectedEducation(val)}
+                options={[
+                  { value: 'all', label: 'সকল শিক্ষাগত যোগ্যতা' },
+                  ...EDUCATION_LEVEL_FILTER_OPTIONS,
+                ]}
+                buttonClassName="h-10 rounded-lg border-slate-200 text-sm"
+              />
+              <CustomSelect
                 value={selectedDivision}
-                onChange={(e) => setSelectedDivision(e.target.value)}
-                className="w-full p-2 text-sm border border-slate-200 rounded-lg"
-              >
-                <option value="all">সমগ্র বাংলাদেশ</option>
-                <option value="ঢাকা">ঢাকা বিভাগ</option>
-                <option value="চট্টগ্রাম">চট্টগ্রাম বিভাগ</option>
-                <option value="রাজশাহী">রাজশাহী বিভাগ</option>
-                <option value="খুলনা">খুলনা বিভাগ</option>
-                <option value="বরিশাল">বরিশাল বিভাগ</option>
-                <option value="সিলেট">সিলেট বিভাগ</option>
-                <option value="রংপুর">রংপুর বিভাগ</option>
-                <option value="ময়মনসিংহ">ময়মনসিংহ বিভাগ</option>
-              </select>
-              <select
+                onChange={(val) => setSelectedDivision(val)}
+                options={[
+                  { value: 'all', label: 'সমগ্র বাংলাদেশ' },
+                  ...BD_DIVISION_FILTER_OPTIONS,
+                ]}
+                buttonClassName="h-10 rounded-lg border-slate-200 text-sm"
+              />
+              <CustomSelect
                 value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-                className="w-full p-2 text-sm border border-slate-200 rounded-lg"
-              >
-                <option value="latest">নতুন প্রকাশিত আগে</option>
-                <option value="deadline_soon">আবেদন শেষ হবে শীঘ্রই</option>
-              </select>
+                onChange={(val) => setSortBy(val)}
+                options={[
+                  { value: 'latest', label: 'নতুন প্রকাশিত আগে' },
+                  { value: 'deadline_soon', label: 'আবেদন শেষ হবে শীঘ্রই' },
+                ]}
+                buttonClassName="h-10 rounded-lg border-slate-200 text-sm"
+              />
             </div>
           )}
 

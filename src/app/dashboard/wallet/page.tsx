@@ -24,20 +24,9 @@ import { fetchWithAuth } from '@/lib/axios';
 import { CandidateProfile, WalletTransaction } from '@/types';
 import { useCandidateData } from '@/components/shared/CandidateDataProvider';
 import { usePlatformSettings, getPlatformContacts } from '@/hooks/usePlatformQueries';
-import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { formatSafeDateBn, toBanglaNumber, toEnDigits } from '@/lib/utils';
 
-const formatDateBn = (raw?: string): string => {
-  if (!raw) return 'সাম্প্রতিক';
-  const parsed = new Date(raw);
-  if (Number.isNaN(parsed.getTime())) return raw;
-  return parsed.toLocaleDateString('bn-BD', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-};
+const formatDateBn = (raw?: string): string => formatSafeDateBn(raw, true);
 
 const formatTxDescriptionBn = (tx: any): string => {
   const desc = String(tx?.description || '').trim();
@@ -74,14 +63,9 @@ export default function WalletPage() {
   const selectedRawNumber = method === 'bKash'
     ? (contacts.bkashNumber || contacts.supportPhone)
     : (contacts.nagadNumber || contacts.bkashNumber || contacts.supportPhone);
-  const officialNumber = selectedRawNumber
-    .replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)))
+  const officialNumber = toEnDigits(selectedRawNumber)
     .replace(/[^0-9+]/g, '');
   const displayOfficialNumber = selectedRawNumber || 'অ্যাডমিন প্যানেল থেকে নম্বর নির্ধারিত হয়নি';
-
-  const getAuthHeaders = (): Record<string, string> => {
-    return {};
-  };
 
   const handleCopyNumber = () => {
     if (!officialNumber) {

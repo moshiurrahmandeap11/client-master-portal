@@ -2,6 +2,7 @@
 
 
 import { showAlert, showConfirm, showPrompt } from '@/lib/sweetalert';
+import { getQuotaLabel } from '@/constants';
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { 
@@ -45,10 +46,10 @@ import {
   Lightbulb
 } from 'lucide-react';
 import { CandidateProfile, ApplicationRequest, CandidateDocument } from '@/types';
-import { BD_DIVISIONS_EN } from '@/constants';
+import { BD_DIVISIONS_EN, CANDIDATE_QUOTA_OPTIONS } from '@/constants';
 import { getAdminHeaders, fetchAdmin } from '@/lib/axios';
 import { CustomSelect } from '@/components/ui/Select';
-import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { toBanglaNumber } from '@/lib/utils';
 
 interface CandidateManagementHubProps {
   activeTab?: string;
@@ -709,15 +710,7 @@ export default function CandidateManagementHub({
                   onChange={(val: string) => setQuotaFilter(val)}
                   options={[
                     { value: 'all', label: 'সকল কোটা' },
-                    { value: 'none', label: 'সাধারণ (কোটা নেই)' },
-                    { value: 'freedom_fighter', label: 'মুক্তিযোদ্ধা কোটা' },
-                    { value: 'disabled', label: 'প্রতিবন্ধী কোটা' },
-                    { value: 'tribal', label: 'ক্ষুদ্র নৃগোষ্ঠী কোটা' },
-                    { value: 'ansar', label: 'আনসার ও ভিডিপি কোটা' },
-                    { value: 'orphan', label: 'এতিম / নিবাসী কোটা' },
-                    { value: 'departmental', label: 'বিভাগীয় প্রার্থী (৩৫ বছর)' },
-                    { value: 'ward', label: 'পোষ্য কোটা (Ward Quota)' },
-                    { value: 'other', label: 'অন্যান্য / কাস্টম কোটা' }
+                    ...CANDIDATE_QUOTA_OPTIONS,
                   ]}
                 />
               </div>
@@ -762,13 +755,7 @@ export default function CandidateManagementHub({
                 filteredCandidates.map((c: any) => {
                   const isSuspended = c.accountStatus === 'suspended';
                   const isVerified = c.isVerified;
-                  const quotaLabel =
-                    c.quota === 'freedom_fighter' ? 'মুক্তিযোদ্ধা কোটা' :
-                    c.quota === 'disabled' ? 'প্রতিবন্ধী কোটা' :
-                    (c.quota === 'tribal' || c.quota === 'ethnic_minority') ? 'ক্ষুদ্র নৃগোষ্ঠী কোটা' :
-                    c.quota === 'ansar' ? 'আনসার ও ভিডিপি কোটা' :
-                    c.quota === 'orphan' ? 'এতিম / নিবাসী কোটা' :
-                    c.quota === 'departmental' ? 'বিভাগীয় প্রার্থী কোটা' : 'সাধারণ';
+                  const quotaLabel = getQuotaLabel(c.quota);
                   return (
                     <div key={c.id} className="p-4 rounded-2xl border border-slate-200 bg-white shadow-2xs space-y-3 text-xs">
                       <div className="flex items-start justify-between gap-2">
@@ -953,12 +940,7 @@ export default function CandidateManagementHub({
                         <td className="py-2.5 px-3">
                           <div className="flex flex-col gap-0.5">
                             <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 w-fit whitespace-nowrap">
-                              {c.quota === 'freedom_fighter' ? 'মুক্তিযোদ্ধা কোটা' :
-                               c.quota === 'disabled' ? 'প্রতিবন্ধী কোটা' :
-                               (c.quota === 'tribal' || c.quota === 'ethnic_minority') ? 'ক্ষুদ্র নৃগোষ্ঠী কোটা' :
-                               c.quota === 'ansar' ? 'আনসার ও ভিডিপি কোটা' :
-                               c.quota === 'orphan' ? 'এতিম / নিবাসী কোটা' :
-                               c.quota === 'departmental' ? 'বিভাগীয় প্রার্থী কোটা' : 'সাধারণ'}
+                              {getQuotaLabel(c.quota)}
                             </span>
                             <span className="text-[10px] text-slate-500 line-clamp-1">
                               {c.education?.[0]?.degree || 'স্নাতক'}
@@ -1883,17 +1865,7 @@ export default function CandidateManagementHub({
                       : `প্রোফাইলে এখনো কোনো শিক্ষাগত যোগ্যতা যুক্ত করা হয়নি (চাহিদা: ${requiredEdu})।`;
 
                     // 4. Quota note
-                    const quotaLabelMap: Record<string, string> = {
-                      freedom_fighter: 'মুক্তিযোদ্ধা কোটা (বয়সসীমা ৩২ বছর পর্যন্ত)',
-                      disabled: 'প্রতিবন্ধী কোটা (বয়সসীমা ৩২ বছর পর্যন্ত)',
-                      tribal: 'ক্ষুদ্র নৃগোষ্ঠী কোটা',
-                      ethnic_minority: 'ক্ষুদ্র নৃগোষ্ঠী কোটা',
-                      ansar: 'আনসার ও ভিডিপি কোটা',
-                      orphan: 'এতিম / নিবাসী কোটা',
-                      departmental: 'বিভাগীয় প্রার্থী কোটা (বয়সসীমা ৩৫ বছর পর্যন্ত)',
-                      none: 'সাধারণ কোটা'
-                    };
-                    const quotaNote = quotaLabelMap[quotaType] || 'সাধারণ কোটা';
+                    const quotaNote = getQuotaLabel(quotaType, true);
 
                     // 5. Docs & NID check
                     const docsCount = Array.isArray(cand?.documents) ? cand.documents.length : Number((cand as any)?._count?.documents || 0);
@@ -2491,15 +2463,7 @@ export default function CandidateManagementHub({
                   <CustomSelect
                     value={createForm.quota}
                     onChange={(val) => setCreateForm({ ...createForm, quota: val })}
-                    options={[
-                      { value: 'none', label: 'সাধারণ (কোনো কোটা নেই)' },
-                      { value: 'freedom_fighter', label: 'বীর মুক্তিযোদ্ধা কোটা' },
-                      { value: 'disabled', label: 'প্রতিবন্ধী কোটা' },
-                      { value: 'tribal', label: 'ক্ষুদ্র নৃগোষ্ঠী কোটা' },
-                      { value: 'ansar', label: 'আনসার ও ভিডিপি কোটা' },
-                      { value: 'orphan', label: 'এতিম / নিবাসী কোটা' },
-                      { value: 'departmental', label: 'বিভাগীয় প্রার্থী কোটা (৩৫ বছর)' },
-                    ]}
+                    options={[...CANDIDATE_QUOTA_OPTIONS]}
                   />
                 </div>
 

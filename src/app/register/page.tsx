@@ -2,6 +2,7 @@
 
 import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
+import { CustomSelect } from '@/components/ui/Select';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { 
   UserCheck, 
@@ -269,25 +270,18 @@ function RegisterForm() {
               <label className="block text-xs font-bold text-slate-700 mb-1">
                 নিজ জেলা *
               </label>
-              <div className="relative">
-                <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                <select
-                  required
-                  value={district}
-                  onChange={(e) => setDistrict(e.target.value)}
-                  className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 font-bold focus:ring-2 focus:ring-slate-400/20 focus:outline-none bg-white"
-                >
-                  {Object.entries(BD_DIVISIONS_MAP).map(([divKey, divData]) => (
-                    <optgroup key={divKey} label={`${divData.bn} বিভাগ (${divKey})`}>
-                      {divData.districts.map((d) => (
-                        <option key={d.en} value={d.bn}>
-                          {d.bn} ({d.en})
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </select>
-              </div>
+              <CustomSelect
+                value={district}
+                onChange={(val) => setDistrict(val)}
+                icon={MapPin}
+                options={Object.entries(BD_DIVISIONS_MAP).flatMap(([_, divData]) =>
+                  divData.districts.map((d) => ({
+                    value: d.bn,
+                    label: `${d.bn} (${d.en}) — ${divData.bn}`,
+                  }))
+                )}
+                buttonClassName="h-10 rounded-xl border-slate-300 text-xs text-slate-900 font-bold bg-white"
+              />
             </div>
           </div>
 

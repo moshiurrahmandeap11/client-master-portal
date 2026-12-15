@@ -40,7 +40,7 @@ import {
 import { FaLandmarkFlag } from 'react-icons/fa6';
 import { storage } from '@/lib/store';
 import { fetchWithAuth } from '@/lib/axios';
-import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { toBanglaNumber } from '@/lib/utils';
 import { usePlatformSettings, getPlatformContacts } from '@/hooks/usePlatformQueries';
 import { ApplicationRequest } from '@/types';
 

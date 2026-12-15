@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import { isValidBdPhone, normalizeBdPhone } from '@/lib/utils';
 import { 
   Briefcase, 
   UserCheck, 
@@ -333,12 +334,9 @@ function LoginForm() {
 
     let cleanRegPhone = '';
     if (regPhone.trim()) {
-      cleanRegPhone = regPhone
-        .replace(/[০-৯]/g, digit => String('০১২৩৪৫৬৭৮৯'.indexOf(digit)))
-        .replace(/\D/g, '')
-        .replace(/^880/, '0');
+      cleanRegPhone = normalizeBdPhone(regPhone);
 
-      if (!/^01[3-9]\d{8}$/.test(cleanRegPhone)) {
+      if (!isValidBdPhone(cleanRegPhone)) {
         setError('সঠিক ১১-সংখ্যার বাংলাদেশি মোবাইল নম্বর দিন (অথবা ঘরটি ফাঁকা রাখুন)।');
         return;
       }

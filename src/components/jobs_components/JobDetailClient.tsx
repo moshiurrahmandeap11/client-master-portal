@@ -6,6 +6,8 @@ import DeadlineCountdown from '@/components/shared/deadlines/DeadlineCountdown';
 import ReportJobModal from '@/components/jobs_components/ReportJobModal';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { CustomSelect } from '@/components/ui/Select';
+import { BANGLA_MONTHS, BANGLA_MONTH_OPTIONS } from '@/constants';
 import { useParams, useRouter } from 'next/navigation';
 import { 
   Building2, 
@@ -451,7 +453,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
     } catch {}
 
     const normalized = dateStr.replace(/[০-৯]/g, d => '0123456789'['০১২৩৪৫৬৭৮৯'.indexOf(d)]);
-    const bnMonths = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+    const bnMonths = BANGLA_MONTHS;
     const enMonths = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
     
     const tokens = normalized.split(/\s+/);
@@ -634,10 +636,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
     const str = String(val).trim();
     const ymdMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
     if (ymdMatch) {
-      const months = [
-        'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
-        'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর',
-      ];
+      const months = BANGLA_MONTHS;
       if (str.includes('T')) {
         const ms = Date.parse(str);
         if (!Number.isNaN(ms)) {
@@ -857,24 +856,24 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                         </span>
                       )}
                     </div>
-                    <select
-                      value={selectedPosIndex !== null ? selectedPosIndex : ''}
-                      onChange={(e) => setSelectedPosIndex(e.target.value === '' ? null : Number(e.target.value))}
-                      className="w-full text-xs font-bold text-slate-900 bg-emerald-50/70 border border-emerald-300 rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
-                    >
-                      {hasVariableFee && (
-                        <option value="">সকল পদ / খরচের রেঞ্জ (৳{toBn(minTotalFee)} - ৳{toBn(maxTotalFee)})</option>
-                      )}
-                      {positions.map((pos: JobPosition, idx: number) => {
-                        const pGovtFee = pos.govtFee ?? job.govtFee ?? 200;
-                        const pTotal = pGovtFee + job.serviceFee;
-                        return (
-                          <option key={idx} value={idx}>
-                            {pos.title} ({pos.grade}) — মোট ৳{toBn(pTotal)}
-                          </option>
-                        );
-                      })}
-                    </select>
+                    <CustomSelect
+                      value={selectedPosIndex !== null ? String(selectedPosIndex) : ''}
+                      onChange={(val) => setSelectedPosIndex(val === '' ? null : Number(val))}
+                      options={[
+                        ...(hasVariableFee
+                          ? [{ value: '', label: `সকল পদ / খরচের রেঞ্জ (৳${toBn(minTotalFee)} - ৳${toBn(maxTotalFee)})` }]
+                          : []),
+                        ...positions.map((pos: JobPosition, idx: number) => {
+                          const pGovtFee = pos.govtFee ?? job.govtFee ?? 200;
+                          const pTotal = pGovtFee + job.serviceFee;
+                          return {
+                            value: String(idx),
+                            label: `${pos.title} (${pos.grade}) — মোট ৳${toBn(pTotal)}`,
+                          };
+                        }),
+                      ]}
+                      buttonClassName="h-9 rounded-lg bg-emerald-50/70 border-emerald-300 text-xs font-bold text-slate-900"
+                    />
                   </div>
                 )}
 
@@ -1411,54 +1410,52 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                       <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 text-xs">
                         <div>
                           <label className="text-slate-600 font-medium block mb-1">দিন</label>
-                          <select 
-                            value={birthDay} 
-                            onChange={e => setBirthDay(e.target.value)}
-                            className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2 text-slate-900 font-semibold text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
-                          >
-                            {Array.from({ length: 31 }, (_, i) => i + 1).map(d => (
-                              <option key={d} value={d}>{toBn(d)}</option>
-                            ))}
-                          </select>
+                          <CustomSelect
+                            value={String(birthDay)}
+                            onChange={(val) => setBirthDay(val)}
+                            options={Array.from({ length: 31 }, (_, i) => i + 1).map((d) => ({
+                              value: String(d),
+                              label: toBn(d),
+                            }))}
+                            buttonClassName="h-10 rounded-xl bg-slate-50 border-slate-300 text-slate-900 font-semibold text-sm"
+                          />
                         </div>
 
                         <div>
                           <label className="text-slate-600 font-medium block mb-1">মাস</label>
-                          <select 
-                            value={birthMonth} 
-                            onChange={e => setBirthMonth(e.target.value)}
-                            className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2 text-slate-900 font-semibold text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
-                          >
-                            {['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'].map((m, idx) => (
-                              <option key={idx + 1} value={idx + 1}>{m}</option>
-                            ))}
-                          </select>
+                          <CustomSelect
+                            value={String(birthMonth)}
+                            onChange={(val) => setBirthMonth(val)}
+                            options={BANGLA_MONTH_OPTIONS}
+                            buttonClassName="h-10 rounded-xl bg-slate-50 border-slate-300 text-slate-900 font-semibold text-sm"
+                          />
                         </div>
 
                         <div>
                           <label className="text-slate-600 font-medium block mb-1">জন্ম সাল</label>
-                          <select 
-                            value={birthYear} 
-                            onChange={e => setBirthYear(e.target.value)}
-                            className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2 text-slate-900 font-semibold text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
-                          >
-                            {Array.from({ length: 35 }, (_, i) => 2012 - i).map(y => (
-                              <option key={y} value={y}>{toBn(y)}</option>
-                            ))}
-                          </select>
+                          <CustomSelect
+                            value={String(birthYear)}
+                            onChange={(val) => setBirthYear(val)}
+                            options={Array.from({ length: 35 }, (_, i) => 2012 - i).map((y) => ({
+                              value: String(y),
+                              label: toBn(y),
+                            }))}
+                            buttonClassName="h-10 rounded-xl bg-slate-50 border-slate-300 text-slate-900 font-semibold text-sm"
+                          />
                         </div>
 
                         <div className="col-span-3 sm:col-span-1">
                           <label className="text-slate-600 font-medium block mb-1">কোটা</label>
-                          <select 
-                            value={selectedQuota} 
-                            onChange={e => setSelectedQuota(e.target.value as any)}
-                            className="w-full bg-slate-50 border border-slate-300 rounded-xl p-2 text-slate-900 font-semibold text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
-                          >
-                            <option value="general">সাধারণ (১৮-৩০ বছর)</option>
-                            <option value="freedom_fighter">মুক্তিযোদ্ধা (৩২ বছর)</option>
-                            <option value="disabled">প্রতিবন্ধী (৩২ বছর)</option>
-                          </select>
+                          <CustomSelect
+                            value={selectedQuota}
+                            onChange={(val) => setSelectedQuota(val as any)}
+                            options={[
+                              { value: 'general', label: 'সাধারণ (১৮-৩০ বছর)' },
+                              { value: 'freedom_fighter', label: 'মুক্তিযোদ্ধা (৩২ বছর)' },
+                              { value: 'disabled', label: 'প্রতিবন্ধী (৩২ বছর)' },
+                            ]}
+                            buttonClassName="h-10 rounded-xl bg-slate-50 border-slate-300 text-slate-900 font-semibold text-sm"
+                          />
                         </div>
                       </div>
 

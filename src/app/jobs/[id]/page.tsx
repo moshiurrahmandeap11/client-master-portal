@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation';
 import { serverApi } from '@/lib/server-api';
 import { JobCircular } from '@/types';
 import JobDetailClient from '@/components/jobs_components/JobDetailClient';
+import { BANGLA_MONTHS } from '@/constants';
 
 export const revalidate = 60;
 export const dynamicParams = true;
@@ -50,13 +51,9 @@ function parseBengaliDateToIso(dateStr?: string): string | undefined {
     return `${year}-${month}-${day}`;
   }
 
-  const monthMap: Record<string, string> = {
-    'জানুয়ারি': '01', 'ফেব্রুয়ারি': '02', 'মার্চ': '03', 'এপ্রিল': '04',
-    'মে': '05', 'জুন': '06', 'জুলাই': '07', 'আগস্ট': '08',
-    'সেপ্টেম্বর': '09', 'অক্টোবর': '10', 'নভেম্বর': '11', 'ডিসেম্বর': '12'
-  };
-
-  for (const [bnMonth, numMonth] of Object.entries(monthMap)) {
+  for (let i = 0; i < BANGLA_MONTHS.length; i++) {
+    const bnMonth = BANGLA_MONTHS[i];
+    const numMonth = String(i + 1).padStart(2, '0');
     if (normalized.includes(bnMonth)) {
       const match = normalized.match(/(\d{1,2})\s*([^\d\s]+)\s*(\d{4})/);
       if (match) {

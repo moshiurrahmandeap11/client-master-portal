@@ -3,6 +3,7 @@
 import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
 import { CustomSelect } from '@/components/ui/Select';
+import { isValidBdPhone, normalizeBdPhone } from '@/lib/utils';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { 
   UserCheck, 
@@ -59,13 +60,10 @@ function RegisterForm() {
   });
 
   // Live Phone Formatting & Validation helper (optional)
-  const cleanPhone = phone
-    .replace(/[০-৯]/g, digit => String('০১২৩৪৫৬৭৮৯'.indexOf(digit)))
-    .replace(/\D/g, '')
-    .replace(/^880/, '0');
+  const cleanPhone = normalizeBdPhone(phone);
 
   const isPhoneStarted = cleanPhone.length > 0;
-  const isPhoneValid = /^01[3-9]\d{8}$/.test(cleanPhone);
+  const isPhoneValid = isValidBdPhone(cleanPhone);
 
   // Password matching state
   const isConfirmMatch = confirmPassword.length > 0 && password === confirmPassword;

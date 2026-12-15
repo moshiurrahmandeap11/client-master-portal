@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
+import { CustomSelect } from '@/components/ui/Select';
 import {
   Calculator,
   Calendar,
@@ -116,15 +117,16 @@ export default function AgeCalculatorClient() {
               <label className="block text-xs font-bold text-slate-700 mb-1.5">
                 প্রার্থীর ক্যাটাগরি / কোটা
               </label>
-              <select
+              <CustomSelect
                 value={quota}
-                onChange={(e) => setQuota(e.target.value as any)}
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-600 cursor-pointer"
-              >
-                <option value="general">সাধারণ / মুক্তিযোদ্ধা সন্তান / প্রতিবন্ধী (১৮ - ৩২ বছর)</option>
-                <option value="freedom_fighter">বীর মুক্তিযোদ্ধা / শহীদ মুক্তিযোদ্ধার সন্তান (১৮ - ৩২ বছর)</option>
-                <option value="departmental">বিভাগীয় প্রার্থী / Departmental Quota (১৮ - ৩৫ বছর)</option>
-              </select>
+                onChange={(val) => setQuota(val as any)}
+                options={[
+                  { value: 'general', label: 'সাধারণ / মুক্তিযোদ্ধা সন্তান / প্রতিবন্ধী (১৮ - ৩২ বছর)' },
+                  { value: 'freedom_fighter', label: 'বীর মুক্তিযোদ্ধা / শহীদ মুক্তিযোদ্ধার সন্তান (১৮ - ৩২ বছর)' },
+                  { value: 'departmental', label: 'বিভাগীয় প্রার্থী / Departmental Quota (১৮ - ৩৫ বছর)' },
+                ]}
+                buttonClassName="h-11 rounded-xl bg-slate-50 border-slate-200 text-sm font-bold"
+              />
             </div>
           </div>
         </div>

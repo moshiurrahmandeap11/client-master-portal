@@ -5,3 +5,4 @@ export * from './languages';
 export * from './categories';
 export * from './routes';
 export * from './dates';
+export * from './profileOptions';

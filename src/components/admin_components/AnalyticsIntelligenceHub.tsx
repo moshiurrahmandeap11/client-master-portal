@@ -22,7 +22,7 @@ import {
   Sparkles,
   AlertTriangle
 } from 'lucide-react';
-import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { toBanglaNumber } from '@/lib/utils';
 import FluidTabBar from './layout/FluidTabBar';
 import { CustomSelect } from '@/components/ui/Select';
 

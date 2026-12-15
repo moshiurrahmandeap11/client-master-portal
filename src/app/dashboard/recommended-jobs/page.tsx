@@ -30,7 +30,7 @@ import { storage } from '@/lib/store';
 import { fetchWithAuth } from '@/lib/axios';
 import { CustomSelect } from '@/components/ui/Select';
 import { showError } from '@/lib/sweetalert';
-import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { toBanglaNumber } from '@/lib/utils';
 import { CandidateProfile } from '@/types';
 import { EnrichedJobRecommendation, RecommendationSectionFeeds } from '@/types/matching.types';
 import MatchBreakdownModal from '@/components/shared/matching/MatchBreakdownModal';

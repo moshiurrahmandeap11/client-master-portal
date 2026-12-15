@@ -24,7 +24,7 @@ import {
 import { storage } from '@/lib/store';
 import { fetchWithAuth } from '@/lib/axios';
 import { CustomSelect } from '@/components/ui/Select';
-import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { formatSafeDateBn, toBanglaNumber } from '@/lib/utils';
 import { WalletTransaction, CandidateProfile } from '@/types';
 
 const normalizeTxStatus = (raw?: string): 'completed' | 'pending' | 'failed' => {
@@ -34,18 +34,7 @@ const normalizeTxStatus = (raw?: string): 'completed' | 'pending' | 'failed' => 
   return 'pending';
 };
 
-const formatDateBn = (raw?: string): string => {
-  if (!raw) return 'সাম্প্রতিক';
-  const parsed = new Date(raw);
-  if (Number.isNaN(parsed.getTime())) return raw;
-  return parsed.toLocaleDateString('bn-BD', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-};
+const formatDateBn = (raw?: string): string => formatSafeDateBn(raw, true);
 
 const normalizeTx = (t: any): WalletTransaction & { rollNumber?: string } => {
   const status = normalizeTxStatus(t.status);

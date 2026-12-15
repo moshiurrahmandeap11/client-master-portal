@@ -3,6 +3,7 @@
 
 import { showAlert } from '@/lib/sweetalert';
 import { CustomSelect } from '@/components/ui/Select';
+import { toBn } from '@/lib/utils';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   X,
@@ -73,12 +74,6 @@ const GRADE_OPTIONS = [
 ];
 
 type BuilderTab = 'ai_auto' | 'basic' | 'content' | 'requirements' | 'application' | 'faqs' | 'seo';
-
-// Bengali numeral converter
-const toBn = (n: number | string | undefined | null) => {
-  if (n === undefined || n === null) return '';
-  return String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[+d]);
-};
 
 export default function UniversalJobWorkspace({
   job,

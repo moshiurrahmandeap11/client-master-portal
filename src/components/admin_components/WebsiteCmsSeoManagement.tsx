@@ -44,7 +44,7 @@ import {
   Image as ImageIcon
 } from 'lucide-react';
 import { fetchAdmin, getAdminHeaders } from '@/lib/axios';
-import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { toBanglaNumber } from '@/lib/utils';
 
 interface WebsiteCmsSeoManagementProps {
   activeTab?: string;

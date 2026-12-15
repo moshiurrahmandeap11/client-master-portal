@@ -39,6 +39,7 @@ import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDas
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { CustomSelect } from '@/components/ui/Select';
+import { useUrlTab } from '@/hooks/useUrlTab';
 import UsernameAvailabilityInput from '@/components/shared/UsernameAvailabilityInput';
 import { CandidateProfile, EducationRecord, ExperienceRecord } from '@/types';
 import { emptyCandidateProfile as mockUserProfile } from '@/data/candidateDefaults';
@@ -52,7 +53,9 @@ function ProfilePageContent() {
   const searchParams = useSearchParams();
   const { profile: candidateProfile, documents: candidateDocuments, refresh: refreshCandidateData } = useCandidateData();
   const [profile, setProfile] = useState<CandidateProfile>(mockUserProfile);
-  const [activeTab, setActiveTab] = useState<'personal' | 'education' | 'skills' | 'experience' | 'preferences' | 'quota'>('personal');
+  const [activeTab, setActiveTab] = useUrlTab<'personal' | 'education' | 'skills' | 'experience' | 'preferences' | 'quota'>('personal', {
+    validTabs: ['personal', 'education', 'skills', 'experience', 'preferences', 'quota'],
+  });
   const [highlightedField, setHighlightedField] = useState<string | null>(null);
   const tabButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const [tabPillStyle, setTabPillStyle] = useState<{ left: number; width: number }>({ left: 0, width: 0 });

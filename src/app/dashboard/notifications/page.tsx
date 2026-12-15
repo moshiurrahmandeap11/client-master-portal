@@ -21,6 +21,7 @@ import { storage } from '@/lib/store';
 import { axiosInstance, fetchWithAuth } from '@/lib/axios';
 import { showError } from '@/lib/sweetalert';
 import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { useUrlTab } from '@/hooks/useUrlTab';
 
 function formatNotifDateBn(raw?: string): string {
   if (!raw) return 'সাম্প্রতিক';
@@ -37,7 +38,9 @@ function formatNotifDateBn(raw?: string): string {
 
 export default function NotificationsPage() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
-  const [activeTab, setActiveTab] = useState<'all' | 'deadline' | 'application' | 'system'>('all');
+  const [activeTab, setActiveTab] = useUrlTab<'all' | 'deadline' | 'application' | 'system'>('all', {
+    validTabs: ['all', 'deadline', 'application', 'system'],
+  });
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [unreadCount, setUnreadCount] = useState<number>(0);
 

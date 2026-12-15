@@ -5,3 +5,4 @@ export * from './useJobs';
 export * from './useApplications';
 export * from './useWallet';
 export * from './useAdminSession';
+export * from './useUrlTab';

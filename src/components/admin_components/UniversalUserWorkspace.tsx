@@ -3,6 +3,7 @@
 
 import { showAlert, showConfirm } from '@/lib/sweetalert';
 import UsernameAvailabilityInput from '@/components/shared/UsernameAvailabilityInput';
+import { useUrlTab } from '@/hooks/useUrlTab';
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import {
@@ -232,7 +233,7 @@ export default function UniversalUserWorkspace({
   onOpenSmsModal
 }: UniversalUserWorkspaceProps) {
   // Navigation tab
-  const [activeTab, setActiveTab] = useState<UserWorkspaceTab>('overview');
+  const [activeTab, setActiveTab] = useUrlTab<UserWorkspaceTab>('overview');
 
   // Candidate Data State
   const [formData, setFormData] = useState<Partial<CandidateProfile>>({});
@@ -293,7 +294,6 @@ export default function UniversalUserWorkspace({
   useEffect(() => {
     if (isOpen && candidateId) {
       loadCandidateData(candidateId);
-      setActiveTab('overview');
       setSaveError(null);
       setSaveSuccessToast(null);
       setTempPasswordGenerated(null);

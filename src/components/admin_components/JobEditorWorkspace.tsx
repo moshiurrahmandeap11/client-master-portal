@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useUrlTab } from '@/hooks/useUrlTab';
 import {
   ArrowLeft,
   Check,
@@ -113,7 +114,7 @@ const createEmptyPosition = (defaultFee = 200): JobPosition => ({
 
 export default function JobEditorWorkspace({ job, isNew = false }: JobEditorWorkspaceProps) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<BuilderTab>('basic');
+  const [activeTab, setActiveTab] = useUrlTab<BuilderTab>('basic');
 
   // Core Identity & Meta
   const [title, setTitle] = useState('');

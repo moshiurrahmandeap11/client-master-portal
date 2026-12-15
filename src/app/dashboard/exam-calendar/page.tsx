@@ -25,6 +25,7 @@ import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDas
 import { ApplicationRequest, JobCircular } from '@/types';
 import { fetchPublicJobs } from '@/services/jobs.service';
 import { useCandidateCalendar } from '@/hooks/usePlatformQueries';
+import { useUrlTab } from '@/hooks/useUrlTab';
 
 interface CalendarEvent {
   id: string;
@@ -44,7 +45,9 @@ interface CalendarEvent {
 
 export default function ExamCalendarPage() {
   const { data: liveCalendar } = useCandidateCalendar();
-  const [activeTab, setActiveTab] = useState<'all' | 'exam' | 'deadline'>('all');
+  const [activeTab, setActiveTab] = useUrlTab<'all' | 'exam' | 'deadline'>('all', {
+    validTabs: ['all', 'exam', 'deadline'],
+  });
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   const [applications, setApplications] = useState<ApplicationRequest[]>([]);
   const [jobs, setJobs] = useState<JobCircular[]>([]);

@@ -34,12 +34,15 @@ import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDas
 import { CandidateProfile } from '@/types';
 import { EnrichedJobRecommendation, RecommendationSectionFeeds } from '@/types/matching.types';
 import MatchBreakdownModal from '@/components/shared/matching/MatchBreakdownModal';
+import { useUrlTab } from '@/hooks/useUrlTab';
 
 export default function RecommendedJobsPage() {
   const [profile, setProfile] = useState<CandidateProfile | null>(null);
   const [feeds, setFeeds] = useState<RecommendationSectionFeeds | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
-  const [activeTab, setActiveTab] = useState<'best' | 'skills' | 'education' | 'location' | 'closingSoon' | 'recent'>('best');
+  const [activeTab, setActiveTab] = useUrlTab<'best' | 'skills' | 'education' | 'location' | 'closingSoon' | 'recent'>('best', {
+    validTabs: ['best', 'skills', 'education', 'location', 'closingSoon', 'recent'],
+  });
   const tabButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const [tabPillStyle, setTabPillStyle] = useState<{ left: number; width: number }>({ left: 0, width: 0 });
   const [selectedJobForModal, setSelectedJobForModal] = useState<EnrichedJobRecommendation | null>(null);

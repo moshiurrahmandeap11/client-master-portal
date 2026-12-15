@@ -35,16 +35,21 @@ import { storage } from '@/lib/store';
 import { fetchWithAuth } from '@/lib/axios';
 import { useCandidateData } from '@/components/shared/CandidateDataProvider';
 import { toast, showAlert, showConfirm, showSuccess, showError } from '@/lib/sweetalert';
-import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { toBanglaNumber } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { CustomSelect } from '@/components/ui/Select';
 import CareerPreferencesSection from '@/components/shared/CareerPreferencesSection';
+import AddressLocationFields from '@/components/shared/AddressLocationFields';
+import EducationFormFields, { EducationFormValue } from '@/components/shared/EducationFormFields';
+import ProfileQuotaTab from '@/components/shared/ProfileQuotaTab';
+import ProfileSkillsTab from '@/components/shared/ProfileSkillsTab';
+import ProfileExperienceTab from '@/components/shared/ProfileExperienceTab';
 import { useUrlTab } from '@/hooks/useUrlTab';
 import UsernameAvailabilityInput from '@/components/shared/UsernameAvailabilityInput';
 import { CandidateProfile, EducationRecord, ExperienceRecord } from '@/types';
 import { emptyCandidateProfile as mockUserProfile } from '@/data/candidateDefaults';
-import { BD_DIVISIONS_EN, BD_DIVISIONS_MAP, BD_EDUCATION_BOARDS, getAllDistrictsList, getDivisionForDistrict, getDistrictsForDivision, getUpazilasForDistrict, normalizeToEnglishDistrict, normalizeToEnglishDivision } from '@/constants';
+import { BD_DIVISIONS_EN, BD_DIVISIONS_MAP, GENDER_OPTIONS, MARITAL_STATUS_OPTIONS, RELIGION_OPTIONS, getAllDistrictsList, getDivisionForDistrict, getDistrictsForDivision, getUpazilasForDistrict, normalizeToEnglishDistrict, normalizeToEnglishDivision } from '@/constants';
 
 const RequiredStar = () => (
   <span className="text-rose-600 ml-0.5 font-bold" aria-hidden="true">*</span>
@@ -104,7 +109,6 @@ function ProfilePageContent() {
   const [newSkillName, setNewSkillName] = useState('');
   const [newSkillProficiency, setNewSkillProficiency] = useState<'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | 'EXPERT'>('INTERMEDIATE');
   const [isSavingSkill, setIsSavingSkill] = useState(false);
-  const [newLanguage, setNewLanguage] = useState('');
   const [isUsernameValid, setIsUsernameValid] = useState(true);
 
   // Experience state
@@ -156,23 +160,21 @@ function ProfilePageContent() {
   const [permanentCustomThanaMode, setPermanentCustomThanaMode] = useState<boolean>(false);
   const [customQuotaMode, setCustomQuotaMode] = useState<boolean>(false);
   const [customQuotaTitle, setCustomQuotaTitle] = useState<string>('');
-  const [quotaVaultWarning, setQuotaVaultWarning] = useState<string | null>(null);
-  const [showAddSkillForm, setShowAddSkillForm] = useState<boolean>(false);
-  const [showAddExpForm, setShowAddExpForm] = useState<boolean>(false);
-  const [eduCustomLevelMode, setEduCustomLevelMode] = useState<boolean>(false);
-  const [eduCustomBoardMode, setEduCustomBoardMode] = useState<boolean>(false);
 
   // Education Modal / Form State
   const [showEduModal, setShowEduModal] = useState(false);
   const [isSavingEdu, setIsSavingEdu] = useState(false);
-  const [eduLevel, setEduLevel] = useState('স্নাতক (অনার্স)');
-  const [eduDegree, setEduDegree] = useState('');
-  const [eduBoard, setEduBoard] = useState('');
-  const [eduUniversity, setEduUniversity] = useState('');
-  const [eduRoll, setEduRoll] = useState('');
-  const [eduReg, setEduReg] = useState('');
-  const [eduYear, setEduYear] = useState('2021');
-  const [eduResult, setEduResult] = useState('');
+  const [eduForm, setEduForm] = useState<EducationFormValue>({
+    level: 'স্নাতক (অনার্স)',
+    degree: '',
+    board: '',
+    university: '',
+    roll: '',
+    reg: '',
+    year: '2021',
+    resultType: 'CGPA',
+    result: '',
+  });
 
   // AI Resume / CV PDF Import States
   const [resumeFile, setResumeFile] = useState<File | null>(null);
@@ -648,22 +650,26 @@ function ProfilePageContent() {
 
   const handleAddEducation = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!eduDegree || !eduResult) return;
+    if (!eduForm.degree?.trim() || !eduForm.result?.trim()) {
+      toast.fire({ icon: 'warning', title: 'ডিগ্রির নাম এবং ফলাফল লিখুন' });
+      return;
+    }
     setIsSavingEdu(true);
     try {
-      const cleanBoard = eduBoard.trim();
-      const cleanUni = eduUniversity.trim();
+      const cleanBoard = (eduForm.board || '').trim();
+      const cleanUni = (eduForm.university || '').trim();
       const newEdu: EducationRecord = {
         id: 'EDU-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
-        level: eduLevel,
-        degree: eduDegree,
+        level: eduForm.level || 'স্নাতক (অনার্স)',
+        degree: eduForm.degree.trim(),
         board: cleanBoard || undefined,
         university: cleanUni || undefined,
         boardOrUni: [cleanBoard, cleanUni].filter(Boolean).join(' / ') || 'অন্যান্য',
-        roll: eduRoll || 'N/A',
-        reg: eduReg || 'N/A',
-        year: eduYear,
-        result: eduResult
+        roll: eduForm.roll || 'N/A',
+        reg: eduForm.reg || 'N/A',
+        year: eduForm.year || '2021',
+        resultType: (eduForm.resultType || 'CGPA') as EducationRecord['resultType'],
+        result: eduForm.result.trim()
       };
       const updated = {
         ...profile,
@@ -672,8 +678,7 @@ function ProfilePageContent() {
       if (!await syncProfileToServer(updated)) return;
       toast.fire({ icon: 'success', title: 'শিক্ষাগত যোগ্যতা যুক্ত করা হয়েছে' });
       setShowEduModal(false);
-      setEduDegree('');
-      setEduResult('');
+      setEduForm((prev) => ({ ...prev, degree: '', result: '' }));
     } finally {
       setIsSavingEdu(false);
     }
@@ -1373,10 +1378,7 @@ function ProfilePageContent() {
                 value={profile.gender || 'male'}
                 onChange={(val) => setProfile({ ...profile, gender: val as any })}
                 buttonClassName="bg-slate-50 border-slate-200 rounded-xl font-medium text-xs text-slate-900 py-2.5"
-                options={[
-                  { value: 'male', label: 'পুরুষ (Male)' },
-                  { value: 'female', label: 'নারী (Female)' },
-                ]}
+                options={[...GENDER_OPTIONS]}
               />
             </div>
 
@@ -1386,11 +1388,7 @@ function ProfilePageContent() {
                 value={profile.maritalStatus || 'single'}
                 onChange={(val) => setProfile({ ...profile, maritalStatus: val as any })}
                 buttonClassName="bg-slate-50 border-slate-200 rounded-xl font-medium text-xs text-slate-900 py-2.5"
-                options={[
-                  { value: 'single', label: 'অবিবাহিত (Single)' },
-                  { value: 'married', label: 'বিবাহিত (Married)' },
-                  { value: 'other', label: 'অন্যান্য (Other)' },
-                ]}
+                options={[...MARITAL_STATUS_OPTIONS]}
               />
             </div>
 
@@ -1400,13 +1398,7 @@ function ProfilePageContent() {
                 value={(profile as any).religion || 'ইসলাম'}
                 onChange={(val) => setProfile({ ...profile, religion: val } as any)}
                 buttonClassName="bg-slate-50 border-slate-200 rounded-xl font-medium text-xs text-slate-900 py-2.5"
-                options={[
-                  { value: 'ইসলাম', label: 'ইসলাম (Islam)' },
-                  { value: 'হিন্দু', label: 'হিন্দু (Hinduism)' },
-                  { value: 'বৌদ্ধ', label: 'বৌদ্ধ (Buddhism)' },
-                  { value: 'খ্রিস্টান', label: 'খ্রিস্টান (Christianity)' },
-                  { value: 'অন্যান্য', label: 'অন্যান্য (Other)' },
-                ]}
+                options={[...RELIGION_OPTIONS]}
               />
             </div>
 
@@ -1455,131 +1447,21 @@ function ProfilePageContent() {
                   </div>
 
                   {/* Row 2: Division & District */}
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <label className="font-bold text-slate-700">বিভাগ (Division — English)<RequiredStar /></label>
-                      <button
-                        type="button"
-                        onClick={() => setPresentCustomDivisionMode(!presentCustomDivisionMode)}
-                        className="text-[10px] text-slate-600 hover:text-slate-900 hover:underline font-bold cursor-pointer"
-                      >
-                        {presentCustomDivisionMode ? 'তালিকা থেকে বাছুন' : 'কাস্টম বিভাগ'}
-                      </button>
-                    </div>
-                    {presentCustomDivisionMode ? (
-                      <Input
-                        type="text"
-                        value={presentDivision}
-                        onChange={(e) => setPresentDivision(e.target.value.toUpperCase())}
-                        placeholder="e.g. DHAKA"
-                        className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-mono uppercase text-xs text-slate-900 font-bold focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none"
-                      />
-                    ) : (
-                      <CustomSelect
-                        value={presentDivision}
-                        onChange={(val) => {
-                          if (val === '__custom__') {
-                            setPresentCustomDivisionMode(true);
-                          } else {
-                            handlePresentDivisionChange(val);
-                          }
-                        }}
-                        buttonClassName="bg-white border-slate-200 rounded-xl text-xs text-slate-900 font-bold py-2.5"
-                        options={[
-                          ...BD_DIVISIONS_EN.map((div) => ({
-                            value: div,
-                            label: `${div} (${BD_DIVISIONS_MAP[div]?.bn || div})`,
-                          })),
-                          { value: '__custom__', label: 'OTHER (TYPE CUSTOM DIVISION)...' },
-                        ]}
-                      />
-                    )}
+                  <div className="sm:col-span-2">
+                    <AddressLocationFields
+                      division={presentDivision}
+                      district={presentDistrict}
+                      upazila={presentThana}
+                      required={true}
+                      onLocationChange={({ division, district, upazila }) => {
+                        setPresentDivision(division);
+                        setPresentDistrict(district);
+                        setPresentThana(upazila);
+                      }}
+                    />
                   </div>
 
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <label className="font-bold text-slate-700">জেলা (District — English)<RequiredStar /></label>
-                      <button
-                        type="button"
-                        onClick={() => setPresentCustomDistrictMode(!presentCustomDistrictMode)}
-                        className="text-[10px] text-slate-600 hover:text-slate-900 hover:underline font-bold cursor-pointer"
-                      >
-                        {presentCustomDistrictMode ? 'তালিকা থেকে বাছুন' : 'কাস্টম জেলা'}
-                      </button>
-                    </div>
-                    {presentCustomDistrictMode ? (
-                      <Input
-                        type="text"
-                        value={presentDistrict}
-                        onChange={(e) => setPresentDistrict(e.target.value.toUpperCase())}
-                        placeholder="e.g. DHAKA"
-                        className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-mono uppercase text-xs text-slate-900 font-bold focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none"
-                      />
-                    ) : (
-                      <CustomSelect
-                        value={presentDistrict}
-                        onChange={(val) => {
-                          if (val === '__custom__') {
-                            setPresentCustomDistrictMode(true);
-                          } else {
-                            handlePresentDistrictChange(val);
-                          }
-                        }}
-                        buttonClassName="bg-white border-slate-200 rounded-xl text-xs text-slate-900 font-bold py-2.5"
-                        options={[
-                          ...getDistrictsForDivision(presentDivision).map((d) => ({
-                            value: d.en,
-                            label: `${d.en} (${d.bn})`,
-                          })),
-                          { value: '__custom__', label: 'OTHER (TYPE CUSTOM DISTRICT)...' },
-                        ]}
-                      />
-                    )}
-                  </div>
-
-                  {/* Row 3: Upazila / Thana & Post Office / Code */}
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <label className="font-bold text-slate-700">উপজেলা / থানা (Upazila / Thana — English)<RequiredStar /></label>
-                      <button
-                        type="button"
-                        onClick={() => setPresentCustomThanaMode(!presentCustomThanaMode)}
-                        className="text-[10px] text-slate-600 hover:text-slate-900 hover:underline font-bold cursor-pointer"
-                      >
-                        {presentCustomThanaMode ? 'তালিকা থেকে বাছুন' : 'অন্যান্য / কাস্টম লিখুন'}
-                      </button>
-                    </div>
-
-                    {presentCustomThanaMode ? (
-                      <Input
-                        type="text"
-                        value={presentThana}
-                        onChange={(e) => setPresentThana(e.target.value.toUpperCase())}
-                        placeholder="e.g. MIRPUR"
-                        className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-medium focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none text-xs text-slate-900 uppercase font-mono"
-                        required
-                      />
-                    ) : (
-                      <CustomSelect
-                        value={presentThana}
-                        onChange={(val) => {
-                          if (val === '__custom__') {
-                            setPresentCustomThanaMode(true);
-                          } else {
-                            setPresentThana(val);
-                          }
-                        }}
-                        buttonClassName="bg-white border-slate-200 rounded-xl text-xs text-slate-900 font-bold py-2.5"
-                        options={[
-                          ...getUpazilasForDistrict(presentDistrict).map((u) => ({
-                            value: u,
-                            label: u,
-                          })),
-                          { value: '__custom__', label: 'OTHER (TYPE CUSTOM)...' },
-                        ]}
-                      />
-                    )}
-                  </div>
+                  {/* Row 3: Post Office / Code */}
 
                   <div className="space-y-1.5">
                     <label className="font-bold text-slate-700">ডাকঘর ও পোস্ট কোড (Post Office & Code)</label>
@@ -1667,130 +1549,18 @@ function ProfilePageContent() {
                       />
                     </div>
 
-                    {/* Row 2: Division & District */}
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <label className="font-bold text-slate-700">স্থায়ী বিভাগ (Division — English)</label>
-                        <button
-                          type="button"
-                          onClick={() => setPermanentCustomDivisionMode(!permanentCustomDivisionMode)}
-                          className="text-[10px] text-slate-600 hover:text-slate-900 hover:underline font-bold cursor-pointer"
-                        >
-                          {permanentCustomDivisionMode ? 'তালিকা থেকে বাছুন' : 'কাস্টম বিভাগ'}
-                        </button>
-                      </div>
-                      {permanentCustomDivisionMode ? (
-                        <Input
-                          type="text"
-                          value={permanentDivision}
-                          onChange={(e) => setPermanentDivision(e.target.value.toUpperCase())}
-                          placeholder="e.g. DHAKA"
-                          className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-mono uppercase text-xs text-slate-900 font-bold focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none"
-                        />
-                      ) : (
-                        <CustomSelect
-                          value={permanentDivision}
-                          onChange={(val) => {
-                            if (val === '__custom__') {
-                              setPermanentCustomDivisionMode(true);
-                            } else {
-                              handlePermanentDivisionChange(val);
-                            }
-                          }}
-                          buttonClassName="bg-white border-slate-200 rounded-xl text-xs text-slate-900 font-bold py-2.5"
-                          options={[
-                            ...BD_DIVISIONS_EN.map((div) => ({
-                              value: div,
-                              label: `${div} (${BD_DIVISIONS_MAP[div]?.bn || div})`,
-                            })),
-                            { value: '__custom__', label: 'OTHER (TYPE CUSTOM DIVISION)...' },
-                          ]}
-                        />
-                      )}
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <label className="font-bold text-slate-700">স্থায়ী জেলা (District — English)</label>
-                        <button
-                          type="button"
-                          onClick={() => setPermanentCustomDistrictMode(!permanentCustomDistrictMode)}
-                          className="text-[10px] text-slate-600 hover:text-slate-900 hover:underline font-bold cursor-pointer"
-                        >
-                          {permanentCustomDistrictMode ? 'তালিকা থেকে বাছুন' : 'কাস্টম জেলা'}
-                        </button>
-                      </div>
-                      {permanentCustomDistrictMode ? (
-                        <Input
-                          type="text"
-                          value={permanentDistrict}
-                          onChange={(e) => setPermanentDistrict(e.target.value.toUpperCase())}
-                          placeholder="e.g. DHAKA"
-                          className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-mono uppercase text-xs text-slate-900 font-bold focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none"
-                        />
-                      ) : (
-                        <CustomSelect
-                          value={permanentDistrict}
-                          onChange={(val) => {
-                            if (val === '__custom__') {
-                              setPermanentCustomDistrictMode(true);
-                            } else {
-                              handlePermanentDistrictChange(val);
-                            }
-                          }}
-                          buttonClassName="bg-white border-slate-200 rounded-xl text-xs text-slate-900 font-bold py-2.5"
-                          options={[
-                            ...getDistrictsForDivision(permanentDivision).map((d) => ({
-                              value: d.en,
-                              label: `${d.en} (${d.bn})`,
-                            })),
-                            { value: '__custom__', label: 'OTHER (TYPE CUSTOM DISTRICT)...' },
-                          ]}
-                        />
-                      )}
-                    </div>
-
-                    {/* Row 3: Auto-selected Upazila & Post Office / Code */}
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <label className="font-bold text-slate-700">স্থায়ী উপজেলা / থানা (Upazila / Thana — English)</label>
-                        <button
-                          type="button"
-                          onClick={() => setPermanentCustomThanaMode(!permanentCustomThanaMode)}
-                          className="text-[10px] text-slate-600 hover:text-slate-900 hover:underline font-bold cursor-pointer"
-                        >
-                          {permanentCustomThanaMode ? 'তালিকা থেকে বাছুন' : 'অন্যান্য / কাস্টম লিখুন'}
-                        </button>
-                      </div>
-
-                      {permanentCustomThanaMode ? (
-                        <Input
-                          type="text"
-                          value={permanentThana}
-                          onChange={(e) => setPermanentThana(e.target.value.toUpperCase())}
-                          placeholder="e.g. MIRPUR"
-                          className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-medium focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none text-xs text-slate-900 uppercase font-mono"
-                        />
-                      ) : (
-                        <CustomSelect
-                          value={permanentThana}
-                          onChange={(val) => {
-                            if (val === '__custom__') {
-                              setPermanentCustomThanaMode(true);
-                            } else {
-                              setPermanentThana(val);
-                            }
-                          }}
-                          buttonClassName="bg-white border-slate-200 rounded-xl text-xs text-slate-900 font-bold py-2.5"
-                          options={[
-                            ...getUpazilasForDistrict(permanentDistrict).map((u) => ({
-                              value: u,
-                              label: u,
-                            })),
-                            { value: '__custom__', label: 'OTHER (TYPE CUSTOM)...' },
-                          ]}
-                        />
-                      )}
+                    {/* Row 2 & 3: Division, District, Upazila */}
+                    <div className="sm:col-span-2">
+                      <AddressLocationFields
+                        division={permanentDivision}
+                        district={permanentDistrict}
+                        upazila={permanentThana}
+                        onLocationChange={({ division, district, upazila }) => {
+                          setPermanentDivision(division);
+                          setPermanentDistrict(district);
+                          setPermanentThana(upazila);
+                        }}
+                      />
                     </div>
 
                     <div className="space-y-1.5">
@@ -1870,158 +1640,7 @@ function ProfilePageContent() {
                 </div>
 
                 <form onSubmit={handleAddEducation} className="space-y-3.5 text-xs">
-                  <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <label className="font-bold text-slate-700">পর্যায় (Level)<RequiredStar /></label>
-                      <button
-                        type="button"
-                        onClick={() => setEduCustomLevelMode(!eduCustomLevelMode)}
-                        className="text-[11px] text-slate-600 hover:text-slate-900 hover:underline font-semibold cursor-pointer"
-                      >
-                        {eduCustomLevelMode ? 'তালিকা থেকে বাছুন' : 'কাস্টম পর্যায় লিখুন'}
-                      </button>
-                    </div>
-                    {eduCustomLevelMode ? (
-                      <Input
-                        type="text"
-                        value={eduLevel}
-                        onChange={(e) => setEduLevel(e.target.value)}
-                        placeholder="যেমন: ও-লেভেল, এ-লেভেল, ডিপ্লোমা ইন নার্সিং..."
-                        className="bg-slate-50 border-slate-200 rounded-xl font-medium text-xs"
-                        required={showEduModal}
-                      />
-                    ) : (
-                      <CustomSelect
-                        value={eduLevel}
-                        onChange={(val) => {
-                          if (val === '__custom__') {
-                            setEduCustomLevelMode(true);
-                            setEduLevel('');
-                          } else {
-                            setEduLevel(val);
-                          }
-                        }}
-                        options={[
-                          { value: 'জেএসসি (JSC) / জেডিসি (JDC)', label: 'জেএসসি (JSC) / জেডিসি (JDC) / ৮ম শ্রেণি' },
-                          { value: 'মাধ্যমিক (SSC)', label: 'মাধ্যমিক (SSC) / দাখিল' },
-                          { value: 'উচ্চ মাধ্যমিক (HSC)', label: 'উচ্চ মাধ্যমিক (HSC) / আলিম' },
-                          { value: 'ডিপ্লোমা ইন ইঞ্জিনিয়ারিং', label: 'ডিপ্লোমা ইন ইঞ্জিনিয়ারিং / কারিগরি / মেডিকেল' },
-                          { value: 'ডিগ্রি (পাস কোর্স)', label: 'ডিগ্রি (পাস কোর্স) - ৩ বছর মেয়াদী' },
-                          { value: 'স্নাতক (অনার্স)', label: 'স্নাতক (অনার্স) / সমমান - ৪ বছর মেয়াদী' },
-                          { value: 'স্নাতকোত্তর (মাস্টার্স)', label: 'স্নাতকোত্তর (মাস্টার্স) / কামিল' },
-                          { value: 'উচ্চতর গবেষণা (এমফিল / পিএইচডি)', label: 'উচ্চতর গবেষণা (এমফিল / পিএইচডি)' },
-                          { value: '__custom__', label: 'অন্যান্য / কাস্টম শিক্ষাগত পর্যায় লিখুন...' },
-                        ]}
-                        buttonClassName="bg-slate-50 border-slate-200 rounded-xl text-xs font-medium py-2.5"
-                      />
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="font-bold text-slate-700 block mb-1">ডিগ্রির নাম ও বিষয় (যেমন: বিএসসি ইন সিএসই)<RequiredStar /></label>
-                    <Input
-                      type="text"
-                      placeholder="যেমন: বিএসসি ইন কম্পিউটার সায়েন্স"
-                      value={eduDegree}
-                      onChange={(e) => setEduDegree(e.target.value)}
-                      className="bg-slate-50 border-slate-200 rounded-xl font-medium text-xs"
-                      required={showEduModal}
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="font-bold text-slate-700">বোর্ড (Board)</label>
-                        <button
-                          type="button"
-                          onClick={() => setEduCustomBoardMode(!eduCustomBoardMode)}
-                          className="text-[10px] text-slate-600 hover:text-slate-900 hover:underline font-semibold cursor-pointer"
-                        >
-                          {eduCustomBoardMode ? 'তালিকা থেকে বাছুন' : 'কাস্টম বোর্ড'}
-                        </button>
-                      </div>
-                      {eduCustomBoardMode ? (
-                        <Input
-                          type="text"
-                          placeholder="যেমন: ঢাকা বোর্ড বা কাস্টম বোর্ড"
-                          value={eduBoard}
-                          onChange={(e) => setEduBoard(e.target.value)}
-                          className="bg-slate-50 border-slate-200 rounded-xl font-medium text-xs"
-                        />
-                      ) : (
-                        <CustomSelect
-                          value={eduBoard}
-                          onChange={(val) => {
-                            if (val === '__custom__') {
-                              setEduCustomBoardMode(true);
-                              setEduBoard('');
-                            } else {
-                              setEduBoard(val);
-                            }
-                          }}
-                          options={[
-                            ...BD_EDUCATION_BOARDS,
-                            { value: '__custom__', label: 'অন্যান্য / কাস্টম বোর্ড লিখুন...' },
-                          ]}
-                          buttonClassName="bg-slate-50 border-slate-200 rounded-xl text-xs font-medium py-2.5"
-                        />
-                      )}
-                    </div>
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">বিশ্ববিদ্যালয় / প্রতিষ্ঠান (University)</label>
-                      <Input
-                        type="text"
-                        placeholder="যেমন: ঢাকা বিশ্ববিদ্যালয়"
-                        value={eduUniversity}
-                        onChange={(e) => setEduUniversity(e.target.value)}
-                        className="bg-slate-50 border-slate-200 rounded-xl font-medium text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">পাসের বছর</label>
-                      <Input
-                        type="text"
-                        value={eduYear}
-                        onChange={(e) => setEduYear(e.target.value)}
-                        className="bg-slate-50 border-slate-200 rounded-xl font-medium text-xs"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">রোল নম্বর</label>
-                      <Input
-                        type="text"
-                        placeholder="180214"
-                        value={eduRoll}
-                        onChange={(e) => setEduRoll(e.target.value)}
-                        className="bg-slate-50 border-slate-200 rounded-xl font-medium text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">রেজিস্ট্রেশন</label>
-                      <Input
-                        type="text"
-                        placeholder="201755123"
-                        value={eduReg}
-                        onChange={(e) => setEduReg(e.target.value)}
-                        className="bg-slate-50 border-slate-200 rounded-xl font-medium text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="font-bold text-slate-700 block mb-1">GPA / CGPA<RequiredStar /></label>
-                      <Input
-                        type="text"
-                        placeholder="৩.৫০"
-                        value={eduResult}
-                        onChange={(e) => setEduResult(e.target.value)}
-                        className="bg-slate-50 border-slate-200 rounded-xl font-medium text-xs"
-                        required={showEduModal}
-                      />
-                    </div>
-                  </div>
+                  <EducationFormFields value={eduForm} onChange={setEduForm} />
 
                   <div className="pt-3 border-t border-slate-100 flex justify-end gap-2">
                     <Button
@@ -2113,717 +1732,54 @@ function ProfilePageContent() {
 
       {/* Tab 3: Quota Information */}
       {activeTab === 'quota' && (
-        <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm space-y-5">
-          <div className="space-y-1">
-            <h3 className="font-bold text-slate-900 text-base">কোটা ও বিশেষ সুবিধা যাচাই</h3>
-            <p className="text-xs text-slate-500">
-              সরকারি চাকরিতে বয়সসীমা ও সংরক্ষিত কোটা সুবিধার জন্য প্রযোজ্য অপশনটি নির্বাচন করুন। সঠিক প্রমাণ ছাড়া কোটা ক্লেইম করা দণ্ডনীয় অপরাধ।
-            </p>
-          </div>
-
-          <div className="space-y-2.5 text-xs">
-            <label className="flex items-center gap-3 p-3.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition-colors">
-              <input
-                type="radio"
-                name="quota"
-                checked={!profile.quota || profile.quota === 'none'}
-                onChange={() => handleQuotaSelect('none', true)}
-                className="accent-slate-800 text-slate-800"
-              />
-              <div>
-                <strong className="text-slate-800 block">সাধারণ প্রার্থী (কোনো কোটা প্রযোজ্য নয়)</strong>
-                <span className="text-slate-500">বয়সসীমা সাধারণ নিয়মে ১৮ হতে ৩০ বছর পর্যন্ত।</span>
-              </div>
-            </label>
-
-            <label className="flex items-center gap-3 p-3.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition-colors">
-              <input
-                type="radio"
-                name="quota"
-                checked={profile.quota === 'freedom_fighter'}
-                onChange={() => handleQuotaSelect('freedom_fighter')}
-                className="accent-slate-800 text-slate-800"
-              />
-              <div>
-                <strong className="text-slate-800 block">বীর মুক্তিযোদ্ধা / শহীদ মুক্তিযোদ্ধার সন্তান কোটা</strong>
-                <span className="text-slate-500">সরকারি নিয়মে আবেদনের বয়সসীমা ৩২ বছর পর্যন্ত কার্যকর হবে।</span>
-              </div>
-            </label>
-
-            <label className="flex items-center gap-3 p-3.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition-colors">
-              <input
-                type="radio"
-                name="quota"
-                checked={profile.quota === 'disabled'}
-                onChange={() => handleQuotaSelect('disabled')}
-                className="accent-slate-800 text-slate-800"
-              />
-              <div>
-                <strong className="text-slate-800 block">শারীরিক প্রতিবন্ধী প্রার্থী কোটা</strong>
-                <span className="text-slate-500">সমাজসেবা অধিদপ্তর কর্তৃক প্রদত্ত প্রতিবন্ধী পরিচয়পত্র থাকতে হবে (বয়স ৩২ বছর)।</span>
-              </div>
-            </label>
-
-            <label className="flex items-center gap-3 p-3.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition-colors">
-              <input
-                type="radio"
-                name="quota"
-                checked={(profile.quota as any) === 'tribal'}
-                onChange={() => handleQuotaSelect('tribal')}
-                className="accent-slate-800 text-slate-800"
-              />
-              <div>
-                <strong className="text-slate-800 block">ক্ষুদ্র নৃ-গোষ্ঠী / আদিবাসী কোটা</strong>
-                <span className="text-slate-500">জেলা প্রশাসক বা সার্কেল চিফ কর্তৃক প্রদত্ত আদিবাসী সনদপত্র থাকতে হবে (বয়স ৩২ বছর)।</span>
-              </div>
-            </label>
-
-            <label className="flex items-center gap-3 p-3.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition-colors">
-              <input
-                type="radio"
-                name="quota"
-                checked={(profile.quota as any) === 'ansar'}
-                onChange={() => handleQuotaSelect('ansar')}
-                className="accent-slate-800 text-slate-800"
-              />
-              <div>
-                <strong className="text-slate-800 block">আনসার ও গ্রাম প্রতিরক্ষা বাহিনী (Ansar & VDP) কোটা</strong>
-                <span className="text-slate-500">আনসার ও ভিডিপি মৌলিক প্রশিক্ষণ সনদপত্রধারী প্রার্থীরা প্রযোজ্য হবেন।</span>
-              </div>
-            </label>
-
-            <label className="flex items-center gap-3 p-3.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition-colors">
-              <input
-                type="radio"
-                name="quota"
-                checked={(profile.quota as any) === 'orphan'}
-                onChange={() => {
-                  setCustomQuotaMode(false);
-                  const u = { ...profile, quota: 'orphan' as any };
-                  syncProfileToServer(u);
-                }}
-                className="accent-slate-800 text-slate-800"
-              />
-              <div>
-                <strong className="text-slate-800 block">এতিম ও সমাজসেবা অধিদপ্তর নিবন্ধিত নিবাসী কোটা</strong>
-                <span className="text-slate-500">সরকারি বা অনুমোদিত শিশু পরিবারের নিবাসী প্রার্থীরা প্রযোজ্য হবেন।</span>
-              </div>
-            </label>
-
-            <label className="flex items-start gap-3 p-3.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition-colors">
-              <input
-                type="radio"
-                name="quota"
-                checked={(profile.quota as any) === 'departmental'}
-                onChange={() => {
-                  const docs = candidateDocuments?.length ? candidateDocuments : storage.getDocuments();
-                  const hasNoc =
-                    docs.some((d: any) => ['noc_certificate', 'noc', 'departmental_noc'].includes(String(d?.type || '').toLowerCase())) ||
-                    Boolean((profile as any)?.nocCertificateUrl || (profile as any)?.nocUrl);
-                  const hasExp =
-                    docs.some((d: any) => ['experience_certificate', 'experience'].includes(String(d?.type || '').toLowerCase())) ||
-                    Boolean((profile as any)?.experienceCertificateUrl || (profile as any)?.experienceUrl);
-                  if (!hasNoc || !hasExp) {
-                    const msg = 'বিভাগীয় কোটা (৩৫ বছর) সক্রিয় করতে আপনার ডকুমেন্ট ভল্টে অবশ্যই NOC (অনাপত্তিপত্র) এবং অভিজ্ঞতা সনদ (Experience Certificate) আপলোড থাকতে হবে।';
-                    setQuotaVaultWarning(msg);
-                    showError(msg, 'প্রয়োজনীয় সনদ অনুপস্থিত');
-                    return;
-                  }
-                  setQuotaVaultWarning(null);
-                  setCustomQuotaMode(false);
-                  const u = { ...profile, quota: 'departmental' as any };
-                  syncProfileToServer(u);
-                }}
-                className="accent-slate-800 text-slate-800 mt-0.5 shrink-0"
-              />
-              <div className="flex-1 min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <strong className="text-slate-800">বিভাগীয় প্রার্থী কোটা (Departmental Quota)</strong>
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
-                    সর্বোচ্চ ৩৫ বছর বয়সসীমা
-                  </span>
-                </div>
-                <span className="text-slate-500 block mt-1">সংশ্লিষ্ট সরকারি/স্বায়ত্তশাসিত প্রতিষ্ঠানে কর্মরত বিভাগীয় প্রার্থীদের জন্য বয়সসীমা ৩৫ বছর পর্যন্ত শিথিলযোগ্য (ভল্টে NOC ও অভিজ্ঞতা সনদ থাকা আবশ্যক)।</span>
-              </div>
-            </label>
-            {quotaVaultWarning && (
-              <div
-                data-testid="departmental-quota-warning"
-                className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-900"
-              >
-                <span className="font-semibold">{quotaVaultWarning}</span>
-                <Link
-                  href="/dashboard/vault"
-                  className="px-3 py-1.5 bg-amber-700 hover:bg-amber-800 text-white rounded-lg font-bold whitespace-nowrap self-start sm:self-center"
-                >
-                  ভল্টে আপলোড করুন
-                </Link>
-              </div>
-            )}
-
-            <label className="flex items-center gap-3 p-3.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition-colors">
-              <input
-                type="radio"
-                name="quota"
-                checked={(profile.quota as any) === 'ward'}
-                onChange={() => {
-                  setCustomQuotaMode(false);
-                  const u = { ...profile, quota: 'ward' as any };
-                  syncProfileToServer(u);
-                }}
-                className="accent-slate-800 text-slate-800"
-              />
-              <div>
-                <strong className="text-slate-800 block">পোষ্য কোটা (Ward Quota)</strong>
-                <span className="text-slate-500">সংশ্লিষ্ট প্রতিষ্ঠান/মন্ত্রণালয়ে কর্মরত চাকরিজীবীদের সন্তানদের ক্ষেত্রে প্রযোজ্য।</span>
-              </div>
-            </label>
-
-            <label className="flex items-center gap-3 p-3.5 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition-colors">
-              <input
-                type="radio"
-                name="quota"
-                checked={customQuotaMode || (profile.quota as any) === 'custom'}
-                onChange={() => {
-                  setCustomQuotaMode(true);
-                  const u = { ...profile, quota: 'custom' as any };
-                  syncProfileToServer(u);
-                }}
-                className="accent-slate-800 text-slate-800"
-              />
-              <div className="flex-1">
-                <strong className="text-slate-800 block">অন্যান্য / কাস্টম কোটা (Custom Quota)</strong>
-                <span className="text-slate-500">অন্যান্য বিশেষ কোটা সুবিধা থাকলে নিজে নাম লিখে উল্লেখ করুন।</span>
-                {(customQuotaMode || (profile.quota as any) === 'custom') && (
-                  <div className="mt-2">
-                    <Input
-                      type="text"
-                      value={customQuotaTitle || (profile as any).careerPreferences?.customQuotaName || (profile as any).customQuotaName || ''}
-                      onChange={(e) => {
-                        setCustomQuotaTitle(e.target.value);
-                      }}
-                      onBlur={async () => {
-                        const val = customQuotaTitle.trim();
-                        const u: any = {
-                          ...profile,
-                          quota: 'custom',
-                          careerPreferences: {
-                            ...((profile as any).careerPreferences || {}),
-                            customQuotaName: val,
-                          },
-                        };
-                        const ok = await syncProfileToServer(u);
-                        if (ok && val) {
-                          toast.fire({ icon: 'success', title: 'কাস্টম কোটার নাম সংরক্ষিত হয়েছে!' });
-                        }
-                      }}
-                      placeholder="কাস্টম কোটার নাম লিখুন (যেমন: ক্রীড়াবিদ কোটা, রেলওয়ে পোষ্য কোটা...)"
-                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg font-semibold text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-400"
-                    />
-                  </div>
-                )}
-              </div>
-            </label>
-          </div>
-
-          {profile.quota && profile.quota !== 'none' && (
-            <div className="p-4 bg-slate-50 rounded-xl border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs mt-4">
-              <div className="flex items-start gap-2.5">
-                <div>
-                  <strong className="text-slate-900 block font-semibold">কোটা প্রমাণক সনদ সংযুক্তির নিয়মাবলী</strong>
-                  <span className="text-slate-600">
-                    নির্বাচিত কোটার সুবিধা পাওয়ার জন্য স্মার্ট ডকুমেন্ট ভল্টে কোটা প্রমাণক বা প্রত্যয়নপত্র আপলোড থাকা বাধ্যতামূলক।
-                  </span>
-                </div>
-              </div>
-              <Link
-                href="/dashboard/vault"
-                className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg font-semibold transition-all shadow-xs shrink-0 flex items-center justify-center gap-1.5"
-              >
-                <span>ডকুমেন্ট ভল্টে সনদ আপলোড করুন</span>
-              </Link>
-            </div>
-          )}
-        </div>
+        <ProfileQuotaTab
+          profile={profile}
+          candidateDocuments={candidateDocuments}
+          customQuotaMode={customQuotaMode}
+          setCustomQuotaMode={setCustomQuotaMode}
+          customQuotaTitle={customQuotaTitle}
+          setCustomQuotaTitle={setCustomQuotaTitle}
+          onQuotaSelect={handleQuotaSelect}
+          syncProfileToServer={syncProfileToServer}
+        />
       )}
 
       {/* Tab: Skills Management */}
       {activeTab === 'skills' && (
-        <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="space-y-1">
-              <h3 className="font-bold text-slate-900 text-base">
-                প্রফেশনাল ও টেকনিক্যাল স্কিলস (Skills & Competencies)
-              </h3>
-              <p className="text-xs text-slate-500">
-                স্মার্ট জব ম্যাচিংয়ে নির্ভুল রিকমেন্ডেশন পেতে আপনার অর্জিত দক্ষতা ও দক্ষতা স্তর নির্বাচন করুন।
-              </p>
-            </div>
-            <button
-              type="button"
-              data-testid="toggle-add-skill-btn"
-              onClick={() => setShowAddSkillForm((v) => !v)}
-              className="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5 self-start sm:self-auto shrink-0 cursor-pointer"
-            >
-              {showAddSkillForm ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
-              <span>{showAddSkillForm ? 'ফর্ম বন্ধ করুন' : 'নতুন স্কিল যুক্ত করুন'}</span>
-            </button>
-          </div>
-
-          {/* Add Skill Form */}
-          {showAddSkillForm && (
-          <form onSubmit={handleAddSkill} className="p-4 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-4">
-            <h4 className="text-xs font-bold text-slate-800">নতুন স্কিল যুক্ত করুন</h4>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-              <div className="sm:col-span-2 space-y-1">
-                <label className="font-semibold text-slate-700">দক্ষতার নাম<RequiredStar /></label>
-                <Input
-                  type="text"
-                  placeholder="যেমন: এমএস এক্সেল, পাইথন, জাভাস্ক্রিপ্ট, অ্যাকাউন্টিং..."
-                  value={newSkillName}
-                  onChange={(e) => setNewSkillName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-medium focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none"
-                  required
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="font-semibold text-slate-700">দক্ষতা স্তর (Proficiency)</label>
-                <CustomSelect
-                  value={newSkillProficiency}
-                  onChange={(val) => setNewSkillProficiency(val as any)}
-                  buttonClassName="bg-white border-slate-200 rounded-xl text-xs font-bold text-slate-700 py-2.5"
-                  options={[
-                    { value: 'BEGINNER', label: 'প্রাথমিক (Beginner)' },
-                    { value: 'INTERMEDIATE', label: 'মাঝারি (Intermediate)' },
-                    { value: 'ADVANCED', label: 'উন্নত (Advanced)' },
-                    { value: 'EXPERT', label: 'বিশেষজ্ঞ (Expert)' },
-                  ]}
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between pt-1">
-              <div className="hidden sm:flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
-                <span className="font-bold">জনপ্রিয় স্কিল:</span>
-                {['এমএস এক্সেল', 'জাভাস্ক্রিপ্ট', 'পাইথন', 'অ্যাকাউন্টিং', 'ইংরেজি টাইপিং', 'গ্রাফিক ডিজাইন'].map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => setNewSkillName(s)}
-                    className="px-2 py-0.5 bg-white border border-slate-200 hover:border-slate-400 rounded-lg text-slate-700 font-semibold"
-                  >
-                    + {s}
-                  </button>
-                ))}
-              </div>
-
-              <Button
-                type="submit"
-                variant="primary"
-                size="sm"
-                disabled={!newSkillName.trim()}
-                loading={isSavingSkill}
-                loadingText="যোগ হচ্ছে..."
-                leftIcon={<Plus className="w-3.5 h-3.5" />}
-                className="ml-auto"
-              >
-                স্কিল যোগ করুন
-              </Button>
-            </div>
-          </form>
-          )}
-
-          {/* Current Skills List */}
-          <div className="space-y-3">
-            <h4 className="text-xs font-bold text-slate-800">সংরক্ষিত দক্ষতা তালিকা ({toBanglaNumber((profile.skills || []).length)} টি)</h4>
-            {(profile.skills || []).length === 0 ? (
-              <div className="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-xs text-slate-500">
-                এখনও কোনো স্কিল যোগ করা হয়নি। উপরের ফরম থেকে আপনার দক্ষতা যোগ করুন।
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                {(profile.skills || []).map((s: any, idx: number) => {
-                  const sName = typeof s === 'string' ? s : s.name;
-                  const sId = typeof s === 'string' ? s : (s.id || s.name);
-                  const sProf = typeof s === 'string' ? 'INTERMEDIATE' : (s.proficiency || 'INTERMEDIATE');
-
-                  let profBadge = 'bg-slate-100 text-slate-700';
-                  let profLabel = 'মাঝারি';
-                  if (sProf === 'EXPERT') { profBadge = 'bg-purple-50 text-purple-700 border-purple-200'; profLabel = 'বিশেষজ্ঞ'; }
-                  else if (sProf === 'ADVANCED') { profBadge = 'bg-slate-100 text-slate-800 border-slate-200'; profLabel = 'উন্নত'; }
-                  else if (sProf === 'BEGINNER') { profBadge = 'bg-amber-50 text-amber-700 border-amber-200'; profLabel = 'প্রাথমিক'; }
-
-                  return (
-                    <div key={idx} className="p-3 bg-white rounded-2xl border border-slate-200 shadow-2xs flex items-center justify-between gap-2">
-                      <div className="space-y-1 truncate">
-                        <div className="font-bold text-xs text-slate-900 truncate">{sName}</div>
-                        <span className={`inline-block px-2 py-0.2 rounded-full text-[10px] font-bold border ${profBadge}`}>
-                          {profLabel}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteSkill(sId)}
-                        title="মুছুন"
-                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Language Proficiency Section */}
-          <div className="space-y-3 pt-5 border-t border-slate-100">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <h4 className="text-xs font-bold text-slate-800">ভাষা পারদর্শিতা (Languages)</h4>
-                <p className="text-[11px] text-slate-500">আপনার জানা ভাষাগুলো যুক্ত করুন (যেমন: বাংলা, English, আরবি)।</p>
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                {['বাংলা', 'English', 'আরবি', 'হিন্দি'].map((lang) => {
-                  const currentLangs = Array.isArray((profile as any).languages) ? (profile as any).languages : [];
-                  const exists = currentLangs.some((l: any) => String(typeof l === 'string' ? l : l?.name || '').toLowerCase() === lang.toLowerCase());
-                  if (exists) return null;
-                  return (
-                    <button
-                      key={lang}
-                      type="button"
-                      onClick={() => {
-                        const next = [...currentLangs, lang];
-                        void syncProfileToServer({ ...profile, languages: next } as any);
-                      }}
-                      className="px-2 py-0.5 bg-slate-50 border border-slate-200 hover:border-emerald-400 rounded-lg text-slate-700 font-semibold cursor-pointer"
-                    >
-                      + {lang}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 flex-wrap min-h-12 p-3 bg-slate-50 rounded-2xl border border-slate-200">
-              {(!Array.isArray((profile as any).languages) || (profile as any).languages.length === 0) ? (
-                <span className="text-xs text-slate-400">এখনও কোনো ভাষা যোগ করা হয়নি।</span>
-              ) : (
-                (profile as any).languages.map((lang: any, lIdx: number) => {
-                  const label = typeof lang === 'string' ? lang : (lang?.name || lang?.label || '');
-                  if (!label) return null;
-                  return (
-                    <span key={lIdx} className="inline-flex items-center gap-1.5 px-3 py-1 bg-white text-slate-900 border border-slate-200 rounded-xl text-xs font-bold shadow-2xs">
-                      <span>{label}</span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const currentLangs = Array.isArray((profile as any).languages) ? (profile as any).languages : [];
-                          const next = currentLangs.filter((_: any, i: number) => i !== lIdx);
-                          void syncProfileToServer({ ...profile, languages: next } as any);
-                        }}
-                        className="text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
-                        aria-label={`${label} মুছুন`}
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </span>
-                  );
-                })
-              )}
-            </div>
-
-            <div className="flex items-center gap-2 text-xs">
-              <Input
-                type="text"
-                value={newLanguage}
-                onChange={(e) => setNewLanguage(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    const clean = newLanguage.trim();
-                    if (!clean) return;
-                    const currentLangs = Array.isArray((profile as any).languages) ? (profile as any).languages : [];
-                    if (!currentLangs.some((l: any) => String(typeof l === 'string' ? l : l?.name || '').toLowerCase() === clean.toLowerCase())) {
-                      void syncProfileToServer({ ...profile, languages: [...currentLangs, clean] } as any);
-                    }
-                    setNewLanguage('');
-                  }
-                }}
-                placeholder="নতুন ভাষা লিখুন (যেমন: বাংলা, English, আরবি)..."
-                className="flex-1 px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-medium focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 outline-none"
-              />
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                disabled={!newLanguage.trim()}
-                onClick={() => {
-                  const clean = newLanguage.trim();
-                  if (!clean) return;
-                  const currentLangs = Array.isArray((profile as any).languages) ? (profile as any).languages : [];
-                  if (!currentLangs.some((l: any) => String(typeof l === 'string' ? l : l?.name || '').toLowerCase() === clean.toLowerCase())) {
-                    void syncProfileToServer({ ...profile, languages: [...currentLangs, clean] } as any);
-                  }
-                  setNewLanguage('');
-                }}
-                leftIcon={<Plus className="w-3.5 h-3.5" />}
-              >
-                যুক্ত করুন
-              </Button>
-            </div>
-          </div>
-        </div>
+        <ProfileSkillsTab
+          profile={profile}
+          newSkillName={newSkillName}
+          setNewSkillName={setNewSkillName}
+          newSkillProficiency={newSkillProficiency}
+          setNewSkillProficiency={setNewSkillProficiency}
+          isSavingSkill={isSavingSkill}
+          onAddSkill={handleAddSkill}
+          onDeleteSkill={handleDeleteSkill}
+          syncProfileToServer={syncProfileToServer}
+        />
       )}
 
       {/* Tab: Work Experience */}
       {activeTab === 'experience' && (
-        <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="space-y-1">
-              <h3 className="font-bold text-slate-900 text-base">
-                কাজের অভিজ্ঞতা (Employment & Work Experience)
-              </h3>
-              <p className="text-xs text-slate-500">
-                আপনার পূর্ববর্তী বা বর্তমান চাকরির তথ্য যোগ করুন। ফ্রেশার প্রার্থীদের ক্ষেত্রে এটি পূরণ করা বাধ্যতামূলক নয়।
-              </p>
-            </div>
-            <button
-              type="button"
-              data-testid="toggle-add-exp-btn"
-              onClick={() => setShowAddExpForm((v) => !v)}
-              className="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5 self-start sm:self-auto shrink-0 cursor-pointer"
-            >
-              {showAddExpForm ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
-              <span>{showAddExpForm ? 'ফর্ম বন্ধ করুন' : 'নতুন কাজের অভিজ্ঞতা যুক্ত করুন'}</span>
-            </button>
-          </div>
-
-          {/* Add Experience Form */}
-          {showAddExpForm && (
-          <form onSubmit={handleAddExperience} className="p-5 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-4">
-            <h4 className="text-xs font-bold text-slate-800">নতুন কাজের অভিজ্ঞতা যুক্ত করুন</h4>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-              <div className="space-y-1">
-                <label className="font-semibold text-slate-700">পদবী (Designation)<RequiredStar /></label>
-                <Input
-                  type="text"
-                  placeholder="যেমন: সহকারী কর্মকর্তা, সফটওয়্যার ডেভেলপার..."
-                  value={newExpDesignation}
-                  onChange={(e) => setNewExpDesignation(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-medium focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none"
-                  required
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="font-semibold text-slate-700">প্রতিষ্ঠান বা কোম্পানির নাম<RequiredStar /></label>
-                <Input
-                  type="text"
-                  placeholder="যেমন: রূপালী ব্যাংক লিমিটেড, গ্রামীণফোন..."
-                  value={newExpOrg}
-                  onChange={(e) => setNewExpOrg(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-medium focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none"
-                  required
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="font-semibold text-slate-700">শুরুর তারিখ (Start Date)</label>
-                <Input
-                  type="date"
-                  value={newExpStartDate}
-                  onChange={(e) => setNewExpStartDate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-medium focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <label className="font-semibold text-slate-700">শেষের তারিখ (End Date)</label>
-                  <label className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-800 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={newExpIsCurrent}
-                      onChange={(e) => setNewExpIsCurrent(e.target.checked)}
-                      className="accent-slate-800 rounded"
-                    />
-                    <span>বর্তমানে কর্মরত</span>
-                  </label>
-                </div>
-                <Input
-                  type="date"
-                  disabled={newExpIsCurrent}
-                  value={newExpEndDate}
-                  onChange={(e) => setNewExpEndDate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-white disabled:bg-slate-100 border border-slate-200 rounded-xl font-medium focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none"
-                />
-              </div>
-
-              <div className="sm:col-span-2 space-y-1">
-                <label className="font-semibold text-slate-700">সংক্ষিপ্ত দায়িত্ব বা ভূমিকা (Optional)</label>
-                <textarea
-                  rows={2}
-                  placeholder="আপনার প্রধান কাজ বা দায়িত্ব সংক্ষেপে লিখুন..."
-                  value={newExpResponsibilities}
-                  onChange={(e) => setNewExpResponsibilities(e.target.value)}
-                  className="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl font-medium focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 focus:bg-white outline-none"
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end pt-1">
-              <Button
-                type="submit"
-                variant="primary"
-                size="sm"
-                disabled={!newExpDesignation.trim() || !newExpOrg.trim()}
-                loading={isSavingExp}
-                loadingText="সংরক্ষণ হচ্ছে..."
-                leftIcon={<Plus className="w-3.5 h-3.5" />}
-              >
-                অভিজ্ঞতা যোগ করুন
-              </Button>
-            </div>
-          </form>
-          )}
-
-          {/* Current Experience List */}
-          <div className="space-y-3">
-            <h4 className="text-xs font-bold text-slate-800">সংরক্ষিত অভিজ্ঞতার তালিকা ({(profile.experiences || []).length} টি)</h4>
-            {(profile.experiences || []).length === 0 ? (
-              <div className="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 text-xs text-slate-500">
-                কোনো কাজের অভিজ্ঞতা যুক্ত নেই। প্রযোজ্য হলে উপরের ফর্ম ব্যবহার করে অভিজ্ঞতা যোগ করুন।
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {(profile.experiences || []).map((exp: any) => (
-                  <div key={exp.id} className="p-4 bg-white rounded-2xl border border-slate-200 shadow-2xs flex items-start justify-between gap-4">
-                    <div className="space-y-1">
-                      <div className="font-bold text-sm text-slate-900">{exp.designation}</div>
-                      <div className="text-xs font-semibold text-slate-600 flex items-center gap-2">
-                        <span>{exp.organization}</span>
-                        <span>•</span>
-                        <span className="text-slate-800 font-semibold">
-                          {exp.startDate || 'N/A'} হতে {exp.isCurrent ? 'বর্তমান পর্যন্ত' : (exp.endDate || 'N/A')}
-                        </span>
-                      </div>
-                      {exp.responsibilities && (
-                        <p className="text-xs text-slate-500 pt-1 leading-relaxed">{exp.responsibilities}</p>
-                      )}
-                    </div>
-                    <button
-                      onClick={() => handleDeleteExperience(exp.id)}
-                      title="মুছুন"
-                      className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors shrink-0"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Language Proficiency Section */}
-          <div className="space-y-3 pt-5 border-t border-slate-100">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <h4 className="text-xs font-bold text-slate-800">ভাষা পারদর্শিতা (Languages)</h4>
-                <p className="text-[11px] text-slate-500">আপনার জানা ভাষাগুলো যুক্ত করুন (যেমন: বাংলা, English, আরবি)।</p>
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                {['বাংলা', 'English', 'আরবি', 'হিন্দি'].map((lang) => {
-                  const currentLangs = Array.isArray((profile as any).languages) ? (profile as any).languages : [];
-                  const exists = currentLangs.some((l: any) => String(typeof l === 'string' ? l : l?.name || '').toLowerCase() === lang.toLowerCase());
-                  if (exists) return null;
-                  return (
-                    <button
-                      key={lang}
-                      type="button"
-                      onClick={() => {
-                        const next = [...currentLangs, lang];
-                        void syncProfileToServer({ ...profile, languages: next } as any);
-                      }}
-                      className="px-2 py-0.5 bg-slate-50 border border-slate-200 hover:border-emerald-400 rounded-lg text-slate-700 font-semibold cursor-pointer"
-                    >
-                      + {lang}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 flex-wrap min-h-12 p-3 bg-slate-50 rounded-2xl border border-slate-200">
-              {(!Array.isArray((profile as any).languages) || (profile as any).languages.length === 0) ? (
-                <span className="text-xs text-slate-400">এখনও কোনো ভাষা যোগ করা হয়নি।</span>
-              ) : (
-                (profile as any).languages.map((lang: any, lIdx: number) => {
-                  const label = typeof lang === 'string' ? lang : (lang?.name || lang?.label || '');
-                  if (!label) return null;
-                  return (
-                    <span key={lIdx} className="inline-flex items-center gap-1.5 px-3 py-1 bg-white text-slate-900 border border-slate-200 rounded-xl text-xs font-bold shadow-2xs">
-                      <span>{label}</span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const currentLangs = Array.isArray((profile as any).languages) ? (profile as any).languages : [];
-                          const next = currentLangs.filter((_: any, i: number) => i !== lIdx);
-                          void syncProfileToServer({ ...profile, languages: next } as any);
-                        }}
-                        className="text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
-                        aria-label={`${label} মুছুন`}
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </span>
-                  );
-                })
-              )}
-            </div>
-
-            <div className="flex items-center gap-2 text-xs">
-              <Input
-                type="text"
-                value={newLanguage}
-                onChange={(e) => setNewLanguage(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    const clean = newLanguage.trim();
-                    if (!clean) return;
-                    const currentLangs = Array.isArray((profile as any).languages) ? (profile as any).languages : [];
-                    if (!currentLangs.some((l: any) => String(typeof l === 'string' ? l : l?.name || '').toLowerCase() === clean.toLowerCase())) {
-                      void syncProfileToServer({ ...profile, languages: [...currentLangs, clean] } as any);
-                    }
-                    setNewLanguage('');
-                  }
-                }}
-                placeholder="নতুন ভাষা লিখুন (যেমন: বাংলা, English, আরবি)..."
-                className="flex-1 px-3.5 py-2.5 bg-white border border-slate-200 rounded-xl font-medium focus:border-slate-400 focus:ring-2 focus:ring-slate-400/15 outline-none"
-              />
-              <Button
-                type="button"
-                variant="primary"
-                size="sm"
-                disabled={!newLanguage.trim()}
-                onClick={() => {
-                  const clean = newLanguage.trim();
-                  if (!clean) return;
-                  const currentLangs = Array.isArray((profile as any).languages) ? (profile as any).languages : [];
-                  if (!currentLangs.some((l: any) => String(typeof l === 'string' ? l : l?.name || '').toLowerCase() === clean.toLowerCase())) {
-                    void syncProfileToServer({ ...profile, languages: [...currentLangs, clean] } as any);
-                  }
-                  setNewLanguage('');
-                }}
-                leftIcon={<Plus className="w-3.5 h-3.5" />}
-              >
-                যুক্ত করুন
-              </Button>
-            </div>
-          </div>
-        </div>
+        <ProfileExperienceTab
+          profile={profile}
+          newExpDesignation={newExpDesignation}
+          setNewExpDesignation={setNewExpDesignation}
+          newExpOrg={newExpOrg}
+          setNewExpOrg={setNewExpOrg}
+          newExpStartDate={newExpStartDate}
+          setNewExpStartDate={setNewExpStartDate}
+          newExpEndDate={newExpEndDate}
+          setNewExpEndDate={setNewExpEndDate}
+          newExpIsCurrent={newExpIsCurrent}
+          setNewExpIsCurrent={setNewExpIsCurrent}
+          newExpResponsibilities={newExpResponsibilities}
+          setNewExpResponsibilities={setNewExpResponsibilities}
+          isSavingExp={isSavingExp}
+          onAddExperience={handleAddExperience}
+          onDeleteExperience={handleDeleteExperience}
+          syncProfileToServer={syncProfileToServer}
+        />
       )}
 
       {/* Tab: Career Preferences */}

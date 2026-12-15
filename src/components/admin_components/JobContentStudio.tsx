@@ -2,6 +2,7 @@
 
 
 import { showAlert, showConfirm } from '@/lib/sweetalert';
+import { toEnDigits } from '@/lib/utils';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import {
@@ -53,7 +54,7 @@ import { createNewBlock, blocksToMarkdown } from '@/lib/content_studio/blocks_co
 import { getAdminHeaders } from '@/lib/axios';
 import FluidTabBar from './layout/FluidTabBar';
 import { CustomSelect } from '@/components/ui/Select';
-import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { toBanglaNumber } from '@/lib/utils';
 
 export default function JobContentStudio({ initialDraftId }: { initialDraftId?: string }) {
   // State
@@ -170,10 +171,8 @@ export default function JobContentStudio({ initialDraftId }: { initialDraftId?: 
     }
 
     try {
-      const normalizedVacancies = Number(
-        String(newPostVacancies || '1').replace(/[০-৯]/g, d => String('০১২৩৪৫৬৭৮৯'.indexOf(d)))
-      ) || 1;
-      const normalizedDeadline = String(newPostDeadline || '').replace(/[০-৯]/g, d => String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
+      const normalizedVacancies = Number(toEnDigits(newPostVacancies || '1')) || 1;
+      const normalizedDeadline = toEnDigits(newPostDeadline || '');
       setIsCreatingPost(true);
       const res = await fetch('/api/admin/content-studio/generate', {
         method: 'POST',

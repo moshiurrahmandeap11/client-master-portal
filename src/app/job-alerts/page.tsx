@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { CustomSelect } from '@/components/ui/Select';
+import { BD_DIVISION_FILTER_OPTIONS } from '@/constants';
 import {
   Bell,
   CheckCircle2,
@@ -48,14 +50,7 @@ const CATEGORIES = [
 
 const BD_DIVISIONS = [
   'সারা বাংলাদেশ (সকল জেলা)',
-  'ঢাকা বিভাগ',
-  'চট্টগ্রাম বিভাগ',
-  'রাজশাহী বিভাগ',
-  'খুলনা বিভাগ',
-  'বরিশাল বিভাগ',
-  'সিলেট বিভাগ',
-  'রংপুর বিভাগ',
-  'ময়মনসিংহ বিভাগ'
+  ...BD_DIVISION_FILTER_OPTIONS.map((d) => d.label),
 ];
 
 export default function JobAlertsPage() {
@@ -281,15 +276,12 @@ export default function JobAlertsPage() {
                 <label className="block text-xs font-bold text-slate-800 mb-1.5">
                   ২. বিভাগ বা অঞ্চলের পছন্দ
                 </label>
-                <select
+                <CustomSelect
                   value={selectedDivision}
-                  onChange={(e) => setSelectedDivision(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                >
-                  {BD_DIVISIONS.map(d => (
-                    <option key={d} value={d}>{d}</option>
-                  ))}
-                </select>
+                  onChange={(val) => setSelectedDivision(val)}
+                  options={BD_DIVISIONS.map((d) => ({ value: d, label: d }))}
+                  buttonClassName="h-10 rounded-xl bg-slate-50 border-slate-200 text-xs font-semibold"
+                />
               </div>
 
               {/* Delivery Channels */}

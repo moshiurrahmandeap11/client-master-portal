@@ -1,11 +1,25 @@
+import { BANGLA_MONTHS } from '@/constants/dates';
+
 const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
 
 export function cn(...classes: Array<string | false | null | undefined>): string {
   return classes.filter(Boolean).join(' ');
 }
 
-export function toBanglaNumber(input: number | string): string {
+export function toBn(input: number | string | null | undefined): string {
+  if (input === null || input === undefined) return '';
   return String(input).replace(/\d/g, (d) => BN_DIGITS[Number(d)] ?? d);
+}
+
+export function toEnDigits(input: number | string | null | undefined): string {
+  if (input === null || input === undefined) return '';
+  return String(input).replace(/[০-৯]/g, (d) => String(BN_DIGITS.indexOf(d)));
+}
+
+export function toBanglaNumber(val: number | string | null | undefined): string {
+  if (val === undefined || val === null) return '০';
+  const numStr = typeof val === 'number' ? val.toLocaleString('en-US') : String(val);
+  return numStr.replace(/\d/g, (d) => BN_DIGITS[Number(d)] ?? d);
 }
 
 export function formatCurrencyBDT(amount: number): string {
@@ -16,9 +30,41 @@ export function formatCurrencyBDT(amount: number): string {
 export function formatDateBn(dateInput: string | Date): string {
   const date = dateInput instanceof Date ? dateInput : new Date(dateInput);
   if (Number.isNaN(date.getTime())) return String(dateInput);
-  const months = [
-    'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
-    'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর',
-  ];
-  return `${toBanglaNumber(date.getDate())} ${months[date.getMonth()]} ${toBanglaNumber(date.getFullYear())}`;
+  return `${toBanglaNumber(date.getDate())} ${BANGLA_MONTHS[date.getMonth()]} ${toBanglaNumber(date.getFullYear())}`;
+}
+
+export function formatSafeDateBn(
+  raw?: string | Date | null,
+  withTime = false,
+  fallback = 'সাম্প্রতিক'
+): string {
+  if (!raw) return fallback;
+  const parsed = raw instanceof Date ? raw : new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return typeof raw === 'string' ? raw : fallback;
+  return parsed.toLocaleDateString('bn-BD', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    ...(withTime ? { hour: '2-digit', minute: '2-digit' } : {}),
+  });
+}
+
+export function normalizeBdPhone(raw: string): string {
+  return toEnDigits(raw.trim())
+    .replace(/\D/g, '')
+    .replace(/^880/, '0')
+    .replace(/^88/, '');
+}
+
+export function isValidBdPhone(raw: string): boolean {
+  return /^01[3-9]\d{8}$/.test(normalizeBdPhone(raw));
+}
+
+export function getAuthHeaders(): Record<string, string> {
+  const headers: Record<string, string> = {};
+  if (typeof window !== 'undefined') {
+    const token = localStorage.getItem('cs_access_token') || localStorage.getItem('accessToken');
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+  }
+  return headers;
 }

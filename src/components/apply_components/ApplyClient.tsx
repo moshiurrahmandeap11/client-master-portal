@@ -2,6 +2,7 @@
 
 
 import { showAlert } from '@/lib/sweetalert';
+import { toEnDigits } from '@/lib/utils';
 import React, { useState, useEffect, useMemo, useRef, useLayoutEffect, useCallback, Suspense } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -278,7 +279,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
   const toSafeFee = (v: unknown, fallback = 0): number => {
     if (typeof v === 'number') return Number.isFinite(v) ? v : fallback;
     if (typeof v === 'string') {
-      const en = v.replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d))).replace(/[^\d.-]/g, '');
+      const en = toEnDigits(v).replace(/[^\d.-]/g, '');
       const n = Number(en);
       return en !== '' && Number.isFinite(n) ? n : fallback;
     }

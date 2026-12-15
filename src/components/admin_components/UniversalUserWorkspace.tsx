@@ -4,6 +4,9 @@
 import { showAlert, showConfirm } from '@/lib/sweetalert';
 import UsernameAvailabilityInput from '@/components/shared/UsernameAvailabilityInput';
 import CareerPreferencesSection from '@/components/shared/CareerPreferencesSection';
+import AddressLocationFields from '@/components/shared/AddressLocationFields';
+import EducationFormFields from '@/components/shared/EducationFormFields';
+import { QUOTA_SELECT_OPTIONS } from '@/constants';
 import { useUrlTab } from '@/hooks/useUrlTab';
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
@@ -57,6 +60,10 @@ import {
   BD_DIVISIONS_EN,
   BD_DIVISIONS_MAP,
   BD_EDUCATION_BOARDS,
+  EDUCATION_LEVEL_OPTIONS,
+  GENDER_OPTIONS,
+  MARITAL_STATUS_OPTIONS,
+  RESULT_TYPE_OPTIONS,
   getDistrictsForDivision,
   getDivisionForDistrict,
   getUpazilasForDistrict,
@@ -65,7 +72,7 @@ import {
 } from '@/constants';
 import FluidTabBar from './layout/FluidTabBar';
 import { CustomSelect } from '@/components/ui/Select';
-import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { toBanglaNumber } from '@/lib/utils';
 import { fetchAdmin } from '@/lib/axios';
 
 const formatFileSize = (size: any): string => {
@@ -88,17 +95,6 @@ const formatSafeDate = (val: any, withTime = false): string => {
   }
   return withTime ? d.toLocaleString('bn-BD') : d.toLocaleDateString('bn-BD');
 };
-
-const EDUCATION_LEVEL_OPTIONS = [
-  { value: 'জেএসসি (JSC) / জেডিসি (JDC)', label: 'জেএসসি (JSC) / জেডিসি (JDC) / ৮ম শ্রেণি' },
-  { value: 'মাধ্যমিক (SSC)', label: 'মাধ্যমিক (SSC) / দাখিল' },
-  { value: 'উচ্চ মাধ্যমিক (HSC)', label: 'উচ্চ মাধ্যমিক (HSC) / আলিম' },
-  { value: 'ডিপ্লোমা ইন ইঞ্জিনিয়ারিং', label: 'ডিপ্লোমা ইন ইঞ্জিনিয়ারিং / কারিগরি / মেডিকেল' },
-  { value: 'ডিগ্রি (পাস কোর্স)', label: 'ডিগ্রি (পাস কোর্স) - ৩ বছর মেয়াদী' },
-  { value: 'স্নাতক (অনার্স)', label: 'স্নাতক (অনার্স) / সমমান - ৪ বছর মেয়াদী' },
-  { value: 'স্নাতকোত্তর (মাস্টার্স)', label: 'স্নাতকোত্তর (মাস্টার্স) / কামিল' },
-  { value: 'উচ্চতর গবেষণা (এমফিল / পিএইচডি)', label: 'উচ্চতর গবেষণা (এমফিল / পিএইচডি)' },
-];
 
 const normalizeEduLevel = (raw?: string): string => {
   const val = String(raw || '').trim();
@@ -158,24 +154,12 @@ const normalizeEducationRecord = (edu: any): EducationRecord => {
   };
 };
 
-const QUOTA_OPTIONS = [
-  { value: 'none', label: 'সাধারণ প্রার্থী (কোনো কোটা প্রযোজ্য নয়)' },
-  { value: 'freedom_fighter', label: 'বীর মুক্তিযোদ্ধা / শহীদ মুক্তিযোদ্ধার সন্তান কোটা' },
-  { value: 'disabled', label: 'শারীরিক প্রতিবন্ধী প্রার্থী কোটা' },
-  { value: 'tribal', label: 'ক্ষুদ্র নৃ-গোষ্ঠী / আদিবাসী কোটা' },
-  { value: 'ansar', label: 'আনসার ও গ্রাম প্রতিরক্ষা বাহিনী (Ansar & VDP) কোটা' },
-  { value: 'orphan', label: 'এতিম ও সমাজসেবা অধিদপ্তর নিবন্ধিত নিবাসী কোটা' },
-  { value: 'departmental', label: 'বিভাগীয় প্রার্থী কোটা (Departmental Quota — ৩৫ বছর)' },
-  { value: 'ward', label: 'পোষ্য কোটা (Ward Quota)' },
-  { value: 'other', label: 'অন্যান্য / কাস্টম কোটা (Custom Quota)' },
-];
-
 const normalizeQuotaValue = (q?: string | null): string => {
   const raw = String(q || 'none').trim();
   const val = raw.toLowerCase();
   if (!val || val === 'none') return 'none';
   if (val === 'ethnic_minority') return 'tribal';
-  if (QUOTA_OPTIONS.some((o) => o.value === val)) return val;
+  if (QUOTA_SELECT_OPTIONS.some((o) => o.value === val)) return val;
   return 'other';
 };
 
@@ -185,7 +169,7 @@ const getQuotaLabel = (q?: string | null): string => {
   if (norm === 'other' && raw && raw.toLowerCase() !== 'other') {
     return raw;
   }
-  return QUOTA_OPTIONS.find((o) => o.value === norm)?.label || 'সাধারণ প্রার্থী (কোনো কোটা প্রযোজ্য নয়)';
+  return QUOTA_SELECT_OPTIONS.find((o) => o.value === norm)?.label || 'সাধারণ প্রার্থী (কোনো কোটা প্রযোজ্য নয়)';
 };
 
 const getEntryLabel = (entry: any): string => {
@@ -995,10 +979,7 @@ export default function UniversalUserWorkspace({
                     <CustomSelect
                       value={formData.gender || 'male'}
                       onChange={(val: string) => updateField('gender', val)}
-                      options={[
-                        { value: 'male', label: 'পুরুষ (Male)' },
-                        { value: 'female', label: 'নারী (Female)' }
-                      ]}
+                      options={[...GENDER_OPTIONS]}
                     />
                   </div>
                   <div>
@@ -1006,118 +987,49 @@ export default function UniversalUserWorkspace({
                     <CustomSelect
                       value={formData.maritalStatus || 'single'}
                       onChange={(val: string) => updateField('maritalStatus', val)}
-                      options={[
-                        { value: 'single', label: 'অবিবাহিত (Single)' },
-                        { value: 'married', label: 'বিবাহিত (Married)' },
-                        { value: 'other', label: 'অন্যান্য' }
-                      ]}
+                      options={[...MARITAL_STATUS_OPTIONS]}
                     />
                   </div>
                 </div>
 
-                {(() => {
-                  const resolvedDistrict =
-                    normalizeToEnglishDistrict(formData.district || '') || 'DHAKA';
-                  const resolvedDivision =
-                    normalizeToEnglishDivision(
-                      formData.division || getDivisionForDistrict(resolvedDistrict) || 'DHAKA',
-                    ) || 'DHAKA';
-                  const divisionDistricts = getDistrictsForDivision(resolvedDivision);
-                  const districtUpazilas = getUpazilasForDistrict(resolvedDistrict);
-                  const currentUpazila = String((formData as any).upazila || '').trim().toUpperCase();
-                  const resolvedUpazila = districtUpazilas.includes(currentUpazila)
-                    ? currentUpazila
-                    : (districtUpazilas[0] || '');
+                <AddressLocationFields
+                  division={formData.division || ''}
+                  district={formData.district || ''}
+                  upazila={(formData as any).upazila || ''}
+                  onLocationChange={({ division, district, upazila }) => {
+                    setFormData((prev) => ({
+                      ...prev,
+                      division,
+                      district,
+                      upazila,
+                    } as any));
+                  }}
+                />
 
-                  return (
-                    <>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div>
-                          <label className="text-xs font-bold text-slate-700 block mb-1">বিভাগ (Division — English)</label>
-                          <CustomSelect
-                            value={resolvedDivision}
-                            onChange={(val: string) => {
-                              const nextDistricts = getDistrictsForDivision(val);
-                              const keepDistrict = nextDistricts.some((d) => d.en === resolvedDistrict)
-                                ? resolvedDistrict
-                                : (nextDistricts[0]?.en || resolvedDistrict);
-                              const nextUpazilas = getUpazilasForDistrict(keepDistrict);
-                              const keepUpazila = nextUpazilas.includes(resolvedUpazila)
-                                ? resolvedUpazila
-                                : (nextUpazilas[0] || '');
-                              setFormData((prev) => ({
-                                ...prev,
-                                division: val,
-                                district: keepDistrict,
-                                upazila: keepUpazila,
-                              } as any));
-                            }}
-                            options={BD_DIVISIONS_EN.map((div) => ({
-                              value: div,
-                              label: `${div} (${BD_DIVISIONS_MAP[div]?.bn || div})`,
-                            }))}
-                          />
-                        </div>
-                        <div>
-                          <label className="text-xs font-bold text-slate-700 block mb-1">নিজ জেলা (District — English)</label>
-                          <CustomSelect
-                            value={resolvedDistrict}
-                            onChange={(val: string) => {
-                              const matchedDiv = getDivisionForDistrict(val) || resolvedDivision;
-                              const nextUpazilas = getUpazilasForDistrict(val);
-                              const keepUpazila = nextUpazilas.includes(resolvedUpazila)
-                                ? resolvedUpazila
-                                : (nextUpazilas[0] || '');
-                              setFormData((prev) => ({
-                                ...prev,
-                                district: val,
-                                division: matchedDiv,
-                                upazila: keepUpazila,
-                              } as any));
-                            }}
-                            options={divisionDistricts.map((d) => ({
-                              value: d.en,
-                              label: `${d.en} (${d.bn})`,
-                            }))}
-                          />
-                        </div>
-                        <div>
-                          <label className="text-xs font-bold text-slate-700 block mb-1">বিশেষ কোটা (Quota)</label>
-                          <CustomSelect
-                            value={normalizeQuotaValue(formData.quota)}
-                            onChange={(val: string) => updateField('quota', val)}
-                            options={QUOTA_OPTIONS}
-                          />
-                          {normalizeQuotaValue(formData.quota) === 'other' && (
-                            <input
-                              type="text"
-                              value={formData.quota && String(formData.quota) !== 'other' ? formData.quota : ''}
-                              onChange={(e) => updateField('quota', e.target.value || 'other')}
-                              placeholder="কাস্টম কোটার নাম লিখুন..."
-                              className="mt-2 w-full px-3 py-1.5 text-xs rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
-                            />
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div>
-                          <label className="text-xs font-bold text-slate-700 block mb-1">উপজেলা / থানা (Upazila / Thana — English)</label>
-                          <CustomSelect
-                            value={resolvedUpazila}
-                            onChange={(val: string) => updateField('upazila' as any, val)}
-                            options={districtUpazilas.map((u) => ({
-                              value: u,
-                              label: u,
-                            }))}
-                          />
-                        </div>
-                        <div>
-                          <label className="text-xs font-bold text-slate-700 block mb-1">ডাকঘর (Post Office)</label>
-                          <input
-                            type="text"
-                            value={(formData as any).postOffice || ''}
-                            onChange={(e) => updateField('postOffice' as any, e.target.value.toUpperCase())}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">বিশেষ কোটা (Quota)</label>
+                    <CustomSelect
+                      value={normalizeQuotaValue(formData.quota)}
+                      onChange={(val: string) => updateField('quota', val)}
+                      options={QUOTA_SELECT_OPTIONS}
+                    />
+                    {normalizeQuotaValue(formData.quota) === 'other' && (
+                      <input
+                        type="text"
+                        value={formData.quota && String(formData.quota) !== 'other' ? formData.quota : ''}
+                        onChange={(e) => updateField('quota', e.target.value || 'other')}
+                        placeholder="কাস্টম কোটার নাম লিখুন..."
+                        className="mt-2 w-full px-3 py-1.5 text-xs rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
+                      />
+                    )}
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">ডাকঘর (Post Office)</label>
+                    <input
+                      type="text"
+                      value={(formData as any).postOffice || ''}
+                      onChange={(e) => updateField('postOffice' as any, e.target.value.toUpperCase())}
                             placeholder="যেমন: MIRPUR"
                             className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none uppercase font-mono"
                           />
@@ -1133,9 +1045,6 @@ export default function UniversalUserWorkspace({
                           />
                         </div>
                       </div>
-                    </>
-                  );
-                })()}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
@@ -1292,156 +1201,10 @@ export default function UniversalUserWorkspace({
                       </button>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                      <div className="sm:col-span-2">
-                        <div className="flex items-center justify-between mb-1">
-                          <label className="font-bold text-slate-700">পর্যায় (Level) *</label>
-                          <button
-                            type="button"
-                            onClick={() => setEduCustomLevelMode(!eduCustomLevelMode)}
-                            className="text-[11px] text-slate-600 hover:text-slate-900 hover:underline font-semibold cursor-pointer"
-                          >
-                            {eduCustomLevelMode ? 'তালিকা থেকে বাছুন' : 'কাস্টম পর্যায় লিখুন'}
-                          </button>
-                        </div>
-                        {eduCustomLevelMode ? (
-                          <input
-                            type="text"
-                            value={tempEdu.level || ''}
-                            onChange={(e) => setTempEdu({ ...tempEdu, level: e.target.value })}
-                            placeholder="যেমন: ও-লেভেল, এ-লেভেল, ডিপ্লোমা ইন নার্সিং..."
-                            className="w-full px-3 py-2 bg-white rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
-                          />
-                        ) : (
-                          <CustomSelect
-                            value={tempEdu.level || 'স্নাতক (অনার্স)'}
-                            onChange={(val: string) => {
-                              if (val === '__custom__') {
-                                setEduCustomLevelMode(true);
-                                setTempEdu({ ...tempEdu, level: '' });
-                              } else {
-                                setTempEdu({ ...tempEdu, level: val });
-                              }
-                            }}
-                            options={[
-                              ...EDUCATION_LEVEL_OPTIONS,
-                              { value: '__custom__', label: 'অন্যান্য / কাস্টম শিক্ষাগত পর্যায় লিখুন...' },
-                            ]}
-                          />
-                        )}
-                      </div>
-                      <div className="sm:col-span-2">
-                        <label className="font-bold text-slate-700 block mb-1">ডিগ্রির নাম ও বিষয় (যেমন: বিএসসি ইন সিএসই) *</label>
-                        <input
-                          type="text"
-                          value={tempEdu.degree || ''}
-                          onChange={(e) => setTempEdu({ ...tempEdu, degree: e.target.value })}
-                          placeholder="যেমন: বিএসসি ইন কম্পিউটার সায়েন্স"
-                          className="w-full px-3 py-2 bg-white rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
-                        />
-                      </div>
-                      <div>
-                        <div className="flex items-center justify-between mb-1">
-                          <label className="font-bold text-slate-700">বোর্ড (Board)</label>
-                          <button
-                            type="button"
-                            onClick={() => setEduCustomBoardMode(!eduCustomBoardMode)}
-                            className="text-[10px] text-slate-600 hover:text-slate-900 hover:underline font-semibold cursor-pointer"
-                          >
-                            {eduCustomBoardMode ? 'তালিকা থেকে বাছুন' : 'কাস্টম বোর্ড'}
-                          </button>
-                        </div>
-                        {eduCustomBoardMode ? (
-                          <input
-                            type="text"
-                            value={tempEdu.board || ''}
-                            onChange={(e) => setTempEdu({ ...tempEdu, board: e.target.value })}
-                            placeholder="যেমন: ঢাকা বোর্ড, কারিগরি বোর্ড"
-                            className="w-full px-3 py-2 bg-white rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
-                          />
-                        ) : (
-                          <CustomSelect
-                            value={tempEdu.board || ''}
-                            onChange={(val: string) => {
-                              if (val === '__custom__') {
-                                setEduCustomBoardMode(true);
-                                setTempEdu({ ...tempEdu, board: '' });
-                              } else {
-                                setTempEdu({ ...tempEdu, board: val });
-                              }
-                            }}
-                            options={[
-                              ...BD_EDUCATION_BOARDS,
-                              { value: '__custom__', label: 'অন্যান্য / কাস্টম বোর্ড লিখুন...' },
-                            ]}
-                          />
-                        )}
-                      </div>
-                      <div>
-                        <label className="font-bold text-slate-700 block mb-1">বিশ্ববিদ্যালয় / প্রতিষ্ঠান (University / Institute)</label>
-                        <input
-                          type="text"
-                          value={tempEdu.university || ''}
-                          onChange={(e) => setTempEdu({ ...tempEdu, university: e.target.value })}
-                          placeholder="যেমন: ঢাকা বিশ্ববিদ্যালয়"
-                          className="w-full px-3 py-2 bg-white rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
-                        />
-                      </div>
-                      <div>
-                        <label className="font-bold text-slate-700 block mb-1">পাসের সন (Passing Year)</label>
-                        <input
-                          type="text"
-                          value={tempEdu.year || ''}
-                          onChange={(e) => setTempEdu({ ...tempEdu, year: e.target.value })}
-                          placeholder="যেমন: 2024"
-                          className="w-full px-3 py-2 bg-white rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
-                        />
-                      </div>
-                      <div>
-                        <label className="font-bold text-slate-700 block mb-1">ফলাফলের ধরন (Result Type)</label>
-                        <CustomSelect
-                          value={tempEdu.resultType || 'CGPA'}
-                          onChange={(val: string) => setTempEdu({ ...tempEdu, resultType: val as any })}
-                          options={[
-                            { value: 'CGPA', label: 'CGPA (আউট অফ ৪.০)' },
-                            { value: 'GPA', label: 'GPA (আউট অফ ৫.০)' },
-                            { value: 'DIVISION', label: '১ম / ২য় / ৩য় বিভাগ' },
-                            { value: 'CLASS', label: '১ম / ২য় শ্রেণি' },
-                            { value: 'PASS_FAIL', label: 'পাস / উত্তীর্ণ' }
-                          ]}
-                        />
-                      </div>
-                      <div>
-                        <label className="font-bold text-slate-700 block mb-1">ফলাফল / পয়েন্ট (Result) *</label>
-                        <input
-                          type="text"
-                          value={tempEdu.result || ''}
-                          onChange={(e) => setTempEdu({ ...tempEdu, result: e.target.value })}
-                          placeholder="যেমন: 3.75"
-                          className="w-full px-3 py-2 bg-white rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
-                        />
-                      </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        <div>
-                          <label className="font-bold text-slate-700 block mb-1">রোল নম্বর</label>
-                          <input
-                            type="text"
-                            value={tempEdu.roll || ''}
-                            onChange={(e) => setTempEdu({ ...tempEdu, roll: e.target.value })}
-                            className="w-full px-3 py-2 bg-white rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
-                          />
-                        </div>
-                        <div>
-                          <label className="font-bold text-slate-700 block mb-1">রেজিস্ট্রেশন</label>
-                          <input
-                            type="text"
-                            value={tempEdu.reg || ''}
-                            onChange={(e) => setTempEdu({ ...tempEdu, reg: e.target.value })}
-                            className="w-full px-3 py-2 bg-white rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
-                          />
-                        </div>
-                      </div>
-                    </div>
+                    <EducationFormFields
+                      value={tempEdu}
+                      onChange={(next) => setTempEdu((prev) => ({ ...prev, ...next } as any))}
+                    />
 
                     <div className="pt-2 border-t border-slate-200/80 flex justify-end gap-2">
                       <button

@@ -24,7 +24,7 @@ import {
 import { ApplicationRequest, JobCircular, WalletTransaction } from '@/types';
 import { getAdminHeaders } from '@/lib/axios';
 import { CustomSelect } from '@/components/ui/Select';
-import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { toBanglaNumber } from '@/lib/utils';
 
 interface FinancialTransactionsLedgerProps {
   activeTab?: string;

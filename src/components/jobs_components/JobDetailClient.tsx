@@ -7,7 +7,8 @@ import ReportJobModal from '@/components/jobs_components/ReportJobModal';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { CustomSelect } from '@/components/ui/Select';
-import { BANGLA_MONTHS, BANGLA_MONTH_OPTIONS } from '@/constants';
+import { BANGLA_MONTHS, BANGLA_MONTH_OPTIONS, QUOTA_AGE_CHECK_OPTIONS } from '@/constants';
+import { toEnDigits } from '@/lib/utils';
 import { useParams, useRouter } from 'next/navigation';
 import { 
   Building2, 
@@ -452,7 +453,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
       if (!isNaN(d.getTime())) return d;
     } catch {}
 
-    const normalized = dateStr.replace(/[০-৯]/g, d => '0123456789'['০১২৩৪৫৬৭৮৯'.indexOf(d)]);
+    const normalized = toEnDigits(dateStr);
     const bnMonths = BANGLA_MONTHS;
     const enMonths = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
     
@@ -1449,11 +1450,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                           <CustomSelect
                             value={selectedQuota}
                             onChange={(val) => setSelectedQuota(val as any)}
-                            options={[
-                              { value: 'general', label: 'সাধারণ (১৮-৩০ বছর)' },
-                              { value: 'freedom_fighter', label: 'মুক্তিযোদ্ধা (৩২ বছর)' },
-                              { value: 'disabled', label: 'প্রতিবন্ধী (৩২ বছর)' },
-                            ]}
+                            options={[...QUOTA_AGE_CHECK_OPTIONS]}
                             buttonClassName="h-10 rounded-xl bg-slate-50 border-slate-300 text-slate-900 font-semibold text-sm"
                           />
                         </div>

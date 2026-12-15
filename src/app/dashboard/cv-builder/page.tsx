@@ -27,7 +27,7 @@ import { useCandidateData } from '@/components/shared/CandidateDataProvider';
 import { fetchWithAuth } from '@/lib/axios';
 import { storage } from '@/lib/store';
 import { showError, showSuccess } from '@/lib/sweetalert';
-import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { toBanglaNumber } from '@/lib/utils';
 
 export default function CvBuilderPage() {
   const { profile, documents, loading, refresh } = useCandidateData();

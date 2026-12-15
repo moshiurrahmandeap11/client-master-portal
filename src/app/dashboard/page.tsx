@@ -1,5 +1,6 @@
 'use client';
 import { fetchPublicJobs } from '@/services/jobs.service';
+import { BANGLA_MONTHS } from '@/constants';
 
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
@@ -24,21 +25,12 @@ import {
 } from 'lucide-react';
 import { storage } from '@/lib/store';
 import { fetchWithAuth } from '@/lib/axios';
-import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { formatSafeDateBn, toBanglaNumber } from '@/lib/utils';
 import { useCandidateCalendar } from '@/hooks/usePlatformQueries';
 import { CandidateProfile, JobCircular, ApplicationRequest, NotificationItem, CandidateDocument } from '@/types';
 import { emptyCandidateProfile as mockUserProfile } from '@/data/candidateDefaults';
 
-function formatNoticeDateBn(raw?: string): string {
-  if (!raw) return 'সাম্প্রতিক';
-  const parsed = new Date(raw);
-  if (Number.isNaN(parsed.getTime())) return raw;
-  return parsed.toLocaleDateString('bn-BD', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
+const formatNoticeDateBn = (raw?: string): string => formatSafeDateBn(raw, false);
 
 export default function DashboardOverview() {
   const { data: liveCalendar } = useCandidateCalendar();
@@ -173,7 +165,7 @@ export default function DashboardOverview() {
 
   // Upcoming exams from live calendar API (/api/exams/calendar)
   const upcomingExams = useMemo(() => {
-    const banglaMonths = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+    const banglaMonths = BANGLA_MONTHS;
     const now = Date.now();
     const serverEvents = Array.isArray(liveCalendar?.events) ? liveCalendar.events : [];
 

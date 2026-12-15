@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 
 import { fetchAdmin } from '@/lib/axios';
-import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { toBanglaNumber } from '@/lib/utils';
 
 export default function CentralAutomationManager() {
   const [tasks, setTasks] = useState<any[]>([]);

@@ -26,3 +26,22 @@ export const EDUCATION_LEVEL_FILTER_OPTIONS = [
   { value: 'স্নাতকোত্তর', label: 'স্নাতকোত্তর / মাস্টার্স' },
   { value: 'ডিপ্লোমা', label: 'ডিপ্লোমা ইঞ্জিনিয়ারিং' },
 ] as const;
+
+export const EDUCATION_LEVEL_OPTIONS = [
+  { value: 'জেএসসি (JSC) / জেডিসি (JDC)', label: 'জেএসসি (JSC) / জেডিসি (JDC) / ৮ম শ্রেণি' },
+  { value: 'মাধ্যমিক (SSC)', label: 'মাধ্যমিক (SSC) / দাখিল' },
+  { value: 'উচ্চ মাধ্যমিক (HSC)', label: 'উচ্চ মাধ্যমিক (HSC) / আলিম' },
+  { value: 'ডিপ্লোমা ইন ইঞ্জিনিয়ারিং', label: 'ডিপ্লোমা ইন ইঞ্জিনিয়ারিং / কারিগরি / মেডিকেল' },
+  { value: 'ডিগ্রি (পাস কোর্স)', label: 'ডিগ্রি (পাস কোর্স) - ৩ বছর মেয়াদী' },
+  { value: 'স্নাতক (অনার্স)', label: 'স্নাতক (অনার্স) / সমমান - ৪ বছর মেয়াদী' },
+  { value: 'স্নাতকোত্তর (মাস্টার্স)', label: 'স্নাতকোত্তর (মাস্টার্স) / কামিল' },
+  { value: 'উচ্চতর গবেষণা (এমফিল / পিএইচডি)', label: 'উচ্চতর গবেষণা (এমফিল / পিএইচডি)' },
+] as const;
+
+export const RESULT_TYPE_OPTIONS = [
+  { value: 'CGPA', label: 'CGPA (আউট অফ ৪.০)' },
+  { value: 'GPA', label: 'GPA (আউট অফ ৫.০)' },
+  { value: 'DIVISION', label: '১ম / ২য় / ৩য় বিভাগ' },
+  { value: 'CLASS', label: '১ম / ২য় শ্রেণি' },
+  { value: 'PASS_FAIL', label: 'পাস / উত্তীর্ণ' },
+] as const;

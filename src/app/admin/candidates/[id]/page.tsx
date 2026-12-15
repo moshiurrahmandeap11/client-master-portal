@@ -11,7 +11,7 @@ export default function AdminCandidateDetailPage() {
 
   return (
     <div className="min-h-screen bg-slate-50/70">
-      <div className="w-full max-w-7xl mx-auto p-2.5 sm:p-4 lg:p-6">
+      <div className="w-full lg:w-10/12 mx-auto p-2.5 sm:p-4 lg:p-6">
         <UniversalUserWorkspace
           isOpen={true}
           candidateId={candidateId}

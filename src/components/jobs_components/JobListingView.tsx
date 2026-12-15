@@ -208,6 +208,32 @@ function JobListingViewContent({
     );
   };
 
+  const isNonGovtPage = new Set([
+    'private',
+    'ngo',
+    'it',
+    'marketing',
+    'accounting',
+    'internship',
+    'part-time',
+    'tutoring',
+    'international',
+  ]).has(String(filterType || '').toLowerCase());
+
+  const NON_GOVT_EXCLUDED_SLUGS = new Set([
+    'govt',
+    'government',
+    'government-jobs',
+    'bcs',
+    'ministry',
+    'directorate',
+    'autonomous',
+    'defense',
+    'railway',
+    'psc',
+    'bpsc',
+  ]);
+
   const dynamicCategoryOptions = useMemo(() => {
     const defaults =
       filterType === 'govt'
@@ -223,14 +249,31 @@ function JobListingViewContent({
             { value: 'health', label: 'স্বাস্থ্য ও চিকিৎসা' },
             { value: 'engineer', label: 'প্রকৌশল ও কারিগরি' },
           ]
+        : isNonGovtPage
+        ? [
+            { value: 'private', label: 'বেসরকারি ও কর্পোরেট' },
+            { value: 'it', label: 'আইটি ও সফটওয়্যার' },
+            { value: 'bank', label: 'বেসরকারি ব্যাংক ও আর্থিক' },
+            { value: 'ngo', label: 'এনজিও ও উন্নয়ন' },
+            { value: 'marketing', label: 'মার্কেটিং ও সেলস' },
+            { value: 'accounting', label: 'অ্যাকাউন্টিং ও ফিন্যান্স' },
+            { value: 'engineer', label: 'প্রকৌশল ও কারিগরি' },
+            { value: 'health', label: 'স্বাস্থ্য ও চিকিৎসা' },
+            { value: 'teacher', label: 'বেসরকারি শিক্ষক নিয়োগ' },
+            { value: 'internship', label: 'ইন্টার্নশিপ' },
+            { value: 'part-time', label: 'পার্ট-টাইম' },
+            { value: 'international', label: 'বিদেশি ও আন্তর্জাতিক' },
+          ]
         : [
             { value: 'govt', label: 'সরকারি চাকরি' },
-            { value: 'company', label: 'কোম্পানি ও স্বায়ত্তশাসিত' },
-            { value: 'defense', label: 'প্রতিরক্ষা ও পুলিশ' },
+            { value: 'private', label: 'বেসরকারি ও কর্পোরেট' },
             { value: 'bank', label: 'ব্যাংক ও আর্থিক' },
+            { value: 'it', label: 'আইটি ও সফটওয়্যার' },
+            { value: 'ngo', label: 'এনজিও ও উন্নয়ন' },
             { value: 'health', label: 'স্বাস্থ্য ও চিকিৎসা' },
             { value: 'engineer', label: 'প্রকৌশল ও টেকনিক্যাল' },
             { value: 'teacher', label: 'শিক্ষক নিয়োগ' },
+            { value: 'defense', label: 'প্রতিরক্ষা ও পুলিশ' },
             { value: 'railway', label: 'বাংলাদেশ রেলওয়ে' },
           ];
 
@@ -266,8 +309,31 @@ function JobListingViewContent({
       return govtOnly.length > 0 ? govtOnly : defaults;
     }
 
+    if (isNonGovtPage) {
+      const nonGovtOnly = mapped.filter((opt) => {
+        const slugLower = opt.value.toLowerCase();
+        const labelN = normalizeBangla(opt.label);
+        if (NON_GOVT_EXCLUDED_SLUGS.has(slugLower)) return false;
+        if (
+          labelN.includes('সরকারি') ||
+          labelN.includes('বিসিএস') ||
+          labelN.includes('মন্ত্রণালয়') ||
+          labelN.includes('অধিদপ্তর') ||
+          labelN.includes('পরিদপ্তর') ||
+          labelN.includes('স্বায়ত্তশাসিত') ||
+          labelN.includes('প্রতিরক্ষা') ||
+          labelN.includes('রেলওয়ে') ||
+          labelN.includes('ক্যাডার')
+        ) {
+          return false;
+        }
+        return true;
+      });
+      return nonGovtOnly.length > 0 ? nonGovtOnly : defaults;
+    }
+
     return mapped;
-  }, [liveCategories, filterType]);
+  }, [liveCategories, filterType, isNonGovtPage]);
 
   // Filter jobs based on filterType and active interactive selectors
   const filteredJobs = useMemo(() => {
@@ -998,7 +1064,7 @@ function JobListingViewContent({
         </div>
 
         {/* Multi-Level Filter Controls (Category, Grade, District, Salary) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-3 border-t border-slate-100 text-xs">
+        <div className={`grid grid-cols-1 sm:grid-cols-2 ${isNonGovtPage ? 'lg:grid-cols-3' : 'lg:grid-cols-4'} gap-2.5 pt-3 border-t border-slate-100 text-xs`}>
           {/* 1. Category */}
           <div>
             <label className="text-[11px] font-bold text-slate-600 mb-1 flex items-center gap-1">
@@ -1009,42 +1075,44 @@ function JobListingViewContent({
               value={selectedCategory}
               onChange={(val) => setSelectedCategory(val)}
               options={[
-                { value: 'all', label: filterType === 'govt' ? 'সকল সরকারি ক্যাটাগরি' : 'সকল ক্যাটাগরি' },
+                { value: 'all', label: filterType === 'govt' ? 'সকল সরকারি ক্যাটাগরি' : isNonGovtPage ? 'সকল বেসরকারি ক্যাটাগরি' : 'সকল ক্যাটাগরি' },
                 ...dynamicCategoryOptions,
               ]}
               buttonClassName="h-9 rounded-xl bg-slate-50 border-slate-200 text-xs font-semibold text-slate-700"
             />
           </div>
 
-          {/* 2. Grade */}
-          <div>
-            <label className="text-[11px] font-bold text-slate-600 mb-1 flex items-center gap-1">
-              <Award className="w-3 h-3 text-emerald-600" />
-              <span>{filterType === 'govt' ? 'সরকারি বেতন স্কেল গ্রেড' : 'বেতন স্কেল গ্রেড'}</span>
-            </label>
-            <CustomSelect
-              value={selectedGrade}
-              onChange={(val) => setSelectedGrade(val)}
-              options={
-                filterType === 'govt'
-                  ? [
-                      { value: 'all', label: 'সকল সরকারি গ্রেড' },
-                      { value: '৯ম গ্রেড', label: '৯ম গ্রেড (১ম শ্রেণি)' },
-                      { value: '১০ম গ্রেড', label: '১০ম গ্রেড (২য় শ্রেণি)' },
-                      { value: '১১তম - ১৬তম', label: '১১তম - ১৬তম গ্রেড (৩য় শ্রেণি)' },
-                      { value: '১৭তম - ২০তম', label: '১৭তম - ২০তম গ্রেড (৪র্থ শ্রেণি)' },
-                    ]
-                  : [
-                      { value: 'all', label: 'সকল গ্রেড' },
-                      { value: '৯ম গ্রেড', label: '৯ম গ্রেড (১ম শ্রেণি)' },
-                      { value: '১০ম গ্রেড', label: '১০ম গ্রেড (২য় শ্রেণি)' },
-                      { value: '১১তম - ১৬তম', label: '১১তম - ১৬তম গ্রেড' },
-                      { value: '১৭তম - ২০তম', label: '১৭তম - ২০তম গ্রেড' },
-                    ]
-              }
-              buttonClassName="h-9 rounded-xl bg-slate-50 border-slate-200 text-xs font-semibold text-slate-700"
-            />
-          </div>
+          {/* 2. Grade (Govt / General only — not applicable to non-govt jobs) */}
+          {!isNonGovtPage && (
+            <div>
+              <label className="text-[11px] font-bold text-slate-600 mb-1 flex items-center gap-1">
+                <Award className="w-3 h-3 text-emerald-600" />
+                <span>{filterType === 'govt' ? 'সরকারি বেতন স্কেল গ্রেড' : 'বেতন স্কেল গ্রেড'}</span>
+              </label>
+              <CustomSelect
+                value={selectedGrade}
+                onChange={(val) => setSelectedGrade(val)}
+                options={
+                  filterType === 'govt'
+                    ? [
+                        { value: 'all', label: 'সকল সরকারি গ্রেড' },
+                        { value: '৯ম গ্রেড', label: '৯ম গ্রেড (১ম শ্রেণি)' },
+                        { value: '১০ম গ্রেড', label: '১০ম গ্রেড (২য় শ্রেণি)' },
+                        { value: '১১তম - ১৬তম', label: '১১তম - ১৬তম গ্রেড (৩য় শ্রেণি)' },
+                        { value: '১৭তম - ২০তম', label: '১৭তম - ২০তম গ্রেড (৪র্থ শ্রেণি)' },
+                      ]
+                    : [
+                        { value: 'all', label: 'সকল গ্রেড' },
+                        { value: '৯ম গ্রেড', label: '৯ম গ্রেড (১ম শ্রেণি)' },
+                        { value: '১০ম গ্রেড', label: '১০ম গ্রেড (২য় শ্রেণি)' },
+                        { value: '১১তম - ১৬তম', label: '১১তম - ১৬তম গ্রেড' },
+                        { value: '১৭তম - ২০তম', label: '১৭তম - ২০তম গ্রেড' },
+                      ]
+                }
+                buttonClassName="h-9 rounded-xl bg-slate-50 border-slate-200 text-xs font-semibold text-slate-700"
+              />
+            </div>
+          )}
 
           {/* 3. District */}
           <div>
@@ -1082,7 +1150,7 @@ function JobListingViewContent({
                       { value: 'above_35k', label: '৩৫,০০০ টাকার উপরে' },
                     ]
                   : [
-                      { value: 'all', label: 'সকল বেতন স্কেল' },
+                      { value: 'all', label: isNonGovtPage ? 'সকল বেতন পরিসীমা' : 'সকল বেতন স্কেল' },
                       { value: 'under_25k', label: '২৫,০০০ টাকার নিচে' },
                       { value: '25k_50k', label: '২৫,০০০ - ৫০,০০০ টাকা' },
                       { value: 'above_35k', label: '৩৫,০০০ টাকার উপরে' },

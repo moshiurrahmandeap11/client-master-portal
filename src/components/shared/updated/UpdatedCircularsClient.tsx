@@ -20,8 +20,7 @@ import {
 } from 'lucide-react';
 import { JobCircular } from '@/types';
 import DeadlineCountdown from '@/components/shared/deadlines/DeadlineCountdown';
-
-const toBn = (n: number | string) => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[+d]);
+import { toBn } from '@/lib/utils';
 
 export interface UpdatedJobItem extends JobCircular {
   updateTypes: ('DEADLINE_EXTENDED' | 'CORRIGENDUM' | 'VACANCY_CHANGED')[];

@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { ArrowRight, Plus, Trash2, RefreshCw, Link2, CheckCircle2, AlertCircle } from 'lucide-react';
 import { getAdminHeaders } from '@/lib/axios';
 import { showConfirm } from '@/lib/sweetalert';
+import { CustomSelect } from '@/components/ui/Select';
 
 interface RedirectRule {
   id: string;
@@ -169,14 +170,15 @@ export default function RedirectsManager() {
 
           <div className="md:col-span-2 space-y-1">
             <label className="font-bold text-slate-700 block">স্ট্যাটাস কোড</label>
-            <select
-              value={statusCode}
-              onChange={(e) => setStatusCode(Number(e.target.value) === 302 ? 302 : 301)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-bold text-xs"
-            >
-              <option value={301}>301 (Permanent)</option>
-              <option value={302}>302 (Temporary)</option>
-            </select>
+            <CustomSelect
+              value={String(statusCode)}
+              onChange={(val) => setStatusCode(Number(val) === 302 ? 302 : 301)}
+              options={[
+                { value: '301', label: '301 (Permanent)' },
+                { value: '302', label: '302 (Temporary)' },
+              ]}
+              buttonClassName="h-9 rounded-xl bg-white border-slate-300 font-bold text-xs"
+            />
           </div>
 
           <div className="md:col-span-2">

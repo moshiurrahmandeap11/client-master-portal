@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
+import { CustomSelect } from '@/components/ui/Select';
 import { 
   Award, 
   FileText, 
@@ -197,20 +198,18 @@ export default function ExamResultsClient({
             <label className="text-[11px] font-bold text-slate-700 block mb-1">
               পরীক্ষা বাছাই করুন *
             </label>
-            <select
+            <CustomSelect
               value={checkerExamId}
-              onChange={(e) => {
-                setCheckerExamId(e.target.value);
+              onChange={(val) => {
+                setCheckerExamId(val);
                 setCheckerResult(null);
               }}
-              className="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 focus:ring-2 focus:ring-emerald-500 outline-none cursor-pointer"
-            >
-              {results.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.title} ({r.organization})
-                </option>
-              ))}
-            </select>
+              options={results.map((r) => ({
+                value: r.id,
+                label: `${r.title} (${r.organization})`,
+              }))}
+              buttonClassName="h-10 rounded-xl bg-slate-50 border-slate-300 text-xs font-bold text-slate-800"
+            />
           </div>
 
           <div className="sm:col-span-4">

@@ -11,7 +11,7 @@ import {
 import { CustomSelect } from '@/components/ui/Select';
 import { storage } from '@/lib/store';
 import { fetchWithAuth } from '@/lib/axios';
-import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { toBanglaNumber } from '@/lib/utils';
 import { CandidateProfile, JobCircular, CandidateDocument } from '@/types';
 
 const NON_CIRCULAR_NOTICE_REGEX =

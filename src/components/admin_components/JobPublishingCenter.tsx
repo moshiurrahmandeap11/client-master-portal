@@ -20,7 +20,7 @@ import {
 import { getAdminHeaders } from '@/lib/axios';
 import { CustomSelect } from '@/components/ui/Select';
 import FluidTabBar from './layout/FluidTabBar';
-import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { toBanglaNumber } from '@/lib/utils';
 
 export default function JobPublishingCenter() {
   const [activeTab, setActiveTab] = useState<'published' | 'queue' | 'calendar' | 'redirects' | 'audit' | 'analytics'>('published');

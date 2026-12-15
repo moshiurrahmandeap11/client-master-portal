@@ -350,7 +350,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       )}
 
       {/* Mobile Sticky Header Bar */}
-      <div className="lg:hidden bg-white/95 backdrop-blur-md text-slate-800 px-4 py-2.5 flex items-center justify-between border-b border-slate-200 z-30 shadow-xs flex-shrink-0">
+      <div className="no-print lg:hidden bg-white/95 backdrop-blur-md text-slate-800 px-4 py-2.5 flex items-center justify-between border-b border-slate-200 z-30 shadow-xs flex-shrink-0">
         <button
           onClick={() => setMobileSidebarOpen(true)}
           className="flex items-center gap-2 px-3 py-1.5 bg-slate-100/90 hover:bg-slate-200/80 text-slate-800 rounded-lg text-xs font-semibold border border-slate-200/80 transition-all cursor-pointer"
@@ -390,7 +390,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         {/* Desktop Sidebar & Mobile Drawer Navigation */}
         <aside className={`
-          fixed inset-y-0 left-0 z-[60] w-72 sm:w-80 bg-white border-r border-slate-200/90 flex flex-col transition-transform duration-300 ease-in-out shadow-2xl lg:shadow-none
+          no-print fixed inset-y-0 left-0 z-[60] w-72 sm:w-80 bg-white border-r border-slate-200/90 flex flex-col transition-transform duration-300 ease-in-out shadow-2xl lg:shadow-none
           lg:static lg:z-auto lg:w-64 xl:w-72 2xl:w-80 lg:min-w-[16rem] xl:min-w-[18rem] 2xl:min-w-[20rem] lg:h-full lg:max-h-full lg:overflow-hidden lg:flex-shrink-0
           ${mobileSidebarOpen ? 'translate-x-0 pointer-events-auto visible' : '-translate-x-full pointer-events-none invisible lg:visible lg:pointer-events-auto lg:translate-x-0'}
         `}>
@@ -437,7 +437,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                       {profile.nameBn || profile.name}
                     </h3>
                     <p className="text-[11px] text-slate-500 truncate flex items-center gap-1">
-                      <span>আইডি: {profile.id ? `#${String(profile.id).slice(0, 8).toUpperCase()}` : (profile.nid ? profile.nid.slice(0, 6) + '...' : profile.username || 'প্রার্থী')}</span>
+                      <span>{profile.username ? `@${String(profile.username).replace(/^@+/, '')}` : 'প্রার্থী'}</span>
                     </p>
                     <div className="flex items-center gap-1.5 mt-1">
                       <span className="text-[10px] font-medium text-slate-700 bg-slate-100/90 px-2 py-0.5 rounded-md border border-slate-200/60">

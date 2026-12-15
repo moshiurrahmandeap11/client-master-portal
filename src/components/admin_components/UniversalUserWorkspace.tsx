@@ -626,7 +626,7 @@ export default function UniversalUserWorkspace({
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-[11px] font-mono font-bold bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-lg border border-slate-200">
-                  ID: CS-{String(formData.id || candidateId || '').slice(0, 8).toUpperCase()}
+                  @{String(formData.username || initialData?.username || 'candidate').replace(/^@+/, '')}
                 </span>
                 <span className={`text-[11px] font-bold px-2 py-0.5 rounded-lg ${
                   formData.accountStatus === 'active' || !formData.accountStatus ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :

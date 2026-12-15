@@ -6108,7 +6108,7 @@ function AdminContent() {
                     <span>•</span>
                     <span>জেলা: <strong className="text-slate-700">{profileModalCandidate.district || 'ঢাকা'}</strong></span>
                     <span>•</span>
-                    <span className="font-mono text-slate-500">ID: {profileModalCandidate.id}</span>
+                    <span className="font-mono text-slate-500">@{(profileModalCandidate as any).username ? String((profileModalCandidate as any).username).replace(/^@+/, '') : 'candidate'}</span>
                   </div>
                 </div>
               </div>

@@ -775,7 +775,7 @@ export default function CandidateManagementHub({
                               {isVerified && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" />}
                             </div>
                             <div className="text-[11px] text-slate-500 truncate">{c.email}</div>
-                            <div className="text-[10px] text-slate-400 font-mono truncate">@{c.username || c.id}</div>
+                            <div className="text-[10px] text-slate-400 font-mono truncate">@{c.username ? String(c.username).replace(/^@+/, '') : 'candidate'}</div>
                           </div>
                         </div>
 
@@ -920,7 +920,7 @@ export default function CandidateManagementHub({
                               <div className="text-[11px] text-slate-500 truncate max-w-[200px]">{c.email}</div>
                               <div className="flex items-center gap-2 text-[10px] font-mono text-slate-500 mt-0.5">
                                 <span className="font-bold text-slate-700">{c.phone || 'ফোন নেই'}</span>
-                                <span className="text-slate-400 truncate max-w-[140px]">@{c.username || c.id}</span>
+                                <span className="text-slate-400 truncate max-w-[140px]">@{c.username ? String(c.username).replace(/^@+/, '') : 'candidate'}</span>
                               </div>
                             </div>
                           </div>
@@ -1559,7 +1559,7 @@ export default function CandidateManagementHub({
                 />
               </div>
             </div>
-            <span className="text-xs font-mono font-bold text-slate-400">আইডি: {currentCandidate.id}</span>
+            <span className="text-xs font-mono font-bold text-slate-500">@{currentCandidate.username ? String(currentCandidate.username).replace(/^@+/, '') : 'candidate'}</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

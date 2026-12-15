@@ -287,7 +287,10 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
   };
 
   const baseGovtFee = isPrivateJob ? 0 : toSafeFee(selectedPosition.govtFee ?? job?.govtFee, 200);
-  const baseServiceFee = toSafeFee(job?.serviceFee, 50);
+  const rawServiceFee = toSafeFee(job?.serviceFee, 50);
+  const baseServiceFee = isPrivateJob
+    ? Math.max(30, Math.min(50, rawServiceFee > 0 ? rawServiceFee : 50))
+    : rawServiceFee;
   const effectiveCouponDiscount = appliedSnapshot ? toSafeFee((appliedSnapshot as any).couponDiscount, 0) : 0;
   const effectiveRaffleDiscount = appliedSnapshot ? toSafeFee((appliedSnapshot as any).raffleBonusDiscount, 0) : 0;
   const snapshotTotal = appliedSnapshot
@@ -792,7 +795,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
             <div className="flex flex-wrap items-center gap-2">
               {isPrivateJob && (
                 <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                  প্রাইভেট / কর্পোরেট অ্যাসিস্টেড অ্যাপ্লাই
+                  প্রাইভেট / কর্পোরেট সার্ভিস চার্জ
                 </span>
               )}
               {(job as any)?.jobLocation && (
@@ -822,7 +825,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
             )}
             <div className="text-left md:text-right">
               <span className="text-[11px] text-slate-500 block">
-                {isPrivateJob ? 'অ্যাসিস্টেড অ্যাপ্লাই চার্জ' : 'সর্বমোট প্রদেয় ফি'}
+                {isPrivateJob ? 'সার্ভিস চার্জ' : 'সর্বমোট প্রদেয় ফি'}
               </span>
               <span className="text-xl font-black font-mono text-slate-900">৳{toBanglaNumber(totalFee)}</span>
             </div>
@@ -1036,7 +1039,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                           <div className="text-right shrink-0 border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-100">
                             <div className="text-[11px] text-slate-500">
                               {isPrivateJob
-                                ? `অ্যাসিস্টেড সার্ভিস ৳${toBanglaNumber(baseServiceFee)}`
+                                ? `সার্ভিস চার্জ ৳${toBanglaNumber(baseServiceFee)}`
                                 : `সরকারি ৳${toBanglaNumber(pGovtFee)} + সার্ভিস ৳${toBanglaNumber(baseServiceFee)}`}
                             </div>
                             <div className="text-sm font-bold text-slate-900 font-mono">
@@ -1391,7 +1394,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                   {isPrivateJob ? (
                     <div data-testid="private-assisted-fields" className="p-4 bg-indigo-50/60 border border-indigo-200 rounded-xl space-y-3 text-xs">
                       <div className="font-bold text-indigo-950">
-                        প্রাইভেট অ্যাসিস্টেড অ্যাপ্লাই (CV + Cover Letter &amp; BCC রসিদ)
+                        প্রাইভেট আবেদন — সার্ভিস চার্জ (CV + Cover Letter &amp; BCC রসিদ)
                       </div>
                       <div>
                         <label className="block font-semibold text-slate-700 mb-1">

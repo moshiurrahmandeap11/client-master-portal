@@ -383,7 +383,9 @@ export default function WalletPublicPage() {
                 {transactions.slice(0, 5).map(tx => (
                   <div key={tx.id} className="py-2.5 flex items-center justify-between text-xs">
                     <div>
-                      <div className="font-bold text-slate-800 line-clamp-1">{tx.description}</div>
+                      <div className="font-bold text-slate-800 line-clamp-1">
+                        {String(tx.description || '').replace(/৳\s*([\d,.]+)/g, (_, n) => `৳${toBanglaNumber(n)}`)}
+                      </div>
                       <div className="text-[10px] text-slate-400">TrxID: {tx.trxId}</div>
                     </div>
                     <div className="text-right">

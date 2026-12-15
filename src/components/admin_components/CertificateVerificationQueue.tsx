@@ -244,7 +244,9 @@ export default function CertificateVerificationQueue() {
                     <td className="py-3.5 pr-3">
                       <div className="font-bold text-slate-900">{item.candidateName}</div>
                       <div className="text-[11px] text-slate-500 font-mono">{item.candidatePhone}</div>
-                      <div className="text-[10px] text-slate-400">ID: {item.candidateId}</div>
+                      {(item as any).candidateUsername && (
+                        <div className="text-[10px] text-slate-400 font-mono">@{String((item as any).candidateUsername).replace(/^@+/, '')}</div>
+                      )}
                     </td>
                     <td className="py-3.5 pr-3">
                       <div className="font-semibold text-slate-800">{item.degreeOrTitle}</div>

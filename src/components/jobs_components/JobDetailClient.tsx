@@ -626,8 +626,11 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
     if (/noc|অভিজ্ঞতা|ছবি|স্বাক্ষর|ভল্ট|ডকুমেন্ট|photo|signature|vault/.test(r)) return '/dashboard/vault';
     return '/dashboard/profile?tab=personal';
   };
+  const rawPrivateServiceFee = Number(job.serviceFee);
   const privateAssistedFee =
-    Number(job.serviceFee) > 0 && Number(job.serviceFee) <= 50 ? Number(job.serviceFee) : 40;
+    Number.isFinite(rawPrivateServiceFee) && rawPrivateServiceFee > 0
+      ? Math.max(30, Math.min(50, rawPrivateServiceFee))
+      : 50;
   const externalApplyLink =
     (job as any).externalApplyUrl || resolvedOfficialLink || '#official-gazette-notice';
   const jobExperience = (job as any).experience || 'বিজ্ঞপ্তি অনুসারে';
@@ -882,10 +885,10 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                 {isPrivateJob ? (
                   <>
                     <div className="text-xl font-black text-emerald-950 leading-tight">
-                      অ্যাসিস্টেড ফি: ৳{toBn(privateAssistedFee)}
+                      সার্ভিস চার্জ: ৳{toBn(privateAssistedFee)}
                     </div>
                     <div className="text-[11px] text-slate-500">
-                      (নিজে ফ্রি আবেদন ৳০ অথবা প্রফেশনাল অ্যাসিস্টেড অ্যাপ্লাই)
+                      (নিজে ফ্রি আবেদন ৳০ অথবা চাকরি সেবার মাধ্যমে আবেদন)
                     </div>
                   </>
                 ) : (
@@ -950,7 +953,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                       href={`/apply/${job.id}?mode=assisted${selectedPosition ? `&position=${encodeURIComponent(selectedPosition.title)}` : ''}`}
                       className="w-full py-2.5 px-3 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs rounded-xl shadow-xs flex items-center justify-center gap-1.5 transition-all whitespace-nowrap"
                     >
-                      <span>চাকরি সেবা অ্যাসিস্টেড অ্যাপ্লাই (৳{toBn(privateAssistedFee)})</span>
+                      <span>চাকরি সেবার মাধ্যমে আবেদন — সার্ভিস চার্জ (৳{toBn(privateAssistedFee)})</span>
                       <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                     </Link>
                   </>
@@ -1040,18 +1043,8 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                   </div>
                 </div>
 
-                {/* Actions: 1-Click Apply if eligible, Update Profile if ineligible/incomplete, and Dropdown Toggle Button */}
+                {/* Actions: Update Profile if ineligible/incomplete, and Dropdown Toggle Button */}
                 <div className="flex flex-wrap items-center gap-2 self-start sm:self-center shrink-0 w-full sm:w-auto pt-1 sm:pt-0">
-                  {userEvaluation.status === 'eligible' && !isExpired && (
-                    <Link
-                      href={`/apply/${job.id}`}
-                      className="px-4 py-2 sm:px-5 sm:py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black rounded-xl shadow-md transition-all flex items-center justify-center gap-1.5 shrink-0"
-                    >
-                      <span>১-ক্লিকে আবেদন করুন</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </Link>
-                  )}
-
                   {needsProfileUpdate && (
                     <Link
                       href={headerFixHref}
@@ -1158,7 +1151,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
           </div>
         ) : isPrivateJob ? (
           <p className="text-[16px] text-slate-800 leading-relaxed font-normal">
-            <strong className="font-bold text-slate-950">{job.organization}</strong> সম্প্রতি ২০২৬ সালের নতুন নিয়োগ বিজ্ঞপ্তি প্রকাশ করেছে। এই সার্কুলারে <strong className="font-bold text-slate-950">{job.title}</strong> পদে মোট <strong className="font-bold text-emerald-800">{toBn(job.totalPosts)} টি শূন্যপদে</strong> জনবল নিয়োগ দেওয়া হবে। আবেদনের জন্য প্রার্থীদের ন্যূনতম <strong className="font-bold text-slate-900">{job.minEducation}</strong> যোগ্যতা এবং অভিজ্ঞতা ({jobExperience}) থাকতে হবে। কর্মস্থল: <strong className="font-bold text-slate-900">{jobWorkplace}</strong>। নির্বাচিত প্রার্থীদের <strong className="font-bold text-emerald-900">{salaryPhrase}</strong> ও প্রতিষ্ঠানের নীতিমালা অনুযায়ী অন্যান্য সুযোগ-সুবিধা প্রদান করা হবে। আগ্রহী প্রার্থীরা আগামী <strong className="font-bold text-rose-700">{formattedDeadline}</strong> তারিখের মধ্যে অফিশিয়াল পোর্টাল বা ইমেইলের মাধ্যমে সরাসরি ফ্রি আবেদন অথবা চাকরি সেবার অ্যাসিস্টেড অ্যাপ্লাইয়ের মাধ্যমে আবেদন করতে পারবেন।
+            <strong className="font-bold text-slate-950">{job.organization}</strong> সম্প্রতি ২০২৬ সালের নতুন নিয়োগ বিজ্ঞপ্তি প্রকাশ করেছে। এই সার্কুলারে <strong className="font-bold text-slate-950">{job.title}</strong> পদে মোট <strong className="font-bold text-emerald-800">{toBn(job.totalPosts)} টি শূন্যপদে</strong> জনবল নিয়োগ দেওয়া হবে। আবেদনের জন্য প্রার্থীদের ন্যূনতম <strong className="font-bold text-slate-900">{job.minEducation}</strong> যোগ্যতা এবং অভিজ্ঞতা ({jobExperience}) থাকতে হবে। কর্মস্থল: <strong className="font-bold text-slate-900">{jobWorkplace}</strong>। নির্বাচিত প্রার্থীদের <strong className="font-bold text-emerald-900">{salaryPhrase}</strong> ও প্রতিষ্ঠানের নীতিমালা অনুযায়ী অন্যান্য সুযোগ-সুবিধা প্রদান করা হবে। আগ্রহী প্রার্থীরা আগামী <strong className="font-bold text-rose-700">{formattedDeadline}</strong> তারিখের মধ্যে অফিশিয়াল পোর্টাল বা ইমেইলের মাধ্যমে সরাসরি ফ্রি আবেদন অথবা চাকরি সেবার মাধ্যমে সার্ভিস চার্জের বিনিময়ে আবেদন করতে পারবেন।
           </p>
         ) : (
           <p className="text-[16px] text-slate-800 leading-relaxed font-normal">
@@ -1250,7 +1243,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                 </th>
                 <td className="sm:w-2/3 px-4 py-2.5 sm:py-3 font-medium text-slate-900">
                   {isPrivateJob
-                    ? `নিজে সরাসরি আবেদন: ফ্রি (৳০) • চাকরি সেবা অ্যাসিস্টেড অ্যাপ্লাই: ৳${toBn(privateAssistedFee)}`
+                    ? `নিজে সরাসরি আবেদন: ফ্রি (৳০) • চাকরি সেবা সার্ভিস চার্জ: ৳${toBn(privateAssistedFee)}`
                     : hasVariableFee
                     ? `সরকারি ফি ৳${toBn(minGovtFee)} হতে ৳${toBn(maxGovtFee)} টাকা (পদভেদে) + টেলিটক/সার্ভিস চার্জ (আবেদনের ৭২ ঘণ্টার মধ্যে প্রদেয়)`
                     : `সরকারি ফি ৳${toBn(job.govtFee)} + টেলিটক/সার্ভিস চার্জ (আবেদনের ৭২ ঘণ্টার মধ্যে প্রদেয়)`}
@@ -2053,12 +2046,12 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
               answer: (
                 <span>
                   {isPrivateJob
-                    ? `প্রতিষ্ঠানের অফিশিয়াল লিংক বা ইমেইলে নিজে আবেদন করলে কোনো ফি লাগে না (৳০)। তবে আপনি চাইলে চাকরি সেবার মাধ্যমে মাত্র ৳${toBn(privateAssistedFee)} টাকায় সিভি ও কভার লেটারসহ অ্যাসিস্টেড আবেদন করাতে পারবেন।`
+                    ? `প্রতিষ্ঠানের অফিশিয়াল লিংক বা ইমেইলে নিজে আবেদন করলে কোনো ফি লাগে না (৳০)। তবে আপনি চাইলে চাকরি সেবার মাধ্যমে মাত্র ৳${toBn(privateAssistedFee)} টাকা সার্ভিস চার্জে সিভি ও কভার লেটারসহ আবেদন করাতে পারবেন।`
                     : `সরকারি পরীক্ষার ফি ৳${toBn(job.govtFee)} টাকা। আবেদনপত্র দাখিলের পর প্রাপ্ত User ID ব্যবহার করে টেলিটক প্রিপেইড সিম থেকে ৭২ ঘণ্টার মধ্যে দুটি SMS এর মাধ্যমে ফি পরিশোধ করতে হবে। চাকরি সেবার মাধ্যমে ১-ক্লিকে আবেদন করলে আমাদের টিম সরাসরি ফি প্রদান সম্পন্ন করে স্লিপ ড্যাশবোর্ডে প্রদান করে।`}
                 </span>
               ),
               rawAnswer: isPrivateJob
-                ? `নিজে আবেদন ফ্রি (৳০), এবং অ্যাসিস্টেড অ্যাপ্লাই ফি ৳${toBn(privateAssistedFee)} টাকা।`
+                ? `নিজে আবেদন ফ্রি (৳০), এবং সার্ভিস চার্জ ৳${toBn(privateAssistedFee)} টাকা।`
                 : `সরকারি পরীক্ষার ফি ৳${toBn(job.govtFee)} টাকা, যা টেলিটক সিমের মাধ্যমে ৭২ ঘণ্টার মধ্যে প্রদেয়।`
             },
             {
@@ -2207,7 +2200,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
             )}
           </div>
           <div className="text-xs sm:text-sm font-black text-slate-900 whitespace-nowrap">
-            {isPrivateJob ? 'অ্যাসিস্টেড ফি:' : 'মোট খরচ:'}{' '}
+            {isPrivateJob ? 'সার্ভিস চার্জ:' : 'মোট খরচ:'}{' '}
             <span className="text-emerald-700">
               {isPrivateJob
                 ? `৳${toBn(privateAssistedFee)}`
@@ -2252,7 +2245,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                 href={`/apply/${job.id}?mode=assisted${selectedPosition ? `&position=${encodeURIComponent(selectedPosition.title)}` : ''}`}
                 className="px-3 py-2 sm:px-3.5 sm:py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs rounded-xl shadow-xs flex items-center gap-1 flex-shrink-0 whitespace-nowrap"
               >
-                <span>অ্যাসিস্টেড</span>
+                <span>সার্ভিস চার্জ</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </>

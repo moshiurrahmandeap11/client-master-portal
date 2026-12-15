@@ -229,7 +229,7 @@ export default function SettingsPage() {
               <Phone className="w-3.5 h-3.5 text-slate-500" />
               <span className="font-black font-mono text-slate-900 text-xs">{profile?.phone || 'যুক্ত করা হয়নি'}</span>
             </div>
-            <span className="text-[10px] text-slate-500">ইউজার আইডি: {profile?.id ? `#${String(profile.id).slice(0, 8).toUpperCase()}` : 'USR-AUTO'}</span>
+            <span className="text-[10px] text-slate-500">ইউজারনেম: {profile?.username ? `@${String(profile.username).replace(/^@+/, '')}` : 'প্রার্থী'}</span>
           </div>
         </div>
       </div>

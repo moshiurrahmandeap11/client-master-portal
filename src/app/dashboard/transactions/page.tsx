@@ -350,7 +350,9 @@ export default function TransactionsPage() {
                   {tx.type === 'recharge' ? <ArrowDownLeft className="w-5 h-5" /> : <ArrowUpRight className="w-5 h-5" />}
                 </div>
                 <div className="space-y-0.5">
-                  <h4 className="font-bold text-xs sm:text-sm text-slate-900">{tx.description}</h4>
+                  <h4 className="font-bold text-xs sm:text-sm text-slate-900">
+                    {String(tx.description || '').replace(/৳\s*([\d,.]+)/g, (_, n) => `৳${toBanglaNumber(n)}`)}
+                  </h4>
                   <div className="text-[11px] text-slate-500 flex flex-wrap items-center gap-2">
                     <span className="font-mono font-bold text-slate-700">TrxID: {tx.trxId}</span>
                     {resolvedRoll && (

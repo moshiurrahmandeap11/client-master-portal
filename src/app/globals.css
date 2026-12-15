@@ -287,10 +287,19 @@ h1, h2, h3, h4, h5, h6 {
     color: #0f172a !important;
     box-shadow: none !important;
     border: none !important;
+    border-radius: 0 !important;
   }
 
   .printable-cv * {
     visibility: visible !important;
+  }
+
+  main, main > div {
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    height: auto !important;
+    max-height: none !important;
   }
 }
 

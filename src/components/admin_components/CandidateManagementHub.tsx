@@ -5,6 +5,12 @@ import { showAlert, showConfirm, showPrompt } from '@/lib/sweetalert';
 import { getQuotaLabel } from '@/constants';
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
+
+const TeletalkQuickCopierModal = dynamic(
+  () => import('@/components/admin_components/candidate-hub/TeletalkQuickCopierModal'),
+  { ssr: false }
+);
 import { 
   Plus,
   Trash2,
@@ -2114,143 +2120,13 @@ export default function CandidateManagementHub({
           MODAL 1: TELETALK 1-CLICK FORM-FILL CONSOLE
          ========================================================================= */}
       {quickCopierCandidate && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fadeIn">
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 max-h-[90vh] overflow-y-auto animate-scaleUp">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-              <div className="flex items-center gap-2">
-                <span className="p-1.5 rounded-lg bg-emerald-100 text-emerald-800">
-                  <Copy className="w-4 h-4" />
-                </span>
-                <div>
-                  <h3 className="font-black text-sm text-slate-900">টেলিটক ১-ক্লিক ফর্ম-ফিল কনসোল</h3>
-                  <p className="text-[11px] text-slate-500">প্রার্থী: {quickCopierCandidate.name} ({quickCopierCandidate.phone})</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setQuickCopierCandidate(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-800"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <p className="text-xs text-slate-600 bg-emerald-50 p-3 rounded-xl border border-emerald-200 flex items-start gap-2">
-              <Lightbulb className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
-              <span><span className="font-bold text-emerald-900">টিপস:</span> টেলিটক সরকারি পোর্টালে ফর্ম পূরণের সময় নিচের যেকোনো বাটনে ক্লিক করলেই সেই মানটি ক্লিপবোর্ডে কপি হয়ে যাবে।</span>
-            </p>
-
-            <div className="space-y-4 text-xs">
-              {/* Personal Fields */}
-              <div className="space-y-2">
-                <span className="font-bold text-slate-700 block">ব্যক্তিগত তথ্য (English Standard):</span>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {[
-                    { label: 'APPLICANT NAME', val: (quickCopierCandidate.name || quickCopierCandidate.nameBn || '').toUpperCase() },
-                    { label: 'FATHER NAME', val: (quickCopierCandidate.fatherName || quickCopierCandidate.biodata?.fatherName || '').toUpperCase() },
-                    { label: 'MOTHER NAME', val: (quickCopierCandidate.motherName || quickCopierCandidate.biodata?.motherName || '').toUpperCase() },
-                    { label: 'DATE OF BIRTH', val: quickCopierCandidate.dob || quickCopierCandidate.biodata?.dob || '' },
-                    { label: 'GENDER', val: quickCopierCandidate.gender?.toUpperCase() || 'MALE' },
-                    { label: 'NATIONALITY', val: 'BANGLADESHI' },
-                    { label: 'RELIGION', val: (quickCopierCandidate.religion || 'ISLAM').toUpperCase() },
-                    { label: 'NID NUMBER', val: quickCopierCandidate.nid || quickCopierCandidate.biodata?.nid || '' },
-                    { label: 'MOBILE NUMBER', val: quickCopierCandidate.phone }
-                  ].map((f, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() => copyToClipboard(f.val || '', f.label)}
-                      className="p-2 rounded-xl bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-left transition-all"
-                    >
-                      <span className="text-[10px] text-slate-400 block font-mono">{f.label}</span>
-                      <span className="font-bold text-slate-900 font-mono text-[11px] truncate block">{f.val || 'N/A'}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Address Fields */}
-              <div className="space-y-2">
-                <span className="font-bold text-slate-700 block">ঠিকানা সংক্রান্ত (Address Fields):</span>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {[
-                    { label: 'CARE OF', val: (quickCopierCandidate.presentAddressDetails?.careOf || quickCopierCandidate.fatherName || quickCopierCandidate.name || '').toUpperCase() },
-                    { label: 'VILLAGE / ROAD', val: (quickCopierCandidate.presentAddressDetails?.villageRoad || quickCopierCandidate.address || '').toUpperCase() },
-                    { label: 'DISTRICT', val: (quickCopierCandidate.presentAddressDetails?.district || quickCopierCandidate.district || 'DHAKA').toUpperCase() },
-                    { label: 'THANA / UPAZILA', val: (quickCopierCandidate.presentAddressDetails?.upazilaThana || '').toUpperCase() },
-                    { label: 'POST CODE', val: quickCopierCandidate.presentAddressDetails?.postCode || '' },
-                    { label: 'PERMANENT ADDR', val: (quickCopierCandidate.permanentAddress || quickCopierCandidate.permanentAddressDetails?.villageRoad || quickCopierCandidate.address || '').toUpperCase() }
-                  ].map((f, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() => copyToClipboard(f.val || '', f.label)}
-                      className="p-2 rounded-xl bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 text-left transition-all"
-                    >
-                      <span className="text-[10px] text-slate-400 block font-mono">{f.label}</span>
-                      <span className="font-bold text-slate-900 font-mono text-[11px] truncate block">{f.val}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Education Fields - 100% REAL CANDIDATE DATA */}
-              <div className="space-y-2">
-                <span className="font-bold text-slate-700 block">শিক্ষাগত রোল ও রেজাল্ট:</span>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {(() => {
-                    const edus = currentCandidate?.education || [];
-                    const ssc = edus.find((e: any) => (e.level || e.exam || e.degree || '').toLowerCase().includes('ssc'));
-                    const hsc = edus.find((e: any) => (e.level || e.exam || e.degree || '').toLowerCase().includes('hsc'));
-                    const grad = edus.find((e: any) => (e.level || e.exam || e.degree || '').toLowerCase().includes('honour') || (e.level || '').toLowerCase().includes('degree') || (e.level || '').toLowerCase().includes('bachelor'));
-
-                    const eduFields = [
-                      { label: 'SSC ROLL', val: ssc?.roll || (currentCandidate as any)?.sscRoll || 'উপলব্ধ নয়' },
-                      { label: 'SSC REG', val: ssc?.registration || (currentCandidate as any)?.regNo || 'উপলব্ধ নয়' },
-                      { label: 'SSC GPA', val: ssc?.result || ssc?.gpa || 'উপলব্ধ নয়' },
-                      { label: 'HSC ROLL', val: hsc?.roll || (currentCandidate as any)?.hscRoll || 'উপলব্ধ নয়' },
-                      { label: 'HSC REG', val: hsc?.registration || (currentCandidate as any)?.regNo || 'উপলব্ধ নয়' },
-                      { label: 'HSC GPA', val: hsc?.result || hsc?.gpa || 'উপলব্ধ নয়' },
-                      { label: 'HONOURS CGPA', val: grad?.result || grad?.cgpa || 'উপলব্ধ নয়' },
-                      { label: 'PASSING YEAR', val: grad?.passingYear || hsc?.passingYear || ssc?.passingYear || 'উপলব্ধ নয়' }
-                    ];
-
-                    return eduFields.map((f, i) => (
-                      <button
-                        key={i}
-                        type="button"
-                        onClick={() => f.val !== 'উপলব্ধ নয়' && copyToClipboard(f.val, f.label)}
-                        className={`p-2 rounded-xl text-left transition-all ${
-                          f.val !== 'উপলব্ধ নয়'
-                            ? 'bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 cursor-pointer'
-                            : 'bg-slate-50/50 border border-dashed border-slate-200 cursor-default opacity-60'
-                        }`}
-                      >
-                        <span className="text-[10px] text-slate-400 block font-mono">{f.label}</span>
-                        <span className="font-bold text-slate-900 font-mono text-[11px] block">{f.val}</span>
-                      </button>
-                    ));
-                  })()}
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-2 flex justify-between items-center border-t border-slate-100">
-              {copiedField && (
-                <span className="text-xs font-bold text-emerald-700 flex items-center gap-1">
-                  <Check className="w-3.5 h-3.5" /> {copiedField} ক্লিপবোর্ডে কপি করা হয়েছে!
-                </span>
-              )}
-              <button
-                type="button"
-                onClick={() => setQuickCopierCandidate(null)}
-                className="px-5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold ml-auto"
-              >
-                বন্ধ করুন
-              </button>
-            </div>
-          </div>
-        </div>
+        <TeletalkQuickCopierModal
+          candidate={quickCopierCandidate}
+          currentCandidate={currentCandidate}
+          copiedField={copiedField}
+          onCopy={copyToClipboard}
+          onClose={() => setQuickCopierCandidate(null)}
+        />
       )}
 
       {/* =========================================================================

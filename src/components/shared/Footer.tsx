@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { usePlatformSettings, getPlatformContacts } from '@/hooks/usePlatformQueries';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { Briefcase, Phone, MessageSquare, Send, ShieldCheck, CheckCircle2 } from 'lucide-react';
 
 const STATIC_JOB_LISTING_SLUGS = new Set([
@@ -137,7 +138,14 @@ export default function Footer({ initialSettings }: { initialSettings?: any } = 
             <div className="flex items-center gap-2.5">
               {settings?.general?.logoUrl &&
                 !/icon-192x192\.png|og-image\.png/i.test(String(settings.general.logoUrl)) && (
-                <img src={settings.general.logoUrl} alt={settings.general.siteName || 'চাকরি সেবা'} className="h-8 w-auto object-contain" />
+                <Image
+                  src={settings.general.logoUrl}
+                  alt={settings.general.siteName || 'চাকরি সেবা'}
+                  width={128}
+                  height={32}
+                  unoptimized
+                  className="h-8 w-auto object-contain"
+                />
               )}
               <span className="text-xl font-black text-white tracking-tight">
                 {settings?.general?.siteName || <>চাকরি<span className="text-emerald-400">সেবা</span></>}

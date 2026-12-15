@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { 
   Briefcase, 
@@ -512,7 +513,14 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
           {/* Logo */}
           <Link ref={logoRef} href="/" className="flex items-center gap-2.5 sm:gap-3 group flex-shrink-0 min-w-0">
             {logoUrl && (
-              <img src={logoUrl} alt={platformSettings?.general?.siteName || 'চাকরি সেবা'} className="h-8 sm:h-9 w-auto object-contain shrink-0" />
+              <Image
+                src={logoUrl}
+                alt={platformSettings?.general?.siteName || 'চাকরি সেবা'}
+                width={144}
+                height={36}
+                unoptimized
+                className="h-8 sm:h-9 w-auto object-contain shrink-0"
+              />
             )}
             <div className="min-w-0">
               <span className="block text-xl sm:text-2xl font-black text-slate-900 tracking-tight leading-none">
@@ -722,9 +730,12 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                       aria-expanded={profileDropdownOpen}
                     >
                       {userPhoto ? (
-                        <img
+                        <Image
                           src={userPhoto}
                           alt={auth.name || 'প্রোফাইল ছবি'}
+                          width={32}
+                          height={32}
+                          unoptimized
                           onError={() => setAvatarError(true)}
                           className="w-8 h-8 rounded-full object-cover border border-slate-200"
                         />
@@ -739,9 +750,12 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                       <div className="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-slate-200 py-2 z-50 text-xs space-y-1 animate-in fade-in slide-in-from-top-1 duration-150">
                         <div className="px-4 py-2.5 border-b border-slate-100 flex items-center gap-2.5">
                           {userPhoto ? (
-                            <img
+                            <Image
                               src={userPhoto}
                               alt={auth.name || 'ইউজার'}
+                              width={36}
+                              height={36}
+                              unoptimized
                               className="w-9 h-9 rounded-full object-cover shrink-0 border border-slate-200"
                             />
                           ) : (
@@ -1016,7 +1030,14 @@ export default function Navbar({ initialSettings }: { initialSettings?: any } = 
                   className="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl font-medium text-sm flex items-center justify-center gap-2 border border-slate-200 transition-colors"
                 >
                   {userPhoto ? (
-                    <img src={userPhoto} alt={auth.name || 'প্রোফাইল'} className="w-5 h-5 rounded-full object-cover" />
+                    <Image
+                      src={userPhoto}
+                      alt={auth.name || 'প্রোফাইল'}
+                      width={20}
+                      height={20}
+                      unoptimized
+                      className="w-5 h-5 rounded-full object-cover"
+                    />
                   ) : (
                     <UserCheck className="w-4 h-4 text-slate-700" />
                   )}

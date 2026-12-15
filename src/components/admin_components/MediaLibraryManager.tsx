@@ -3,6 +3,7 @@
 
 import { showConfirm } from '@/lib/sweetalert';
 import React, { useState, useEffect, useMemo } from 'react';
+import Image from 'next/image';
 import {
   Image as ImageIcon,
   FileText,
@@ -316,13 +317,15 @@ export default function MediaLibraryManager() {
               {/* Media Thumbnail Container */}
               <div className="relative aspect-video bg-slate-100 flex items-center justify-center overflow-hidden border-b border-slate-100">
                 {String(item.mimeType || '').startsWith('image/') && !failedImageIds[item.id] ? (
-                  <img
+                  <Image
                     src={(item as any).fileUrl || item.url}
                     alt={item.altText || item.originalName || 'মিডিয়া'}
+                    fill
+                    sizes="(max-width: 768px) 50vw, 25vw"
+                    unoptimized
                     referrerPolicy="no-referrer"
                     onError={() => setFailedImageIds((prev) => ({ ...prev, [item.id]: true }))}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    loading="lazy"
+                    className="object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                 ) : String(item.mimeType || '').startsWith('image/') ? (
                   <div className="p-3 text-center space-y-1.5">

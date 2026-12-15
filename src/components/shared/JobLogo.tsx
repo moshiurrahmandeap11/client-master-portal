@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Image from 'next/image';
 import { Building2 } from 'lucide-react';
 
 interface JobLogoProps {
@@ -60,15 +61,17 @@ export default function JobLogo({
     );
   }
 
-  // If logo is a URL, render an HTML <img> element
-  if (isImageUrl) {
+  // If logo is a URL, render next/image
+  if (isImageUrl && logo) {
     return (
-      <img
+      <Image
         src={logo}
         alt={`${organization} logo`}
+        width={48}
+        height={48}
+        unoptimized
         onError={() => setImgError(true)}
         className={`${currentSize.img} ${className}`}
-        loading="lazy"
       />
     );
   }

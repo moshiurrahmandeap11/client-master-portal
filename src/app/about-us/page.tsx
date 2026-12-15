@@ -2,6 +2,7 @@ import React from 'react';
 import { Metadata } from 'next';
 import Link from 'next/link';
 import { serverApi } from '@/lib/server-api';
+import { toBn } from '@/lib/utils';
 import { 
   ShieldCheck, 
   ChevronRight, 
@@ -28,8 +29,7 @@ export const metadata: Metadata = {
   description: 'চাকরি সেবা প্ল্যাটফর্মের লক্ষ্য, উদ্দেশ্য, ৫টি মূল ভিত্তি এবং পেশাদার টিম পরিচিতি।',
 };
 
-const toBn = (n: number | string) =>
-  String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)]);
+
 
 export default async function AboutUsPage() {
   const liveStats = await serverApi.getPublicStats();

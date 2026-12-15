@@ -16,7 +16,7 @@ import {
   FileText
 } from 'lucide-react';
 import { fetchAdmin } from '@/lib/axios';
-import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { toBanglaNumber } from '@/lib/utils';
 
 export default function TestingSpiderHub() {
   const [testInputType, setTestInputType] = useState<'url' | 'text'>('url');

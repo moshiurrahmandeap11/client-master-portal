@@ -5,7 +5,7 @@ import { showAlert } from '@/lib/sweetalert';
 import React, { useState, useEffect } from 'react';
 import { getAdminHeaders } from '@/lib/axios';
 import { CustomSelect } from '@/components/ui/Select';
-import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { toBanglaNumber } from '@/lib/utils';
 import { 
   MessageSquare, 
   Bell, 

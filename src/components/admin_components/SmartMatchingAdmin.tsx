@@ -27,7 +27,7 @@ import { MatchingEngineConfig, MatchingWeightsConfig } from '@/types/matching.ty
 import { CANONICAL_SKILLS } from '@/data/skillsTaxonomy';
 import { getAdminHeaders } from '@/lib/axios';
 import { CustomSelect } from '@/components/ui/Select';
-import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { toBanglaNumber } from '@/lib/utils';
 
 export default function SmartMatchingAdmin() {
   const [config, setConfig] = useState<MatchingEngineConfig | null>(null);

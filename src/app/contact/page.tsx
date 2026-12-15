@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { CustomSelect } from '@/components/ui/Select';
 import { usePlatformSettings } from '@/hooks/usePlatformQueries';
 import { 
   Phone, 
@@ -469,17 +470,18 @@ export default function ContactPage() {
                         <label className="block text-xs font-bold text-slate-700 mb-1.5">
                           সমস্যার ক্যাটাগরি <span className="text-rose-500">*</span>
                         </label>
-                        <select
+                        <CustomSelect
                           value={category}
-                          onChange={(e: any) => setCategory(e.target.value)}
-                          className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
-                        >
-                          <option value="general">সাধারণ অনুসন্ধান ও তথ্য</option>
-                          <option value="application_help">টেলিটক ও সরাসরি আবেদন সমস্যা</option>
-                          <option value="payment_issue">বিকাশ/নগদ পেমেন্ট ও ওয়ালেট রিচার্জ</option>
-                          <option value="technical_bug">ছবি রিসাইজার বা ওয়েবসাইট কারিগরি ত্রুটি</option>
-                          <option value="feedback">পরামর্শ ও ফিডব্যাক</option>
-                        </select>
+                          onChange={(val) => setCategory(val as any)}
+                          options={[
+                            { value: 'general', label: 'সাধারণ অনুসন্ধান ও তথ্য' },
+                            { value: 'application_help', label: 'টেলিটক ও সরাসরি আবেদন সমস্যা' },
+                            { value: 'payment_issue', label: 'বিকাশ/নগদ পেমেন্ট ও ওয়ালেট রিচার্জ' },
+                            { value: 'technical_bug', label: 'ছবি রিসাইজার বা ওয়েবসাইট কারিগরি ত্রুটি' },
+                            { value: 'feedback', label: 'পরামর্শ ও ফিডব্যাক' },
+                          ]}
+                          buttonClassName="h-10 rounded-xl border-slate-200 bg-white text-xs sm:text-sm"
+                        />
                       </div>
                     </div>
 

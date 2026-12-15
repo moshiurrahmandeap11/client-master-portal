@@ -26,7 +26,7 @@ import { JobCircular } from '@/types';
 import JobLogo from '@/components/shared/JobLogo';
 import { getAdminHeaders } from '@/lib/axios';
 import FluidTabBar from './layout/FluidTabBar';
-import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { toBanglaNumber } from '@/lib/utils';
 
 export interface GeminiBrowserSpiderHubProps {
   jobs?: JobCircular[];

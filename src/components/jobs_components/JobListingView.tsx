@@ -31,7 +31,7 @@ import { JobCircular } from '@/types';
 import { storage } from '@/lib/store';
 import JobCard from '@/components/shared/JobCard';
 import { CustomSelect } from '@/components/ui/Select';
-import { getAllDistrictsList } from '@/constants';
+import { getAllDistrictsList, GOVT_GRADE_FILTER_OPTIONS } from '@/constants';
 import { matchJobQuery, matchGradeComprehensive, matchDistrictComprehensive, normalizeBangla, parseSalaryRange, toBn } from '@/lib/search-helper';
 import { useQuery } from '@tanstack/react-query';
 import { fetchPublicJobs, jobsService } from '@/services/jobs.service';
@@ -1092,23 +1092,10 @@ function JobListingViewContent({
               <CustomSelect
                 value={selectedGrade}
                 onChange={(val) => setSelectedGrade(val)}
-                options={
-                  filterType === 'govt'
-                    ? [
-                        { value: 'all', label: 'সকল সরকারি গ্রেড' },
-                        { value: '৯ম গ্রেড', label: '৯ম গ্রেড (১ম শ্রেণি)' },
-                        { value: '১০ম গ্রেড', label: '১০ম গ্রেড (২য় শ্রেণি)' },
-                        { value: '১১তম - ১৬তম', label: '১১তম - ১৬তম গ্রেড (৩য় শ্রেণি)' },
-                        { value: '১৭তম - ২০তম', label: '১৭তম - ২০তম গ্রেড (৪র্থ শ্রেণি)' },
-                      ]
-                    : [
-                        { value: 'all', label: 'সকল গ্রেড' },
-                        { value: '৯ম গ্রেড', label: '৯ম গ্রেড (১ম শ্রেণি)' },
-                        { value: '১০ম গ্রেড', label: '১০ম গ্রেড (২য় শ্রেণি)' },
-                        { value: '১১তম - ১৬তম', label: '১১তম - ১৬তম গ্রেড' },
-                        { value: '১৭তম - ২০তম', label: '১৭তম - ২০তম গ্রেড' },
-                      ]
-                }
+                options={[
+                  { value: 'all', label: filterType === 'govt' ? 'সকল সরকারি গ্রেড' : 'সকল গ্রেড' },
+                  ...GOVT_GRADE_FILTER_OPTIONS,
+                ]}
                 buttonClassName="h-9 rounded-xl bg-slate-50 border-slate-200 text-xs font-semibold text-slate-700"
               />
             </div>

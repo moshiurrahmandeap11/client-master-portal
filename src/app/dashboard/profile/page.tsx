@@ -181,6 +181,12 @@ function ProfilePageContent() {
   const [resumeImportError, setResumeImportError] = useState<string | null>(null);
   const [isResumeCardExpanded, setIsResumeCardExpanded] = useState<boolean>(true);
 
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      setIsResumeCardExpanded(false);
+    }
+  }, []);
+
   const mapGeminiResumeToProfile = (parsed: any, currentProfile: CandidateProfile): CandidateProfile => {
     // Normalize Education
     const educations: EducationRecord[] = (parsed.educations || []).map((e: any, idx: number) => {
@@ -931,7 +937,10 @@ function ProfilePageContent() {
 
       {/* Resume / CV PDF Import Card */}
       <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-2xs transition-all duration-200">
-        <div className="flex items-center justify-between gap-3">
+        <div
+          onClick={() => setIsResumeCardExpanded(!isResumeCardExpanded)}
+          className="flex items-center justify-between gap-3 cursor-pointer select-none"
+        >
           <div className="min-w-0">
             <h2 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight">
               বিদ্যমান সিভি (PDF) থেকে ১-ক্লিকে প্রোফাইল তৈরি করুন
@@ -943,7 +952,11 @@ function ProfilePageContent() {
 
           <button
             type="button"
-            onClick={() => setIsResumeCardExpanded(!isResumeCardExpanded)}
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsResumeCardExpanded(!isResumeCardExpanded);
+            }}
+            aria-expanded={isResumeCardExpanded}
             className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors shrink-0 cursor-pointer"
             title={isResumeCardExpanded ? 'সংকোচন করুন' : 'প্রসারিত করুন'}
           >

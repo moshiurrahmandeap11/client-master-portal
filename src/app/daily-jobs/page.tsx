@@ -1,6 +1,7 @@
 import React from 'react';
 import { Metadata } from 'next';
 import Link from 'next/link';
+import { toBn } from '@/lib/utils';
 import { Calendar, ChevronRight, Sparkles, Clock, ArrowRight, Layers, Database } from 'lucide-react';
 import { serverApi } from '@/lib/server-api';
 import { JobFeedEngine } from '@/lib/feeds/engine';
@@ -22,8 +23,6 @@ export const metadata: Metadata = {
     type: 'website'
   }
 };
-
-const toBn = (n: number | string) => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[+d]);
 
 export default async function DailyJobsDirectoryPage() {
   const jobs = await serverApi.getPublicJobs();

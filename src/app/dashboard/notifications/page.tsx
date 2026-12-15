@@ -20,21 +20,10 @@ import { NotificationItem } from '@/types';
 import { storage } from '@/lib/store';
 import { axiosInstance, fetchWithAuth } from '@/lib/axios';
 import { showError } from '@/lib/sweetalert';
-import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { formatSafeDateBn, toBanglaNumber } from '@/lib/utils';
 import { useUrlTab } from '@/hooks/useUrlTab';
 
-function formatNotifDateBn(raw?: string): string {
-  if (!raw) return 'সাম্প্রতিক';
-  const parsed = new Date(raw);
-  if (Number.isNaN(parsed.getTime())) return 'সাম্প্রতিক';
-  return parsed.toLocaleDateString('bn-BD', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
+const formatNotifDateBn = (raw?: string): string => formatSafeDateBn(raw, true);
 
 export default function NotificationsPage() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);

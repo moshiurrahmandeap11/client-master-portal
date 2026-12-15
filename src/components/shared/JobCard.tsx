@@ -25,7 +25,8 @@ export default function JobCard({ job }: JobCardProps) {
     (job as any).status === 'CLOSED' ||
     (job.deadline && (job.deadline.includes('সমাপ্ত') || job.deadline.includes('শেষ')))
   );
-  const isUrgent = !isExpired && job.daysRemaining <= 3;
+  const daysLeft = job.daysRemaining ?? Math.max(0, Math.ceil((new Date(job.deadline).getTime() - Date.now()) / (1000 * 60 * 60 * 24)));
+  const isUrgent = !isExpired && daysLeft <= 3;
   const cleanFeeRange = job.feeRange
     ? String(job.feeRange).replace(/\u00A0/g, ' ').trim()
     : '';
@@ -72,10 +73,14 @@ export default function JobCard({ job }: JobCardProps) {
             {toBanglaNumber((job as any).totalPositions || job.totalPosts || 1)} টি পদ
           </span>
           <span className={`sm:ml-auto text-[11px] sm:text-xs font-normal px-2 py-0.5 rounded-md flex items-center gap-1 whitespace-nowrap shrink-0 ${
-            isUrgent ? 'bg-emerald-50 text-emerald-800 border border-emerald-300' : 'bg-slate-100 text-slate-700 border border-slate-200'
+            isUrgent
+              ? 'bg-rose-50 text-rose-700 border border-rose-300 font-semibold'
+              : isExpired
+              ? 'bg-slate-100 text-slate-600 border border-slate-200'
+              : 'bg-emerald-50 text-emerald-800 border border-emerald-300'
           }`}>
             <Clock className="w-3 h-3" />
-            {toBanglaNumber(job.daysRemaining ?? Math.max(0, Math.ceil((new Date(job.deadline).getTime() - Date.now()) / (1000 * 60 * 60 * 24))))} দিন বাকি
+            {toBanglaNumber(daysLeft)} দিন বাকি
           </span>
         </div>
 

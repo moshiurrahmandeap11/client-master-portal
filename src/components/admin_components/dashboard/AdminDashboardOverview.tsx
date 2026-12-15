@@ -1,6 +1,9 @@
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
+import { toBanglaNumber, toBn } from '@/lib/utils';
+import { BANGLA_MONTHS } from '@/constants';
+export { toBanglaNumber };
 import {
   Briefcase,
   Users,
@@ -36,28 +39,15 @@ interface AdminDashboardOverviewProps {
   onViewJob?: (jobId: string) => void;
 }
 
-// Convert English numbers to Bengali numerals
-export function toBanglaNumber(val: number | string | undefined | null): string {
-  if (val === undefined || val === null) return '০';
-  const numStr = typeof val === 'number' ? val.toLocaleString('en-US') : val.toString();
-  const enToBnMap: Record<string, string> = {
-    '0': '০', '1': '১', '2': '২', '3': '৩', '4': '৪',
-    '5': '৫', '6': '৬', '7': '৭', '8': '৮', '9': '৯',
-    ',': ',', '.': '.'
-  };
-  return numStr.replace(/[0-9,\.]/g, match => enToBnMap[match] || match);
-}
-
 function formatCurrentBnDate(): string {
   const now = new Date();
-  const day = toBanglaNumber(now.getDate());
-  const months = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
-  const month = months[now.getMonth()];
-  const year = String(now.getFullYear()).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[+d]);
+  const day = toBn(now.getDate());
+  const month = BANGLA_MONTHS[now.getMonth()];
+  const year = toBn(now.getFullYear());
   const hours = now.getHours();
   const period = hours >= 12 ? 'বিকাল' : 'সকাল';
-  const formattedHour = toBanglaNumber(hours % 12 || 12);
-  const formattedMinute = toBanglaNumber(String(now.getMinutes()).padStart(2, '0'));
+  const formattedHour = toBn(hours % 12 || 12);
+  const formattedMinute = toBn(String(now.getMinutes()).padStart(2, '0'));
   return `${day} ${month} ${year}, ${period} ${formattedHour}:${formattedMinute}`;
 }
 

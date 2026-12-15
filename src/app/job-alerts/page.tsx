@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { CustomSelect } from '@/components/ui/Select';
 import { BD_DIVISION_FILTER_OPTIONS } from '@/constants';
+import { isValidBdPhone, normalizeBdPhone } from '@/lib/utils';
 import {
   Bell,
   CheckCircle2,
@@ -110,8 +111,8 @@ export default function JobAlertsPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const normalizedPhone = phone.replace(/[\s\-+]/g, '').replace(/^88/, '');
-    if (!/^01[3-9]\d{8}$/.test(normalizedPhone)) {
+    const normalizedPhone = normalizeBdPhone(phone);
+    if (!isValidBdPhone(normalizedPhone)) {
       setErrorMsg('অনুগ্রহ করে সঠিক ১১ ডিজিটের বাংলাদেশি মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)।');
       return;
     }

@@ -26,7 +26,7 @@ import {
 } from 'lucide-react';
 import { getAdminHeaders } from '@/lib/axios';
 import FluidTabBar from './layout/FluidTabBar';
-import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { toBanglaNumber } from '@/lib/utils';
 
 export default function DeadlineAlertManager() {
   const [activeSubTab, setActiveSubTab] = useState<'proposals' | 'deadlines' | 'monitoring' | 'deliveries' | 'rules'>('proposals');

@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
+import { toBn } from '@/lib/utils';
+import { BANGLA_MONTHS } from '@/constants';
 import { 
   Calendar, 
   Clock, 
@@ -21,7 +23,7 @@ import {
 } from 'lucide-react';
 import { storage } from '@/lib/store';
 import { fetchWithAuth } from '@/lib/axios';
-import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { toBanglaNumber } from '@/lib/utils';
 import { ApplicationRequest, JobCircular } from '@/types';
 import { fetchPublicJobs } from '@/services/jobs.service';
 import { useCandidateCalendar } from '@/hooks/usePlatformQueries';
@@ -77,7 +79,7 @@ export default function ExamCalendarPage() {
   // Bengali Days and Months
   const banglaDays = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
   const banglaDaysShort = ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহস্পতি', 'শুক্র', 'শনি'];
-  const banglaMonths = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+  const banglaMonths = BANGLA_MONTHS;
 
   useEffect(() => {
     let isMounted = true;
@@ -399,7 +401,7 @@ export default function ExamCalendarPage() {
                 <ChevronLeft className="w-4 h-4" />
               </button>
               <h3 className="font-black text-base text-slate-900 min-w-[140px] text-center">
-                {banglaMonths[currentMonth]} {String(currentYear).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)])}
+                {banglaMonths[currentMonth]} {toBn(currentYear)}
               </h3>
               <button
                 type="button"

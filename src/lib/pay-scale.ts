@@ -3,6 +3,11 @@
  * Pure isomorphic TypeScript - safe for both Server and Client (Next.js)
  */
 
+import { BANGLA_MONTHS } from '@/constants/dates';
+import { toBn, toEnDigits } from '@/lib/utils';
+
+export { toBn };
+
 export interface GradeSalaryResult {
   grade: string;
   salary: string;
@@ -10,20 +15,9 @@ export interface GradeSalaryResult {
   minEducation: string;
 }
 
-export const MONTH_NAMES_BN = [
-  'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
-  'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'
-];
+export const MONTH_NAMES_BN = BANGLA_MONTHS;
 
-export const toBn = (n: number | string | undefined | null): string => {
-  if (n === undefined || n === null) return '';
-  return String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[+d]);
-};
-
-export const toEn = (str: string | undefined | null): string => {
-  if (!str) return '';
-  return String(str).replace(/[০-৯]/g, d => '0123456789'['০১২৩৪৫৬৭৮৯'.indexOf(d)]);
-};
+export const toEn = (str: string | undefined | null): string => toEnDigits(str);
 
 export function formatBnDate(dateStr: string): string {
   try {

@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { ContactMessageItem } from '@/types';
 import { getAdminHeaders } from '@/lib/axios';
-import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { toBanglaNumber } from '@/lib/utils';
 
 export default function SupportTicketsManagement() {
   const [tickets, setTickets] = useState<ContactMessageItem[]>([]);

@@ -3,6 +3,7 @@
 import React from 'react';
 import { Printer, Mail, RefreshCw, X, CheckCircle2 } from 'lucide-react';
 import { ApplicationRequest } from '@/types';
+import { toBanglaNumber } from '@/lib/utils';
 
 export interface AdminPrintableReceiptModalProps {
   app: ApplicationRequest;
@@ -174,25 +175,25 @@ export default function AdminPrintableReceiptModal({
                 <tr>
                   <td className="py-2 px-3">সরকারি পরীক্ষার মূল আবেদন ফি (Government Application Fee)</td>
                   <td className="py-2 px-3 text-slate-500">টেলিটক / চালানের মাধ্যমে পরিশোধিত</td>
-                  <td className="py-2 px-3 text-right font-mono font-bold">৳{app.governmentFee ?? (app.totalAmount > 80 ? app.totalAmount - 80 : 200)}</td>
+                  <td className="py-2 px-3 text-right font-mono font-bold">৳{toBanglaNumber(app.governmentFee ?? (app.totalAmount > 80 ? app.totalAmount - 80 : 200))}</td>
                 </tr>
                 <tr>
                   <td className="py-2 px-3">চাকরি সেবা আবেদন প্রসেসিং ও ভেরিফিকেশন চার্জ (Service Fee)</td>
                   <td className="py-2 px-3 text-slate-500">প্ল্যাটফর্ম অটোমেশন ও মনিটরিং</td>
-                  <td className="py-2 px-3 text-right font-mono font-bold">৳{app.serviceCharge ?? 80}</td>
+                  <td className="py-2 px-3 text-right font-mono font-bold">৳{toBanglaNumber(app.serviceCharge ?? 80)}</td>
                 </tr>
                 {Boolean(app.couponDiscount) && (
                   <tr className="text-emerald-700 font-bold bg-emerald-50/50">
                     <td className="py-2 px-3">বিশেষ প্রমোশনাল ডিসকাউন্ট (Coupon / Offer)</td>
                     <td className="py-2 px-3">সরাসরি ছাড়</td>
-                    <td className="py-2 px-3 text-right font-mono">-৳{app.couponDiscount}</td>
+                    <td className="py-2 px-3 text-right font-mono">-৳{toBanglaNumber(app.couponDiscount)}</td>
                   </tr>
                 )}
               </tbody>
               <tfoot className="bg-slate-100/80 font-black border-t-2 border-slate-300">
                 <tr>
                   <td colSpan={2} className="py-2.5 px-3 text-slate-900 text-right">সর্বমোট পরিশোধিত অর্থ (Net Amount Paid):</td>
-                  <td className="py-2.5 px-3 text-right text-emerald-800 text-sm font-mono font-black">৳{app.totalAmount}</td>
+                  <td className="py-2.5 px-3 text-right text-emerald-800 text-sm font-mono font-black">৳{toBanglaNumber(app.totalAmount)}</td>
                 </tr>
               </tfoot>
             </table>

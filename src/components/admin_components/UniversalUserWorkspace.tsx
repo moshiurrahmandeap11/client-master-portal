@@ -2159,7 +2159,7 @@ export default function UniversalUserWorkspace({
                               {formatSafeDate(app.appliedAt)}
                             </td>
                             <td className="py-2.5 px-3 font-semibold text-slate-800">
-                              ৳{app.financialSnapshot?.finalServiceCharge ?? app.serviceCharge ?? 80}
+                              ৳{toBanglaNumber(app.financialSnapshot?.finalServiceCharge ?? app.serviceCharge ?? 80)}
                             </td>
                             <td className="py-2.5 px-3">
                               <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${
@@ -2363,7 +2363,7 @@ export default function UniversalUserWorkspace({
                             <td className={`py-2.5 px-3 text-right font-black ${
                               isCredit ? 'text-emerald-600' : 'text-slate-800'
                             }`}>
-                              {isCredit ? '+' : '-'}৳{tx.amount}
+                              {isCredit ? '+' : '-'}৳{toBanglaNumber(tx.amount)}
                             </td>
                           </tr>
                           );

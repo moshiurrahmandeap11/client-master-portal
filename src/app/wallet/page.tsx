@@ -21,6 +21,7 @@ import {
   Smartphone
 } from 'lucide-react';
 import { storage } from '@/lib/store';
+import { toBanglaNumber } from '@/lib/utils';
 import { fetchWithAuth } from '@/lib/axios';
 import { CandidateProfile, WalletTransaction } from '@/types';
 import { usePlatformSettings, getPlatformContacts } from '@/hooks/usePlatformQueries';
@@ -160,7 +161,7 @@ export default function WalletPublicPage() {
         {isMounted && isLoggedIn && profile ? (
           <div className="bg-white/10 backdrop-blur-md border border-white/20 p-5 rounded-2xl text-center shrink-0 space-y-2">
             <span className="text-xs text-slate-300 font-bold block">বর্তমান ব্যালেন্স</span>
-            <div className="text-3xl font-black text-emerald-400">৳{profile.walletBalance ?? 0}</div>
+            <div className="text-3xl font-black text-emerald-400">৳{toBanglaNumber(profile.walletBalance ?? 0)}</div>
             <Link
               href="/dashboard/transactions"
               className="text-[11px] font-bold text-emerald-300 hover:text-white underline block"
@@ -321,7 +322,7 @@ export default function WalletPublicPage() {
                         amount === val ? 'bg-emerald-50 border-emerald-500 text-emerald-800 font-black shadow-2xs' : 'bg-slate-50 hover:bg-slate-100 text-slate-700'
                       }`}
                     >
-                      ৳{val}
+                      ৳{toBanglaNumber(val)}
                     </button>
                   ))}
                 </div>
@@ -359,7 +360,7 @@ export default function WalletPublicPage() {
                     <span>রিচার্জ আবেদন পাঠানো হচ্ছে...</span>
                   </>
                 ) : (
-                  <span>{method === 'bKash' ? 'বিকাশ' : 'নগদ'} রিচার্জ যাচাইয়ের আবেদন করুন (৳{amount})</span>
+                  <span>{method === 'bKash' ? 'বিকাশ' : 'নগদ'} রিচার্জ যাচাইয়ের আবেদন করুন (৳{toBanglaNumber(amount)})</span>
                 )}
               </button>
             </form>
@@ -387,7 +388,7 @@ export default function WalletPublicPage() {
                     </div>
                     <div className="text-right">
                       <div className={`font-black ${tx.type === 'recharge' ? 'text-emerald-700' : 'text-slate-900'}`}>
-                        {tx.type === 'recharge' ? '+' : '-'}৳{tx.amount}
+                        {tx.type === 'recharge' ? '+' : '-'}৳{toBanglaNumber(tx.amount)}
                       </div>
                       <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full border ${
                         tx.status === 'pending'

@@ -2,7 +2,7 @@
 
 
 import { showAlert } from '@/lib/sweetalert';
-import { toEnDigits } from '@/lib/utils';
+import { toBanglaNumber, toEnDigits } from '@/lib/utils';
 import React, { useState, useEffect, useMemo, useRef, useLayoutEffect, useCallback, Suspense } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
@@ -330,7 +330,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
         if (couponToApply) {
           setAppliedCouponCode(couponToApply.trim().toUpperCase());
           setCouponSuccess(
-            `কুপন "${couponToApply.toUpperCase()}" যুক্ত হয়েছে (৳${data.snapshot.couponDiscount} ছাড়)।`,
+            `কুপন "${couponToApply.toUpperCase()}" যুক্ত হয়েছে (৳${toBanglaNumber(data.snapshot.couponDiscount)} ছাড়)।`,
           );
         }
       } else {
@@ -824,7 +824,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
               <span className="text-[11px] text-slate-500 block">
                 {isPrivateJob ? 'অ্যাসিস্টেড অ্যাপ্লাই চার্জ' : 'সর্বমোট প্রদেয় ফি'}
               </span>
-              <span className="text-xl font-black font-mono text-slate-900">৳{totalFee}</span>
+              <span className="text-xl font-black font-mono text-slate-900">৳{toBanglaNumber(totalFee)}</span>
             </div>
           </div>
         </div>
@@ -856,7 +856,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
               </div>
               <div className="flex justify-between pt-2 border-t border-slate-200 text-sm">
                 <span className="font-bold text-slate-800">মোট পরিশোধ</span>
-                <span className="font-bold text-slate-900 font-mono">৳{totalFee}</span>
+                <span className="font-bold text-slate-900 font-mono">৳{toBanglaNumber(totalFee)}</span>
               </div>
             </div>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
@@ -1035,10 +1035,12 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
 
                           <div className="text-right shrink-0 border-t sm:border-t-0 pt-2 sm:pt-0 border-slate-100">
                             <div className="text-[11px] text-slate-500">
-                              {isPrivateJob ? `অ্যাসিস্টেড সার্ভিস ৳${baseServiceFee}` : `সরকারি ৳${pGovtFee} + সার্ভিস ৳${baseServiceFee}`}
+                              {isPrivateJob
+                                ? `অ্যাসিস্টেড সার্ভিস ৳${toBanglaNumber(baseServiceFee)}`
+                                : `সরকারি ৳${toBanglaNumber(pGovtFee)} + সার্ভিস ৳${toBanglaNumber(baseServiceFee)}`}
                             </div>
                             <div className="text-sm font-bold text-slate-900 font-mono">
-                              মোট ৳{isPrivateJob ? baseServiceFee : pTotal}
+                              মোট ৳{toBanglaNumber(isPrivateJob ? baseServiceFee : pTotal)}
                             </div>
                           </div>
                         </div>
@@ -1496,7 +1498,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                     ) : (
                       <div className="p-2 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-900 flex justify-between">
                         <span>{appliedCouponCode}</span>
-                        <span>-৳{effectiveCouponDiscount}</span>
+                        <span>-৳{toBanglaNumber(effectiveCouponDiscount)}</span>
                       </div>
                     )}
                     {couponError && <p className="text-[11px] text-rose-600">{couponError}</p>}
@@ -1574,7 +1576,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                                 isInsufficient ? 'text-rose-600' : 'text-slate-600'
                               }`}
                             >
-                              ৳{userBal} {isInsufficient && '(অপর্যাপ্ত)'}
+                              ৳{toBanglaNumber(userBal)} {isInsufficient && '(অপর্যাপ্ত)'}
                             </div>
                           </div>
                         </button>
@@ -1595,7 +1597,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                             {paymentNumber || 'অ্যাডমিন সেটিংসে নম্বর যুক্ত নেই'}
                           </strong>
                           <p className="text-[11px] text-slate-500 mt-0.5">
-                            উক্ত নম্বরে ৳{netCashAmount} Send Money করে নিচের তথ্য দিন।
+                            উক্ত নম্বরে ৳{toBanglaNumber(netCashAmount)} Send Money করে নিচের তথ্য দিন।
                           </p>
                         </div>
                       </div>
@@ -1609,10 +1611,10 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                               onChange={(e) => setUseWalletSplit(e.target.checked)}
                               className="w-4 h-4 accent-emerald-700 rounded"
                             />
-                            ওয়ালেট থেকে ৳{Math.min(userProfile?.walletBalance || 0, totalFee)} ব্যবহার করুন
+                            ওয়ালেট থেকে ৳{toBanglaNumber(Math.min(userProfile?.walletBalance || 0, totalFee))} ব্যবহার করুন
                           </span>
                           <span className="font-mono font-bold text-slate-900">
-                            বাকি: ৳{netCashAmount}
+                            বাকি: ৳{toBanglaNumber(netCashAmount)}
                           </span>
                         </label>
                       )}
@@ -1666,9 +1668,9 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                     </div>
                   ) : (
                     <div className="bg-slate-50 border border-slate-200 p-4 rounded-xl text-xs text-slate-800">
-                      <div className="font-semibold">ওয়ালেট থেকে ৳{totalFee} পরিশোধ করা হবে</div>
+                      <div className="font-semibold">ওয়ালেট থেকে ৳{toBanglaNumber(totalFee)} পরিশোধ করা হবে</div>
                       <div className="text-[11px] text-slate-500 mt-0.5">
-                        অবশিষ্ট ব্যালেন্স: ৳{(userProfile?.walletBalance ?? 0) - totalFee}
+                        অবশিষ্ট ব্যালেন্স: ৳{toBanglaNumber((userProfile?.walletBalance ?? 0) - totalFee)}
                       </div>
                     </div>
                   )}
@@ -1705,7 +1707,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                       ) : (
                         <>
                           <ShieldCheck className="w-4 h-4" />
-                          <span>আবেদন নিশ্চিত করুন (৳{totalFee})</span>
+                          <span>আবেদন নিশ্চিত করুন (৳{toBanglaNumber(totalFee)})</span>
                           <ArrowRight className="w-4 h-4" />
                         </>
                       )}
@@ -1732,27 +1734,27 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-500">সরকারি ফি</span>
-                    <span className="font-mono font-semibold text-slate-900">৳{baseGovtFee}</span>
+                    <span className="font-mono font-semibold text-slate-900">৳{toBanglaNumber(baseGovtFee)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-500">সার্ভিস চার্জ</span>
-                    <span className="font-mono font-semibold text-slate-900">৳{baseServiceFee}</span>
+                    <span className="font-mono font-semibold text-slate-900">৳{toBanglaNumber(baseServiceFee)}</span>
                   </div>
                   {effectiveCouponDiscount > 0 && (
                     <div className="flex justify-between text-rose-600 font-semibold">
                       <span>কুপন ছাড় ({appliedCouponCode})</span>
-                      <span className="font-mono">-৳{effectiveCouponDiscount}</span>
+                      <span className="font-mono">-৳{toBanglaNumber(effectiveCouponDiscount)}</span>
                     </div>
                   )}
                   {effectiveRaffleDiscount > 0 && (
                     <div className="flex justify-between text-emerald-700 font-semibold">
                       <span>বোনাস ছাড়</span>
-                      <span className="font-mono">-৳{effectiveRaffleDiscount}</span>
+                      <span className="font-mono">-৳{toBanglaNumber(effectiveRaffleDiscount)}</span>
                     </div>
                   )}
                   <div className="flex justify-between pt-3 border-t border-slate-100 text-sm">
                     <span className="font-bold text-slate-900">সর্বমোট প্রদেয়</span>
-                    <span className="font-black font-mono text-slate-900">৳{totalFee}</span>
+                    <span className="font-black font-mono text-slate-900">৳{toBanglaNumber(totalFee)}</span>
                   </div>
                 </div>
 

@@ -691,7 +691,7 @@ export default function ApplicationsPage() {
                           পরীক্ষার তারিখ সংঘর্ষ!
                         </span>
                       )}
-                    <span>মোট ফি: <strong className="text-slate-800">৳{app.totalAmount}</strong> ({app.paymentMethod})</span>
+                    <span>মোট ফি: <strong className="text-slate-800">৳{toBanglaNumber(app.totalAmount)}</strong> ({app.paymentMethod})</span>
                   </div>
                 </div>
               </div>
@@ -1232,7 +1232,7 @@ export default function ApplicationsPage() {
 
                 <div className="p-3 bg-slate-100 rounded-xl flex items-center justify-between text-[11px]">
                   <span className="text-slate-600">পরিশোধিত মোট সরকারি ফি ও সার্ভিস চার্জ:</span>
-                  <span className="font-black text-slate-900 font-mono text-sm">৳{previewSlipApp.totalAmount}</span>
+                  <span className="font-black text-slate-900 font-mono text-sm">৳{toBanglaNumber(previewSlipApp.totalAmount)}</span>
                 </div>
               </div>
 
@@ -1481,25 +1481,25 @@ export default function ApplicationsPage() {
                     <tr>
                       <td className="py-2 px-3">সরকারি পরীক্ষার মূল আবেদন ফি (Government Application Fee)</td>
                       <td className="py-2 px-3 text-slate-500">টেলিটক / চালানের মাধ্যমে পরিশোধিত</td>
-                      <td className="py-2 px-3 text-right font-mono font-bold">৳{receiptApp.governmentFee ?? (receiptApp.totalAmount > 80 ? receiptApp.totalAmount - 80 : 200)}</td>
+                      <td className="py-2 px-3 text-right font-mono font-bold">৳{toBanglaNumber(receiptApp.governmentFee ?? (receiptApp.totalAmount > 80 ? receiptApp.totalAmount - 80 : 200))}</td>
                     </tr>
                     <tr>
                       <td className="py-2 px-3">চাকরি সেবা আবেদন প্রসেসিং ও ভেরিফিকেশন চার্জ (Service Fee)</td>
                       <td className="py-2 px-3 text-slate-500">প্ল্যাটফর্ম অটোমেশন ও মনিটরিং</td>
-                      <td className="py-2 px-3 text-right font-mono font-bold">৳{receiptApp.serviceCharge ?? 80}</td>
+                      <td className="py-2 px-3 text-right font-mono font-bold">৳{toBanglaNumber(receiptApp.serviceCharge ?? 80)}</td>
                     </tr>
                     {Boolean(receiptApp.couponDiscount) && (
                       <tr className="text-slate-800 font-bold bg-slate-100">
                         <td className="py-2 px-3">বিশেষ প্রমোশনাল ডিসকাউন্ট (Coupon / Offer)</td>
                         <td className="py-2 px-3">সরাসরি ছাড়</td>
-                        <td className="py-2 px-3 text-right font-mono">-৳{receiptApp.couponDiscount}</td>
+                        <td className="py-2 px-3 text-right font-mono">-৳{toBanglaNumber(receiptApp.couponDiscount)}</td>
                       </tr>
                     )}
                   </tbody>
                   <tfoot className="bg-slate-100/80 font-black border-t-2 border-slate-300">
                     <tr>
                       <td colSpan={2} className="py-2.5 px-3 text-slate-900 text-right">সর্বমোট পরিশোধিত অর্থ (Net Amount Paid):</td>
-                      <td className="py-2.5 px-3 text-right text-slate-800 text-sm font-mono font-black">৳{receiptApp.totalAmount}</td>
+                      <td className="py-2.5 px-3 text-right text-slate-800 text-sm font-mono font-black">৳{toBanglaNumber(receiptApp.totalAmount)}</td>
                     </tr>
                   </tfoot>
                 </table>

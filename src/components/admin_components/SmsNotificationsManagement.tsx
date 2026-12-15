@@ -674,7 +674,7 @@ export default function SmsNotificationsManagement({
                         )}
                       </td>
                       <td className="py-2.5 px-3 text-right">
-                        <div className="font-mono font-bold text-slate-900">৳{log.cost.toFixed(2)}</div>
+                        <div className="font-mono font-bold text-slate-900">৳{toBanglaNumber(log.cost.toFixed(2))}</div>
                         <div className="text-[10px] text-slate-400">{log.timestamp}</div>
                       </td>
                     </tr>

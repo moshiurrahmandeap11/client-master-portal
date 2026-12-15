@@ -374,7 +374,7 @@ export default function TransactionsPage() {
                   <div className={`font-black text-sm sm:text-base ${
                     tx.type === 'recharge' ? 'text-slate-800' : 'text-slate-900'
                   }`}>
-                    {tx.type === 'recharge' ? '+' : '-'}৳{tx.amount}
+                    {tx.type === 'recharge' ? '+' : '-'}৳{toBanglaNumber(tx.amount)}
                   </div>
                   <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border inline-block ${
                     tx.status === 'pending'
@@ -499,7 +499,7 @@ export default function TransactionsPage() {
 
               <div className="p-3 bg-slate-900 text-white rounded-xl flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-300">মোট পরিশোধিত টাকা</span>
-                <span className="text-xl font-black text-slate-400">৳{selectedReceipt.amount}</span>
+                <span className="text-xl font-black text-slate-400">৳{toBanglaNumber(selectedReceipt.amount)}</span>
               </div>
 
               <div className="text-[10px] text-slate-400 text-center leading-relaxed">

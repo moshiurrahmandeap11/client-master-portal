@@ -522,7 +522,7 @@ export default function DashboardOverview() {
                     </div>
                     <p className="text-slate-700 line-clamp-1 font-semibold">{job.title}</p>
                     <div className="pt-1.5 flex items-center justify-between border-t border-rose-100/70">
-                      <span className="text-[11px] text-slate-500 font-medium">ফি: ৳{job.govtFee}</span>
+                      <span className="text-[11px] text-slate-500 font-medium">ফি: ৳{toBanglaNumber(job.govtFee)}</span>
                       <div className="flex items-center gap-2">
                         <Link href={`/jobs/${job.slug || job.id}`} className="text-slate-600 hover:text-slate-900 font-bold text-[11px]">
                           বিস্তারিত

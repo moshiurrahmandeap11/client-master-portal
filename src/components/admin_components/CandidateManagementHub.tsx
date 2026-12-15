@@ -1488,7 +1488,7 @@ export default function CandidateManagementHub({
                           {app.teleTalkTrackingId || 'পেন্ডিং প্রসেসিং'}
                         </td>
                         <td className="py-2.5 px-3 font-mono font-bold text-slate-900">
-                          ৳{app.totalPaid || (app.applicationFee + (app.serviceCharge || 80))}
+                          ৳{toBanglaNumber(app.totalPaid || (app.applicationFee + (app.serviceCharge || 80)))}
                         </td>
                         <td className="py-2.5 px-3">
                           <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold inline-flex items-center gap-1 ${

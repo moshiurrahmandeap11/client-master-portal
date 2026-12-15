@@ -156,7 +156,7 @@ export default async function DeadlineTodayPage() {
                     </div>
                     <div>
                       <span className="text-slate-400">সরকারি ফি: </span>
-                      <strong className="text-slate-800 font-bold">৳{job.govtFee}</strong>
+                      <strong className="text-slate-800 font-bold">৳{CentralDeadlineEngine.toBn(job.govtFee)}</strong>
                     </div>
                   </div>
                 </div>

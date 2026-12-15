@@ -3111,7 +3111,7 @@ function AdminContent() {
                             {/* 4. Payment Info & TrxID with Copy */}
                             <td className="py-3 px-3 font-mono">
                               <div className="font-bold text-slate-900 flex items-center gap-1">
-                                <span>৳{app.totalAmount || 0}</span>
+                                <span>৳{toBanglaNumber(app.totalAmount || 0)}</span>
                                 <span className="text-[10px] font-sans px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 font-bold">
                                   {app.paymentMethod || 'bKash'}
                                 </span>
@@ -6130,7 +6130,7 @@ function AdminContent() {
                 <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col justify-between">
                   <span className="text-xs font-bold text-emerald-800">ডিজিটাল ওয়ালেট ব্যালেন্স</span>
                   <div className="text-2xl font-black text-emerald-900 mt-1">
-                    ৳{profileModalCandidate.walletBalance || 450}
+                    ৳{toBanglaNumber(profileModalCandidate.walletBalance || 450)}
                   </div>
                   <span className="text-[10px] text-emerald-700 font-bold mt-1 inline-flex items-center gap-1"><Check className="w-3 h-3" /> স্বয়ংক্রিয় ফি কর্তনের জন্য প্রস্তুত</span>
                 </div>
@@ -6366,7 +6366,7 @@ function AdminContent() {
                               <div className="text-[11px] text-emerald-700 font-bold">{a.postName}</div>
                             </td>
                             <td className="py-2.5 px-3 font-mono font-bold text-slate-900">
-                              ৳{a.totalAmount}
+                              ৳{toBanglaNumber(a.totalAmount)}
                               <div className="text-[10px] text-slate-500 font-sans">{a.paymentMethod}</div>
                             </td>
                             <td className="py-2.5 px-3">
@@ -6952,7 +6952,7 @@ function AdminContent() {
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500 font-bold">মোট ফি:</span>
-                <span className="font-bold text-slate-900 font-mono">৳{paymentProofApp.totalAmount}</span>
+                <span className="font-bold text-slate-900 font-mono">৳{toBanglaNumber(paymentProofApp.totalAmount)}</span>
               </div>
               {paymentProofApp.senderPhone && (
                 <div className="flex justify-between">

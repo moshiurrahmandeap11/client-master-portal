@@ -388,22 +388,22 @@ export default function PlatformOperationsHub() {
             <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-1">
               <span className="text-xs font-semibold text-slate-500">চলতি মাসের মোট খরচ ({selectedPeriod})</span>
               <div className="text-2xl font-black text-slate-900">
-                ৳{(varianceReport?.projectedTotalBdt || 0).toLocaleString()}
+                ৳{toBanglaNumber((varianceReport?.projectedTotalBdt || 0).toLocaleString('en-US'))}
               </div>
               <div className="text-[11px] text-slate-400 flex items-center gap-1">
-                <span>প্রকৃত বিল: ৳{(varianceReport?.actualTotalBdt || 0).toLocaleString()}</span>
+                <span>প্রকৃত বিল: ৳{toBanglaNumber((varianceReport?.actualTotalBdt || 0).toLocaleString('en-US'))}</span>
                 <span>•</span>
-                <span>অনুমান: ৳{(varianceReport?.estimatedTotalBdt || 0).toLocaleString()}</span>
+                <span>অনুমান: ৳{toBanglaNumber((varianceReport?.estimatedTotalBdt || 0).toLocaleString('en-US'))}</span>
               </div>
             </div>
 
             <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-1">
               <span className="text-xs font-semibold text-slate-500">বাজেট পোড়ার হার (Burn Rate)</span>
               <div className="text-2xl font-black text-emerald-700">
-                {varianceReport?.burnRatePercent || 0}%
+                {toBanglaNumber(varianceReport?.burnRatePercent || 0)}%
               </div>
               <div className="text-[11px] text-slate-400">
-                বাজেট: ৳{(varianceReport?.monthlyBudgetBdt || 45000).toLocaleString()} | অবশিষ্ট: ৳{(varianceReport?.varianceBdt || 0).toLocaleString()}
+                বাজেট: ৳{toBanglaNumber((varianceReport?.monthlyBudgetBdt || 45000).toLocaleString('en-US'))} | অবশিষ্ট: ৳{toBanglaNumber((varianceReport?.varianceBdt || 0).toLocaleString('en-US'))}
               </div>
             </div>
 
@@ -506,7 +506,7 @@ export default function PlatformOperationsHub() {
                           {exp.provider}
                         </td>
                         <td className="py-3.5 px-4">
-                          <div className="font-black text-slate-900">৳{Number(exp.amountBdt ?? (exp as any).amount ?? 0).toLocaleString()}</div>
+                          <div className="font-black text-slate-900">৳{toBanglaNumber(Number(exp.amountBdt ?? (exp as any).amount ?? 0).toLocaleString('en-US'))}</div>
                           {exp.currency === 'USD' && (
                             <div className="text-[10px] text-slate-400">${exp.amount} USD</div>
                           )}
@@ -568,18 +568,18 @@ export default function PlatformOperationsHub() {
                 </button>
               </div>
               <div className="text-3xl font-black text-slate-900">
-                ৳{Number(varianceReport?.monthlyBudgetBdt ?? budgetConfig?.monthlyBudgetBdt ?? 0).toLocaleString()}
+                ৳{toBanglaNumber(Number(varianceReport?.monthlyBudgetBdt ?? budgetConfig?.monthlyBudgetBdt ?? 0).toLocaleString('en-US'))}
               </div>
-              <div className="text-xs text-slate-400">বার্ষিক বরাদ্দ: ৳{Number(budgetConfig?.annualBudgetBdt ?? ((varianceReport?.monthlyBudgetBdt ?? budgetConfig?.monthlyBudgetBdt ?? 0) * 12)).toLocaleString()}</div>
+              <div className="text-xs text-slate-400">বার্ষিক বরাদ্দ: ৳{toBanglaNumber(Number(budgetConfig?.annualBudgetBdt ?? ((varianceReport?.monthlyBudgetBdt ?? budgetConfig?.monthlyBudgetBdt ?? 0) * 12)).toLocaleString('en-US'))}</div>
             </div>
 
             <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-2">
               <span className="text-xs font-semibold text-slate-500">মোট আনুমানিক খরচ ({selectedPeriod})</span>
               <div className="text-3xl font-black text-slate-900">
-                ৳{Number(varianceReport?.projectedTotalBdt ?? 0).toLocaleString()}
+                ৳{toBanglaNumber(Number(varianceReport?.projectedTotalBdt ?? 0).toLocaleString('en-US'))}
               </div>
               <div className="text-xs text-slate-400">
-                বাজেট অবশিষ্ট: ৳{Number(varianceReport?.varianceBdt ?? 0).toLocaleString()} ({varianceReport?.isOverBudget ? 'বাজেট অতিক্রম' : 'বাজেটের মধ্যে'})
+                বাজেট অবশিষ্ট: ৳{toBanglaNumber(Number(varianceReport?.varianceBdt ?? 0).toLocaleString('en-US'))} ({varianceReport?.isOverBudget ? 'বাজেট অতিক্রম' : 'বাজেটের মধ্যে'})
               </div>
             </div>
 
@@ -641,10 +641,10 @@ export default function PlatformOperationsHub() {
                   {(varianceReport?.categoryBreakdown || []).map((cat) => (
                     <tr key={cat.category} className="hover:bg-slate-50/80 transition-colors">
                       <td className="py-3 px-4 font-bold text-slate-900">{cat.categoryNameBn || cat.category}</td>
-                      <td className="py-3 px-4 text-slate-600 font-semibold">৳{Number(cat.budgetBdt ?? 0).toLocaleString()}</td>
-                      <td className="py-3 px-4 text-blue-700 font-bold">৳{Number(cat.actualBdt ?? 0).toLocaleString()}</td>
-                      <td className="py-3 px-4 text-amber-700 font-bold">৳{Number(cat.estimatedBdt ?? 0).toLocaleString()}</td>
-                      <td className="py-3 px-4 font-black text-slate-900">৳{Number(cat.totalBdt ?? 0).toLocaleString()}</td>
+                      <td className="py-3 px-4 text-slate-600 font-semibold">৳{toBanglaNumber(Number(cat.budgetBdt ?? 0).toLocaleString('en-US'))}</td>
+                      <td className="py-3 px-4 text-blue-700 font-bold">৳{toBanglaNumber(Number(cat.actualBdt ?? 0).toLocaleString('en-US'))}</td>
+                      <td className="py-3 px-4 text-amber-700 font-bold">৳{toBanglaNumber(Number(cat.estimatedBdt ?? 0).toLocaleString('en-US'))}</td>
+                      <td className="py-3 px-4 font-black text-slate-900">৳{toBanglaNumber(Number(cat.totalBdt ?? 0).toLocaleString('en-US'))}</td>
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-2">
                           <div className="w-16 bg-slate-100 rounded-full h-1.5 overflow-hidden">

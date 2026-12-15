@@ -48,10 +48,6 @@ export default function WalletPublicPage() {
   const officialNumber = selectedRawNumber.replace(/[^0-9+]/g, '');
   const displayOfficialNumber = selectedRawNumber || 'অ্যাডমিন প্যানেল থেকে নম্বর নির্ধারিত হয়নি';
 
-  const getAuthHeaders = (): Record<string, string> => {
-    return {};
-  };
-
   const handleCopyNumber = () => {
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
       navigator.clipboard.writeText(officialNumber);

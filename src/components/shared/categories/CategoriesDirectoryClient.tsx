@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
+import { toBn } from '@/lib/utils';
 import { 
   Building2, 
   Banknote, 
@@ -62,9 +63,6 @@ const ICON_MAP: Record<string, any> = {
   Award,
   Building
 };
-
-// Bengali numeral converter
-const toBn = (n: number | string) => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[+d]);
 
 export interface CategoryItem {
   id: string;

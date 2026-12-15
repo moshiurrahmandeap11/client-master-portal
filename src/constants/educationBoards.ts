@@ -18,3 +18,11 @@ export const BD_EDUCATION_BOARDS: EducationBoardOption[] = [
   { value: 'বাংলাদেশ কারিগরি শিক্ষা বোর্ড (Technical)', label: 'বাংলাদেশ কারিগরি শিক্ষা বোর্ড (Technical)' },
   { value: 'বাংলাদেশ উন্মুক্ত বিশ্ববিদ্যালয় (BOU)', label: 'বাংলাদেশ উন্মুক্ত বিশ্ববিদ্যালয় (BOU)' },
 ];
+
+export const EDUCATION_LEVEL_FILTER_OPTIONS = [
+  { value: 'এসএসসি', label: 'এসএসসি / সমমান' },
+  { value: 'এইচএসসি', label: 'এইচএসসি / সমমান' },
+  { value: 'স্নাতক', label: 'স্নাতক / ডিগ্রি / অনার্স' },
+  { value: 'স্নাতকোত্তর', label: 'স্নাতকোত্তর / মাস্টার্স' },
+  { value: 'ডিপ্লোমা', label: 'ডিপ্লোমা ইঞ্জিনিয়ারিং' },
+] as const;

@@ -32,7 +32,7 @@ import {
 import { CATEGORY_NAMES_BN } from '@/types/operations.types';
 import { getAdminHeaders } from '@/lib/axios';
 import { CustomSelect } from '@/components/ui/Select';
-import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
+import { toBanglaNumber } from '@/lib/utils';
 
 export default function PlatformOperationsHub() {
   const [activeSubTab, setActiveSubTab] = useState<'free_access' | 'expenses' | 'budget' | 'usage'>('free_access');

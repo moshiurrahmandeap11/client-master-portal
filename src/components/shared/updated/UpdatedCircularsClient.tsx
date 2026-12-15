@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
+import { CustomSelect } from '@/components/ui/Select';
 import { 
   Sparkles, 
   Clock, 
@@ -166,18 +167,19 @@ export default function UpdatedCircularsClient({ initialJobs }: Props) {
           </div>
 
           <div className="sm:w-56 shrink-0">
-            <select
+            <CustomSelect
               value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value)}
-              className="w-full p-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-600 bg-slate-50/50 cursor-pointer"
-            >
-              <option value="ALL">সকল ক্যাটাগরি</option>
-              <option value="govt">সরকারি চাকরি</option>
-              <option value="company">কোম্পানি ও স্বায়ত্তশাসিত</option>
-              <option value="bank">ব্যাংক ও আর্থিক প্রতিষ্ঠান</option>
-              <option value="defense">প্রতিরক্ষা ও নিরাপত্তা</option>
-              <option value="health">স্বাস্থ্য ও চিকিৎসা</option>
-            </select>
+              onChange={(val) => setSelectedCategory(val)}
+              options={[
+                { value: 'ALL', label: 'সকল ক্যাটাগরি' },
+                { value: 'govt', label: 'সরকারি চাকরি' },
+                { value: 'company', label: 'কোম্পানি ও স্বায়ত্তশাসিত' },
+                { value: 'bank', label: 'ব্যাংক ও আর্থিক প্রতিষ্ঠান' },
+                { value: 'defense', label: 'প্রতিরক্ষা ও নিরাপত্তা' },
+                { value: 'health', label: 'স্বাস্থ্য ও চিকিৎসা' },
+              ]}
+              buttonClassName="h-10 rounded-xl border-slate-200 bg-slate-50/50 text-sm"
+            />
           </div>
 
           {(searchQuery || selectedCategory !== 'ALL' || activeTab !== 'ALL') && (

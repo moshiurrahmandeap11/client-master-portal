@@ -24,7 +24,7 @@ import {
   FolderOpen
 } from 'lucide-react';
 import { MediaItem } from '@/types';
-import { getAdminHeaders } from '@/lib/axios';
+import { fetchAdmin, getAdminHeaders } from '@/lib/axios';
 import { CustomSelect } from '@/components/ui/Select';
 import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 
@@ -43,6 +43,7 @@ export default function MediaLibraryManager() {
   const [uploadOriginalName, setUploadOriginalName] = useState('');
   const [uploadAltText, setUploadAltText] = useState('');
   const [uploadCaption, setUploadCaption] = useState('');
+  const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [uploadMime, setUploadMime] = useState('image/png');
   const [isSubmittingUpload, setIsSubmittingUpload] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -83,8 +84,8 @@ export default function MediaLibraryManager() {
 
   const handleUploadSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!uploadUrl.trim() || !uploadOriginalName.trim()) {
-      setUploadError('ফাইলের নাম এবং সরাসরি ইমেজ/ফাইল লিঙ্ক উভয়ই আবশ্যক');
+    if (!uploadFile && (!uploadUrl.trim() || !uploadOriginalName.trim())) {
+      setUploadError('কম্পিউটার থেকে ফাইল নির্বাচন করুন অথবা ফাইলের নাম ও সরাসরি ইমেজ/ফাইল লিঙ্ক প্রদান করুন');
       return;
     }
 
@@ -92,29 +93,41 @@ export default function MediaLibraryManager() {
     setUploadError(null);
 
     try {
-      const res = await fetch('/api/admin/media', {
-        method: 'POST',
-        headers: getAdminHeaders(),
-        body: JSON.stringify({
-          originalName: uploadOriginalName.trim(),
-          filename: uploadOriginalName.trim().replace(/\s+/g, '_'),
-          fileUrl: uploadUrl.trim(),
-          url: uploadUrl.trim(),
-          mimeType: uploadMime,
-          fileSize: 154000,
-          size: 154000,
-          altText: uploadAltText.trim() || uploadOriginalName.trim(),
-          caption: uploadCaption.trim()
-        })
-      });
+      let res: Response;
+      if (uploadFile) {
+        const fd = new FormData();
+        fd.append('file', uploadFile);
+        if (uploadAltText.trim()) fd.append('altText', uploadAltText.trim());
+        if (uploadCaption.trim()) fd.append('caption', uploadCaption.trim());
+        res = await fetchAdmin('/api/admin/media', {
+          method: 'POST',
+          body: fd,
+        });
+      } else {
+        res = await fetchAdmin('/api/admin/media', {
+          method: 'POST',
+          body: JSON.stringify({
+            originalName: uploadOriginalName.trim(),
+            filename: uploadOriginalName.trim().replace(/\s+/g, '_'),
+            fileUrl: uploadUrl.trim(),
+            url: uploadUrl.trim(),
+            mimeType: uploadMime,
+            fileSize: 154000,
+            size: 154000,
+            altText: uploadAltText.trim() || uploadOriginalName.trim(),
+            caption: uploadCaption.trim()
+          })
+        });
+      }
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || 'আপলোড ব্যর্থ হয়েছে');
+        throw new Error(data.error || data.message || 'আপলোড ব্যর্থ হয়েছে');
       }
 
       setFeedbackMsg({ type: 'success', text: 'নতুন মিডিয়া ফাইল সফলভাবে সংযুক্ত করা হয়েছে!' });
       setIsUploadModalOpen(false);
+      setUploadFile(null);
       setUploadUrl('');
       setUploadOriginalName('');
       setUploadAltText('');
@@ -422,26 +435,53 @@ export default function MediaLibraryManager() {
 
             <form onSubmit={handleUploadSubmit} className="space-y-3.5 text-xs">
               <div>
-                <label className="font-bold text-slate-700 block mb-1">ফাইলের নাম ও পরিচয় *</label>
+                <label className="font-bold text-slate-700 block mb-1">কম্পিউটার থেকে ফাইল আপলোড করুন (ইমেজ / PDF)</label>
+                <label className="flex items-center justify-center gap-2 w-full px-3 py-3 rounded-xl border-2 border-dashed border-purple-300 bg-purple-50/40 hover:bg-purple-50 text-purple-800 font-bold cursor-pointer transition-colors">
+                  <Upload className="w-4 h-4" />
+                  <span>{uploadFile ? `নির্বাচিত: ${uploadFile.name}` : 'ডিভাইস থেকে ইমেজ বা PDF নির্বাচন করুন'}</span>
+                  <input
+                    type="file"
+                    accept="image/*,application/pdf"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0] || null;
+                      setUploadFile(f);
+                      if (f) {
+                        if (!uploadOriginalName.trim()) setUploadOriginalName(f.name);
+                        if (f.type) setUploadMime(f.type);
+                      }
+                    }}
+                  />
+                </label>
+              </div>
+
+              <div className="relative flex items-center py-0.5">
+                <div className="grow border-t border-slate-200" />
+                <span className="shrink mx-3 text-[10px] font-bold text-slate-400">অথবা সরাসরি URL দিন</span>
+                <div className="grow border-t border-slate-200" />
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">ফাইলের নাম ও পরিচয় {!uploadFile && '*'}</label>
                 <input
                   type="text"
                   placeholder="যেমন: বাংলাদেশ রেলওয়ে লোগো.png"
                   value={uploadOriginalName}
                   onChange={(e) => setUploadOriginalName(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold text-slate-900 focus:ring-1 focus:ring-purple-600 focus:outline-none"
-                  required
+                  required={!uploadFile}
                 />
               </div>
 
               <div>
-                <label className="font-bold text-slate-700 block mb-1">সরাসরি মিডিয়া / ইমেজ URL *</label>
+                <label className="font-bold text-slate-700 block mb-1">সরাসরি মিডিয়া / ইমেজ URL {!uploadFile && '*'}</label>
                 <input
                   type="text"
                   placeholder="https://images.unsplash.com/... বা /uploads/..."
                   value={uploadUrl}
                   onChange={(e) => setUploadUrl(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-slate-900 focus:ring-1 focus:ring-purple-600 focus:outline-none"
-                  required
+                  required={!uploadFile}
                 />
               </div>
 

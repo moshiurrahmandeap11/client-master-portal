@@ -104,11 +104,8 @@ export default function OrganizationManagementHub({ onRefreshData, activeTab }: 
     try {
       const formData = new FormData();
       formData.append('file', file);
-      const authHeaders = getAdminHeaders();
-      const res = await fetch('/api/admin/media', {
+      const res = await fetchAdmin('/api/admin/media', {
         method: 'POST',
-        credentials: 'include',
-        headers: authHeaders.Authorization ? { Authorization: authHeaders.Authorization } : undefined,
         body: formData,
       });
       const data = await res.json().catch(() => ({}));

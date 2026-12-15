@@ -43,7 +43,7 @@ import {
   Upload,
   Image as ImageIcon
 } from 'lucide-react';
-import { getAdminHeaders } from '@/lib/axios';
+import { fetchAdmin, getAdminHeaders } from '@/lib/axios';
 import { toBanglaNumber } from '@/components/admin_components/dashboard/AdminDashboardOverview';
 
 interface WebsiteCmsSeoManagementProps {
@@ -882,14 +882,28 @@ export default function WebsiteCmsSeoManagement({
                           type="file"
                           accept="image/*"
                           className="hidden"
-                          onChange={(e) => {
+                          onChange={async (e) => {
                             const file = e.target.files?.[0];
-                            if (file) {
-                              const reader = new FileReader();
-                              reader.onload = (ev) => {
-                                if (ev.target?.result) setSiteLogo(ev.target.result as string);
-                              };
-                              reader.readAsDataURL(file);
+                            e.target.value = '';
+                            if (!file) return;
+                            try {
+                              const fd = new FormData();
+                              fd.append('file', file);
+                              fd.append('category', 'site-logo');
+                              fd.append('altText', 'Site Logo');
+                              const res = await fetchAdmin('/api/admin/media', {
+                                method: 'POST',
+                                body: fd,
+                              });
+                              const data = await res.json().catch(() => ({}));
+                              const url = data?.item?.fileUrl || data?.data?.fileUrl || data?.fileUrl;
+                              if (res.ok && url) {
+                                setSiteLogo(url);
+                              } else {
+                                showAlert(data?.error || data?.message || 'লোগো আপলোড ব্যর্থ হয়েছে।');
+                              }
+                            } catch {
+                              showAlert('লোগো আপলোড করার সময় নেটওয়ার্ক সমস্যা হয়েছে।');
                             }
                           }}
                         />

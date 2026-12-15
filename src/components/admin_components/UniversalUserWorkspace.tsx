@@ -431,42 +431,17 @@ export default function UniversalUserWorkspace({
     try {
       const fd = new FormData();
       fd.append('file', file);
-      fd.append('candidateId', candidateId);
-      fd.append('type', targetDoc?.type || newDocType);
-      fd.append('title', targetDoc?.title || newDocTitle.trim() || file.name);
+      fd.append('docType', targetDoc?.type || newDocType);
+      fd.append('docTitle', targetDoc?.title || newDocTitle.trim() || file.name);
       if (targetDoc?.id) fd.append('replaceDocumentId', targetDoc.id);
 
-      const uploadRes = await fetchAdmin('/api/uploads/candidate-documents', {
+      const uploadRes = await fetchAdmin(`/api/admin/candidates/${candidateId}/documents`, {
         method: 'POST',
         body: fd,
       });
       const uploadData = await uploadRes.json().catch(() => ({}));
       if (!uploadRes.ok || uploadData.success === false) {
         throw new Error(uploadData.error || uploadData.message || 'ফাইল আপলোড ব্যর্থ হয়েছে');
-      }
-
-      const fileUrl = uploadData.url || uploadData.fileUrl || uploadData.data?.url || '';
-      if (targetDoc?.id) {
-        await fetchAdmin(`/api/admin/documents/${targetDoc.id}`, {
-          method: 'PATCH',
-          body: JSON.stringify({
-            fileUrl,
-            fileName: file.name,
-            fileSize: file.size,
-            status: 'VERIFIED',
-          }),
-        }).catch(() => {});
-      } else if (fileUrl) {
-        await fetchAdmin(`/api/admin/candidates/${candidateId}/documents`, {
-          method: 'POST',
-          body: JSON.stringify({
-            type: newDocType,
-            title: newDocTitle.trim() || file.name,
-            fileName: file.name,
-            fileSize: file.size,
-            fileUrl,
-          }),
-        }).catch(() => {});
       }
 
       await loadCandidateData(candidateId);

@@ -33,7 +33,7 @@ import {
 } from 'lucide-react';
 import { JobCircular, JobPosition } from '@/types';
 import { inferPositionGradeAndSalary } from '@/lib/pay-scale';
-import { getAdminHeaders, axiosInstance } from '@/lib/axios';
+import { fetchAdmin, getAdminHeaders, axiosInstance } from '@/lib/axios';
 import FluidTabBar from './layout/FluidTabBar';
 import RichTextEditor from '@/components/common/RichTextEditor';
 import { CustomSelect } from '@/components/ui/Select';
@@ -165,11 +165,8 @@ export default function JobEditorWorkspace({ job, isNew = false }: JobEditorWork
     try {
       const formData = new FormData();
       formData.append('file', file);
-      const authHeaders = getAdminHeaders();
-      const res = await fetch('/api/admin/media', {
+      const res = await fetchAdmin('/api/admin/media', {
         method: 'POST',
-        credentials: 'include',
-        headers: authHeaders.Authorization ? { Authorization: authHeaders.Authorization } : undefined,
         body: formData,
       });
       const data = await res.json().catch(() => ({}));

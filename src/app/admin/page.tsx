@@ -103,7 +103,7 @@ import AdminDashboardOverview, { toBanglaNumber } from '@/components/admin_compo
 import SubHubNavBar from '@/components/admin_components/layout/SubHubNavBar';
 import CertificateVerificationQueue from '@/components/admin_components/CertificateVerificationQueue';
 import { CustomSelect } from '@/components/ui/Select';
-import { getAdminHeaders } from '@/lib/axios';
+import { fetchAdmin, getAdminHeaders } from '@/lib/axios';
 
 
 import { ApplicationRequest, JobCircular, JobSource, CircularDraft, CompanyProfile } from '@/types';
@@ -1373,12 +1373,8 @@ function AdminContent() {
     formData.append('appId', quickUploadAppId);
 
     try {
-      const authHeaders = getAdminHeaders();
-      const uploadHeaders: Record<string, string> = authHeaders.Authorization ? { Authorization: authHeaders.Authorization } : {};
-      const res = await fetch('/api/admin/upload-applicant-copy', {
+      const res = await fetchAdmin('/api/admin/upload-applicant-copy', {
         method: 'POST',
-        headers: uploadHeaders,
-        credentials: 'include',
         body: formData
       });
       const data = await res.json();
@@ -1480,12 +1476,8 @@ function AdminContent() {
     formData.append('appId', inspectingApp.id);
 
     try {
-      const authHeaders = getAdminHeaders();
-      const uploadHeaders: Record<string, string> = authHeaders.Authorization ? { Authorization: authHeaders.Authorization } : {};
-      const res = await fetch('/api/admin/upload-applicant-copy', {
+      const res = await fetchAdmin('/api/admin/upload-applicant-copy', {
         method: 'POST',
-        headers: uploadHeaders,
-        credentials: 'include',
         body: formData
       });
 

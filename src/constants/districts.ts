@@ -196,6 +196,10 @@ export const BD_UPAZILAS_EN_MAP: Record<string, string[]> = {
 };
 
 export const BD_DIVISIONS = ['ঢাকা', 'চট্টগ্রাম', 'রাজশাহী', 'খুলনা', 'বরিশাল', 'সিলেট', 'রংপুর', 'ময়মনসিংহ'];
+export const BD_DIVISION_FILTER_OPTIONS = BD_DIVISIONS.map((d) => ({
+  value: d,
+  label: `${d} বিভাগ`,
+}));
 export const BD_DIVISIONS_EN = Object.keys(BD_DIVISIONS_MAP);
 
 export const BD_ALL_DISTRICTS = Object.values(BD_DIVISIONS_MAP).flatMap(d => d.districts.map(dist => dist.en));

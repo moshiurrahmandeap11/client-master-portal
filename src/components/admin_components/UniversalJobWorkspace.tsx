@@ -2,6 +2,7 @@
 
 
 import { showAlert } from '@/lib/sweetalert';
+import { CustomSelect } from '@/components/ui/Select';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   X,
@@ -997,15 +998,12 @@ export default function UniversalJobWorkspace({
 
                     <div className="space-y-1">
                       <label className="text-xs font-bold text-slate-700">চাকরির ক্যাটাগরি *</label>
-                      <select
+                      <CustomSelect
                         value={category}
-                        onChange={(e) => setCategory(e.target.value)}
-                        className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-slate-50/50 focus:bg-white font-semibold text-slate-700"
-                      >
-                        {CATEGORY_OPTIONS.map(c => (
-                          <option key={c.value} value={c.value}>{c.label}</option>
-                        ))}
-                      </select>
+                        onChange={(val) => setCategory(val)}
+                        options={CATEGORY_OPTIONS.map((c) => ({ value: c.value, label: c.label }))}
+                        buttonClassName="h-10 rounded-xl border-slate-300 bg-slate-50/50 text-xs font-semibold text-slate-700"
+                      />
                     </div>
 
                     <div className="space-y-1">

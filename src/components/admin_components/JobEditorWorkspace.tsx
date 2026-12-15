@@ -37,6 +37,7 @@ import { fetchAdmin, getAdminHeaders, axiosInstance } from '@/lib/axios';
 import FluidTabBar from './layout/FluidTabBar';
 import RichTextEditor from '@/components/common/RichTextEditor';
 import { CustomSelect } from '@/components/ui/Select';
+import { getAllDistrictsList } from '@/constants';
 
 export interface JobEditorWorkspaceProps {
   job?: JobCircular | null;
@@ -134,6 +135,18 @@ export default function JobEditorWorkspace({ job, isNew = false }: JobEditorWork
   const [ageCutOffDate, setAgeCutOffDate] = useState('');
   const [allowThirdDivision, setAllowThirdDivision] = useState<boolean>(false);
   const [districts, setDistricts] = useState('সকল জেলার যোগ্য প্রার্থীগণ আবেদন করতে পারবেন');
+  const allDistricts = useMemo(() => getAllDistrictsList(), []);
+  const overallDistrictOptions = useMemo(() => {
+    const base = [
+      { value: 'সকল জেলার যোগ্য প্রার্থীগণ আবেদন করতে পারবেন', label: 'সকল জেলা (All Districts)' },
+      ...allDistricts.map((d) => ({ value: d.bn, label: `${d.bn} (${d.en})` })),
+    ];
+    if (districts && !base.some((o) => o.value === districts)) {
+      base.splice(1, 0, { value: districts, label: districts });
+    }
+    return base;
+  }, [allDistricts, districts]);
+
   const [jobType, setJobType] = useState<'GOVERNMENT' | 'PRIVATE'>('GOVERNMENT');
   const [jobLocation, setJobLocation] = useState('');
   const [submissionChannel, setSubmissionChannel] = useState<'teletalk' | 'external' | 'assisted' | 'email'>('teletalk');
@@ -1174,12 +1187,11 @@ export default function JobEditorWorkspace({ job, isNew = false }: JobEditorWork
 
                     <div className="sm:col-span-2 space-y-1">
                       <label className="text-xs font-bold text-slate-700">সার্বিক প্রযোজ্য জেলা</label>
-                      <input
-                        type="text"
-                        value={districts}
-                        onChange={(e) => setDistricts(e.target.value)}
-                        placeholder="সকল জেলার যোগ্য প্রার্থীগণ আবেদন করতে পারবেন"
-                        className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 font-medium"
+                      <CustomSelect
+                        value={districts || 'সকল জেলার যোগ্য প্রার্থীগণ আবেদন করতে পারবেন'}
+                        onChange={(val: string) => setDistricts(val)}
+                        options={overallDistrictOptions}
+                        placeholder="সকল জেলা (All Districts)"
                       />
                     </div>
 
@@ -1463,12 +1475,17 @@ export default function JobEditorWorkspace({ job, isNew = false }: JobEditorWork
                               </div>
                               <div className="space-y-1">
                                 <label className="text-[11px] font-bold text-slate-600">পদভিত্তিক জেলা কোটা</label>
-                                <input
-                                  type="text"
+                                <CustomSelect
                                   value={pos.districts || ''}
-                                  onChange={(e) => handleUpdatePosition(idx, 'districts', e.target.value)}
-                                  placeholder="ফাঁকা থাকলে সার্কুলারের জেলা প্রযোজ্য"
-                                  className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300"
+                                  onChange={(val: string) => handleUpdatePosition(idx, 'districts', val)}
+                                  options={[
+                                    { value: '', label: 'সার্কুলারের সাধারণ জেলা প্রযোজ্য' },
+                                    ...allDistricts.map((d) => ({ value: d.bn, label: `${d.bn} (${d.en})` })),
+                                    ...(pos.districts && !allDistricts.some((d) => d.bn === pos.districts)
+                                      ? [{ value: pos.districts, label: pos.districts }]
+                                      : []),
+                                  ]}
+                                  placeholder="সার্কুলারের সাধারণ জেলা প্রযোজ্য"
                                 />
                               </div>
                             </div>

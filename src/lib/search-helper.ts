@@ -4,6 +4,9 @@
  */
 
 import { JobCircular } from '@/types';
+import { toBn, toEnDigits } from '@/lib/utils';
+
+export { toBn, toEnDigits };
 
 const BILINGUAL_MAP: Record<string, string[]> = {
   'জামালপুর': ['jamalpur', 'dcjamalpur'],
@@ -69,9 +72,7 @@ const BILINGUAL_MAP: Record<string, string[]> = {
   'teacher': ['শিক্ষক']
 };
 
-// Bengali numeral & Unicode normalizers
-export const toBn = (n: number | string) => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[+d]);
-export const toEnDigits = (s: string) => String(s || '').replace(/[০-৯]/g, d => '0123456789'['০১২৩৪৫৬৭৮৯'.indexOf(d)]);
+// Bengali numeral & Unicode normalizers (toBn & toEnDigits re-exported from @/lib/utils)
 
 export function matchDistrictComprehensive(jobDistricts?: string, jobOrg?: string, selectedDistrict?: string): boolean {
   if (!selectedDistrict || selectedDistrict === 'all') return true;

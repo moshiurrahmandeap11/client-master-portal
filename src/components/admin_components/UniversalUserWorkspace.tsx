@@ -301,6 +301,13 @@ export default function UniversalUserWorkspace({
           : {};
         const rawDistrict = data.candidate.district || pDetails.district || 'Dhaka';
         const rawDivision = data.candidate.division || pDetails.division || 'Dhaka';
+        const normDist = normalizeToEnglishDistrict(rawDistrict) || rawDistrict;
+        const expectedDivForDist = getDivisionForDistrict(normDist);
+        let normDiv = normalizeToEnglishDivision(rawDivision) || rawDivision;
+        const validDistrictsForDiv = getDistrictsForDivision(normDiv).map((d) => d.en);
+        if (expectedDivForDist && !validDistrictsForDiv.includes(normDist)) {
+          normDiv = expectedDivForDist;
+        }
         const normalizedCandidate = {
           ...data.candidate,
           nid: data.candidate.nid || (data.candidate as any).nidNumber || '',
@@ -308,8 +315,8 @@ export default function UniversalUserWorkspace({
             const q = String(data.candidate.quota || 'none').trim();
             return q.toLowerCase() === 'ethnic_minority' ? 'tribal' : (q || 'none');
           })(),
-          district: normalizeToEnglishDistrict(rawDistrict) || rawDistrict,
-          division: normalizeToEnglishDivision(rawDivision) || rawDivision,
+          district: normDist,
+          division: normDiv,
           upazila: (data.candidate as any).upazila || pDetails.upazila || pDetails.thana || '',
           postOffice: (data.candidate as any).postOffice || pDetails.postOffice || '',
           postCode: (data.candidate as any).postCode || pDetails.postCode || '',

@@ -190,12 +190,33 @@ export const serverApi = {
   },
 
   async getPublicJobs(limit = 100): Promise<JobCircular[]> {
-    const data = await fetchBackendJson(`/api/jobs?limit=${limit}`, 30);
-    const list = data?.jobs || data?.data;
-    if (!Array.isArray(list)) return [];
-    return (list as JobCircular[]).filter(
-      (j: any) => !j?.deletedAt && j?.status !== 'DELETED' && j?.status !== 'ARCHIVED',
-    );
+    const requested = Math.max(1, Number(limit) || 100);
+    const perPage = Math.min(100, requested);
+    const firstPageData = await fetchBackendJson(`/api/jobs?limit=${perPage}&page=1`, 30);
+    const firstList = Array.isArray(firstPageData?.jobs || firstPageData?.data)
+      ? ((firstPageData.jobs || firstPageData.data) as JobCircular[])
+      : [];
+
+    let combined = firstList;
+    const total = Number(firstPageData?.total ?? firstPageData?.meta?.total ?? firstList.length);
+
+    if (requested > 100 && total > 100 && firstList.length === 100) {
+      const secondPageData = await fetchBackendJson(`/api/jobs?limit=100&page=2`, 30);
+      const secondList = Array.isArray(secondPageData?.jobs || secondPageData?.data)
+        ? ((secondPageData.jobs || secondPageData.data) as JobCircular[])
+        : [];
+      const seenIds = new Set(combined.map((j) => j.id));
+      for (const item of secondList) {
+        if (item?.id && !seenIds.has(item.id)) {
+          seenIds.add(item.id);
+          combined.push(item);
+        }
+      }
+    }
+
+    return combined
+      .slice(0, requested)
+      .filter((j: any) => !j?.deletedAt && j?.status !== 'DELETED' && j?.status !== 'ARCHIVED');
   },
 
   async getJobFeed(

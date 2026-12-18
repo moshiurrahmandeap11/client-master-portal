@@ -30,7 +30,9 @@ export function formatCurrencyBDT(amount: number): string {
 export function formatDateBn(dateInput: string | Date): string {
   const date = dateInput instanceof Date ? dateInput : new Date(dateInput);
   if (Number.isNaN(date.getTime())) return String(dateInput);
-  return `${toBanglaNumber(date.getDate())} ${BANGLA_MONTHS[date.getMonth()]} ${toBanglaNumber(date.getFullYear())}`;
+  // Normalize to Asia/Dhaka (UTC+6) so SSR (UTC) and Client (BD) render identically without Hydration #418
+  const bd = new Date(date.getTime() + 6 * 60 * 60 * 1000);
+  return `${toBanglaNumber(bd.getUTCDate())} ${BANGLA_MONTHS[bd.getUTCMonth()]} ${toBanglaNumber(bd.getUTCFullYear())}`;
 }
 
 export function formatSafeDateBn(
@@ -42,6 +44,7 @@ export function formatSafeDateBn(
   const parsed = raw instanceof Date ? raw : new Date(raw);
   if (Number.isNaN(parsed.getTime())) return typeof raw === 'string' ? raw : fallback;
   return parsed.toLocaleDateString('bn-BD', {
+    timeZone: 'Asia/Dhaka',
     year: 'numeric',
     month: 'short',
     day: 'numeric',

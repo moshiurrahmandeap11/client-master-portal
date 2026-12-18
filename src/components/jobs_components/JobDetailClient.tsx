@@ -1357,7 +1357,9 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
               content: (
                 <div className="space-y-3 pt-1">
                   <p className="text-[15px] text-slate-700 leading-relaxed">
-                    গণপ্রজাতন্ত্রী বাংলাদেশ সরকারের প্রচলিত নিয়োগ বিধিমালা এবং {job.organization}-এর রাজস্ব খাতভুক্ত শূন্য পদসমূহে স্থায়ীভাবে জনবল নিয়োগের নিমিত্তে প্রকৃত বাংলাদেশি নাগরিকদের নিকট হতে অনলাইনে দরখাস্ত আহ্বান করা যাচ্ছে। আগ্রহী প্রার্থীরা অনলাইনে নির্ধারিত সময়ের মধ্যে আবেদনপত্র দাখিল করতে পারবেন।
+                    {isPrivateJob
+                      ? `${job.organization}-এর অনুমোদিত শূন্য পদসমূহে যোগ্য ও আগ্রহী প্রার্থীদের নিকট হতে অনলাইনে আবেদনপত্র আহ্বান করা যাচ্ছে। আগ্রহী প্রার্থীরা প্রতিষ্ঠানের নির্ধারিত শর্তাবলি পূরণ সাপেক্ষে শেষ সময়ের পূর্বেই আবেদন সম্পন্ন করতে পারবেন।`
+                      : `গণপ্রজাতন্ত্রী বাংলাদেশ সরকারের প্রচলিত নিয়োগ বিধিমালা এবং ${job.organization}-এর রাজস্ব খাতভুক্ত শূন্য পদসমূহে স্থায়ীভাবে জনবল নিয়োগের নিমিত্তে প্রকৃত বাংলাদেশি নাগরিকদের নিকট হতে অনলাইনে দরখাস্ত আহ্বান করা যাচ্ছে। আগ্রহী প্রার্থীরা অনলাইনে নির্ধারিত সময়ের মধ্যে আবেদনপত্র দাখিল করতে পারবেন।`}
                   </p>
                   <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
                     <span className="px-3 py-1 bg-slate-100 text-slate-700 font-semibold rounded-lg border border-slate-200 inline-flex items-center gap-1.5">
@@ -1455,7 +1457,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 text-xs">
+                      <div className={`grid ${isPrivateJob ? 'grid-cols-3' : 'grid-cols-3 sm:grid-cols-4'} gap-2.5 text-xs`}>
                         <div>
                           <label className="text-slate-600 font-medium block mb-1">দিন</label>
                           <CustomSelect
@@ -1492,15 +1494,17 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                           />
                         </div>
 
-                        <div className="col-span-3 sm:col-span-1">
-                          <label className="text-slate-600 font-medium block mb-1">কোটা</label>
-                          <CustomSelect
-                            value={selectedQuota}
-                            onChange={(val) => setSelectedQuota(val as any)}
-                            options={[...QUOTA_AGE_CHECK_OPTIONS]}
-                            buttonClassName="h-10 rounded-xl bg-slate-50 border-slate-300 text-slate-900 font-semibold text-sm"
-                          />
-                        </div>
+                        {!isPrivateJob && (
+                          <div className="col-span-3 sm:col-span-1">
+                            <label className="text-slate-600 font-medium block mb-1">কোটা</label>
+                            <CustomSelect
+                              value={selectedQuota}
+                              onChange={(val) => setSelectedQuota(val as any)}
+                              options={[...QUOTA_AGE_CHECK_OPTIONS]}
+                              buttonClassName="h-10 rounded-xl bg-slate-50 border-slate-300 text-slate-900 font-semibold text-sm"
+                            />
+                          </div>
+                        )}
                       </div>
 
                       {/* Result Banner */}

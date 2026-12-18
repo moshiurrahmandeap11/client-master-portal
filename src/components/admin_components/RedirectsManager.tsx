@@ -41,8 +41,12 @@ export default function RedirectsManager() {
               r &&
               typeof r.fromPath === 'string' &&
               r.fromPath.trim().length > 0 &&
+              r.fromPath.trim().toLowerCase() !== 'undefined' &&
+              r.fromPath.trim().toLowerCase() !== '/undefined' &&
               typeof r.toPath === 'string' &&
-              r.toPath.trim().length > 0
+              r.toPath.trim().length > 0 &&
+              r.toPath.trim().toLowerCase() !== 'undefined' &&
+              r.toPath.trim().toLowerCase() !== '/undefined'
           )
         );
       }

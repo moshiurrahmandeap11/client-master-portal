@@ -65,8 +65,21 @@ export class SearchEngine {
           (c) => c.slug.toLowerCase() === catTarget || c.id.toLowerCase() === catTarget
         );
 
+        const isPrivateTarget = ['private-jobs', 'private', 'cat-private'].includes(catTarget);
+        const jobTypeUpper = String((job as any).jobType || '').toUpperCase();
+        const subChanLower = String((job as any).submissionChannel || '').toLowerCase();
+        const catLower = String(job.category || '').toLowerCase();
+        const matchesPrivateJob =
+          jobTypeUpper === 'PRIVATE' ||
+          ['external', 'assisted', 'email'].includes(subChanLower) ||
+          ['private', 'private-jobs', 'cat-private', 'company', 'it', 'it-jobs', 'cat-it', 'ngo', 'ngo-jobs', 'cat-ngo'].includes(catLower) ||
+          classification.primaryCategory.toLowerCase() === 'cat-private' ||
+          classification.categorySlug.toLowerCase() === 'private-jobs';
+
         let matchesCategory = false;
-        if (targetCatRecord && targetCatRecord.parent_id) {
+        if (isPrivateTarget) {
+          matchesCategory = matchesPrivateJob;
+        } else if (targetCatRecord && targetCatRecord.parent_id) {
           // Subcategory target matching
           matchesCategory = classification.subcategories.some(
             (s: string) =>
@@ -76,20 +89,15 @@ export class SearchEngine {
           );
         } else {
           // Root category or generic category target matching
-          const isPrivateTarget = ['private-jobs', 'private', 'cat-private'].includes(catTarget);
-          const jobTypeUpper = String((job as any).jobType || '').toUpperCase();
           matchesCategory = Boolean(
-            (isPrivateTarget && (jobTypeUpper === 'PRIVATE' || ['private', 'company', 'it', 'ngo', 'private-jobs'].includes(String(job.category || '').toLowerCase()))) ||
-            (!isPrivateTarget && (
-              classification.primaryCategory.toLowerCase() === catTarget ||
-              classification.categorySlug.toLowerCase() === catTarget ||
-              (job.category || '').toLowerCase() === catTarget ||
-              (targetCatRecord && classification.primaryCategory.toLowerCase() === targetCatRecord.id.toLowerCase()) ||
-              (targetCatRecord && classification.subcategories.some(
-                (s: string) => s.toLowerCase() === targetCatRecord.id.toLowerCase() || s.toLowerCase() === targetCatRecord.slug.toLowerCase()
-              )) ||
-              classification.subcategories.some((s: string) => s.toLowerCase() === catTarget)
-            ))
+            classification.primaryCategory.toLowerCase() === catTarget ||
+            classification.categorySlug.toLowerCase() === catTarget ||
+            catLower === catTarget ||
+            (targetCatRecord && classification.primaryCategory.toLowerCase() === targetCatRecord.id.toLowerCase()) ||
+            (targetCatRecord && classification.subcategories.some(
+              (s: string) => s.toLowerCase() === targetCatRecord.id.toLowerCase() || s.toLowerCase() === targetCatRecord.slug.toLowerCase()
+            )) ||
+            classification.subcategories.some((s: string) => s.toLowerCase() === catTarget)
           );
         }
 

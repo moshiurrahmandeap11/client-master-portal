@@ -387,16 +387,22 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
         minEducation: pos.minEducation || job.minEducation,
         minAge: pos.minAge ?? job.minAge,
         maxAge: pos.maxAge ?? job.maxAge,
-        districts: (pos as any).eligibleDistricts || (job as any).eligibleDistricts || job.districts,
+        eligibleDistricts: isPrivateJob && !(job as any).eligibleDistricts
+          ? 'সকল জেলা'
+          : ((pos as any).eligibleDistricts || (job as any).eligibleDistricts),
+        districts: isPrivateJob && !(job as any).eligibleDistricts
+          ? 'সকল জেলা'
+          : ((pos as any).eligibleDistricts || (job as any).eligibleDistricts || job.districts),
       };
       const result = storage.checkEligibility(userProfile, posJob as any, vaultDocs);
       const isEligible = result.status !== 'not_eligible' && result.status !== 'need_info';
       const failingReason =
-        (result as any).auditItems?.find((a: any) => a.status === 'fail' || a.status === 'warning')?.message ||
-        result.reasons?.find((r: string) =>
-          /মেলেনি|অতিক্রম|পূর্ণ হয়নি|সীমাবদ্ধ|গ্রহণযোগ্য নয়|অনুপস্থিত|প্রয়োজন|অসম্পূর্ণ|সঠিক নয়/.test(r),
+        result.reasonItems?.find((a) => a.status === 'fail' || a.status === 'warning')?.text ||
+        result.reasons?.find(
+          (r: string) =>
+            !/পূরণ হয়েছে|মিলেছে|প্রযোজ্য/.test(r) &&
+            /মেলেনি|অতিক্রম|পূর্ণ হয়নি|সীমাবদ্ধ|গ্রহণযোগ্য নয়|অনুপস্থিত|অসম্পূর্ণ|সঠিক নয়/.test(r),
         ) ||
-        result.reasons?.[0] ||
         result.statusLabel ||
         'যোগ্যতা পূরণ হয়নি';
       return {
@@ -574,6 +580,18 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
     reader.readAsDataURL(file);
   };
 
+  const dataUrlToBlob = (dataUrl: string): Blob => {
+    const [header, base64Data] = dataUrl.split(',');
+    const mimeMatch = header?.match(/data:([^;]+)/);
+    const mime = mimeMatch?.[1] || 'image/jpeg';
+    const binary = atob(base64Data || '');
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return new Blob([bytes], { type: mime });
+  };
+
   const handleApplyResizedToProfile = async () => {
     if (!resizedImage || isSavingResized) return;
     setIsSavingResized(true);
@@ -581,8 +599,9 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
     setResizerSuccessMsg(null);
 
     try {
-      const blobRes = await fetch(resizedImage);
-      const blob = await blobRes.blob();
+      const blob = resizedImage.startsWith('data:')
+        ? dataUrlToBlob(resizedImage)
+        : await (await fetch(resizedImage)).blob();
       const formData = new FormData();
       formData.append(
         'file',

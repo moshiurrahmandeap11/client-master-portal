@@ -820,9 +820,21 @@ export const storage = {
       addReason('ন্যূনতম শিক্ষাগত ডিগ্রি মেলেনি (প্রয়োজন: ' + (job.minEducation || 'স্নাতক/সমমান') + ')', 'fail', '/dashboard/profile?tab=education');
     }
 
-    // 3.5 District Quota Check
+    // 3.5 District Quota Check (PRIVATE / NGO / IT jobs default to all districts unless eligibleDistricts is explicitly set)
     let districtMeets = true;
-    const rawDistricts = (job as any).eligibleDistricts ?? (job as any).eligibility?.districts ?? '';
+    const isPrivateForDist =
+      String((job as any).jobType || '').toUpperCase() === 'PRIVATE' ||
+      ['private', 'private-jobs', 'cat-private', 'it', 'it-jobs', 'cat-it', 'ngo', 'ngo-jobs', 'cat-ngo'].includes(
+        String(job.category || '').toLowerCase(),
+      ) ||
+      ['external', 'assisted', 'email'].includes(String((job as any).submissionChannel || '').toLowerCase());
+    const explicitEligibleDistricts = (job as any).eligibility?.eligibleDistricts;
+    const rawDistricts =
+      explicitEligibleDistricts !== undefined && explicitEligibleDistricts !== ''
+        ? explicitEligibleDistricts
+        : isPrivateForDist
+          ? 'সকল জেলা'
+          : ((job as any).eligibleDistricts ?? (job as any).eligibility?.districts ?? '');
     const districtsStr = Array.isArray(rawDistricts) ? rawDistricts.join(' ') : String(rawDistricts);
     const isAllDist = !districtsStr.trim() || /(সকল|সব|all)/i.test(districtsStr);
     if (!isAllDist && profile.district) {

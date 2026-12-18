@@ -387,11 +387,11 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
         minEducation: pos.minEducation || job.minEducation,
         minAge: pos.minAge ?? job.minAge,
         maxAge: pos.maxAge ?? job.maxAge,
-        eligibleDistricts: isPrivateJob && !(job as any).eligibleDistricts
-          ? 'সকল জেলা'
+        eligibleDistricts: isPrivateJob
+          ? ((pos as any).eligibleDistricts || (job as any).eligibility?.eligibleDistricts || 'সকল জেলা')
           : ((pos as any).eligibleDistricts || (job as any).eligibleDistricts),
-        districts: isPrivateJob && !(job as any).eligibleDistricts
-          ? 'সকল জেলা'
+        districts: isPrivateJob
+          ? ((pos as any).eligibleDistricts || (job as any).eligibility?.eligibleDistricts || 'সকল জেলা')
           : ((pos as any).eligibleDistricts || (job as any).eligibleDistricts || job.districts),
       };
       const result = storage.checkEligibility(userProfile, posJob as any, vaultDocs);

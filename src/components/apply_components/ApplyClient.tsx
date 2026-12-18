@@ -422,6 +422,101 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
     }
   };
 
+  const processImageElement = (img: HTMLImageElement, mode: 'photo' | 'signature') => {
+    const targetWidth = 300;
+    const targetHeight = mode === 'photo' ? 300 : 80;
+    const maxKb = mode === 'photo' ? 100 : 60;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = targetWidth;
+    canvas.height = targetHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      throw new Error('ব্রাউজারে ছবি প্রসেসিং শুরু করা যায়নি।');
+    }
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const srcW = img.naturalWidth || img.width || targetWidth;
+    const srcH = img.naturalHeight || img.height || targetHeight;
+
+    if (mode === 'photo') {
+      // Center-crop ("cover") to 300x300 so portraits are never squashed
+      const scale = Math.max(targetWidth / srcW, targetHeight / srcH);
+      const drawW = srcW * scale;
+      const drawH = srcH * scale;
+      const offsetX = (targetWidth - drawW) / 2;
+      const offsetY = (targetHeight - drawH) / 2;
+      ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+    } else {
+      // Fit ("contain") inside 300x80 with white padding so signature edges stay intact
+      const scale = Math.min(targetWidth / srcW, targetHeight / srcH);
+      const drawW = srcW * scale;
+      const drawH = srcH * scale;
+      const offsetX = (targetWidth - drawW) / 2;
+      const offsetY = (targetHeight - drawH) / 2;
+      ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+    }
+
+    let quality = 0.92;
+    let dataUrl = canvas.toDataURL('image/jpeg', quality);
+    let kb = Math.round((dataUrl.length * 3) / 4 / 1024);
+
+    while (kb > maxKb && quality > 0.35) {
+      quality -= 0.08;
+      dataUrl = canvas.toDataURL('image/jpeg', quality);
+      kb = Math.round((dataUrl.length * 3) / 4 / 1024);
+    }
+
+    return {
+      dataUrl,
+      dimensions: { width: targetWidth, height: targetHeight, sizeKb: kb },
+    };
+  };
+
+  const loadAndProcessImageSrc = async (src: string, mode: 'photo' | 'signature') => {
+    setIsProcessingImage(true);
+    setResizerErrorMsg(null);
+    try {
+      let objectUrlToRevoke: string | null = null;
+      let loadSrc = src;
+
+      if (!src.startsWith('data:') && !src.startsWith('blob:')) {
+        const res = src.startsWith('/') ? await fetchWithAuth(src) : await fetch(src);
+        if (!res.ok) throw new Error('ছবিটি লোড করা যায়নি।');
+        const blob = await res.blob();
+        objectUrlToRevoke = URL.createObjectURL(blob);
+        loadSrc = objectUrlToRevoke;
+      }
+
+      await new Promise<void>((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const { dataUrl, dimensions } = processImageElement(img, mode);
+            setResizedImage(dataUrl);
+            setResizedDimensions(dimensions);
+            resolve();
+          } catch (err) {
+            reject(err);
+          } finally {
+            if (objectUrlToRevoke) URL.revokeObjectURL(objectUrlToRevoke);
+          }
+        };
+        img.onerror = () => {
+          if (objectUrlToRevoke) URL.revokeObjectURL(objectUrlToRevoke);
+          reject(new Error('ছবিটি লোড করা যায়নি। অনুগ্রহ করে অন্য একটি ছবি চেষ্টা করুন।'));
+        };
+        img.src = loadSrc;
+      });
+    } catch (err: any) {
+      setResizerErrorMsg(err?.message || 'ছবি রিসাইজ করতে সমস্যা হয়েছে।');
+    } finally {
+      setIsProcessingImage(false);
+    }
+  };
+
   const handleOpenResizer = (mode: 'photo' | 'signature') => {
     setResizerMode(mode);
     setResizedImage(null);
@@ -429,6 +524,11 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
     setResizerSuccessMsg(null);
     setResizerErrorMsg(null);
     setIsResizerOpen(true);
+
+    const existingSrc = mode === 'photo' ? photoPreviewSrc : signaturePreviewSrc;
+    if (existingSrc) {
+      void loadAndProcessImageSrc(existingSrc, mode);
+    }
   };
 
   const handleProcessImage = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -436,7 +536,6 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
     e.target.value = '';
     if (!file) return;
 
-    setIsProcessingImage(true);
     setResizerSuccessMsg(null);
     setResizerErrorMsg(null);
 
@@ -452,51 +551,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
         setResizerErrorMsg('ছবির ফরম্যাট সঠিক নয়।');
         return;
       }
-
-      const img = new Image();
-      img.onerror = () => {
-        setIsProcessingImage(false);
-        setResizerErrorMsg('ছবিটি লোড করা যায়নি। অনুগ্রহ করে অন্য একটি ছবি চেষ্টা করুন।');
-      };
-      img.onload = () => {
-        try {
-          const targetWidth = 300;
-          const targetHeight = resizerMode === 'photo' ? 300 : 80;
-          const maxKb = resizerMode === 'photo' ? 100 : 60;
-
-          const canvas = document.createElement('canvas');
-          canvas.width = targetWidth;
-          canvas.height = targetHeight;
-          const ctx = canvas.getContext('2d');
-          if (!ctx) {
-            setIsProcessingImage(false);
-            setResizerErrorMsg('ব্রাউজারে ছবি প্রসেসিং শুরু করা যায়নি।');
-            return;
-          }
-
-          ctx.fillStyle = '#FFFFFF';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
-
-          let quality = 0.92;
-          let dataUrl = canvas.toDataURL('image/jpeg', quality);
-          let kb = Math.round((dataUrl.length * 3) / 4 / 1024);
-
-          while (kb > maxKb && quality > 0.4) {
-            quality -= 0.08;
-            dataUrl = canvas.toDataURL('image/jpeg', quality);
-            kb = Math.round((dataUrl.length * 3) / 4 / 1024);
-          }
-
-          setResizedImage(dataUrl);
-          setResizedDimensions({ width: targetWidth, height: targetHeight, sizeKb: kb });
-        } catch {
-          setResizerErrorMsg('ছবি রিসাইজ করতে সমস্যা হয়েছে।');
-        } finally {
-          setIsProcessingImage(false);
-        }
-      };
-      img.src = result;
+      void loadAndProcessImageSrc(result, resizerMode);
     };
     reader.readAsDataURL(file);
   };
@@ -536,13 +591,13 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
         return;
       }
 
-      const user = storage.getUser();
+      const user = storage.getUser() || {};
       if (resizerMode === 'photo') {
-        setUserProfile((prev: any) => ({ ...prev, photoUrl: uploadedUrl }));
+        setUserProfile((prev: any) => ({ ...(prev || {}), photoUrl: uploadedUrl }));
         user.photoUrl = uploadedUrl;
         setResizerSuccessMsg('ছবি প্রোফাইলে সংরক্ষণ করা হয়েছে।');
       } else {
-        setUserProfile((prev: any) => ({ ...prev, signatureUrl: uploadedUrl }));
+        setUserProfile((prev: any) => ({ ...(prev || {}), signatureUrl: uploadedUrl }));
         user.signatureUrl = uploadedUrl;
         setResizerSuccessMsg('স্বাক্ষর প্রোফাইলে সংরক্ষণ করা হয়েছে।');
       }
@@ -575,7 +630,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
     }
 
     try {
-      const res = await fetchWithAuth(dataUrl);
+      const res = dataUrl.startsWith('/') ? await fetchWithAuth(dataUrl) : await fetch(dataUrl);
       if (!res.ok) throw new Error('Download failed');
       const blob = await res.blob();
       const objectUrl = URL.createObjectURL(blob);
@@ -1791,7 +1846,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
 
       {/* Interactive Photo & Signature Resizer Modal */}
       {isResizerOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto">
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-5 shadow-xl border border-slate-200">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div>
@@ -1827,23 +1882,27 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
               </div>
             )}
 
-            <div className="border-2 border-dashed border-slate-300 hover:border-slate-500 rounded-xl p-6 text-center bg-slate-50 cursor-pointer relative">
+            <label
+              htmlFor="resizer-file-input"
+              className="block border-2 border-dashed border-slate-300 hover:border-slate-500 rounded-xl p-6 text-center bg-slate-50 cursor-pointer transition-colors"
+            >
               <input
+                id="resizer-file-input"
                 data-testid="resizer-file-input"
                 type="file"
                 accept="image/png,image/jpeg,image/jpg,image/webp"
                 onChange={handleProcessImage}
-                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                className="sr-only"
               />
-              <div className="space-y-1 pointer-events-none">
+              <div className="space-y-1">
                 <div className="text-xs font-semibold text-slate-800">
-                  ছবি নির্বাচন করুন (JPG, PNG, WEBP)
+                  নতুন ছবি নির্বাচন করুন (JPG, PNG, WEBP)
                 </div>
                 <div className="text-[11px] text-slate-500">
                   স্বয়ংক্রিয়ভাবে নির্ধারিত সাইজে রূপান্তর হবে
                 </div>
               </div>
-            </div>
+            </label>
 
             {isProcessingImage && (
               <div className="p-4 text-center text-xs text-slate-600">প্রসেস করা হচ্ছে...</div>

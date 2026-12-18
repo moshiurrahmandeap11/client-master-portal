@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { 
   Bell, 
   Check, 
@@ -26,6 +27,7 @@ import { useUrlTab } from '@/hooks/useUrlTab';
 const formatNotifDateBn = (raw?: string): string => formatSafeDateBn(raw, true);
 
 export default function NotificationsPage() {
+  const router = useRouter();
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [activeTab, setActiveTab] = useUrlTab<'all' | 'deadline' | 'application' | 'system'>('all', {
     validTabs: ['all', 'deadline', 'application', 'system'],
@@ -174,13 +176,33 @@ export default function NotificationsPage() {
   const getNotifCategory = (n: NotificationItem): 'deadline' | 'application' | 'system' => {
     const t = String(n.type || '').toLowerCase();
     const text = `${n.title || ''} ${n.message || ''}`;
+    if (t === 'wallet' || t === 'recharge' || /(রিচার্জ|ওয়ালেট|ব্যালেন্স|recharge|wallet)/i.test(text)) {
+      return 'system';
+    }
     if (t === 'deadline' || t === 'warning' || /(ডেডলাইন|শেষ\s*সময়|শেষ\s*দিন|জরুরি\s*অ্যালার্ট|মেয়াদ|expired)/i.test(text)) {
       return 'deadline';
     }
-    if (t === 'application' || t === 'admit' || t === 'exam' || /(আবেদন|প্রবেশপত্র|পরীক্ষা|টেলিটক|admit|trxid)/i.test(text)) {
+    if (t === 'application' || t === 'admit' || t === 'exam' || /(আবেদন|প্রবেশপত্র|পরীক্ষা|টেলিটক|admit)/i.test(text)) {
       return 'application';
     }
     return 'system';
+  };
+
+  const handleOpenNotificationLink = async (e: React.MouseEvent, link: string) => {
+    if (!link.startsWith('/jobs/')) return;
+    e.preventDefault();
+    const slugOrId = decodeURIComponent(link.replace('/jobs/', '').split('?')[0]);
+    try {
+      const res = await fetch(`/api/jobs/${encodeURIComponent(slugOrId)}`, { cache: 'no-store' });
+      if (res.status === 404) {
+        showError('এই সার্কুলারটি মুছে ফেলা হয়েছে বা মেয়াদ শেষ হয়েছে।');
+        router.push('/jobs');
+        return;
+      }
+    } catch {
+      // Proceed to route on network error
+    }
+    router.push(link);
   };
 
   const filteredNotifications = notifications.filter(n => {
@@ -321,6 +343,7 @@ export default function NotificationsPage() {
                 {n.link && (
                   <Link
                     href={n.link}
+                    onClick={(e) => handleOpenNotificationLink(e, n.link!)}
                     className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1 cursor-pointer whitespace-nowrap"
                   >
                     <span>দেখুন</span>

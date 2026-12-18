@@ -163,6 +163,7 @@ function ProfilePageContent() {
 
   // Education Modal / Form State
   const [showEduModal, setShowEduModal] = useState(false);
+  const [editingEduIdx, setEditingEduIdx] = useState<number | null>(null);
   const [isSavingEdu, setIsSavingEdu] = useState(false);
   const [eduForm, setEduForm] = useState<EducationFormValue>({
     level: 'স্নাতক (অনার্স)',
@@ -648,6 +649,38 @@ function ProfilePageContent() {
     setTimeout(() => setSavedSuccess(false), 3000);
   };
 
+  const resetEduForm = () => {
+    setEditingEduIdx(null);
+    setEduForm({
+      level: 'স্নাতক (অনার্স)',
+      degree: '',
+      board: '',
+      university: '',
+      roll: '',
+      reg: '',
+      year: '2021',
+      resultType: 'CGPA',
+      result: '',
+    });
+  };
+
+  const handleOpenEditEducation = (edu: EducationRecord, idx: number) => {
+    setEditingEduIdx(idx);
+    setEduForm({
+      level: edu.level || 'স্নাতক (অনার্স)',
+      degree: edu.degree || '',
+      board: edu.board || (!edu.university && edu.boardOrUni && edu.boardOrUni !== 'অন্যান্য' ? edu.boardOrUni : ''),
+      university: edu.university || '',
+      roll: edu.roll === 'N/A' ? '' : edu.roll || '',
+      reg: edu.reg === 'N/A' ? '' : edu.reg || '',
+      year: edu.year || '2021',
+      resultType: (edu.resultType || 'CGPA') as EducationFormValue['resultType'],
+      result: edu.result || '',
+    });
+    setShowEduModal(true);
+    window.scrollTo({ top: 180, behavior: 'smooth' });
+  };
+
   const handleAddEducation = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!eduForm.degree?.trim() || !eduForm.result?.trim()) {
@@ -658,27 +691,40 @@ function ProfilePageContent() {
     try {
       const cleanBoard = (eduForm.board || '').trim();
       const cleanUni = (eduForm.university || '').trim();
-      const newEdu: EducationRecord = {
-        id: 'EDU-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+      const existingList = profile.education || [];
+      const isEditing = editingEduIdx !== null && editingEduIdx >= 0 && editingEduIdx < existingList.length;
+      const existingItem = isEditing ? existingList[editingEduIdx] : null;
+
+      const eduPayload: EducationRecord = {
+        ...(existingItem || {}),
+        id: existingItem?.id || 'EDU-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
         level: eduForm.level || 'স্নাতক (অনার্স)',
         degree: eduForm.degree.trim(),
         board: cleanBoard || undefined,
         university: cleanUni || undefined,
         boardOrUni: [cleanBoard, cleanUni].filter(Boolean).join(' / ') || 'অন্যান্য',
-        roll: eduForm.roll || 'N/A',
-        reg: eduForm.reg || 'N/A',
+        roll: eduForm.roll?.trim() || 'N/A',
+        reg: eduForm.reg?.trim() || 'N/A',
         year: eduForm.year || '2021',
         resultType: (eduForm.resultType || 'CGPA') as EducationRecord['resultType'],
         result: eduForm.result.trim()
       };
+
+      const nextEducation = isEditing
+        ? existingList.map((item, i) => (i === editingEduIdx ? eduPayload : item))
+        : [eduPayload, ...existingList];
+
       const updated = {
         ...profile,
-        education: [newEdu, ...(profile.education || [])]
+        education: nextEducation
       };
       if (!await syncProfileToServer(updated)) return;
-      toast.fire({ icon: 'success', title: 'শিক্ষাগত যোগ্যতা যুক্ত করা হয়েছে' });
+      toast.fire({
+        icon: 'success',
+        title: isEditing ? 'শিক্ষাগত যোগ্যতা আপডেট করা হয়েছে' : 'শিক্ষাগত যোগ্যতা যুক্ত করা হয়েছে'
+      });
       setShowEduModal(false);
-      setEduForm((prev) => ({ ...prev, degree: '', result: '' }));
+      resetEduForm();
     } finally {
       setIsSavingEdu(false);
     }
@@ -1611,7 +1657,15 @@ function ProfilePageContent() {
             </span>
             <Button
               type="button"
-              onClick={() => setShowEduModal(!showEduModal)}
+              onClick={() => {
+                if (showEduModal) {
+                  setShowEduModal(false);
+                  resetEduForm();
+                } else {
+                  resetEduForm();
+                  setShowEduModal(true);
+                }
+              }}
               variant="primary"
               size="sm"
               className="self-start sm:self-auto"
@@ -1629,10 +1683,15 @@ function ProfilePageContent() {
             <div className="overflow-hidden">
               <div className="bg-white rounded-2xl p-4 sm:p-6 space-y-4 border border-slate-200 shadow-2xs">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <h3 className="font-bold text-sm sm:text-base text-slate-900">শিক্ষাগত রেকর্ড যুক্ত করুন</h3>
+                  <h3 className="font-bold text-sm sm:text-base text-slate-900">
+                    {editingEduIdx !== null ? 'শিক্ষাগত রেকর্ড সম্পাদনা করুন' : 'শিক্ষাগত রেকর্ড যুক্ত করুন'}
+                  </h3>
                   <button
                     type="button"
-                    onClick={() => setShowEduModal(false)}
+                    onClick={() => {
+                      setShowEduModal(false);
+                      resetEduForm();
+                    }}
                     className="text-xs font-semibold text-slate-500 hover:text-slate-800 px-2 py-1 rounded-lg hover:bg-slate-100 cursor-pointer"
                   >
                     বন্ধ করুন
@@ -1647,7 +1706,10 @@ function ProfilePageContent() {
                       type="button"
                       variant="outline"
                       size="sm"
-                      onClick={() => setShowEduModal(false)}
+                      onClick={() => {
+                        setShowEduModal(false);
+                        resetEduForm();
+                      }}
                     >
                       বাতিল
                     </Button>
@@ -1656,9 +1718,9 @@ function ProfilePageContent() {
                       variant="primary"
                       size="sm"
                       loading={isSavingEdu}
-                      loadingText="সংরক্ষণ হচ্ছে..."
+                      loadingText={editingEduIdx !== null ? 'আপডেট হচ্ছে...' : 'সংরক্ষণ হচ্ছে...'}
                     >
-                      সংরক্ষণ করুন
+                      {editingEduIdx !== null ? 'আপডেট করুন' : 'সংরক্ষণ করুন'}
                     </Button>
                   </div>
                 </form>
@@ -1717,13 +1779,24 @@ function ProfilePageContent() {
                   </div>
                 </div>
 
-                <button
-                  onClick={() => handleDeleteEducation(idx)}
-                  className="p-2 text-rose-500 hover:bg-rose-50 rounded-xl transition-colors self-end sm:self-center"
-                  title="মুছে ফেলুন"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                <div className="flex items-center gap-1.5 self-end sm:self-center shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => handleOpenEditEducation(edu, idx)}
+                    className="p-2 text-emerald-700 hover:bg-emerald-50 rounded-xl transition-colors cursor-pointer"
+                    title="সম্পাদনা করুন"
+                  >
+                    <Edit3 className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteEducation(idx)}
+                    className="p-2 text-rose-500 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer"
+                    title="মুছে ফেলুন"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>

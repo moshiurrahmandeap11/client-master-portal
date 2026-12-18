@@ -792,6 +792,49 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
               initialDaysRemaining={job.daysRemaining}
               className="w-full"
             />
+
+            {/* Mobile Position Selector & Fee Breakdown Card (< lg only) */}
+            {hasMultiplePositions && (
+              <div className="lg:hidden bg-slate-50 border border-emerald-200 rounded-2xl p-3 space-y-2 shadow-2xs">
+                <div className="flex items-center justify-between text-xs font-bold text-slate-800">
+                  <span className="flex items-center gap-1.5 text-emerald-900">
+                    <Briefcase className="w-3.5 h-3.5 text-emerald-700" />
+                    আবেদনের পদ বেছে নিন:
+                  </span>
+                  {hasVariableFee && (
+                    <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full">
+                      পদভেদে ফি ভিন্ন
+                    </span>
+                  )}
+                </div>
+                <CustomSelect
+                  value={selectedPosIndex !== null ? String(selectedPosIndex) : ''}
+                  onChange={(val) => setSelectedPosIndex(val === '' ? null : Number(val))}
+                  options={[
+                    ...(hasVariableFee
+                      ? [{ value: '', label: `সকল পদ / খরচের রেঞ্জ (৳${toBn(minTotalFee)} - ৳${toBn(maxTotalFee)})` }]
+                      : []),
+                    ...positions.map((pos: JobPosition, idx: number) => {
+                      const pGovtFee = pos.govtFee ?? job.govtFee ?? 200;
+                      const pTotal = pGovtFee + job.serviceFee;
+                      return {
+                        value: String(idx),
+                        label: `${pos.title} (${pos.grade}) — মোট ৳${toBn(pTotal)}`,
+                      };
+                    }),
+                  ]}
+                  buttonClassName="h-9 rounded-lg bg-white border-emerald-300 text-xs font-bold text-slate-900"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowFeeModal(true)}
+                  className="text-[11px] font-bold text-emerald-700 hover:text-emerald-900 hover:underline inline-flex items-center gap-1"
+                >
+                  <Info className="w-3 h-3 text-emerald-600" />
+                  <span>পদ ও গ্রেড অনুযায়ী সম্পূর্ণ ফি তালিকা</span>
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Right Column with Top Share Strip + Quick Apply CTA Box */}
@@ -1366,28 +1409,39 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
             },
             {
               id: 2,
-              title: '৩. প্রার্থীর বয়সসীমা ও কোটা সম্পর্কিত নিয়মাবলী',
+              title: isPrivateJob ? '৩. প্রার্থীর বয়সসীমা ও অভিজ্ঞতার নিয়মাবলী' : '৩. প্রার্থীর বয়সসীমা ও কোটা সম্পর্কিত নিয়মাবলী',
               content: (
                 <div className="pt-1">
                   <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3 text-sm text-slate-800">
                     <div className="flex items-start gap-2">
                       <AlertCircle className="w-4 h-4 text-slate-600 mt-0.5 flex-shrink-0" />
                       <span className="font-semibold text-slate-900 leading-relaxed">
-                        <strong>বয়স নির্ধারণের তারিখ:</strong> প্রার্থীর বয়স <strong>{job.ageCutOffDate || job.deadline || "বিজ্ঞপ্তি অনুযায়ী"}</strong> তারিখের হিসেবে ন্যূনতম <strong>{toBn(job.minAge ?? 18)} বছর</strong> এবং সর্বোচ্চ <strong>{toBn(job.maxAge ?? 30)} বছর</strong> হতে হবে।
+                        <strong>বয়স নির্ধারণের তারিখ:</strong> প্রার্থীর বয়স <strong>{formattedCutoff}</strong> তারিখের হিসেবে ন্যূনতম <strong>{toBn(job.minAge ?? 18)} বছর</strong> এবং সর্বোচ্চ <strong>{toBn(job.maxAge ?? (isPrivateJob ? 35 : 30))} বছর</strong> হতে হবে।
                       </span>
                     </div>
-                    <div className="flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-700 mt-0.5 flex-shrink-0" />
-                      <span className="leading-relaxed">
-                        <strong>কোটা সুবিধা:</strong> বীর মুক্তিযোদ্ধা/শহীদ মুক্তিযোদ্ধার সন্তান এবং শারীরিক প্রতিবন্ধী প্রার্থীদের ক্ষেত্রে সরকারি বিধি অনুযায়ী সর্বোচ্চ বয়সসীমা <strong>৩২ বছর</strong> পর্যন্ত শিথিলযোগ্য।
-                      </span>
-                    </div>
-                    <div className="flex items-start gap-2">
-                      <Scale className="w-4 h-4 text-slate-600 mt-0.5 flex-shrink-0" />
-                      <span className="leading-relaxed">
-                        বয়স প্রমাণের ক্ষেত্রে কেবল এসএসসি বা সমমানের পরীক্ষার সনদপত্র বিবেচিত হবে। কোনো এফিডেভিট (Affidavit) গ্রহণযোগ্য নয়।
-                      </span>
-                    </div>
+                    {isPrivateJob ? (
+                      <div className="flex items-start gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-700 mt-0.5 flex-shrink-0" />
+                        <span className="leading-relaxed">
+                          <strong>অভিজ্ঞতা ও দক্ষতা:</strong> বেসরকারি ও কর্পোরেট নিয়োগের ক্ষেত্রে পদের চাহিদা অনুযায়ী অভিজ্ঞতা ({jobExperience}) ও প্রাসঙ্গিক দক্ষতা অগ্রাধিকার পাবে।
+                        </span>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="flex items-start gap-2">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-700 mt-0.5 flex-shrink-0" />
+                          <span className="leading-relaxed">
+                            <strong>কোটা সুবিধা:</strong> বীর মুক্তিযোদ্ধা/শহীদ মুক্তিযোদ্ধার সন্তান এবং শারীরিক প্রতিবন্ধী প্রার্থীদের ক্ষেত্রে সরকারি বিধি অনুযায়ী সর্বোচ্চ বয়সসীমা <strong>৩২ বছর</strong> পর্যন্ত শিথিলযোগ্য।
+                          </span>
+                        </div>
+                        <div className="flex items-start gap-2">
+                          <Scale className="w-4 h-4 text-slate-600 mt-0.5 flex-shrink-0" />
+                          <span className="leading-relaxed">
+                            বয়স প্রমাণের ক্ষেত্রে কেবল এসএসসি বা সমমানের পরীক্ষার সনদপত্র বিবেচিত হবে। কোনো এফিডেভিট (Affidavit) গ্রহণযোগ্য নয়।
+                          </span>
+                        </div>
+                      </>
+                    )}
 
                     {/* Interactive Live Age Calculator Widget */}
                     <div className="mt-4 p-4 sm:p-5 bg-white rounded-2xl border border-slate-200 shadow-2xs space-y-4">
@@ -1397,7 +1451,7 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
                           <span>আপনার বয়স ও যোগ্যতা যাচাই করুন</span>
                         </span>
                         <span className="text-xs text-slate-700 bg-slate-100 border border-slate-200 font-semibold px-2.5 py-1 rounded-md">
-                          কাট-অফ তারিখ: {job.ageCutOffDate || job.deadline}
+                          কাট-অফ তারিখ: {formattedCutoff}
                         </span>
                       </div>
 
@@ -2056,13 +2110,17 @@ export default function JobDetailClient({ job, relatedJobs = [] }: { job: JobCir
             },
             {
               id: 3,
-              question: 'সাধারণ ও কোটাধারী প্রার্থীদের ক্ষেত্রে বয়সসীমা কত?',
+              question: isPrivateJob ? 'প্রার্থীর বয়সসীমা ও অভিজ্ঞতার শর্তাবলী কী?' : 'সাধারণ ও কোটাধারী প্রার্থীদের ক্ষেত্রে বয়সসীমা কত?',
               answer: (
                 <span>
-                  সাধারণ প্রার্থীদের বয়স {toBn(job.minAge ?? 18)} হতে {toBn(job.maxAge ?? 30)} বছর হতে হবে। তবে বীর মুক্তিযোদ্ধা/শহীদ মুক্তিযোদ্ধার সন্তান এবং শারীরিক প্রতিবন্ধী প্রার্থীদের ক্ষেত্রে বয়সসীমা ৩২ বছর পর্যন্ত শিথিলযোগ্য।
+                  {isPrivateJob
+                    ? `প্রার্থীদের বয়স ${toBn(job.minAge ?? 18)} হতে ${toBn(job.maxAge ?? 35)} বছরের মধ্যে হতে হবে এবং পদের চাহিদা অনুযায়ী অভিজ্ঞতা (${jobExperience}) প্রযোজ্য হবে।`
+                    : `সাধারণ প্রার্থীদের বয়স ${toBn(job.minAge ?? 18)} হতে ${toBn(job.maxAge ?? 30)} বছর হতে হবে। তবে বীর মুক্তিযোদ্ধা/শহীদ মুক্তিযোদ্ধার সন্তান এবং শারীরিক প্রতিবন্ধী প্রার্থীদের ক্ষেত্রে বয়সসীমা ৩২ বছর পর্যন্ত শিথিলযোগ্য।`}
                 </span>
               ),
-              rawAnswer: `সাধারণ প্রার্থীদের বয়স ${toBn(job.minAge ?? 18)} হতে ${toBn(job.maxAge ?? 30)} বছর এবং কোটা প্রার্থীদের ক্ষেত্রে ৩২ বছর পর্যন্ত প্রযোজ্য।`
+              rawAnswer: isPrivateJob
+                ? `প্রার্থীদের বয়স ${toBn(job.minAge ?? 18)} হতে ${toBn(job.maxAge ?? 35)} বছর এবং অভিজ্ঞতা (${jobExperience}) প্রযোজ্য।`
+                : `সাধারণ প্রার্থীদের বয়স ${toBn(job.minAge ?? 18)} হতে ${toBn(job.maxAge ?? 30)} বছর এবং কোটা প্রার্থীদের ক্ষেত্রে ৩২ বছর পর্যন্ত প্রযোজ্য।`
             }
           ].map((item, idx) => {
             const isOpen = openFaqIndex === item.id;

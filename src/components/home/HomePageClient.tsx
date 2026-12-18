@@ -451,15 +451,20 @@ export default function HomePageClient({
   }, [backendCategories]);
 
   const categories = useMemo(() => {
-    const getCatCount = (slugs: string[]) => {
+    const getCatCount = (slugs: string[], pattern?: RegExp) => {
       if (!Array.isArray(backendCategories) || backendCategories.length === 0) return 0;
-      const found = backendCategories.find((c) => slugs.includes(c.slug) || slugs.includes(c.id));
-      return Number(found?.jobCount ?? 0);
+      const matches = backendCategories.filter(
+        (c) =>
+          slugs.includes(c.slug) ||
+          slugs.includes(c.id) ||
+          (pattern && (pattern.test(String(c.slug || '')) || pattern.test(String(c.id || '')))),
+      );
+      return matches.reduce((sum, c) => sum + Number(c.jobCount ?? 0), 0);
     };
     return [
       { id: 'all', label: 'সকল চাকরি', Icon: LayoutGrid, count: isDefaultUnfiltered ? (totalJobsCount || statusCounts.ongoing) : (statusCounts.ongoing || totalJobsCount) },
       { id: 'govt', label: 'সরকারি / বিসিএস', Icon: Landmark, count: getCatCount(['government-jobs', 'govt', 'cat-govt']) },
-      { id: 'bank', label: 'ব্যাংক জব', Icon: Banknote, count: getCatCount(['bank-jobs', 'bank', 'cat-bank']) },
+      { id: 'bank', label: 'ব্যাংক জব', Icon: Banknote, count: getCatCount(['bank-jobs', 'bank', 'cat-bank', 'cat-bank-private', 'bank-govt', 'private-bank'], /bank/i) },
       { id: 'teacher', label: 'শিক্ষক নিয়োগ', Icon: GraduationCap, count: getCatCount(['teacher-jobs', 'education-jobs', 'teacher', 'cat-teacher']) },
       { id: 'railway', label: 'বাংলাদেশ রেলওয়ে', Icon: Train, count: getCatCount(['railway-jobs', 'railway']) },
       { id: 'defense', label: 'প্রতিরক্ষা ও পুলিশ', Icon: ShieldCheck, count: getCatCount(['defense-jobs', 'police-jobs', 'defense']) },

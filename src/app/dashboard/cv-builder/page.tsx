@@ -217,6 +217,8 @@ function buildDraftFromProfile(src: any): CvDraft {
     nationality: src?.nationality || '',
     maritalStatus: src?.maritalStatus || '',
     careerObjective:
+      src?.summary ||
+      src?.professionalSummary ||
       src?.careerObjective ||
       src?.about ||
       src?.careerPreferences?.careerObjective ||
@@ -391,6 +393,8 @@ export default function CvBuilderPage() {
         religion: draft.religion,
         nationality: draft.nationality,
         maritalStatus: draft.maritalStatus,
+        summary: draft.careerObjective,
+        professionalSummary: draft.careerObjective,
         careerObjective: draft.careerObjective,
         education: draft.education,
         experiences: draft.experiences,

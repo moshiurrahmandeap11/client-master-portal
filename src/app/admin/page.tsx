@@ -236,6 +236,7 @@ function AdminContent() {
   const [isUploadingPdf, setIsUploadingPdf] = useState(false);
   const [uploadSuccessMessage, setUploadSuccessMessage] = useState<string | null>(null);
   const [drawerPassword, setDrawerPassword] = useState('');
+  const [drawerRollNumber, setDrawerRollNumber] = useState('');
   const [drawerCorporateId, setDrawerCorporateId] = useState('');
   const [drawerSubmissionChannel, setDrawerSubmissionChannel] = useState<'teletalk' | 'bank_erecruitment' | 'corporate_portal' | 'hr_email' | 'custom_portal' | 'postal_offline'>('teletalk');
   const [profileModalCandidate, setProfileModalCandidate] = useState<any | null>(null);
@@ -1629,6 +1630,7 @@ function AdminContent() {
     });
     setDrawerTrackingId(app.teleTalkTrackingId || '');
     setDrawerPassword(app.teleTalkPassword || '');
+    setDrawerRollNumber((app as any).rollNumber || (app as any).teletalkRollNumber || '');
     setDrawerCorporateId(app.corporateTrackingId || '');
 
     // Smart auto-detect channel from job details
@@ -1778,6 +1780,7 @@ function AdminContent() {
           verificationType: 'officially_verified',
           teleTalkTrackingId: drawerTrackingId.trim(),
           teleTalkPassword: drawerPassword.trim(),
+          ...(drawerRollNumber.trim() ? { rollNumber: drawerRollNumber.trim() } : {}),
           corporateTrackingId: drawerCorporateId.trim(),
           submissionChannel: drawerSubmissionChannel,
           ...(drawerPdfUrl.trim() ? { applicantCopyPdfUrl: drawerPdfUrl.trim() } : {}),
@@ -4243,7 +4246,17 @@ function AdminContent() {
                             />
                           </div>
 
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            <div>
+                              <label className="block text-xs font-semibold text-slate-700 mb-1">রোল নম্বর (Roll Number)</label>
+                              <input
+                                type="text"
+                                placeholder="যেমন: 1204958"
+                                value={drawerRollNumber}
+                                onChange={(e) => setDrawerRollNumber(e.target.value)}
+                                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono focus:ring-1 focus:ring-blue-600 focus:outline-none bg-white"
+                              />
+                            </div>
                             <div>
                               <label className="block text-xs font-semibold text-slate-700 mb-1">Sent Proof URL (প্রাইভেট/ইমেইল)</label>
                               <input

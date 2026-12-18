@@ -145,6 +145,9 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
   const [isUploadingScreenshot, setIsUploadingScreenshot] = useState(false);
   const [coverLetter, setCoverLetter] = useState('');
   const [bccEmail, setBccEmail] = useState('');
+  const [cvUrl, setCvUrl] = useState('');
+  const [isUploadingCv, setIsUploadingCv] = useState(false);
+  const [expectedSalary, setExpectedSalary] = useState('');
 
   // Photo & Signature Resizer Modal
   const [isResizerOpen, setIsResizerOpen] = useState(false);
@@ -233,6 +236,13 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
         if (d.success && Array.isArray(d.documents)) {
           setVaultDocs(d.documents);
           setSelectedDocIds(d.documents.map((x: any) => x.id));
+          const existingCv = d.documents.find((x: any) =>
+            ['cv', 'resume'].includes(String(x?.type || '').toLowerCase()) ||
+            /cv|resume/i.test(String(x?.title || '')),
+          );
+          if (existingCv?.fileUrl || existingCv?.dataUrl) {
+            setCvUrl((prev) => prev || existingCv.fileUrl || existingCv.dataUrl);
+          }
         }
       })
       .catch(() => {})
@@ -381,9 +391,17 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
       };
       const result = storage.checkEligibility(userProfile, posJob as any, vaultDocs);
       const isEligible = result.status !== 'not_eligible' && result.status !== 'need_info';
+      const failingReason =
+        (result as any).auditItems?.find((a: any) => a.status === 'fail' || a.status === 'warning')?.message ||
+        result.reasons?.find((r: string) =>
+          /মেলেনি|অতিক্রম|পূর্ণ হয়নি|সীমাবদ্ধ|গ্রহণযোগ্য নয়|অনুপস্থিত|প্রয়োজন|অসম্পূর্ণ|সঠিক নয়/.test(r),
+        ) ||
+        result.reasons?.[0] ||
+        result.statusLabel ||
+        'যোগ্যতা পূরণ হয়নি';
       return {
         isEligible,
-        reason: isEligible ? '' : result.reasons?.[0] || result.statusLabel || 'যোগ্যতা পূরণ হয়নি',
+        reason: isEligible ? '' : failingReason,
       };
     });
   }, [positions, job, userProfile, vaultDocs, isProfileLoaded]);
@@ -664,6 +682,31 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
     );
   };
 
+  const handleCvUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setIsUploadingCv(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('docType', 'cv');
+      formData.append('docTitle', 'প্রার্থীর সিভি / রেজ্যুমে');
+      const res = await fetchWithAuth('/api/candidate/upload-document', { method: 'POST', body: formData });
+      const data = await res.json().catch(() => ({}));
+      const uploadedUrl = data?.fileUrl || data?.document?.fileUrl || data?.data?.fileUrl;
+      if (res.ok && uploadedUrl) {
+        setCvUrl(uploadedUrl);
+      } else {
+        showAlert(data.message || data.error || 'সিভি আপলোড ব্যর্থ হয়েছে');
+      }
+    } catch {
+      showAlert('সিভি আপলোডে সমস্যা হয়েছে');
+    } finally {
+      setIsUploadingCv(false);
+    }
+  };
+
   const handlePaymentScreenshotUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -759,6 +802,8 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                 submissionChannel: 'assisted',
                 coverLetter: coverLetter.trim() || undefined,
                 bccEmail: bccEmail.trim() || userProfile?.email || undefined,
+                cvUrl: cvUrl.trim() || undefined,
+                expectedSalary: expectedSalary.trim() || undefined,
               }
             : {}),
           attachedDocuments: vaultDocs
@@ -976,6 +1021,11 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                   />
                   {TABS.map((tab) => {
                     const isActive = activeTab === tab.id;
+                    const allIneligible = positionEligibilities.every((e) => !e.isEligible);
+                    const lacksGovtMedia = !isPrivateJob && (!photoPreviewSrc || !signaturePreviewSrc);
+                    const isLocked =
+                      (tab.id !== 'position' && allIneligible) ||
+                      (tab.id === 'payment' && lacksGovtMedia);
                     return (
                       <button
                         key={tab.id}
@@ -983,8 +1033,22 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                           if (el) tabBtnRefs.current.set(tab.id, el);
                         }}
                         type="button"
-                        onClick={() => setActiveTab(tab.id)}
-                        className={`relative z-10 px-3 py-2.5 rounded-xl text-left transition-colors duration-200 flex items-center gap-2.5 cursor-pointer ${
+                        aria-disabled={isLocked}
+                        onClick={() => {
+                          if (tab.id !== 'position' && allIneligible) {
+                            showAlert('কোনো যোগ্য পদ না থাকায় পরবর্তী ধাপে যাওয়া যাবে না। অনুগ্রহ করে প্রোফাইল আপডেট করুন।');
+                            return;
+                          }
+                          if (tab.id === 'payment' && lacksGovtMedia) {
+                            setActiveTab('media');
+                            showAlert('পেমেন্ট ধাপে যাওয়ার আগে অবশ্যই পাসপোর্ট ছবি (৩০০×৩০০) এবং ডিজিটাল স্বাক্ষর (৩০০×৮০) যুক্ত করুন।');
+                            return;
+                          }
+                          setActiveTab(tab.id);
+                        }}
+                        className={`relative z-10 px-3 py-2.5 rounded-xl text-left transition-colors duration-200 flex items-center gap-2.5 ${
+                          isLocked ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
+                        } ${
                           isActive ? 'text-white' : 'text-slate-600 hover:text-slate-900'
                         }`}
                       >
@@ -1463,6 +1527,42 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                           className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs outline-none focus:border-indigo-400"
                         />
                       </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block font-semibold text-slate-700 mb-1">
+                            সিভি / রেজ্যুমে আপলোড (PDF)
+                          </label>
+                          <div className="flex items-center gap-2">
+                            <label className="flex-1 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer truncate">
+                              {isUploadingCv ? 'আপলোড হচ্ছে...' : cvUrl ? 'সিভি সংযুক্ত আছে (পরিবর্তন করুন)' : 'সিভি PDF নির্বাচন করুন'}
+                              <input
+                                type="file"
+                                accept=".pdf,application/pdf"
+                                onChange={handleCvUpload}
+                                disabled={isUploadingCv}
+                                className="hidden"
+                              />
+                            </label>
+                          </div>
+                        </div>
+                        <div>
+                          <label className="block font-semibold text-slate-700 mb-1">
+                            প্রত্যাশিত বেতন (Expected Salary)
+                          </label>
+                          <input
+                            type="text"
+                            value={expectedSalary}
+                            onChange={(e) => setExpectedSalary(e.target.value)}
+                            placeholder="যেমন: ২৫,০০০ - ৩০,০০০ টাকা / আলোচনা সাপেক্ষে"
+                            className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs outline-none focus:border-indigo-400"
+                          />
+                        </div>
+                      </div>
+                      {!cvUrl && !photoPreviewSrc && (
+                        <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-[11px] font-semibold text-amber-800">
+                          টিপস: প্রাইভেট অ্যাসিস্টেড আবেদনের জন্য সিভি (PDF) অথবা প্রোফাইল ছবি সংযুক্ত করা উত্তম।
+                        </div>
+                      )}
                       <div>
                         <label className="block font-semibold text-slate-700 mb-1">
                           BCC ইমেইল রসিদ (আবেদন পাঠানোর প্রমাণ পেতে)
@@ -1491,6 +1591,15 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                     </div>
                   )}
 
+                  {!isPrivateJob && (!photoPreviewSrc || !signaturePreviewSrc) && (
+                    <div
+                      data-testid="missing-media-warning"
+                      className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs font-semibold text-rose-800"
+                    >
+                      পেমেন্ট ধাপে যাওয়ার আগে অবশ্যই পাসপোর্ট ছবি (৩০০×৩০০) এবং ডিজিটাল স্বাক্ষর (৩০০×৮০) যুক্ত করুন।
+                    </div>
+                  )}
+
                   <div className="flex items-center justify-between pt-2">
                     <button
                       type="button"
@@ -1501,7 +1610,13 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setActiveTab('payment')}
+                      onClick={() => {
+                        if (!isPrivateJob && (!photoPreviewSrc || !signaturePreviewSrc)) {
+                          showAlert('পেমেন্ট ধাপে যাওয়ার আগে অবশ্যই পাসপোর্ট ছবি (৩০০×৩০০) এবং ডিজিটাল স্বাক্ষর (৩০০×৮০) যুক্ত করুন।');
+                          return;
+                        }
+                        setActiveTab('payment');
+                      }}
                       className="px-5 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs sm:text-sm rounded-xl flex items-center gap-2 cursor-pointer"
                     >
                       <span>পরবর্তী: পেমেন্ট</span>
@@ -1765,7 +1880,7 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                       ) : (
                         <>
                           <ShieldCheck className="w-4 h-4" />
-                          <span>আবেদন নিশ্চিত করুন (৳{toBanglaNumber(totalFee)})</span>
+                          <span>আবেদন নিশ্চিত করুন (৳{toBanglaNumber(useWalletSplit ? netCashAmount : totalFee)})</span>
                           <ArrowRight className="w-4 h-4" />
                         </>
                       )}
@@ -1790,10 +1905,12 @@ function ApplyFormContent({ initialJob }: ApplyClientProps) {
                       {selectedPosition.title}
                     </span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">সরকারি ফি</span>
-                    <span className="font-mono font-semibold text-slate-900">৳{toBanglaNumber(baseGovtFee)}</span>
-                  </div>
+                  {!isPrivateJob && (
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">সরকারি ফি</span>
+                      <span className="font-mono font-semibold text-slate-900">৳{toBanglaNumber(baseGovtFee)}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between">
                     <span className="text-slate-500">সার্ভিস চার্জ</span>
                     <span className="font-mono font-semibold text-slate-900">৳{toBanglaNumber(baseServiceFee)}</span>

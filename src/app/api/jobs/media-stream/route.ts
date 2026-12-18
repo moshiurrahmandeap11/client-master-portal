@@ -92,6 +92,47 @@ function detectMimeType(buf: Buffer, decodedTarget: string, upstreamContentType?
   return 'application/pdf';
 }
 
+async function fetchDirectExternalMedia(targetUrl: string): Promise<NextResponse | null> {
+  if (!/^https?:\/\//i.test(targetUrl)) return null;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 14000);
+  try {
+    const parsed = new URL(targetUrl);
+    const directRes = await fetch(targetUrl, {
+      method: 'GET',
+      redirect: 'follow',
+      headers: {
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+        Accept: 'application/pdf,image/*,*/*;q=0.8',
+        Referer: `${parsed.origin}/`,
+      },
+      signal: controller.signal,
+      cache: 'no-store',
+    });
+    clearTimeout(timeout);
+    if (!directRes.ok) return null;
+    const arrayBuf = await directRes.arrayBuffer();
+    const buffer = Buffer.from(arrayBuf);
+    const contentType = detectMimeType(buffer, targetUrl, directRes.headers.get('content-type'));
+    if (contentType.includes('text/html')) return null;
+
+    return new NextResponse(buffer, {
+      status: 200,
+      headers: {
+        'Content-Type': contentType,
+        'Content-Disposition': contentType === 'application/pdf' ? 'inline; filename="circular.pdf"' : 'inline',
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'SAMEORIGIN',
+        'Cache-Control': 'public, max-age=3600',
+      },
+    });
+  } catch {
+    clearTimeout(timeout);
+    return null;
+  }
+}
+
 export async function GET(req: NextRequest) {
   const b = req.nextUrl.searchParams.get('b') || '';
   if (!b) {
@@ -110,48 +151,57 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ success: false, message: 'Forbidden media target' }, { status: 403 });
   }
 
-  const backendUrl = `${getBackendBaseUrl()}/api/jobs/media-stream?b=${encodeURIComponent(b)}`;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 14000);
+  const backendBase = getBackendBaseUrl();
+  const reqOrigin = req.nextUrl.origin.replace(/\/+$/, '');
+  const isSelfLoop = backendBase === reqOrigin;
 
-  try {
-    const cookieHeader = req.headers.get('cookie') || '';
-    const upstream = await fetch(backendUrl, {
-      headers: {
-        ...(cookieHeader ? { cookie: cookieHeader } : {}),
-      },
-      signal: controller.signal,
-      cache: 'no-store',
-    });
-    clearTimeout(timeout);
+  if (!isSelfLoop) {
+    const backendUrl = `${backendBase}/api/jobs/media-stream?b=${encodeURIComponent(b)}`;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 14000);
 
-    if (!upstream.ok) {
-      return NextResponse.json(
-        { success: false, message: `Upstream error: ${upstream.status}` },
-        { status: upstream.status },
-      );
+    try {
+      const cookieHeader = req.headers.get('cookie') || '';
+      const upstream = await fetch(backendUrl, {
+        headers: {
+          ...(cookieHeader ? { cookie: cookieHeader } : {}),
+        },
+        signal: controller.signal,
+        cache: 'no-store',
+      });
+      clearTimeout(timeout);
+
+      if (upstream.ok) {
+        const arrayBuf = await upstream.arrayBuffer();
+        const buffer = Buffer.from(arrayBuf);
+        const contentType = detectMimeType(buffer, decodedTarget, upstream.headers.get('content-type'));
+        if (!contentType.includes('text/html')) {
+          return new NextResponse(buffer, {
+            status: 200,
+            headers: {
+              'Content-Type': contentType,
+              'Content-Disposition': contentType === 'application/pdf' ? 'inline; filename="circular.pdf"' : 'inline',
+              'X-Content-Type-Options': 'nosniff',
+              'X-Frame-Options': 'SAMEORIGIN',
+              'Cache-Control': 'public, max-age=3600',
+            },
+          });
+        }
+      }
+    } catch {
+      clearTimeout(timeout);
+      // Fall through to direct external fetch if safe external URL
     }
-
-    const arrayBuf = await upstream.arrayBuffer();
-    const buffer = Buffer.from(arrayBuf);
-    const contentType = detectMimeType(buffer, decodedTarget, upstream.headers.get('content-type'));
-
-    return new NextResponse(buffer, {
-      status: 200,
-      headers: {
-        'Content-Type': contentType,
-        'Content-Disposition': contentType === 'application/pdf' ? 'inline; filename="circular.pdf"' : 'inline',
-        'X-Content-Type-Options': 'nosniff',
-        'X-Frame-Options': 'SAMEORIGIN',
-        'Cache-Control': 'public, max-age=3600',
-      },
-    });
-  } catch (err: any) {
-    clearTimeout(timeout);
-    const isTimeout = err?.name === 'AbortError';
-    return NextResponse.json(
-      { success: false, message: isTimeout ? 'Upstream timeout' : 'Failed to stream media' },
-      { status: isTimeout ? 504 : 502 },
-    );
   }
+
+  // Direct fetch fallback for validated safe external http(s) URLs (prevents self-loop / upstream 502)
+  const directResponse = await fetchDirectExternalMedia(decodedTarget);
+  if (directResponse) {
+    return directResponse;
+  }
+
+  return NextResponse.json(
+    { success: false, message: 'Failed to stream media' },
+    { status: 502 },
+  );
 }

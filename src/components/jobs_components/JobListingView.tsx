@@ -79,6 +79,8 @@ function JobListingViewContent({
   const initialGrade = searchParams?.get('grade') || 'all';
   const initialDistrict = searchParams?.get('district') || defaultDistrict || 'all';
   const initialSalary = searchParams?.get('salary') || 'all';
+  const parsedPage = Number(searchParams?.get('page') || 1);
+  const initialPage = Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
 
   const [jobs, setJobs] = useState<JobCircular[]>(Array.isArray(initialJobs) ? initialJobs : []);
   const [searchQuery, setSearchQuery] = useState(initialQ);
@@ -87,7 +89,7 @@ function JobListingViewContent({
   const [selectedDistrict, setSelectedDistrict] = useState(initialDistrict);
   const [selectedSalary, setSelectedSalary] = useState(initialSalary);
   const [sortBy, setSortBy] = useState<'deadline' | 'recent' | 'posts'>('deadline');
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(initialPage);
 
   const [isLoading, setIsLoading] = useState(!(Array.isArray(initialJobs) && initialJobs.length > 0));
   const [fetchError, setFetchError] = useState<string | null>(null);
@@ -144,12 +146,17 @@ function JobListingViewContent({
     setOrDel('grade', selectedGrade);
     setOrDel('district', selectedDistrict);
     setOrDel('salary', selectedSalary);
+    if (currentPage > 1) {
+      url.searchParams.set('page', String(currentPage));
+    } else {
+      url.searchParams.delete('page');
+    }
     const nextUrl = `${url.pathname}${url.search}`;
     const currUrl = `${window.location.pathname}${window.location.search}`;
     if (nextUrl !== currUrl) {
       window.history.replaceState(null, '', nextUrl);
     }
-  }, [searchQuery, selectedCategory, selectedGrade, selectedDistrict, selectedSalary]);
+  }, [searchQuery, selectedCategory, selectedGrade, selectedDistrict, selectedSalary, currentPage]);
 
   const { data: liveCategories = [] } = useQuery({
     queryKey: ['job-categories'],

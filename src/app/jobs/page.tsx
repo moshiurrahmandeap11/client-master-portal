@@ -1,6 +1,9 @@
 import React from 'react';
 import { Metadata } from 'next';
 import JobListingView from '@/components/jobs_components/JobListingView';
+import { serverApi } from '@/lib/server-api';
+
+export const revalidate = 60;
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://job-portal.moshiur.pro').replace(/\/+$/, '');
 
@@ -20,7 +23,8 @@ export const metadata: Metadata = {
   },
 };
 
-export default function Page() {
+export default async function Page() {
+  const initialJobs = await serverApi.getPublicJobs(200);
   return (
     <JobListingView
       title="সকল সরকারি ও ব্যাংক চাকরির সার্কুলার ২০২৬"
@@ -30,6 +34,7 @@ export default function Page() {
         { label: "হোম", href: "/" }, { label: "সকল চাকরি", href: "/jobs" }
       ]}
       filterType="all"
+      initialJobs={initialJobs}
       seoTextContent={{
         heading: "বাংলাদেশে সরকারি ও ব্যাংক চাকরির প্রস্তুতি ও আবেদনের পূর্ণাঙ্গ গাইড",
         paragraphs: ['"চাকরি সেবা বাংলাদেশের অন্যতম বিশ্বস্ত চাকরি অনুসন্ধান ও অনলাইন আবেদন পোর্টাল। এখানে প্রতিদিন প্রকাশিত সকল সরকারি গেজেট, বাংলাদেশ ব্যাংক, রাষ্ট্রায়ত্ত ও বেসরকারি ব্যাংক, শিক্ষক নিয়োগ (NTRCA ও DPE), বাংলাদেশ রেলওয়ে এবং ডিফেন্সের সকল চাকরির খবর সবার আগে নির্ভুলভাবে প্রকাশিত হয়।"', '"প্রতিটি বিজ্ঞপ্তিতে আবেদনের যোগ্যতা, বয়সসীমা, শূন্যপদ, বেতন স্কেল এবং আবেদনের শেষ সময় স্পষ্ট উল্লেখ থাকে। প্রার্থীরা ঘরে বসেই মাত্র ১ ক্লিকে আমাদের প্রফেশনাল আবেদন টিমের মাধ্যমে ফরম পূরণ করতে পারেন।"'],

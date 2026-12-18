@@ -1,6 +1,9 @@
 import React from 'react';
 import { Metadata } from 'next';
 import JobListingView from '@/components/jobs_components/JobListingView';
+import { serverApi } from '@/lib/server-api';
+
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: 'জেএসসি ও ৮ম শ্রেণি পাসে সরকারি চাকরি ২০২৬ (JSC Pass Jobs) | চাকরি সেবা',
@@ -16,7 +19,8 @@ export const metadata: Metadata = {
   }
 };
 
-export default function JSCPassJobsPage() {
+export default async function JSCPassJobsPage() {
+  const initialJobs = await serverApi.getPublicJobs(200);
   const collectionSchema = {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
@@ -75,6 +79,7 @@ export default function JSCPassJobsPage() {
           { label: "জেএসসি পাস চাকরি", href: "/jobs/jsc-pass" }
         ]}
         filterType="jsc"
+      initialJobs={initialJobs}
         canonicalUrl="https://job-portal.moshiur.pro/jobs/jsc-pass"
         seoTextContent={{
           heading: "জেএসসি ও ৮ম শ্রেণি পাসে ১৯তম ও ২০তম গ্রেডের সরকারি চাকরির সুযোগ",

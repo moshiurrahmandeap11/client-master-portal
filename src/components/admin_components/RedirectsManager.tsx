@@ -34,7 +34,17 @@ export default function RedirectsManager() {
       });
       if (res.ok) {
         const data = await res.json();
-        setRedirects(data.redirects || data.data || []);
+        const rawList = Array.isArray(data.redirects) ? data.redirects : Array.isArray(data.data) ? data.data : [];
+        setRedirects(
+          rawList.filter(
+            (r: any) =>
+              r &&
+              typeof r.fromPath === 'string' &&
+              r.fromPath.trim().length > 0 &&
+              typeof r.toPath === 'string' &&
+              r.toPath.trim().length > 0
+          )
+        );
       }
     } catch (err) {
       console.error('Failed to load redirects:', err);

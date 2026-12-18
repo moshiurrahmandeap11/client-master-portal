@@ -299,14 +299,17 @@ export default function UniversalUserWorkspace({
         const pDetails = data.candidate.presentAddressDetails && typeof data.candidate.presentAddressDetails === 'object'
           ? data.candidate.presentAddressDetails
           : {};
+        const rawDistrict = data.candidate.district || pDetails.district || 'Dhaka';
+        const rawDivision = data.candidate.division || pDetails.division || 'Dhaka';
         const normalizedCandidate = {
           ...data.candidate,
+          nid: data.candidate.nid || (data.candidate as any).nidNumber || '',
           quota: (() => {
             const q = String(data.candidate.quota || 'none').trim();
             return q.toLowerCase() === 'ethnic_minority' ? 'tribal' : (q || 'none');
           })(),
-          district: data.candidate.district || pDetails.district || 'DHAKA',
-          division: data.candidate.division || pDetails.division || 'DHAKA',
+          district: normalizeToEnglishDistrict(rawDistrict) || rawDistrict,
+          division: normalizeToEnglishDivision(rawDivision) || rawDivision,
           upazila: (data.candidate as any).upazila || pDetails.upazila || pDetails.thana || '',
           postOffice: (data.candidate as any).postOffice || pDetails.postOffice || '',
           postCode: (data.candidate as any).postCode || pDetails.postCode || '',
@@ -383,6 +386,55 @@ export default function UniversalUserWorkspace({
       }
     } else {
       onClose();
+    }
+  };
+
+  const handleRejectDocument = async (doc: any) => {
+    if (!doc?.id) return;
+    setDocActionId(doc.id);
+    try {
+      const res = await fetchAdmin(`/api/admin/documents/${doc.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: 'REJECTED', isVerified: false, verificationStatus: 'rejected' }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.success === false) {
+        throw new Error(data.error || data.message || 'ডকুমেন্ট প্রত্যাখ্যান ব্যর্থ হয়েছে');
+      }
+      setDocuments((prev) =>
+        prev.map((d: any) =>
+          d.id === doc.id ? { ...d, status: 'REJECTED', isVerified: false, verificationStatus: 'rejected' } : d
+        )
+      );
+      setSaveSuccessToast('ডকুমেন্ট প্রত্যাখ্যান করা হয়েছে।');
+      setTimeout(() => setSaveSuccessToast(null), 3500);
+    } catch (err: any) {
+      showAlert(err.message || 'ডকুমেন্ট প্রত্যাখ্যান ব্যর্থ হয়েছে');
+    } finally {
+      setDocActionId(null);
+    }
+  };
+
+  const handleDeleteDocument = async (doc: any) => {
+    if (!doc?.id) return;
+    if (!await showConfirm(`আপনি কি নিশ্চিত যে "${doc.title || doc.fileName || doc.type}" ডকুমেন্টটি মুছে ফেলতে চান?`)) return;
+    setDocActionId(doc.id);
+    try {
+      let res = await fetchAdmin(`/api/admin/documents/${doc.id}`, { method: 'DELETE' });
+      if (res.status === 404) {
+        res = await fetchAdmin(`/api/candidate/documents/${doc.id}`, { method: 'DELETE' });
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.success === false) {
+        throw new Error(data.error || data.message || 'ডকুমেন্ট মুছে ফেলা সম্ভব হয়নি');
+      }
+      setDocuments((prev) => prev.filter((d: any) => d.id !== doc.id));
+      setSaveSuccessToast('ডকুমেন্ট সফলভাবে মুছে ফেলা হয়েছে!');
+      setTimeout(() => setSaveSuccessToast(null), 3500);
+    } catch (err: any) {
+      showAlert(err.message || 'ডকুমেন্ট মুছে ফেলা ব্যর্থ হয়েছে');
+    } finally {
+      setDocActionId(null);
     }
   };
 
@@ -477,6 +529,8 @@ export default function UniversalUserWorkspace({
     try {
       const payload = {
         ...formData,
+        nid: formData.nid || (formData as any).nidNumber || '',
+        nidNumber: formData.nid || (formData as any).nidNumber || '',
         quota: (() => {
           const rawQ = String(formData.quota || 'none').trim();
           return rawQ.toLowerCase() === 'ethnic_minority' ? 'tribal' : (rawQ || 'none');
@@ -1818,7 +1872,8 @@ export default function UniversalUserWorkspace({
                 {documents.length > 0 ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {documents.map((doc: any, dIdx) => {
-                      const isDocVerified = doc.isVerified || doc.status === 'VERIFIED' || doc.verificationStatus === 'VERIFIED';
+                      const isDocVerified = doc.isVerified || doc.status === 'VERIFIED' || doc.verificationStatus === 'VERIFIED' || doc.verificationStatus === 'verified';
+                      const isDocRejected = doc.status === 'REJECTED' || doc.verificationStatus === 'rejected';
                       const rawUploadDate = doc.uploadDate || doc.uploadedAt || doc.createdAt || doc.updatedAt;
                       return (
                       <div key={doc.id || dIdx} className="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs space-y-2.5">
@@ -1833,11 +1888,11 @@ export default function UniversalUserWorkspace({
                           <span>| আপলোড: {formatSafeDate(rawUploadDate)}</span>
                         </div>
                         <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/80 flex-wrap">
-                          <span className={`font-bold flex items-center gap-1 ${isDocVerified ? 'text-emerald-700' : 'text-amber-700'}`}>
+                          <span className={`font-bold flex items-center gap-1 ${isDocVerified ? 'text-emerald-700' : isDocRejected ? 'text-rose-700' : 'text-amber-700'}`}>
                             <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>{isDocVerified ? 'অনুমোদিত' : 'যাচাইয়ের অপেক্ষায়'}</span>
+                            <span>{isDocVerified ? 'অনুমোদিত' : isDocRejected ? 'প্রত্যাখ্যাত' : 'যাচাইয়ের অপেক্ষায়'}</span>
                           </span>
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center gap-1.5 flex-wrap">
                             {(doc.fileUrl || doc.dataUrl) && (
                               <button
                                 type="button"
@@ -1859,6 +1914,17 @@ export default function UniversalUserWorkspace({
                                 <span>অনুমোদন</span>
                               </button>
                             )}
+                            {doc.id && !isDocRejected && (
+                              <button
+                                type="button"
+                                disabled={docActionId === doc.id}
+                                onClick={() => handleRejectDocument(doc)}
+                                className="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 disabled:opacity-50 text-amber-800 border border-amber-200 rounded-lg font-bold flex items-center gap-1 text-[11px] cursor-pointer"
+                              >
+                                <X className="w-3 h-3" />
+                                <span>প্রত্যাখ্যান</span>
+                              </button>
+                            )}
                             <button
                               type="button"
                               disabled={isUploadingDoc}
@@ -1871,6 +1937,17 @@ export default function UniversalUserWorkspace({
                               <RefreshCw className="w-3 h-3" />
                               <span>প্রতিস্থাপন</span>
                             </button>
+                            {doc.id && (
+                              <button
+                                type="button"
+                                disabled={docActionId === doc.id}
+                                onClick={() => handleDeleteDocument(doc)}
+                                className="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 disabled:opacity-50 text-rose-700 border border-rose-200 rounded-lg font-bold flex items-center gap-1 text-[11px] cursor-pointer"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                                <span>মুছে ফেলুন</span>
+                              </button>
+                            )}
                           </div>
                         </div>
                       </div>

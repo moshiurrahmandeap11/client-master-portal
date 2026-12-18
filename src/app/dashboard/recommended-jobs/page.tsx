@@ -422,10 +422,17 @@ export default function RecommendedJobsPage() {
                         </span>
                       )}
                       {match.eligibilityStatus === 'MEETS_VERIFIED_REQUIREMENTS' ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-800 border border-slate-200">
-                          <CheckCircle2 className="w-3 h-3 text-slate-700" />
-                          সম্পূর্ণ যোগ্য
-                        </span>
+                        eligiblePositions.length > 0 && Array.isArray(job.positions) && eligiblePositions.length < job.positions.length ? (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                            <CheckCircle2 className="w-3 h-3 text-amber-600" />
+                            আংশিক যোগ্য
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-800 border border-slate-200">
+                            <CheckCircle2 className="w-3 h-3 text-slate-700" />
+                            সম্পূর্ণ যোগ্য
+                          </span>
+                        )
                       ) : match.eligibilityStatus === 'NEEDS_MORE_INFORMATION' ? (
                         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
                           <HelpCircle className="w-3 h-3 text-amber-600" />

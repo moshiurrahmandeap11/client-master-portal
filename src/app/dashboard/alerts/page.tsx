@@ -25,22 +25,44 @@ export default function JobAlertsPage() {
   const [testSuccess, setTestSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const allCategories = [
-    'বিসিএস ও সরকারি চাকরি',
-    'ব্যাংক ও আর্থিক প্রতিষ্ঠান',
-    'শিক্ষক নিয়োগ (NTRCA ও প্রাইমারি)',
-    'এনজিও (NGO) চাকরি',
-    'আইটি ও সফটওয়্যার জবস',
-    'প্রকৌশল ও ইঞ্জিনিয়ারিং',
-    'প্রতিরক্ষা ও পুলিশ বাহিনী',
-    'রেলওয়ে ও যোগাযোগ সেক্টর'
+  const [liveCategories, setLiveCategories] = useState<Array<{ id?: string; slug?: string; label: string }>>([]);
+
+  const defaultCategories: Array<{ id?: string; slug?: string; label: string }> = [
+    { slug: 'govt', label: 'সরকারি চাকরি' },
+    { slug: 'bank', label: 'ব্যাংক ও আর্থিক প্রতিষ্ঠান' },
+    { slug: 'teacher', label: 'শিক্ষক নিয়োগ (NTRCA ও প্রাইমারি)' },
+    { slug: 'ngo', label: 'এনজিও (NGO) চাকরি' },
+    { slug: 'it', label: 'আইটি ও সফটওয়্যার জবস' },
+    { slug: 'engineer', label: 'প্রকৌশল ও ইঞ্জিনিয়ারিং' },
+    { slug: 'defense', label: 'প্রতিরক্ষা ও পুলিশ বাহিনী' },
+    { slug: 'railway', label: 'রেলওয়ে ও যোগাযোগ সেক্টর' }
   ];
+
+  const categoryOptions = liveCategories.length > 0 ? liveCategories : defaultCategories;
 
   const popularDistricts = ['ঢাকা', 'চট্টগ্রাম', 'রাজশাহী', 'খুলনা', 'সিলেট', 'বরিশাল', 'রংপুর', 'ময়মনসিংহ', 'কুমিল্লা'];
 
-  // Load preferences from API on mount
+  // Load preferences and live categories from API on mount
   useEffect(() => {
     let isMounted = true;
+    fetchWithAuth('/api/jobs/categories', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!isMounted) return;
+        const list = Array.isArray(data?.categories) ? data.categories : Array.isArray(data?.data) ? data.data : [];
+        if (list.length > 0) {
+          const mapped = list
+            .map((c: any) => ({
+              id: c.id ? String(c.id) : undefined,
+              slug: c.slug ? String(c.slug) : undefined,
+              label: String(c.titleBn || c.nameBn || c.name || c.title || '').trim(),
+            }))
+            .filter((c: any) => Boolean(c.label));
+          if (mapped.length > 0) setLiveCategories(mapped);
+        }
+      })
+      .catch(() => {});
+
     const fetchPrefs = async () => {
       setIsLoading(true);
       try {
@@ -52,8 +74,8 @@ export default function JobAlertsPage() {
             if (Array.isArray(prefs.categories)) {
               setCategories(prefs.categories);
             }
-            if (Array.isArray(prefs.districts) && prefs.districts[0]) {
-              setDistrict(prefs.districts[0]);
+            if (Array.isArray(prefs.districts) && prefs.districts.length > 0) {
+              setDistrict(prefs.districts.join(', '));
             }
             if (typeof prefs.whatsappAlert === 'boolean') setWhatsappAlert(prefs.whatsappAlert);
             if (typeof prefs.smsAlert === 'boolean') setSmsAlert(prefs.smsAlert);
@@ -72,10 +94,37 @@ export default function JobAlertsPage() {
     return () => { isMounted = false; };
   }, []);
 
-  const toggleCategory = (cat: string) => {
-    setCategories(prev => 
-      prev.includes(cat) ? prev.filter(c => c !== cat) : [...prev, cat]
-    );
+  const isCategorySelected = (opt: { id?: string; slug?: string; label: string }) => {
+    const candidates = [opt.label, opt.slug, opt.id].filter(Boolean).map((s) => String(s).toLowerCase());
+    return categories.some((selected) => {
+      const s = String(selected).toLowerCase();
+      return candidates.some((c) => c === s || s.includes(c) || c.includes(s));
+    });
+  };
+
+  const toggleCategory = (opt: { id?: string; slug?: string; label: string }) => {
+    setCategories(prev => {
+      const matched = isCategorySelected(opt);
+      if (matched) {
+        const candidates = [opt.label, opt.slug, opt.id].filter(Boolean).map((s) => String(s).toLowerCase());
+        return prev.filter((item) => {
+          const s = String(item).toLowerCase();
+          return !candidates.some((c) => c === s || s.includes(c) || c.includes(s));
+        });
+      }
+      return [...prev, opt.label];
+    });
+  };
+
+  const parsedDistricts = district
+    .split(',')
+    .map((d) => d.trim())
+    .filter(Boolean);
+
+  const toggleDistrictPill = (d: string) => {
+    const exists = parsedDistricts.includes(d);
+    const next = exists ? parsedDistricts.filter((x) => x !== d) : [...parsedDistricts, d];
+    setDistrict(next.join(', '));
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -85,10 +134,11 @@ export default function JobAlertsPage() {
     setSaveSuccess(false);
 
     try {
+      const districtsList = parsedDistricts.length > 0 ? parsedDistricts : ['ঢাকা'];
       const payload = {
         categories,
-        districts: [district],
-        district,
+        districts: districtsList,
+        district: districtsList.join(', '),
         whatsappAlert,
         smsAlert,
         emailAlert,
@@ -121,10 +171,11 @@ export default function JobAlertsPage() {
     setErrorMessage(null);
 
     try {
+      const districtsList = parsedDistricts.length > 0 ? parsedDistricts : ['ঢাকা'];
       const payload = {
         categories,
-        districts: [district],
-        district,
+        districts: districtsList,
+        district: districtsList.join(', '),
         whatsappAlert,
         smsAlert,
         emailAlert,
@@ -202,19 +253,19 @@ export default function JobAlertsPage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            {allCategories.map((cat, idx) => {
-              const isChecked = categories.includes(cat);
+            {categoryOptions.map((opt, idx) => {
+              const isChecked = isCategorySelected(opt);
               return (
                 <button
                   type="button"
-                  key={idx}
+                  key={opt.id || opt.slug || idx}
                   data-testid={`category-btn-${idx}`}
-                  onClick={() => toggleCategory(cat)}
+                  onClick={() => toggleCategory(opt)}
                   className={`p-3 rounded-xl border text-xs font-semibold cursor-pointer transition-all flex items-center justify-between text-left ${
                     isChecked ? 'bg-emerald-50 border-emerald-500 text-emerald-900 font-bold shadow-2xs' : 'bg-slate-50/70 border-slate-200 text-slate-600 hover:bg-slate-100'
                   }`}
                 >
-                  <span>{cat}</span>
+                  <span>{opt.label}</span>
                   {isChecked && <Check className="w-4 h-4 text-emerald-600 shrink-0 ml-2" />}
                 </button>
               );
@@ -244,9 +295,9 @@ export default function JobAlertsPage() {
                   key={d}
                   type="button"
                   data-testid={`district-pill-${d}`}
-                  onClick={() => setDistrict(d)}
-                  className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-colors ${
-                    district === d ? 'bg-slate-900 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
+                  onClick={() => toggleDistrictPill(d)}
+                  className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-colors cursor-pointer ${
+                    parsedDistricts.includes(d) ? 'bg-slate-900 text-white' : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
                   }`}
                 >
                   {d}
@@ -351,22 +402,22 @@ export default function JobAlertsPage() {
             <span>প্রার্থীরা যেকোনো সময় তাদের অ্যালার্ট পছন্দ পরিবর্তন বা বন্ধ করতে পারেন।</span>
           </div>
 
-          <div className="flex items-center gap-2 w-full sm:w-auto">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto shrink-0">
             <button
               type="button"
               data-testid="send-test-alert-btn"
               onClick={handleSendTestAlert}
               disabled={isTestingAlert || isSaving}
-              className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="w-full sm:w-auto px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 whitespace-nowrap"
             >
               {isTestingAlert ? (
                 <>
-                  <RefreshCw className="w-4 h-4 animate-spin" />
+                  <RefreshCw className="w-4 h-4 animate-spin shrink-0" />
                   <span>পাঠানো হচ্ছে...</span>
                 </>
               ) : (
                 <>
-                  <Bell className="w-4 h-4 text-slate-800" />
+                  <Bell className="w-4 h-4 text-slate-800 shrink-0" />
                   <span>টেস্ট অ্যালার্ট পাঠান</span>
                 </>
               )}
@@ -376,7 +427,7 @@ export default function JobAlertsPage() {
               type="submit"
               data-testid="save-alerts-btn"
               disabled={isSaving}
-              className="w-full sm:w-auto px-6 py-2.5 bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full sm:w-auto px-6 py-2.5 bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] disabled:opacity-50 text-white rounded-xl text-xs font-bold shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
             >
               {isSaving ? (
                 <>

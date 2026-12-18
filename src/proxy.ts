@@ -145,6 +145,10 @@ function getCandidateBackendUrls(request: NextRequest): string[] {
     urls.push('http://127.0.0.1:5050');
   }
 
+  if (process.env.VERCEL === '1' && !urls.includes('https://api.job-portal.moshiur.pro')) {
+    urls.push('https://api.job-portal.moshiur.pro');
+  }
+
   const origin = request.nextUrl.origin.replace(/\/+$/, '');
   if (origin && !urls.includes(origin)) {
     urls.push(origin);

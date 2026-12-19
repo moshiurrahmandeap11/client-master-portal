@@ -8,6 +8,7 @@ export const emptyCandidateProfile: CandidateProfile = {
   id: '', name: '', nameBn: '', fatherName: '', motherName: '',
   email: '', phone: '', username: '', dob: '', gender: 'male', nid: '',
   division: '', district: '', address: '', permanentAddress: '',
+  religion: 'ইসলাম', nationality: 'বাংলাদেশি (Bangladeshi)',
   photoUrl: DEFAULT_AVATAR_PLACEHOLDER, signatureUrl: DEFAULT_SIGNATURE_PLACEHOLDER, walletBalance: 0,
   maritalStatus: 'single', quota: 'none', education: []
 };

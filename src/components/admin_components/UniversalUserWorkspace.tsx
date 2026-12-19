@@ -63,12 +63,16 @@ import {
   EDUCATION_LEVEL_OPTIONS,
   GENDER_OPTIONS,
   MARITAL_STATUS_OPTIONS,
+  RELIGION_OPTIONS,
   RESULT_TYPE_OPTIONS,
+  SKILL_PROFICIENCY_OPTIONS,
   getDistrictsForDivision,
   getDivisionForDistrict,
+  getSkillProficiencyLabel,
   getUpazilasForDistrict,
   normalizeToEnglishDistrict,
   normalizeToEnglishDivision,
+  sortEducationsHighestFirst,
 } from '@/constants';
 import FluidTabBar from './layout/FluidTabBar';
 import { CustomSelect } from '@/components/ui/Select';
@@ -185,6 +189,38 @@ const normalizeSkillOrLangList = (list: any): string[] => {
   return list.map(getEntryLabel).filter((s) => s.trim().length > 0);
 };
 
+const serializeSkillEntries = (list: any): Array<{ id: string; name: string; proficiency: string }> => {
+  if (!Array.isArray(list)) return [];
+  return list
+    .map((entry: any, idx: number) => {
+      const name = getEntryLabel(entry).trim();
+      if (!name) return null;
+      const prof =
+        entry && typeof entry === 'object' && entry.proficiency
+          ? String(entry.proficiency).trim()
+          : 'INTERMEDIATE';
+      const id =
+        entry && typeof entry === 'object' && entry.id
+          ? String(entry.id)
+          : `sk_${Date.now()}_${idx}`;
+      return { id, name, proficiency: prof };
+    })
+    .filter(Boolean) as Array<{ id: string; name: string; proficiency: string }>;
+};
+
+const getPrimaryJobDesignation = (experiences: any[] | undefined, currentPosition?: string): string => {
+  const explicit = String(currentPosition || '').trim();
+  if (explicit) return explicit;
+  const list = Array.isArray(experiences) ? experiences : [];
+  if (list.length === 0) return 'ফ্রেশার';
+  const currentExp = list.find((e) => Boolean(e?.isCurrent));
+  if (currentExp?.designation) return String(currentExp.designation);
+  const sortedByStart = [...list].sort((a, b) =>
+    String(b?.startDate || '').localeCompare(String(a?.startDate || '')),
+  );
+  return String(sortedByStart[0]?.designation || list[list.length - 1]?.designation || 'ফ্রেশার');
+};
+
 export interface UniversalUserWorkspaceProps {
   candidateId: string | null;
   isOpen: boolean;
@@ -256,6 +292,7 @@ export default function UniversalUserWorkspace({
 
   // Temporary skill & language inputs
   const [newSkill, setNewSkill] = useState('');
+  const [newSkillProficiency, setNewSkillProficiency] = useState<'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED' | 'EXPERT'>('INTERMEDIATE');
   const [newLanguage, setNewLanguage] = useState('');
 
   // Admin note input
@@ -299,6 +336,9 @@ export default function UniversalUserWorkspace({
         const pDetails = data.candidate.presentAddressDetails && typeof data.candidate.presentAddressDetails === 'object'
           ? data.candidate.presentAddressDetails
           : {};
+        const permDetails = data.candidate.permanentAddressDetails && typeof data.candidate.permanentAddressDetails === 'object'
+          ? data.candidate.permanentAddressDetails
+          : {};
         const rawDistrict = data.candidate.district || pDetails.district || 'Dhaka';
         const rawDivision = data.candidate.division || pDetails.division || 'Dhaka';
         const normDist = normalizeToEnglishDistrict(rawDistrict) || rawDistrict;
@@ -308,23 +348,53 @@ export default function UniversalUserWorkspace({
         if (expectedDivForDist && !validDistrictsForDiv.includes(normDist)) {
           normDiv = expectedDivForDist;
         }
+        const prefsObj =
+          data.candidate.careerPreferences && typeof data.candidate.careerPreferences === 'object'
+            ? data.candidate.careerPreferences
+            : {};
+        const resolvedSalary =
+          (data.candidate as any).expectedSalary ||
+          (prefsObj.preferredSalaryMin !== undefined && prefsObj.preferredSalaryMin !== null && prefsObj.preferredSalaryMin !== ''
+            ? String(prefsObj.preferredSalaryMin)
+            : '') ||
+          (prefsObj.expectedSalary !== undefined && prefsObj.expectedSalary !== null
+            ? String(prefsObj.expectedSalary)
+            : '');
+        const resolvedUpazila =
+          (data.candidate as any).upazila ||
+          pDetails.upazilaThana ||
+          pDetails.upazila ||
+          pDetails.thana ||
+          '';
         const normalizedCandidate = {
           ...data.candidate,
           nid: data.candidate.nid || (data.candidate as any).nidNumber || '',
+          religion: data.candidate.religion || 'ইসলাম',
+          nationality: data.candidate.nationality || 'বাংলাদেশি (Bangladeshi)',
           quota: (() => {
             const q = String(data.candidate.quota || 'none').trim();
             return q.toLowerCase() === 'ethnic_minority' ? 'tribal' : (q || 'none');
           })(),
           district: normDist,
           division: normDiv,
-          upazila: (data.candidate as any).upazila || pDetails.upazila || pDetails.thana || '',
+          upazila: resolvedUpazila,
           postOffice: (data.candidate as any).postOffice || pDetails.postOffice || '',
           postCode: (data.candidate as any).postCode || pDetails.postCode || '',
+          presentAddressDetails: {
+            ...pDetails,
+            division: normDiv,
+            district: normDist,
+            upazilaThana: pDetails.upazilaThana || resolvedUpazila,
+          },
+          permanentAddressDetails: {
+            ...permDetails,
+          },
+          expectedSalary: String(resolvedSalary || ''),
           address: data.candidate.address || data.candidate.presentAddress || '',
           experiences: data.candidate.experiences || data.candidate.workExperiences || [],
           skills: Array.isArray(data.candidate.skills) ? data.candidate.skills : [],
           languages: Array.isArray(data.candidate.languages) ? data.candidate.languages : [],
-          education: rawEdu.map(normalizeEducationRecord),
+          education: sortEducationsHighestFirst(rawEdu.map(normalizeEducationRecord)),
         };
         setFormData(normalizedCandidate);
         setInitialData(normalizedCandidate);
@@ -534,6 +604,26 @@ export default function UniversalUserWorkspace({
     }
 
     try {
+      const upazilaVal = (formData as any).upazila || (formData.presentAddressDetails as any)?.upazilaThana || '';
+      const presentDetailsPayload = {
+        ...(formData.presentAddressDetails || {}),
+        division: formData.division || (formData.presentAddressDetails as any)?.division || '',
+        district: formData.district || (formData.presentAddressDetails as any)?.district || '',
+        upazilaThana: upazilaVal,
+        upazila: upazilaVal,
+        thana: upazilaVal,
+        postOffice: (formData as any).postOffice || (formData.presentAddressDetails as any)?.postOffice || '',
+        postCode: (formData as any).postCode || (formData.presentAddressDetails as any)?.postCode || '',
+      };
+      const prefsObj = ((formData as any).careerPreferences && typeof (formData as any).careerPreferences === 'object')
+        ? { ...(formData as any).careerPreferences }
+        : {};
+      if (formData.expectedSalary !== undefined && String(formData.expectedSalary).trim() !== '') {
+        const parsedSal = Number(String(formData.expectedSalary).replace(/[^0-9.]/g, ''));
+        if (Number.isFinite(parsedSal) && parsedSal > 0) {
+          prefsObj.preferredSalaryMin = parsedSal;
+        }
+      }
       const payload = {
         ...formData,
         nid: formData.nid || (formData as any).nidNumber || '',
@@ -543,8 +633,10 @@ export default function UniversalUserWorkspace({
           return rawQ.toLowerCase() === 'ethnic_minority' ? 'tribal' : (rawQ || 'none');
         })(),
         presentAddress: formData.address || (formData as any).presentAddress || '',
+        presentAddressDetails: presentDetailsPayload,
+        careerPreferences: prefsObj,
         workExperiences: formData.experiences || (formData as any).workExperiences || [],
-        skills: normalizeSkillOrLangList(formData.skills),
+        skills: serializeSkillEntries(formData.skills),
         languages: normalizeSkillOrLangList(formData.languages),
         ...(extraPayload || {})
       };
@@ -564,11 +656,32 @@ export default function UniversalUserWorkspace({
         : Array.isArray(data.candidate?.educations) && data.candidate.educations.length > 0
         ? data.candidate.educations
         : null;
+      const mergedPDetails = data.candidate?.presentAddressDetails && typeof data.candidate.presentAddressDetails === 'object'
+        ? data.candidate.presentAddressDetails
+        : (formData.presentAddressDetails || {});
+      const mergedUpazila =
+        (data.candidate as any)?.upazila ||
+        (mergedPDetails as any).upazilaThana ||
+        (mergedPDetails as any).upazila ||
+        (mergedPDetails as any).thana ||
+        (formData as any).upazila ||
+        '';
+      const mergedPrefs =
+        data.candidate?.careerPreferences && typeof data.candidate.careerPreferences === 'object'
+          ? data.candidate.careerPreferences
+          : (formData.careerPreferences || {});
+      const mergedSalary =
+        (data.candidate as any)?.expectedSalary ||
+        ((mergedPrefs as any)?.preferredSalaryMin ? String((mergedPrefs as any).preferredSalaryMin) : '') ||
+        formData.expectedSalary ||
+        '';
       const mergedCandidate = {
         ...formData,
         ...data.candidate,
+        upazila: mergedUpazila,
+        expectedSalary: mergedSalary,
         education: returnedEduRaw
-          ? returnedEduRaw.map(normalizeEducationRecord)
+          ? sortEducationsHighestFirst(returnedEduRaw.map(normalizeEducationRecord))
           : (formData.education || []),
       };
       // Avoid overwriting newer keystrokes typed while the auto-save request was in flight
@@ -647,16 +760,23 @@ export default function UniversalUserWorkspace({
     }
   };
 
-  // Profile completion calculation
+  // Unified 6-pillar profile completeness matching backend computeProfileCompleteness
   const profileScore = useMemo(() => {
-    let score = 20; // base registered
-    if (formData.name && formData.phone) score += 20;
-    if (formData.nid) score += 15;
-    if (formData.education && formData.education.length > 0) score += 20;
-    if (formData.district) score += 10;
-    if (formData.photoUrl) score += 10;
-    if (formData.isVerified) score += 5;
-    return Math.min(score, 100);
+    const prefs = ((formData as any).careerPreferences || {}) as Record<string, any>;
+    const prefCats = Array.isArray(prefs.preferredCategories)
+      ? prefs.preferredCategories
+      : Array.isArray(prefs.categories)
+      ? prefs.categories
+      : [];
+    const filledSections = [
+      Boolean(formData.dob && String(formData.dob).trim()),
+      Array.isArray(formData.education) && formData.education.length > 0,
+      Array.isArray(formData.skills) && formData.skills.length > 0,
+      Array.isArray(formData.experiences) && formData.experiences.length > 0,
+      prefCats.length > 0,
+      Boolean(formData.district && String(formData.district).trim()),
+    ].filter(Boolean).length;
+    return Math.round((filledSections / 6) * 100);
   }, [formData]);
 
   if (!isOpen) return null;
@@ -865,12 +985,17 @@ export default function UniversalUserWorkspace({
                 <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
                   <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">শিক্ষাগত ডিগ্রি</span>
                   <div className="text-2xl font-black text-slate-900 mt-1">{toBanglaNumber((formData.education || []).length)} টি</div>
-                  <span className="text-[11px] text-emerald-700 font-semibold mt-0.5 block">সর্বোচ্চ: {(formData.education || [])[0]?.level || 'অনির্ধারিত'}</span>
+                  <span className="text-[11px] text-emerald-700 font-semibold mt-0.5 block">
+                    সর্বোচ্চ: {(() => {
+                      const highest = sortEducationsHighestFirst(formData.education || [])[0];
+                      return highest?.degree || highest?.level || 'অনির্ধারিত';
+                    })()}
+                  </span>
                 </div>
                 <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
                   <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">চাকরির অভিজ্ঞতা</span>
                   <div className="text-2xl font-black text-slate-900 mt-1">{toBanglaNumber((formData.experiences || []).length)} টি</div>
-                  <span className="text-[11px] text-slate-500 mt-0.5 block">পদবী: {(formData.experiences || [])[0]?.designation || 'ফ্রেশার'}</span>
+                  <span className="text-[11px] text-slate-500 mt-0.5 block">পদবী: {getPrimaryJobDesignation(formData.experiences, formData.currentPosition)}</span>
                 </div>
                 <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs">
                   <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">আপলোডকৃত ডকুমেন্ট</span>
@@ -973,7 +1098,7 @@ export default function UniversalUserWorkspace({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">পিতার নাম (Father's Name)</label>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">পিতার নাম (Father's Name — English)</label>
                     <input
                       type="text"
                       value={formData.fatherName || ''}
@@ -982,12 +1107,58 @@ export default function UniversalUserWorkspace({
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">মাতার নাম (Mother's Name)</label>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">মাতার নাম (Mother's Name — English)</label>
                     <input
                       type="text"
                       value={formData.motherName || ''}
                       onChange={(e) => updateField('motherName', e.target.value)}
                       className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">পিতার নাম (বাংলায়)</label>
+                    <input
+                      type="text"
+                      value={formData.fatherNameBn || ''}
+                      onChange={(e) => updateField('fatherNameBn', e.target.value)}
+                      placeholder="পিতার নাম বাংলায়"
+                      className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">মাতার নাম (বাংলায়)</label>
+                    <input
+                      type="text"
+                      value={formData.motherNameBn || ''}
+                      onChange={(e) => updateField('motherNameBn', e.target.value)}
+                      placeholder="মাতার নাম বাংলায়"
+                      className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">পিতার এনআইডি (Father's NID)</label>
+                    <input
+                      type="text"
+                      value={formData.fatherNid || ''}
+                      onChange={(e) => updateField('fatherNid', e.target.value)}
+                      placeholder="পিতার জাতীয় পরিচয়পত্র নম্বর"
+                      className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 font-mono focus:ring-1 focus:ring-emerald-600 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">মাতার এনআইডি (Mother's NID)</label>
+                    <input
+                      type="text"
+                      value={formData.motherNid || ''}
+                      onChange={(e) => updateField('motherNid', e.target.value)}
+                      placeholder="মাতার জাতীয় পরিচয়পত্র নম্বর"
+                      className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 font-mono focus:ring-1 focus:ring-emerald-600 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -1025,7 +1196,7 @@ export default function UniversalUserWorkspace({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                   <div>
                     <label className="text-xs font-bold text-slate-700 block mb-1">জন্ম তারিখ (DOB)</label>
                     <input
@@ -1051,23 +1222,26 @@ export default function UniversalUserWorkspace({
                       options={[...MARITAL_STATUS_OPTIONS]}
                     />
                   </div>
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">ধর্ম (Religion)</label>
+                    <CustomSelect
+                      value={formData.religion || 'ইসলাম'}
+                      onChange={(val: string) => updateField('religion', val)}
+                      options={[...RELIGION_OPTIONS]}
+                    />
+                  </div>
                 </div>
 
-                <AddressLocationFields
-                  division={formData.division || ''}
-                  district={formData.district || ''}
-                  upazila={(formData as any).upazila || ''}
-                  onLocationChange={({ division, district, upazila }) => {
-                    setFormData((prev) => ({
-                      ...prev,
-                      division,
-                      district,
-                      upazila,
-                    } as any));
-                  }}
-                />
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">জাতীয়তা (Nationality)</label>
+                    <input
+                      type="text"
+                      value={formData.nationality || 'বাংলাদেশি (Bangladeshi)'}
+                      onChange={(e) => updateField('nationality', e.target.value)}
+                      className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
+                    />
+                  </div>
                   <div>
                     <label className="text-xs font-bold text-slate-700 block mb-1">বিশেষ কোটা (Quota)</label>
                     <CustomSelect
@@ -1085,45 +1259,238 @@ export default function UniversalUserWorkspace({
                       />
                     )}
                   </div>
-                  <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">ডাকঘর (Post Office)</label>
-                    <input
-                      type="text"
-                      value={(formData as any).postOffice || ''}
-                      onChange={(e) => updateField('postOffice' as any, e.target.value.toUpperCase())}
-                            placeholder="যেমন: MIRPUR"
-                            className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none uppercase font-mono"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-xs font-bold text-slate-700 block mb-1">পোস্ট কোড (Post Code)</label>
-                          <input
-                            type="text"
-                            value={(formData as any).postCode || ''}
-                            onChange={(e) => updateField('postCode' as any, e.target.value)}
-                            placeholder="যেমন: 1216"
-                            className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 font-mono focus:ring-1 focus:ring-emerald-600 focus:outline-none"
-                          />
-                        </div>
-                      </div>
+                </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {/* Present Address Structured Section */}
+                <div className="p-4 bg-slate-50/80 rounded-2xl border border-slate-200 space-y-4">
+                  <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+                    <h4 className="text-xs font-black text-slate-800">বর্তমান ঠিকানা (Present Address)</h4>
+                  </div>
+
+                  <AddressLocationFields
+                    division={formData.division || ''}
+                    district={formData.district || ''}
+                    upazila={(formData as any).upazila || ''}
+                    onLocationChange={({ division, district, upazila }) => {
+                      setFormData((prev) => ({
+                        ...prev,
+                        division,
+                        district,
+                        upazila,
+                        presentAddressDetails: {
+                          ...(prev.presentAddressDetails || {}),
+                          division,
+                          district,
+                          upazilaThana: upazila,
+                          upazila,
+                          thana: upazila,
+                        },
+                      } as any));
+                    }}
+                  />
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">অভিভাবক (Care Of)</label>
+                      <input
+                        type="text"
+                        value={formData.presentAddressDetails?.careOf || ''}
+                        onChange={(e) =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            presentAddressDetails: { ...(prev.presentAddressDetails || {}), careOf: e.target.value.toUpperCase() },
+                          }))
+                        }
+                        placeholder="e.g. FATHER NAME"
+                        className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:ring-1 focus:ring-emerald-600 focus:outline-none uppercase font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">গ্রাম / রোড / বাসা</label>
+                      <input
+                        type="text"
+                        value={formData.presentAddressDetails?.villageRoad || ''}
+                        onChange={(e) =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            presentAddressDetails: { ...(prev.presentAddressDetails || {}), villageRoad: e.target.value.toUpperCase() },
+                          }))
+                        }
+                        placeholder="e.g. HOUSE 12, ROAD 5"
+                        className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:ring-1 focus:ring-emerald-600 focus:outline-none uppercase font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">ডাকঘর (Post Office)</label>
+                      <input
+                        type="text"
+                        value={(formData as any).postOffice || ''}
+                        onChange={(e) =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            postOffice: e.target.value.toUpperCase(),
+                            presentAddressDetails: { ...(prev.presentAddressDetails || {}), postOffice: e.target.value.toUpperCase() },
+                          } as any))
+                        }
+                        placeholder="যেমন: MIRPUR"
+                        className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:ring-1 focus:ring-emerald-600 focus:outline-none uppercase font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-slate-700 block mb-1">পোস্ট কোড (Post Code)</label>
+                      <input
+                        type="text"
+                        value={(formData as any).postCode || ''}
+                        onChange={(e) =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            postCode: e.target.value,
+                            presentAddressDetails: { ...(prev.presentAddressDetails || {}), postCode: e.target.value },
+                          } as any))
+                        }
+                        placeholder="যেমন: 1216"
+                        className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white font-mono focus:ring-1 focus:ring-emerald-600 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
                   <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">বর্তমান ঠিকানা (Present Address)</label>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">পূর্ণ বর্তমান ঠিকানা (Text Summary)</label>
                     <textarea
                       rows={2}
                       value={formData.address || ''}
                       onChange={(e) => updateField('address', e.target.value)}
-                      className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
+                      className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:ring-1 focus:ring-emerald-600 focus:outline-none"
                     />
                   </div>
+                </div>
+
+                {/* Permanent Address Structured Section */}
+                <div className="p-4 bg-slate-50/80 rounded-2xl border border-slate-200 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+                    <h4 className="text-xs font-black text-slate-800">স্থায়ী ঠিকানা (Permanent Address)</h4>
+                    <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(formData.sameAsPresentAddress)}
+                        onChange={(e) => {
+                          const checked = e.target.checked;
+                          setFormData((prev) => {
+                            if (!checked) return { ...prev, sameAsPresentAddress: false };
+                            const p = prev.presentAddressDetails || {};
+                            return {
+                              ...prev,
+                              sameAsPresentAddress: true,
+                              permanentAddress: prev.address || '',
+                              permanentAddressDetails: {
+                                careOf: p.careOf || '',
+                                villageRoad: p.villageRoad || '',
+                                division: prev.division || p.division || '',
+                                district: prev.district || p.district || '',
+                                upazilaThana: (prev as any).upazila || p.upazilaThana || '',
+                                postOffice: (prev as any).postOffice || p.postOffice || '',
+                                postCode: (prev as any).postCode || p.postCode || '',
+                              },
+                            };
+                          });
+                        }}
+                        className="w-3.5 h-3.5 accent-emerald-600 rounded"
+                      />
+                      <span>বর্তমান ঠিকানার অনুরূপ</span>
+                    </label>
+                  </div>
+
+                  {!formData.sameAsPresentAddress && (
+                    <>
+                      <AddressLocationFields
+                        division={formData.permanentAddressDetails?.division || formData.division || ''}
+                        district={formData.permanentAddressDetails?.district || formData.district || ''}
+                        upazila={formData.permanentAddressDetails?.upazilaThana || ''}
+                        onLocationChange={({ division, district, upazila }) => {
+                          setFormData((prev) => ({
+                            ...prev,
+                            permanentAddressDetails: {
+                              ...(prev.permanentAddressDetails || {}),
+                              division,
+                              district,
+                              upazilaThana: upazila,
+                            },
+                          }));
+                        }}
+                      />
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div>
+                          <label className="text-xs font-bold text-slate-700 block mb-1">স্থায়ী অভিভাবক (Care Of)</label>
+                          <input
+                            type="text"
+                            value={formData.permanentAddressDetails?.careOf || ''}
+                            onChange={(e) =>
+                              setFormData((prev) => ({
+                                ...prev,
+                                permanentAddressDetails: { ...(prev.permanentAddressDetails || {}), careOf: e.target.value.toUpperCase() },
+                              }))
+                            }
+                            placeholder="e.g. FATHER NAME"
+                            className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:ring-1 focus:ring-emerald-600 focus:outline-none uppercase font-mono"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs font-bold text-slate-700 block mb-1">স্থায়ী গ্রাম / রোড / বাসা</label>
+                          <input
+                            type="text"
+                            value={formData.permanentAddressDetails?.villageRoad || ''}
+                            onChange={(e) =>
+                              setFormData((prev) => ({
+                                ...prev,
+                                permanentAddressDetails: { ...(prev.permanentAddressDetails || {}), villageRoad: e.target.value.toUpperCase() },
+                              }))
+                            }
+                            placeholder="e.g. VILLAGE / ROAD"
+                            className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:ring-1 focus:ring-emerald-600 focus:outline-none uppercase font-mono"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs font-bold text-slate-700 block mb-1">স্থায়ী ডাকঘর (Post Office)</label>
+                          <input
+                            type="text"
+                            value={formData.permanentAddressDetails?.postOffice || ''}
+                            onChange={(e) =>
+                              setFormData((prev) => ({
+                                ...prev,
+                                permanentAddressDetails: { ...(prev.permanentAddressDetails || {}), postOffice: e.target.value.toUpperCase() },
+                              }))
+                            }
+                            placeholder="যেমন: MIRPUR"
+                            className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:ring-1 focus:ring-emerald-600 focus:outline-none uppercase font-mono"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs font-bold text-slate-700 block mb-1">স্থায়ী পোস্ট কোড</label>
+                          <input
+                            type="text"
+                            value={formData.permanentAddressDetails?.postCode || ''}
+                            onChange={(e) =>
+                              setFormData((prev) => ({
+                                ...prev,
+                                permanentAddressDetails: { ...(prev.permanentAddressDetails || {}), postCode: e.target.value },
+                              }))
+                            }
+                            placeholder="যেমন: 1216"
+                            className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white font-mono focus:ring-1 focus:ring-emerald-600 focus:outline-none"
+                          />
+                        </div>
+                      </div>
+                    </>
+                  )}
+
                   <div>
-                    <label className="text-xs font-bold text-slate-700 block mb-1">স্থায়ী ঠিকানা (Permanent Address)</label>
+                    <label className="text-xs font-bold text-slate-700 block mb-1">পূর্ণ স্থায়ী ঠিকানা (Permanent Address)</label>
                     <textarea
                       rows={2}
                       value={formData.permanentAddress || ''}
                       onChange={(e) => updateField('permanentAddress', e.target.value)}
-                      className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
+                      className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:ring-1 focus:ring-emerald-600 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -1190,8 +1557,19 @@ export default function UniversalUserWorkspace({
                     <input
                       type="text"
                       value={formData.expectedSalary || ''}
-                      onChange={(e) => updateField('expectedSalary', e.target.value)}
-                      placeholder="যেমন: ৩৫,০০০ - ৪৫,০০০ টাকা"
+                      onChange={(e) => {
+                        const rawVal = e.target.value;
+                        const num = Number(rawVal.replace(/[^0-9.]/g, ''));
+                        setFormData((prev) => ({
+                          ...prev,
+                          expectedSalary: rawVal,
+                          careerPreferences: {
+                            ...((prev as any).careerPreferences || {}),
+                            preferredSalaryMin: Number.isFinite(num) && num > 0 ? num : undefined,
+                          },
+                        }));
+                      }}
+                      placeholder="যেমন: 35000"
                       className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
                     />
                   </div>
@@ -1608,15 +1986,34 @@ export default function UniversalUserWorkspace({
                     {(formData.skills || []).map((sk: any, sIdx: number) => {
                       const label = getEntryLabel(sk);
                       if (!label) return null;
-                      const prof = sk && typeof sk === 'object' ? sk.proficiency : '';
+                      const prof = sk && typeof sk === 'object' ? (sk.proficiency || 'INTERMEDIATE') : 'INTERMEDIATE';
+                      const profLabel = getSkillProficiencyLabel(prof);
                       return (
-                      <span key={sk?.id || sIdx} className="inline-flex items-center gap-1.5 px-3 py-1 bg-white text-emerald-900 border border-emerald-200 rounded-xl text-xs font-bold shadow-2xs">
+                      <span key={sk?.id || sIdx} className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white text-emerald-900 border border-emerald-200 rounded-xl text-xs font-bold shadow-2xs">
                         <span>{label}</span>
-                        {prof && (
-                          <span className="text-[10px] font-semibold px-1.5 py-0.2 bg-emerald-50 text-emerald-700 rounded">
-                            {prof}
-                          </span>
-                        )}
+                        <select
+                          aria-label={`${label} দক্ষতার স্তর`}
+                          value={prof}
+                          onChange={(e) => {
+                            const nextProf = e.target.value;
+                            const updated = (formData.skills || []).map((item: any, idx: number) => {
+                              if (idx !== sIdx) return item;
+                              if (typeof item === 'string') {
+                                return { id: `sk_${Date.now()}_${idx}`, name: item, proficiency: nextProf };
+                              }
+                              return { ...item, proficiency: nextProf };
+                            });
+                            updateField('skills', updated);
+                          }}
+                          title={profLabel}
+                          className="text-[10px] font-semibold px-1.5 py-0.5 bg-emerald-50 text-emerald-700 rounded border border-emerald-200 focus:outline-none cursor-pointer"
+                        >
+                          {SKILL_PROFICIENCY_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {getSkillProficiencyLabel(opt.value)}
+                            </option>
+                          ))}
+                        </select>
                         <button
                           type="button"
                           onClick={() => {
@@ -1633,7 +2030,7 @@ export default function UniversalUserWorkspace({
                     })}
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                     <input
                       type="text"
                       value={newSkill}
@@ -1643,22 +2040,36 @@ export default function UniversalUserWorkspace({
                         if (e.key === 'Enter') {
                           e.preventDefault();
                           if (newSkill.trim()) {
-                            updateField('skills', [...(formData.skills || []), newSkill.trim()]);
+                            updateField('skills', [
+                              ...(formData.skills || []),
+                              { id: `sk_${Date.now()}`, name: newSkill.trim(), proficiency: newSkillProficiency },
+                            ]);
                             setNewSkill('');
                           }
                         }
                       }}
                       className="flex-1 px-3 py-2 text-xs rounded-xl border border-slate-300 focus:ring-1 focus:ring-emerald-600 focus:outline-none"
                     />
+                    <div className="w-full sm:w-44">
+                      <CustomSelect
+                        value={newSkillProficiency}
+                        onChange={(val: string) => setNewSkillProficiency(val as any)}
+                        buttonClassName="px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white font-bold text-slate-700"
+                        options={[...SKILL_PROFICIENCY_OPTIONS]}
+                      />
+                    </div>
                     <button
                       type="button"
                       onClick={() => {
                         if (newSkill.trim()) {
-                          updateField('skills', [...(formData.skills || []), newSkill.trim()]);
+                          updateField('skills', [
+                            ...(formData.skills || []),
+                            { id: `sk_${Date.now()}`, name: newSkill.trim(), proficiency: newSkillProficiency },
+                          ]);
                           setNewSkill('');
                         }
                       }}
-                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs"
+                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs shrink-0"
                     >
                       যুক্ত করুন
                     </button>
@@ -1756,14 +2167,21 @@ export default function UniversalUserWorkspace({
                 : '';
 
             const updatePrefs = (patch: Record<string, any>) => {
-              updateField('careerPreferences', {
+              const nextPrefs = {
                 ...prefs,
                 preferredCategories: prefCategories,
                 preferredOrgTypes: prefOrgTypes,
                 preferredDivisions: prefDivisions,
                 preferredSalaryMin: prefSalaryMin ? Number(prefSalaryMin) : undefined,
                 ...patch,
-              });
+              };
+              setFormData((prev) => ({
+                ...prev,
+                careerPreferences: nextPrefs,
+                ...(patch.preferredSalaryMin !== undefined
+                  ? { expectedSalary: patch.preferredSalaryMin ? String(patch.preferredSalaryMin) : '' }
+                  : {}),
+              }));
             };
 
             return (
@@ -2233,36 +2651,59 @@ export default function UniversalUserWorkspace({
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
-                        {applications.map((app, aIdx) => (
+                        {applications.map((app, aIdx) => {
+                          const appTitle = app.job?.titleBn || app.job?.title || app.jobTitle || app.title || app.positionName || 'সরকারি পদ';
+                          const appOrg = app.job?.organization || app.organization || 'সরকারি দপ্তর';
+                          const appPos = app.positionName && app.positionName !== appTitle ? app.positionName : '';
+                          const appDate = app.submittedAt || app.appliedAt || app.createdAt;
+                          const appFee = Number(
+                            app.totalPaid ??
+                              ((Number(app.govtFee || 0) + Number(app.serviceFee || 0)) ||
+                                app.financialSnapshot?.payableTotal ||
+                                app.financialSnapshot?.finalServiceCharge ||
+                                app.serviceCharge ||
+                                0),
+                          );
+                          const stLower = String(app.status || '').trim().toLowerCase();
+                          const isDone = stLower === 'completed' || stLower === 'admit_issued';
+                          const isProc = stLower === 'processing' || stLower === 'payment_completed' || stLower === 'submitted';
+                          const isPend = stLower === 'pending' || stLower === 'pending_payment';
+                          const trxOrTrack = app.transactionId || app.paymentDetails?.transactionId || app.trxId || app.trackingNumber || 'N/A';
+
+                          return (
                           <tr key={app.id || aIdx} className="hover:bg-slate-50/60">
                             <td className="py-2.5 px-3 font-bold text-slate-900">
-                              {app.jobTitle || app.title || 'সরকারি পদ'}
-                              <span className="block text-[11px] font-normal text-slate-500">{app.organization || 'সরকারি দপ্তর'}</span>
+                              {appTitle}
+                              {appPos && (
+                                <span className="block text-[11px] font-semibold text-emerald-700">{appPos}</span>
+                              )}
+                              <span className="block text-[11px] font-normal text-slate-500">{appOrg}</span>
                             </td>
                             <td className="py-2.5 px-3 text-slate-600">
-                              {formatSafeDate(app.appliedAt)}
+                              {formatSafeDate(appDate)}
                             </td>
                             <td className="py-2.5 px-3 font-semibold text-slate-800">
-                              ৳{toBanglaNumber(app.financialSnapshot?.finalServiceCharge ?? app.serviceCharge ?? 80)}
+                              ৳{toBanglaNumber(appFee)}
                             </td>
                             <td className="py-2.5 px-3">
                               <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                app.status === 'completed'
+                                isDone
                                   ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                  : app.status === 'processing'
+                                  : isProc
                                   ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                                  : app.status === 'pending_payment'
+                                  : isPend
                                   ? 'bg-amber-50 text-amber-700 border border-amber-200'
                                   : 'bg-rose-50 text-rose-700 border border-rose-200'
                               }`}>
-                                {app.status === 'completed' ? 'সম্পন্ন' : app.status === 'processing' ? 'প্রক্রিয়াধীন' : app.status === 'pending_payment' ? 'পেমেন্ট অপেক্ষমাণ' : 'বাতিল'}
+                                {isDone ? 'সম্পন্ন' : isProc ? 'প্রক্রিয়াধীন' : isPend ? 'অপেক্ষমাণ' : 'বাতিল'}
                               </span>
                             </td>
                             <td className="py-2.5 px-3 font-mono text-[11px] text-slate-600">
-                              {app.paymentDetails?.transactionId || app.trxId || 'N/A'}
+                              {trxOrTrack}
                             </td>
                           </tr>
-                        ))}
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>

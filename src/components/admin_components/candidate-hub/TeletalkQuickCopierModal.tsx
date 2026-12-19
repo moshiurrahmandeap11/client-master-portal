@@ -21,15 +21,27 @@ export default function TeletalkQuickCopierModal({
   onCopy,
   onClose,
 }: TeletalkQuickCopierModalProps) {
-  const edus = currentCandidate?.education || [];
-  const ssc = edus.find((e: any) => (e.level || e.exam || e.degree || '').toLowerCase().includes('ssc'));
-  const hsc = edus.find((e: any) => (e.level || e.exam || e.degree || '').toLowerCase().includes('hsc'));
-  const grad = edus.find(
-    (e: any) =>
-      (e.level || e.exam || e.degree || '').toLowerCase().includes('honour') ||
-      (e.level || '').toLowerCase().includes('degree') ||
-      (e.level || '').toLowerCase().includes('bachelor')
+  const rawEdus =
+    (Array.isArray(currentCandidate?.education) && currentCandidate.education.length > 0
+      ? currentCandidate.education
+      : Array.isArray(currentCandidate?.educations) && currentCandidate.educations.length > 0
+      ? currentCandidate.educations
+      : Array.isArray(candidate?.education) && candidate.education.length > 0
+      ? candidate.education
+      : Array.isArray(candidate?.educations)
+      ? candidate.educations
+      : []) as any[];
+  const getEduText = (e: any) =>
+    `${e?.level || ''} ${e?.exam || ''} ${e?.examTitle || ''} ${e?.degree || ''}`.toLowerCase();
+  const ssc = rawEdus.find((e) => /\bssc\b|মাধ্যমিক|দাখিল|dakhil/.test(getEduText(e)) && !/hsc|উচ্চ/.test(getEduText(e)));
+  const hsc = rawEdus.find((e) => /\bhsc\b|উচ্চ মাধ্যমিক|আলিম|alim/.test(getEduText(e)));
+  const grad = rawEdus.find((e) =>
+    /honour|graduation|graduate|bachelor|degree|bsc|b\.sc|bba|b\.ba|bss|b\.ss|\bba\b|b\.a|স্নাতক|অনার্স|ডিগ্রি/.test(getEduText(e)),
   );
+  const masters = rawEdus.find((e) =>
+    /master|msc|m\.sc|mba|m\.ba|\bma\b|m\.a|মাস্টার্স|স্নাতকোত্তর|কামিল/.test(getEduText(e)),
+  );
+  const highestEdu = masters || grad || hsc || ssc || rawEdus[0];
 
   const personalFields = [
     { label: 'APPLICANT NAME', val: (candidate.name || candidate.nameBn || '').toUpperCase() },
@@ -37,7 +49,7 @@ export default function TeletalkQuickCopierModal({
     { label: 'MOTHER NAME', val: (candidate.motherName || candidate.biodata?.motherName || '').toUpperCase() },
     { label: 'DATE OF BIRTH', val: candidate.dob || candidate.biodata?.dob || '' },
     { label: 'GENDER', val: candidate.gender?.toUpperCase() || 'MALE' },
-    { label: 'NATIONALITY', val: 'BANGLADESHI' },
+    { label: 'NATIONALITY', val: (candidate.nationality || 'BANGLADESHI').toUpperCase() },
     { label: 'RELIGION', val: (candidate.religion || 'ISLAM').toUpperCase() },
     { label: 'NID NUMBER', val: candidate.nid || candidate.biodata?.nid || '' },
     { label: 'MOBILE NUMBER', val: candidate.phone },
@@ -47,20 +59,29 @@ export default function TeletalkQuickCopierModal({
     { label: 'CARE OF', val: (candidate.presentAddressDetails?.careOf || candidate.fatherName || candidate.name || '').toUpperCase() },
     { label: 'VILLAGE / ROAD', val: (candidate.presentAddressDetails?.villageRoad || candidate.address || '').toUpperCase() },
     { label: 'DISTRICT', val: (candidate.presentAddressDetails?.district || candidate.district || 'DHAKA').toUpperCase() },
-    { label: 'THANA / UPAZILA', val: (candidate.presentAddressDetails?.upazilaThana || '').toUpperCase() },
-    { label: 'POST CODE', val: candidate.presentAddressDetails?.postCode || '' },
+    {
+      label: 'THANA / UPAZILA',
+      val: (
+        candidate.presentAddressDetails?.upazilaThana ||
+        candidate.presentAddressDetails?.upazila ||
+        candidate.presentAddressDetails?.thana ||
+        candidate.upazila ||
+        ''
+      ).toUpperCase(),
+    },
+    { label: 'POST CODE', val: candidate.presentAddressDetails?.postCode || candidate.postCode || '' },
     { label: 'PERMANENT ADDR', val: (candidate.permanentAddress || candidate.permanentAddressDetails?.villageRoad || candidate.address || '').toUpperCase() },
   ];
 
   const eduFields = [
-    { label: 'SSC ROLL', val: ssc?.roll || (currentCandidate as any)?.sscRoll || 'উপলব্ধ নয়' },
-    { label: 'SSC REG', val: ssc?.registration || (currentCandidate as any)?.regNo || 'উপলব্ধ নয়' },
-    { label: 'SSC GPA', val: ssc?.result || ssc?.gpa || 'উপলব্ধ নয়' },
-    { label: 'HSC ROLL', val: hsc?.roll || (currentCandidate as any)?.hscRoll || 'উপলব্ধ নয়' },
-    { label: 'HSC REG', val: hsc?.registration || (currentCandidate as any)?.regNo || 'উপলব্ধ নয়' },
-    { label: 'HSC GPA', val: hsc?.result || hsc?.gpa || 'উপলব্ধ নয়' },
-    { label: 'HONOURS CGPA', val: grad?.result || grad?.cgpa || 'উপলব্ধ নয়' },
-    { label: 'PASSING YEAR', val: grad?.passingYear || hsc?.passingYear || ssc?.passingYear || 'উপলব্ধ নয়' },
+    { label: 'SSC ROLL', val: ssc?.roll || ssc?.rollNumber || (currentCandidate as any)?.sscRoll || 'উপলব্ধ নয়' },
+    { label: 'SSC REG', val: ssc?.registration || ssc?.reg || ssc?.regNumber || ssc?.registrationNumber || (currentCandidate as any)?.regNo || 'উপলব্ধ নয়' },
+    { label: 'SSC GPA', val: ssc?.result || ssc?.gpa || ssc?.gpaCgpa || 'উপলব্ধ নয়' },
+    { label: 'HSC ROLL', val: hsc?.roll || hsc?.rollNumber || (currentCandidate as any)?.hscRoll || 'উপলব্ধ নয়' },
+    { label: 'HSC REG', val: hsc?.registration || hsc?.reg || hsc?.regNumber || hsc?.registrationNumber || (currentCandidate as any)?.regNo || 'উপলব্ধ নয়' },
+    { label: 'HSC GPA', val: hsc?.result || hsc?.gpa || hsc?.gpaCgpa || 'উপলব্ধ নয়' },
+    { label: 'HONOURS CGPA', val: grad?.result || grad?.cgpa || grad?.gpaCgpa || masters?.result || masters?.cgpa || 'উপলব্ধ নয়' },
+    { label: 'PASSING YEAR', val: highestEdu?.passingYear || highestEdu?.year || 'উপলব্ধ নয়' },
   ];
 
   return (

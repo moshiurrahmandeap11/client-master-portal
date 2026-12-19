@@ -475,6 +475,8 @@ function ProfilePageContent() {
       const normalized = {
         ...mockUserProfile,
         ...cleanedIncoming,
+        religion: (cleanedIncoming as any).religion || mockUserProfile.religion || 'ইসলাম',
+        nationality: (cleanedIncoming as any).nationality || mockUserProfile.nationality || 'বাংলাদেশি (Bangladeshi)',
         education: Array.isArray(candidateProfile.education) ? candidateProfile.education : Array.isArray((candidateProfile as any).educations) ? (candidateProfile as any).educations : [],
         skills: Array.isArray(candidateProfile.skills) ? candidateProfile.skills : [],
         experiences: Array.isArray(candidateProfile.experiences) ? candidateProfile.experiences : [],
@@ -613,10 +615,18 @@ function ProfilePageContent() {
       ? combinedPresent 
       : `${permanentVillageRoad}${permanentPostOffice ? ', ' + permanentPostOffice : ''}${permanentThana ? ', ' + permanentThana : ''}${permanentDistrict ? ', ' + permanentDistrict : ''}${permanentPostCode ? '-' + permanentPostCode : ''}`;
 
+    const resolvedHomeDistrict = (profile.district || '').trim() || presentDistrict;
+    const resolvedHomeDivision =
+      getDivisionForDistrict(normalizeToEnglishDistrict(resolvedHomeDistrict)) ||
+      (profile.division || '').trim() ||
+      presentDivision;
+
     const updatedProfile: CandidateProfile = {
       ...profile,
-      division: (profile.division || '').trim() || presentDivision,
-      district: (profile.district || '').trim() || presentDistrict,
+      religion: (profile as any).religion || 'ইসলাম',
+      nationality: profile.nationality || 'বাংলাদেশি (Bangladeshi)',
+      division: resolvedHomeDivision,
+      district: resolvedHomeDistrict,
       address: combinedPresent,
       permanentAddress: combinedPerm,
       sameAsPresentAddress: sameAsPresent,
@@ -974,10 +984,16 @@ function ProfilePageContent() {
     <div className="space-y-6 w-full" suppressHydrationWarning>
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
+        <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
             স্মার্ট ক্যান্ডিডেট প্রোফাইল
           </h1>
+          {profile.isVerified && (
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+              <span>ভেরিফাইড</span>
+            </span>
+          )}
         </div>
 
         {savedSuccess && (
@@ -1402,7 +1418,12 @@ function ProfilePageContent() {
                       setHomeDistrictCustomMode(true);
                       setProfile({ ...profile, district: '' });
                     } else {
-                      setProfile({ ...profile, district: val });
+                      const derivedDiv = getDivisionForDistrict(normalizeToEnglishDistrict(val));
+                      setProfile({
+                        ...profile,
+                        district: val,
+                        ...(derivedDiv ? { division: derivedDiv } : {}),
+                      });
                     }
                   }}
                   placeholder="জেলা নির্বাচন করুন"

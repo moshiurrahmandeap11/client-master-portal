@@ -106,6 +106,7 @@ export default function TransactionsPage() {
               return timeB - timeA;
             });
           setTxs(sortedServer);
+          storage.replaceTransactions(sortedServer);
         }
         if (typeof data?.walletBalance === 'number') {
           setProfile(prev => ({ ...prev, walletBalance: data.walletBalance }));

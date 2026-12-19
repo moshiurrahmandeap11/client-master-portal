@@ -433,16 +433,28 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <div className="min-w-0 flex-1">
                 {isMounted ? (
                   <>
-                    <h3 className="font-semibold text-sm text-slate-900 truncate">
-                      {profile.nameBn || profile.name}
-                    </h3>
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <h3 className="font-semibold text-sm text-slate-900 truncate">
+                        {profile.nameBn || profile.name}
+                      </h3>
+                      {profile.isVerified && (
+                        <span title="ভেরিফাইড চাকরিপ্রার্থী" className="inline-flex shrink-0">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                        </span>
+                      )}
+                    </div>
                     <p className="text-[11px] text-slate-500 truncate flex items-center gap-1">
                       <span>{profile.username ? `@${String(profile.username).replace(/^@+/, '')}` : 'প্রার্থী'}</span>
                     </p>
-                    <div className="flex items-center gap-1.5 mt-1">
+                    <div className="flex flex-wrap items-center gap-1.5 mt-1">
                       <span className="text-[10px] font-medium text-slate-700 bg-slate-100/90 px-2 py-0.5 rounded-md border border-slate-200/60">
                         ব্যালেন্স: ৳{toBanglaNumber(profile.walletBalance ?? 0)}
                       </span>
+                      {profile.isVerified && (
+                        <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-md border border-emerald-200">
+                          ভেরিফাইড
+                        </span>
+                      )}
                     </div>
                   </>
                 ) : (

@@ -299,7 +299,7 @@ export interface CandidateProfile {
   quotaCertificateUrl?: string;
 
 
-  skills?: string[];
+  skills?: Array<string | { id?: string; name: string; proficiency?: string }>;
 
 
   experiences?: ExperienceRecord[];
@@ -308,7 +308,7 @@ export interface CandidateProfile {
   trainings?: TrainingRecord[];
 
 
-  languages?: string[];
+  languages?: Array<string | { id?: string; name: string; proficiency?: string }>;
 
 
   profileCompletionPercentage?: number;

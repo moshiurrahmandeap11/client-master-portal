@@ -76,3 +76,19 @@ export const QUOTA_AGE_CHECK_OPTIONS = [
   { value: 'freedom_fighter', label: 'মুক্তিযোদ্ধা (৩২ বছর)' },
   { value: 'disabled', label: 'প্রতিবন্ধী (৩২ বছর)' },
 ] as const;
+
+export const SKILL_PROFICIENCY_OPTIONS = [
+  { value: 'BEGINNER', label: 'প্রাথমিক (Beginner)' },
+  { value: 'INTERMEDIATE', label: 'মাঝারি (Intermediate)' },
+  { value: 'ADVANCED', label: 'উন্নত (Advanced)' },
+  { value: 'EXPERT', label: 'বিশেষজ্ঞ (Expert)' },
+] as const;
+
+export function getSkillProficiencyLabel(raw?: string | null): string {
+  const key = String(raw || '').trim().toUpperCase();
+  if (key === 'BEGINNER') return 'প্রাথমিক';
+  if (key === 'INTERMEDIATE' || key === 'মাঝারি') return 'মাঝারি';
+  if (key === 'ADVANCED') return 'উন্নত';
+  if (key === 'EXPERT') return 'বিশেষজ্ঞ';
+  return raw ? String(raw) : '';
+}

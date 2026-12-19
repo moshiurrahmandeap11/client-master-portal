@@ -2,7 +2,7 @@
 
 
 import { showAlert, showConfirm, showPrompt } from '@/lib/sweetalert';
-import { getQuotaLabel } from '@/constants';
+import { getQuotaLabel, sortEducationsHighestFirst } from '@/constants';
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
@@ -949,7 +949,7 @@ export default function CandidateManagementHub({
                               {getQuotaLabel(c.quota)}
                             </span>
                             <span className="text-[10px] text-slate-500 line-clamp-1">
-                              {c.education?.[0]?.degree || 'স্নাতক'}
+                              {sortEducationsHighestFirst(c.education || [])[0]?.degree || 'স্নাতক'}
                             </span>
                           </div>
                         </td>
@@ -1240,12 +1240,13 @@ export default function CandidateManagementHub({
 
             {/* Section 2: Education Records Timeline */}
             {(() => {
-              const eduList =
+              const eduList = sortEducationsHighestFirst(
                 (Array.isArray(currentCandidate.education) && currentCandidate.education.length > 0
                   ? currentCandidate.education
                   : Array.isArray((currentCandidate as any).educations)
                   ? (currentCandidate as any).educations
-                  : []);
+                  : []),
+              );
               return (
             <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 space-y-4">
               <div className="flex items-center justify-between pb-2 border-b border-slate-100">
@@ -1858,11 +1859,13 @@ export default function CandidateManagementHub({
                     }
 
                     // 3. Education check
-                    const eduList = Array.isArray(cand?.education) && cand.education.length > 0
-                      ? cand.education
-                      : Array.isArray((cand as any)?.educations)
-                      ? (cand as any).educations
-                      : [];
+                    const eduList = sortEducationsHighestFirst(
+                      Array.isArray(cand?.education) && cand.education.length > 0
+                        ? cand.education
+                        : Array.isArray((cand as any)?.educations)
+                        ? (cand as any).educations
+                        : [],
+                    );
                     const requiredEdu = (job as any).minEducation || (job as any).requiredEducation || 'বিজ্ঞপ্তি অনুসারে';
                     const educationEligible = eduList.length > 0;
                     const highestDegree = eduList[0]?.degree || eduList[0]?.examTitle || eduList[0]?.level || '';

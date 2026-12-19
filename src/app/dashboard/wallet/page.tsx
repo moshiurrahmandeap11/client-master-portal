@@ -26,13 +26,20 @@ import { useCandidateData } from '@/components/shared/CandidateDataProvider';
 import { usePlatformSettings, getPlatformContacts } from '@/hooks/usePlatformQueries';
 import { formatSafeDateBn, toBanglaNumber, toEnDigits } from '@/lib/utils';
 
+const normalizeWalletTxStatus = (raw?: string): 'completed' | 'pending' | 'failed' => {
+  const s = String(raw || 'completed').trim().toLowerCase();
+  if (s === 'completed' || s === 'approved' || s === 'success' || s === 'paid') return 'completed';
+  if (s === 'failed' || s === 'rejected' || s === 'cancelled') return 'failed';
+  return 'pending';
+};
+
 const formatDateBn = (raw?: string): string => formatSafeDateBn(raw, true);
 
 const formatTxDescriptionBn = (tx: any): string => {
   const desc = String(tx?.description || '').trim();
-  const status = String(tx?.status || '').toLowerCase();
+  const status = normalizeWalletTxStatus(tx?.status);
   const type = String(tx?.type || '').toLowerCase();
-  if (type === 'recharge' && (status === 'completed' || status === 'approved') && /অপেক্ষমান|pending/i.test(desc)) {
+  if (type === 'recharge' && status === 'completed' && /অপেক্ষমান|pending/i.test(desc)) {
     return 'ওয়ালেট রিচার্জ সফল';
   }
   if (!desc) {
@@ -98,7 +105,7 @@ export default function WalletPage() {
               ...t,
               date: t.date || t.createdAt,
               amount: Number(t.amount || 0),
-              status: typeof t.status === 'string' ? t.status.toLowerCase() : 'completed',
+              status: normalizeWalletTxStatus(t.status),
               type: typeof t.type === 'string' ? t.type.toLowerCase() : 'recharge',
             }));
             const sortedRemote = [...normalizedRemote].sort((a: any, b: any) => {
@@ -107,6 +114,7 @@ export default function WalletPage() {
               return timeB - timeA;
             });
             setTransactions(sortedRemote);
+            storage.replaceTransactions(sortedRemote);
           }
           if (typeof data.walletBalance === 'number') {
             setProfile(prev => ({ ...prev, walletBalance: data.walletBalance }));
@@ -486,7 +494,9 @@ export default function WalletPage() {
             </Link>
           </div>
           <div className="divide-y divide-slate-100">
-            {transactions.slice(0, 5).map(tx => (
+            {transactions.slice(0, 5).map(tx => {
+              const txStatus = normalizeWalletTxStatus(tx.status);
+              return (
               <div key={tx.id} className="py-3 flex items-center justify-between gap-3 text-xs">
                 <div className="space-y-0.5 min-w-0">
                   <div className="font-bold text-slate-800 truncate">{formatTxDescriptionBn(tx)}</div>
@@ -503,17 +513,18 @@ export default function WalletPage() {
                     {tx.type === 'recharge' ? '+' : '-'}৳{toBanglaNumber(tx.amount)}
                   </div>
                   <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                    tx.status === 'pending'
+                    txStatus === 'pending'
                       ? 'text-amber-800 bg-amber-50 border-amber-200'
-                      : tx.status === 'failed'
+                      : txStatus === 'failed'
                       ? 'text-rose-800 bg-rose-50 border-rose-200'
                       : 'text-slate-800 bg-slate-100 border-slate-200'
                   }`}>
-                    {tx.status === 'pending' ? 'যাচাইয়ের অপেক্ষায়' : tx.status === 'failed' ? 'বাতিল' : 'অনুমোদিত / সফল'}
+                    {txStatus === 'pending' ? 'যাচাইয়ের অপেক্ষায়' : txStatus === 'failed' ? 'বাতিল' : 'অনুমোদিত / সফল'}
                   </span>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       ) : (

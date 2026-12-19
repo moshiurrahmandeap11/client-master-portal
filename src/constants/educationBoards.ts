@@ -45,3 +45,25 @@ export const RESULT_TYPE_OPTIONS = [
   { value: 'CLASS', label: '১ম / ২য় শ্রেণি' },
   { value: 'PASS_FAIL', label: 'পাস / উত্তীর্ণ' },
 ] as const;
+
+export function getEducationTierRank(edu: any): number {
+  const text = `${edu?.level || ''} ${edu?.examTitle || ''} ${edu?.degree || ''}`.toLowerCase();
+  if (/phd|ph\.d|mphil|m\.phil|doctor|পিএইচডি|এমফিল|গবেষণা/.test(text)) return 6;
+  if (/master|msc|m\.sc|mba|m\.ba|ma\b|m\.a\b|mss|m\.ss|kamil|মাস্টার্স|স্নাতকোত্তর|কামিল/.test(text)) return 5;
+  if (/honour|bachelor|graduation|graduate|degree|pass course|bsc|b\.sc|bba|b\.ba|bss|b\.ss|ba\b|b\.a\b|fazil|স্নাতক|অনার্স|ডিগ্রি|ফাজিল/.test(text)) return 4;
+  if (/diploma|ডিপ্লোমা/.test(text)) return 3.5;
+  if (/hsc|h\.s\.c|alim|higher secondary|এইচএসসি|উচ্চ মাধ্যমিক|আলিম/.test(text)) return 3;
+  if (/ssc|s\.s\.c|dakhil|secondary|এসএসসি|মাধ্যমিক|দাখিল/.test(text)) return 2;
+  if (/jsc|jdc|৮ম|জেএসসি|জেডিসি/.test(text)) return 1;
+  return 0;
+}
+
+export function sortEducationsHighestFirst<T extends Record<string, any>>(educations: T[]): T[] {
+  return [...educations].sort((a, b) => {
+    const rankDiff = getEducationTierRank(b) - getEducationTierRank(a);
+    if (rankDiff !== 0) return rankDiff;
+    const yearA = Number(a?.passingYear || a?.year || 0) || 0;
+    const yearB = Number(b?.passingYear || b?.year || 0) || 0;
+    return yearB - yearA;
+  });
+}

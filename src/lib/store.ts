@@ -601,6 +601,13 @@ export const storage = {
     }
     return updated;
   },
+  replaceTransactions(txs: WalletTransaction[], targetUserId?: string) {
+    if (typeof window !== 'undefined') {
+      const key = getScopedKey('cs_txs_data', targetUserId);
+      localStorage.setItem(key, JSON.stringify(Array.isArray(txs) ? txs : []));
+    }
+    return Array.isArray(txs) ? txs : [];
+  },
 
   // Notifications (Scoped)
   getNotifications(targetUserId?: string): NotificationItem[] {

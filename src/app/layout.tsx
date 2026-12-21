@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 import ConditionalLayout from '@/components/shared/layout/ConditionalLayout';
 import SweetAlertInitializer from '@/components/shared/SweetAlertInitializer';
+import LabtoAiWidgetOffset from '@/components/shared/LabtoAiWidgetOffset';
 import { QueryProvider } from '@/providers/QueryProvider';
 import { serverApi } from '@/lib/server-api';
 
@@ -199,6 +200,7 @@ export default async function RootLayout({
         suppressHydrationWarning
       >
         <SweetAlertInitializer />
+        <LabtoAiWidgetOffset />
         <QueryProvider>
           <ConditionalLayout 
             initialSettings={settings} 

@@ -258,10 +258,15 @@ export default function ModelTestsClient() {
     };
   }, [mode, timeLeft]);
 
-  // Submit test and persist attempt to PostgreSQL if authenticated
+  // Submit test and persist attempt to PostgreSQL if authenticated and backed by DB
   const handleSubmitTest = () => {
     if (timerRef.current) clearTimeout(timerRef.current);
-    if (activeTest) {
+    const isPersistedTest =
+      Boolean(activeTest?.id) &&
+      !String(activeTest?.id).startsWith('curated-') &&
+      Array.isArray(rawModelTests) &&
+      rawModelTests.some((t: any) => t.id === activeTest?.id);
+    if (activeTest && isPersistedTest) {
       const answersPayload: Record<string, number> = {};
       Object.entries(userAnswers).forEach(([idxStr, optIdx]) => {
         const q = activeTest.questions[Number(idxStr)];

@@ -2036,7 +2036,10 @@ function AdminContent() {
           badge: null,
           keywords: ['পরীক্ষা', 'প্রবেশপত্র', 'ফলাফল', 'ভাইভা', 'প্রশ্নব্যাংক', 'মডেল টেস্ট', 'ব্লগ', 'রিভিউ', 'প্রতিষ্ঠান'],
           subTabs: [
-            { id: 'dynamic-content', label: 'সকল ডাইনামিক কনটেন্ট ও পরীক্ষা' }
+            { id: 'dynamic-blog', label: 'ব্লগ ও ক্যারিয়ার গাইড' },
+            { id: 'dynamic-exams', label: 'পরীক্ষার নোটিশ ও প্রবেশপত্র' },
+            { id: 'dynamic-model-tests', label: 'মডেল টেস্ট ও প্রশ্নব্যাংক' },
+            { id: 'dynamic-content', label: 'সকল ডাইনামিক কনটেন্ট' }
           ]
         },
         { 
@@ -5983,9 +5986,19 @@ function AdminContent() {
           )}
 
           {/* TAB: DYNAMIC CONTENT, EXAMS, REVIEWS & ORGANIZATIONS MANAGER */}
-          {activeTab === 'dynamic-content' && (
+          {(activeTab === 'dynamic-content' || activeTab === 'dynamic-blog' || activeTab === 'dynamic-exams' || activeTab === 'dynamic-model-tests') && (
             <div className="space-y-4">
-              <DynamicContentManager />
+              <DynamicContentManager
+                initialResource={
+                  activeTab === 'dynamic-blog'
+                    ? 'content-posts'
+                    : activeTab === 'dynamic-exams'
+                    ? 'notices'
+                    : activeTab === 'dynamic-model-tests'
+                    ? 'model-tests'
+                    : undefined
+                }
+              />
             </div>
           )}
 

@@ -5,10 +5,11 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ArrowLeft, AlertCircle, Loader2 } from 'lucide-react';
 import JobEditorWorkspace from '@/components/admin_components/JobEditorWorkspace';
+import AdminRouteGuard from '@/components/admin_components/AdminRouteGuard';
 import { JobCircular } from '@/types';
 import { getAdminHeaders } from '@/lib/axios';
 
-export default function AdminEditJobPage() {
+function AdminEditJobPageContent() {
   const params = useParams<{ id: string }>();
   const jobId = params?.id;
 
@@ -81,4 +82,12 @@ export default function AdminEditJobPage() {
   }
 
   return <JobEditorWorkspace job={job} isNew={false} />;
+}
+
+export default function AdminEditJobPage() {
+  return (
+    <AdminRouteGuard>
+      <AdminEditJobPageContent />
+    </AdminRouteGuard>
+  );
 }

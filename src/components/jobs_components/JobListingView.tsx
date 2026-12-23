@@ -1071,11 +1071,11 @@ function JobListingViewContent({
         </div>
 
         {/* Multi-Level Filter Controls (Category, Grade, District, Salary) */}
-        <div className={`grid grid-cols-1 sm:grid-cols-2 ${isNonGovtPage ? 'lg:grid-cols-3' : 'lg:grid-cols-4'} gap-2.5 pt-3 border-t border-slate-100 text-xs`}>
+        <div className={`grid grid-cols-1 sm:grid-cols-2 ${isNonGovtPage ? 'lg:grid-cols-3' : 'lg:grid-cols-4'} gap-2.5 pt-3 border-t border-slate-100 text-sm lg:text-xs`}>
           {/* 1. Category */}
           <div>
-            <label className="text-[11px] font-bold text-slate-600 mb-1 flex items-center gap-1">
-              <Briefcase className="w-3 h-3 text-emerald-600" />
+            <label className="text-xs lg:text-[11px] font-bold text-slate-600 mb-1 flex items-center gap-1">
+              <Briefcase className="w-3.5 h-3.5 lg:w-3 lg:h-3 text-emerald-600" />
               <span>ক্যাটাগরি</span>
             </label>
             <CustomSelect
@@ -1085,15 +1085,16 @@ function JobListingViewContent({
                 { value: 'all', label: filterType === 'govt' ? 'সকল সরকারি ক্যাটাগরি' : isNonGovtPage ? 'সকল বেসরকারি ক্যাটাগরি' : 'সকল ক্যাটাগরি' },
                 ...dynamicCategoryOptions,
               ]}
-              buttonClassName="h-9 rounded-xl bg-slate-50 border-slate-200 text-xs font-semibold text-slate-700"
+              buttonClassName="h-10 lg:h-9 rounded-xl bg-slate-50 border-slate-200 text-sm lg:text-xs font-semibold text-slate-700"
+              menuClassName="text-[15px] lg:text-xs"
             />
           </div>
 
           {/* 2. Grade (Govt / General only — not applicable to non-govt jobs) */}
           {!isNonGovtPage && (
             <div>
-              <label className="text-[11px] font-bold text-slate-600 mb-1 flex items-center gap-1">
-                <Award className="w-3 h-3 text-emerald-600" />
+              <label className="text-xs lg:text-[11px] font-bold text-slate-600 mb-1 flex items-center gap-1">
+                <Award className="w-3.5 h-3.5 lg:w-3 lg:h-3 text-emerald-600" />
                 <span>{filterType === 'govt' ? 'সরকারি বেতন স্কেল গ্রেড' : 'বেতন স্কেল গ্রেড'}</span>
               </label>
               <CustomSelect
@@ -1103,15 +1104,16 @@ function JobListingViewContent({
                   { value: 'all', label: filterType === 'govt' ? 'সকল সরকারি গ্রেড' : 'সকল গ্রেড' },
                   ...GOVT_GRADE_FILTER_OPTIONS,
                 ]}
-                buttonClassName="h-9 rounded-xl bg-slate-50 border-slate-200 text-xs font-semibold text-slate-700"
+                buttonClassName="h-10 lg:h-9 rounded-xl bg-slate-50 border-slate-200 text-sm lg:text-xs font-semibold text-slate-700"
+                menuClassName="text-[15px] lg:text-xs"
               />
             </div>
           )}
 
           {/* 3. District */}
           <div>
-            <label className="text-[11px] font-bold text-slate-600 mb-1 flex items-center gap-1">
-              <MapPin className="w-3 h-3 text-emerald-600" />
+            <label className="text-xs lg:text-[11px] font-bold text-slate-600 mb-1 flex items-center gap-1">
+              <MapPin className="w-3.5 h-3.5 lg:w-3 lg:h-3 text-emerald-600" />
               <span>কর্মস্থল / জেলা</span>
             </label>
             <CustomSelect
@@ -1121,14 +1123,15 @@ function JobListingViewContent({
                 { value: 'all', label: filterType === 'govt' ? 'সকল জেলা (জাতীয় ও কোটা)' : 'সকল জেলা' },
                 ...getAllDistrictsList().map((d) => ({ value: d.bn, label: d.bn })),
               ]}
-              buttonClassName="h-9 rounded-xl bg-slate-50 border-slate-200 text-xs font-semibold text-slate-700"
+              buttonClassName="h-10 lg:h-9 rounded-xl bg-slate-50 border-slate-200 text-sm lg:text-xs font-semibold text-slate-700"
+              menuClassName="text-[15px] lg:text-xs"
             />
           </div>
 
           {/* 4. Salary */}
           <div>
-            <label className="text-[11px] font-bold text-slate-600 mb-1 flex items-center gap-1">
-              <Banknote className="w-3 h-3 text-emerald-600" />
+            <label className="text-xs lg:text-[11px] font-bold text-slate-600 mb-1 flex items-center gap-1">
+              <Banknote className="w-3.5 h-3.5 lg:w-3 lg:h-3 text-emerald-600" />
               <span>{filterType === 'govt' ? 'সরকারি বেতন পরিসীমা' : 'বেতন পরিসীমা'}</span>
             </label>
             <CustomSelect
@@ -1150,7 +1153,8 @@ function JobListingViewContent({
                       { value: 'above_35k', label: '৩৫,০০০ টাকার উপরে' },
                     ]
               }
-              buttonClassName="h-9 rounded-xl bg-slate-50 border-slate-200 text-xs font-semibold text-slate-700"
+              buttonClassName="h-10 lg:h-9 rounded-xl bg-slate-50 border-slate-200 text-sm lg:text-xs font-semibold text-slate-700"
+              menuClassName="text-[15px] lg:text-xs"
             />
           </div>
         </div>

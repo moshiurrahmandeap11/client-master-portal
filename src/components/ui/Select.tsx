@@ -107,7 +107,7 @@ export function CustomSelect({
       <div
         role="listbox"
         className={cn(
-          'absolute top-full left-0 right-0 mt-1.5 max-h-64 bg-white rounded-xl border border-slate-200 shadow-xl z-[70] overflow-y-auto text-xs sm:text-sm py-1 origin-top transition-all duration-200 ease-out',
+          'absolute top-full left-0 right-0 mt-1.5 max-h-64 bg-white rounded-xl border border-slate-200 shadow-xl z-[70] overflow-y-auto text-sm py-1 origin-top transition-all duration-200 ease-out',
           isOpen
             ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto'
             : 'opacity-0 scale-[0.98] -translate-y-1 pointer-events-none',

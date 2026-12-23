@@ -58,25 +58,25 @@ export default function JobCard({ job, isExpanded, onTogglePositions }: JobCardP
 
       <div className="space-y-3.5 sm:space-y-4 min-w-0">
         {/* Badges Bar */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="bg-slate-100 text-slate-800 text-[11px] sm:text-xs font-normal px-2 py-0.5 rounded-md border border-slate-200 whitespace-nowrap">
+        <div className="flex flex-wrap items-center justify-between sm:justify-start gap-1 sm:gap-1.5">
+          <span className="bg-slate-100 text-slate-800 text-[12px] sm:text-xs font-normal px-2 py-0.5 rounded-md border border-slate-200 whitespace-nowrap">
             {job.categoryLabel || (job as any).category?.titleBn || 'সরকারি'}
           </span>
           {job.positions && job.positions.length > 1 ? (
-            <span className="bg-slate-100 text-slate-800 text-[11px] sm:text-xs font-normal px-2 py-0.5 rounded-md border border-slate-200 flex items-center gap-1 whitespace-nowrap">
+            <span className="bg-slate-100 text-slate-800 text-[12px] sm:text-xs font-normal px-2 py-0.5 rounded-md border border-slate-200 flex items-center gap-1 whitespace-nowrap">
               <Layers className="w-3 h-3 text-slate-600" />
               <span>{toBanglaNumber(job.positions.length)}টি ভিন্ন পদ {safeGrade ? `(${safeGrade})` : ''}</span>
             </span>
           ) : (
-            <span className="bg-slate-100 text-slate-800 text-[11px] sm:text-xs font-normal px-2 py-0.5 rounded-md border border-slate-200 whitespace-nowrap">
+            <span className="bg-slate-100 text-slate-800 text-[12px] sm:text-xs font-normal px-2 py-0.5 rounded-md border border-slate-200 whitespace-nowrap">
               {safeGrade || 'সরকারি গ্রেড'}
             </span>
           )}
-          <span className="bg-slate-100 text-slate-800 text-[11px] sm:text-xs font-normal px-2 py-0.5 rounded-md border border-slate-200 flex items-center gap-1 whitespace-nowrap">
+          <span className="bg-slate-100 text-slate-800 text-[12px] sm:text-xs font-normal px-2 py-0.5 rounded-md border border-slate-200 flex items-center gap-1 whitespace-nowrap">
             <Users className="w-3 h-3 text-slate-600" />
             {toBanglaNumber((job as any).totalPositions || job.totalPosts || 1)} টি পদ
           </span>
-          <span className={`sm:ml-auto text-[11px] sm:text-xs font-normal px-2 py-0.5 rounded-md flex items-center gap-1 whitespace-nowrap shrink-0 ${
+          <span className={`sm:ml-auto text-[12px] sm:text-xs font-normal px-2 py-0.5 rounded-md flex items-center gap-1 whitespace-nowrap shrink-0 ${
             isUrgent
               ? 'bg-rose-50 text-rose-700 border border-rose-300 font-semibold'
               : isExpired
@@ -94,7 +94,7 @@ export default function JobCard({ job, isExpanded, onTogglePositions }: JobCardP
             {job.organization}
           </p>
           <Link href={`/jobs/${job.id}`} className="group-hover:text-emerald-700 transition-colors block">
-            <h3 className="text-sm sm:text-base font-bold text-slate-900 leading-snug break-words">
+            <h3 className="text-base sm:text-[17px] font-bold text-slate-900 leading-snug break-words">
               {job.title}
             </h3>
           </Link>
@@ -212,7 +212,7 @@ export default function JobCard({ job, isExpanded, onTogglePositions }: JobCardP
       <div className="pt-4 border-t border-slate-100 mt-4">
         <Link
           href={`/jobs/${job.id}`}
-          className="w-full px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs sm:text-sm text-center whitespace-nowrap flex items-center justify-center gap-1.5 shadow-2xs transition-colors"
+          className="w-full px-3 py-2.5 sm:py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm sm:text-[15px] text-center whitespace-nowrap flex items-center justify-center gap-1.5 shadow-2xs transition-colors"
         >
           <span>সার্কুলার নোটিশ</span>
         </Link>

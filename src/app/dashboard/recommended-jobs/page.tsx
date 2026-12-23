@@ -15,8 +15,6 @@ import {
   MapPin, 
   GraduationCap, 
   Briefcase, 
-  ThumbsUp, 
-  ThumbsDown, 
   EyeOff, 
   RefreshCw, 
   Search,
@@ -528,60 +526,50 @@ export default function RecommendedJobsPage() {
                   </ul>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
-                  <button
-                    data-testid="btn-match-breakdown"
-                    onClick={() => setSelectedJobForModal(rec)}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 bg-slate-100 hover:bg-slate-200/80 text-slate-800 rounded-xl text-xs font-bold transition-colors"
-                  >
-                    <BarChart3 className="w-3.5 h-3.5" />
-                    <span>ম্যাচ বিশ্লেষণ</span>
-                  </button>
-
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      data-testid="btn-feedback-relevant"
-                      onClick={() => handleFeedback(job.id, 'RELEVANT')}
-                      title="প্রাসঙ্গিক সুপারিশ"
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-950 hover:bg-slate-100 transition-colors"
-                    >
-                      <ThumbsUp className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      data-testid="btn-feedback-not-relevant"
-                      onClick={() => handleFeedback(job.id, 'NOT_RELEVANT')}
-                      title="অপ্রাসঙ্গিক সুপারিশ"
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50 transition-colors"
-                    >
-                      <ThumbsDown className="w-3.5 h-3.5" />
-                    </button>
+                <div className="border-t border-slate-100 pt-3 space-y-2.5">
+                  <div className="flex items-center justify-end gap-2">
                     <button
                       data-testid="btn-feedback-hide"
                       onClick={() => handleFeedback(job.id, 'HIDDEN')}
                       title="এই সার্কুলার লুকান"
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-500 hover:text-rose-600 bg-slate-50 hover:bg-rose-50 border border-slate-200/80 transition-colors cursor-pointer"
                     >
                       <EyeOff className="w-3.5 h-3.5" />
+                      <span>লুকান</span>
                     </button>
 
                     <button
                       data-testid="btn-toggle-save"
                       onClick={() => handleToggleSave(job.id)}
                       title={isSaved ? 'সংরক্ষিত তালিকা থেকে মুছুন' : 'সার্কুলার সংরক্ষণ করুন'}
-                      className={`p-1.5 rounded-lg transition-colors ${
-                        isSaved ? 'text-slate-800 bg-slate-100' : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100'
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                        isSaved
+                          ? 'text-emerald-800 bg-emerald-50 border-emerald-200'
+                          : 'text-slate-600 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 border-slate-200/80'
                       }`}
                     >
-                      {isSaved ? <BookmarkCheck className="w-4 h-4 text-slate-700" /> : <Bookmark className="w-4 h-4" />}
+                      {isSaved ? <BookmarkCheck className="w-3.5 h-3.5 text-emerald-700" /> : <Bookmark className="w-3.5 h-3.5" />}
+                      <span>{isSaved ? 'সংরক্ষিত' : 'সংরক্ষণ'}</span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-2">
+                    <button
+                      data-testid="btn-match-breakdown"
+                      onClick={() => setSelectedJobForModal(rec)}
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 bg-slate-100 hover:bg-slate-200/80 text-slate-800 rounded-xl text-xs font-bold whitespace-nowrap transition-colors cursor-pointer"
+                    >
+                      <BarChart3 className="w-3.5 h-3.5 shrink-0" />
+                      <span>ম্যাচ বিশ্লেষণ</span>
                     </button>
 
                     <Link
                       data-testid="btn-apply-job"
                       href={`/jobs/${job.slug || job.id}`}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition-all shadow-sm"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold whitespace-nowrap transition-all shadow-sm"
                     >
                       <span>আবেদন ও বিস্তারিত</span>
-                      <ArrowUpRight className="w-3.5 h-3.5" />
+                      <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
                     </Link>
                   </div>
                 </div>

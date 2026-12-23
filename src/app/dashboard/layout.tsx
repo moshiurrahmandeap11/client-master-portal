@@ -146,6 +146,18 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     setMobileSidebarOpen(false);
   }, [pathname]);
 
+  // Lock body scroll while mobile sidebar drawer is open
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (mobileSidebarOpen) {
+      const prev = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      return () => {
+        document.body.style.overflow = prev;
+      };
+    }
+  }, [mobileSidebarOpen]);
+
   // Synchronize session from TanStack Query (shares cache with Navbar - 0 duplicate requests!)
   useEffect(() => {
     if (session?.impersonatingName) {
@@ -384,13 +396,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         {mobileSidebarOpen && (
           <div 
             onClick={() => setMobileSidebarOpen(false)} 
-            className="fixed inset-0 bg-slate-900/60 z-50 backdrop-blur-xs lg:hidden animate-in fade-in"
+            className="fixed inset-0 bg-slate-900/60 z-[70] backdrop-blur-xs lg:hidden animate-in fade-in"
+            aria-hidden="true"
           />
         )}
 
         {/* Desktop Sidebar & Mobile Drawer Navigation */}
         <aside className={`
-          no-print fixed inset-y-0 left-0 z-[60] w-72 sm:w-80 bg-white border-r border-slate-200/90 flex flex-col transition-transform duration-300 ease-in-out shadow-2xl lg:shadow-none
+          no-print fixed inset-y-0 left-0 z-[80] w-72 sm:w-80 bg-white border-r border-slate-200/90 flex flex-col transition-transform duration-300 ease-in-out shadow-2xl lg:shadow-none
           lg:static lg:z-auto lg:w-64 xl:w-72 2xl:w-80 lg:min-w-[16rem] xl:min-w-[18rem] 2xl:min-w-[20rem] lg:h-full lg:max-h-full lg:overflow-hidden lg:flex-shrink-0
           ${mobileSidebarOpen ? 'translate-x-0 pointer-events-auto visible' : '-translate-x-full pointer-events-none invisible lg:visible lg:pointer-events-auto lg:translate-x-0'}
         `}>

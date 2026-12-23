@@ -154,12 +154,14 @@ export default function DocumentVaultPage() {
 
   const deleteDocument = async (id: string) => {
     try {
-      const response = await fetchWithAuth('/api/documents?id=' + encodeURIComponent(id), {
+      const response = await fetchWithAuth('/api/documents/' + encodeURIComponent(id), {
         method: 'DELETE',
         headers: getAuthHeaders()
       });
       const data = await parseJsonSafe(response);
-      if (!response.ok) throw new Error(data.error || 'ডকুমেন্ট মুছে ফেলা যায়নি');
+      if (!response.ok || data.success === false) {
+        throw new Error(data.error || 'ডকুমেন্ট মুছে ফেলা যায়নি');
+      }
       await candidateData.refresh();
       setDocUploadToast('ডকুমেন্ট সফলভাবে মুছে ফেলা হয়েছে।');
       setTimeout(() => setDocUploadToast(null), 4000);

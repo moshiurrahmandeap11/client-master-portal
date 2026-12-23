@@ -44,12 +44,47 @@ function extractAcronym(name: string): string {
   return '';
 }
 
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://job-portal.moshiur.pro').replace(/\/+$/, '');
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const decoded = decodeURIComponent(slug).trim();
+  const normSlug = normalizeStr(decoded);
+  const [directOrg, allOrganizations] = await Promise.all([
+    serverApi.getOrganizationBySlug(decoded),
+    serverApi.getOrganizations(),
+  ]);
+  const matchedOrg = directOrg?.organization || allOrganizations.find((c: any) => {
+    const normName = normalizeStr(c.name || '');
+    const normBn = c.nameBn ? normalizeStr(c.nameBn) : '';
+    return c.slug === decoded || normName.includes(normSlug) || normBn.includes(normSlug) || normSlug.includes(normName);
+  });
+
+  if (!matchedOrg && !(directOrg?.jobs && directOrg.jobs.length > 0)) {
+    return {
+      title: 'প্রতিষ্ঠান পাওয়া যায়নি | চাকরি সেবা',
+      description: 'অনুসন্ধানকৃত নিয়োগকারী প্রতিষ্ঠানটি খুঁজে পাওয়া যায়নি।',
+      robots: { index: false, follow: false },
+    };
+  }
+
+  const displayName = matchedOrg?.nameBn || matchedOrg?.name || decoded;
+  const canonical = `${SITE_URL}/organizations/${encodeURIComponent(matchedOrg?.slug || decoded)}`;
+  const title = `${displayName} নিয়োগ সার্কুলার ও শূন্যপদসমূহ | চাকরি সেবা`;
+  const description = `${displayName}-এর সর্বশেষ সরকারি ও স্বায়ত্তশাসিত নিয়োগ বিজ্ঞপ্তি, পদসংখ্যা, বেতন স্কেল ও আবেদনের বিস্তারিত নিয়মাবলী।`;
+
   return {
-    title: `${decoded} নিয়োগ সার্কুলার ও শূন্যপদসমূহ | চাকরি সেবা`,
-    description: `${decoded}-এর সর্বশেষ সরকারি ও স্বায়ত্তশাসিত নিয়োগ বিজ্ঞপ্তি, পদসংখ্যা, বেতন স্কেল ও আবেদনের বিস্তারিত নিয়মাবলী।`
+    title,
+    description,
+    alternates: { canonical },
+    openGraph: {
+      title,
+      description,
+      url: canonical,
+      siteName: 'চাকরি সেবা (Chakri Sheba)',
+      locale: 'bn_BD',
+      type: 'website',
+    },
   };
 }
 
@@ -84,6 +119,11 @@ export default async function OrganizationDetailPage({ params }: PageProps) {
     const normBn = c.nameBn ? normalizeStr(c.nameBn) : '';
     return c.slug === decodedSlug || normName.includes(normSlug) || normBn.includes(normSlug) || normSlug.includes(normName);
   });
+
+  // Return a real HTTP 404 when neither an organization profile nor matching jobs exist
+  if (!matchedOrg && matchingJobs.length === 0) {
+    notFound();
+  }
 
   // Determine Organization Display Attributes
   const primaryJob = matchingJobs[0];

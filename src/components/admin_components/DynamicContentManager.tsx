@@ -254,9 +254,20 @@ const RESOURCES: ResourceSpec[] = [
   },
 ];
 
-export default function DynamicContentManager() {
+export default function DynamicContentManager({ initialResource }: { initialResource?: string } = {}) {
   const queryClient = useQueryClient();
-  const [activeKey, setActiveKey] = useState<string>(RESOURCES[0].key);
+  const resolvedInitial =
+    initialResource && RESOURCES.some((r) => r.key === initialResource)
+      ? initialResource
+      : RESOURCES[0].key;
+  const [activeKey, setActiveKey] = useState<string>(resolvedInitial);
+  React.useEffect(() => {
+    if (initialResource && RESOURCES.some((r) => r.key === initialResource)) {
+      setActiveKey(initialResource);
+      setEditingId(null);
+      setShowForm(false);
+    }
+  }, [initialResource]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formState, setFormState] = useState<Record<string, any>>({});
   const [showForm, setShowForm] = useState(false);

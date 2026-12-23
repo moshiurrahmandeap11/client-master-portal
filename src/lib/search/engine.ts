@@ -66,9 +66,14 @@ export class SearchEngine {
         );
 
         const isPrivateTarget = ['private-jobs', 'private', 'cat-private'].includes(catTarget);
+        const isBankTarget = ['bank-jobs', 'bank', 'cat-bank'].includes(catTarget);
         const jobTypeUpper = String((job as any).jobType || '').toUpperCase();
         const subChanLower = String((job as any).submissionChannel || '').toLowerCase();
         const catLower = String(job.category || '').toLowerCase();
+        const catLabelLower = String((job as any).categoryLabel || (job as any).category?.titleBn || '').toLowerCase();
+        const jobCatSlugLower = String((job as any).category?.slug || '').toLowerCase();
+        const jobCatIdLower = String((job as any).categoryId || (job as any).category?.id || '').toLowerCase();
+        const orgAndTitleLower = `${job.organization || ''} ${job.title || ''} ${(job as any).titleBn || ''}`.toLowerCase();
         const matchesPrivateJob =
           jobTypeUpper === 'PRIVATE' ||
           ['external', 'assisted', 'email'].includes(subChanLower) ||
@@ -76,9 +81,22 @@ export class SearchEngine {
           classification.primaryCategory.toLowerCase() === 'cat-private' ||
           classification.categorySlug.toLowerCase() === 'private-jobs';
 
+        const BANK_SLUGS = ['bank', 'bank-jobs', 'cat-bank', 'bangladesh-bank', 'cat-bank-bb', 'state-owned-banks', 'cat-bank-state', 'private-bank-jobs', 'cat-bank-private'];
+        const matchesBankJob =
+          BANK_SLUGS.includes(catLower) ||
+          BANK_SLUGS.includes(jobCatSlugLower) ||
+          BANK_SLUGS.includes(jobCatIdLower) ||
+          catLabelLower.includes('ব্যাংক') ||
+          classification.primaryCategory.toLowerCase() === 'cat-bank' ||
+          classification.categorySlug.toLowerCase() === 'bank-jobs' ||
+          classification.subcategories.some((s: string) => BANK_SLUGS.includes(s.toLowerCase())) ||
+          /(ব্যাংক|bank)/.test(orgAndTitleLower);
+
         let matchesCategory = false;
         if (isPrivateTarget) {
           matchesCategory = matchesPrivateJob;
+        } else if (isBankTarget) {
+          matchesCategory = matchesBankJob;
         } else if (targetCatRecord && targetCatRecord.parent_id) {
           // Subcategory target matching
           matchesCategory = classification.subcategories.some(

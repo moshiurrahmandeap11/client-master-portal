@@ -20,8 +20,6 @@ import {
   ArrowRight,
   ExternalLink,
   Bookmark,
-  ThumbsUp,
-  ThumbsDown,
   EyeOff
 } from 'lucide-react';
 import { EnrichedJobRecommendation, JobMatchResult } from '@/types/matching.types';
@@ -69,36 +67,36 @@ export default function MatchBreakdownModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200" data-testid="match-breakdown-overlay">
+    <div className="fixed inset-0 z-[80] flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200" data-testid="match-breakdown-overlay">
       <div 
         data-testid="match-breakdown-modal"
-        className="bg-white rounded-3xl shadow-2xl border border-slate-100 w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
+        className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl border border-slate-100 w-full max-w-2xl max-h-[88dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
         role="dialog"
         aria-modal="true"
       >
         {/* Header */}
         <div className="p-4 sm:p-6 border-b border-slate-100 flex items-start justify-between gap-3 bg-slate-50/50">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
+          <div className="space-y-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
               <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${match.displayBandColor}`}>
                 {match.displayBandBn}
               </span>
-              <span className="text-xs text-slate-400 font-mono">
+              <span className="text-[11px] sm:text-xs text-slate-400 font-mono">
                 স্কোরিং ভার্সন: {match.scoringVersion}
               </span>
             </div>
-            <h2 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
+            <h2 className="text-base sm:text-xl font-bold text-slate-900 leading-snug break-words">
               {job.title}
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 font-medium flex items-center gap-1.5">
-              <Building2 className="w-4 h-4 text-slate-400" />
-              {job.organization}
+              <Building2 className="w-4 h-4 text-slate-400 shrink-0" />
+              <span className="truncate">{job.organization}</span>
             </p>
           </div>
           <button
             data-testid="close-breakdown-modal"
             onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors shrink-0 cursor-pointer"
             aria-label="বন্ধ করুন"
           >
             <X className="w-5 h-5" />
@@ -106,29 +104,29 @@ export default function MatchBreakdownModal({
         </div>
 
         {/* Scrollable Content */}
-        <div className="p-4 sm:p-6 overflow-y-auto space-y-6 text-sm">
+        <div className="p-4 sm:p-6 overflow-y-auto space-y-5 sm:space-y-6 text-sm">
           {/* Top Score Banner */}
-          <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5">
-              <div className="w-16 h-16 rounded-2xl bg-emerald-600 text-white flex flex-col items-center justify-center font-black shadow-md shadow-emerald-600/20">
-                <span className="text-2xl leading-none">{toBanglaNumber(match.overallScore)}%</span>
-                <span className="text-[10px] font-semibold text-emerald-100 uppercase tracking-wider">ম্যাচ</span>
+          <div className="p-3.5 sm:p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+            <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
+              <div className="w-16 h-16 sm:w-[70px] sm:h-[70px] shrink-0 rounded-2xl bg-emerald-600 text-white flex flex-col items-center justify-center font-black shadow-md shadow-emerald-600/20 px-1">
+                <span className="text-lg sm:text-xl leading-none">{toBanglaNumber(match.overallScore)}%</span>
+                <span className="text-[10px] font-semibold text-emerald-100 uppercase tracking-wider mt-0.5">ম্যাচ</span>
               </div>
-              <div className="space-y-1">
-                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+              <div className="space-y-1 min-w-0">
+                <span className="text-[11px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider block">
                   প্রোফাইল ম্যাচ স্কোর (Profile Match Score)
                 </span>
                 <div className="flex items-center gap-1.5 font-bold text-slate-900">
                   <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-bold border ${match.eligibilityBadgeColor}`}>
-                    {match.eligibilityStatus === 'MEETS_VERIFIED_REQUIREMENTS' && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
-                    {match.eligibilityStatus === 'DOES_NOT_MEET_VERIFIED_REQUIREMENTS' && <XCircle className="w-3.5 h-3.5 text-rose-600" />}
-                    {match.eligibilityStatus === 'NEEDS_MORE_INFORMATION' && <HelpCircle className="w-3.5 h-3.5 text-amber-600" />}
-                    {match.eligibilityLabelBn}
+                    {match.eligibilityStatus === 'MEETS_VERIFIED_REQUIREMENTS' && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />}
+                    {match.eligibilityStatus === 'DOES_NOT_MEET_VERIFIED_REQUIREMENTS' && <XCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />}
+                    {match.eligibilityStatus === 'NEEDS_MORE_INFORMATION' && <HelpCircle className="w-3.5 h-3.5 text-amber-600 shrink-0" />}
+                    <span>{match.eligibilityLabelBn}</span>
                   </span>
                 </div>
               </div>
             </div>
-            <div className="text-right text-xs text-slate-400">
+            <div className="text-left sm:text-right text-xs text-slate-400 leading-relaxed">
               * রিকমেন্ডেশনটি আপনার বর্তমান প্রোফাইল ডাটার ভিত্তিতে তৈরি। এটি চূড়ান্ত নিয়োগ নিশ্চয়তা নয়।
             </div>
           </div>
@@ -186,7 +184,7 @@ export default function MatchBreakdownModal({
                 <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
                   <div className={`h-full ${getProgressColor(eduBreakdown.score)}`} style={{ width: `${eduBreakdown.score}%` }}></div>
                 </div>
-                <p className="text-[11px] text-slate-500 font-medium truncate">
+                <p className="text-[11px] text-slate-500 font-medium break-words leading-relaxed">
                   বিজ্ঞপ্তির শর্ত: {eduBreakdown.detailsBn}
                 </p>
               </div>
@@ -202,7 +200,7 @@ export default function MatchBreakdownModal({
                 <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
                   <div className={`h-full ${getProgressColor(skillsBreakdown.score)}`} style={{ width: `${skillsBreakdown.score}%` }}></div>
                 </div>
-                <p className="text-[11px] text-slate-500 font-medium truncate">
+                <p className="text-[11px] text-slate-500 font-medium break-words leading-relaxed">
                   {skillsBreakdown.detailsBn}
                 </p>
               </div>
@@ -218,7 +216,7 @@ export default function MatchBreakdownModal({
                 <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
                   <div className={`h-full ${getProgressColor(expBreakdown.score)}`} style={{ width: `${expBreakdown.score}%` }}></div>
                 </div>
-                <p className="text-[11px] text-slate-500 font-medium truncate">
+                <p className="text-[11px] text-slate-500 font-medium break-words leading-relaxed">
                   {expBreakdown.detailsBn}
                 </p>
               </div>
@@ -234,7 +232,7 @@ export default function MatchBreakdownModal({
                 <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
                   <div className={`h-full ${getProgressColor(locBreakdown.score)}`} style={{ width: `${locBreakdown.score}%` }}></div>
                 </div>
-                <p className="text-[11px] text-slate-500 font-medium truncate">
+                <p className="text-[11px] text-slate-500 font-medium break-words leading-relaxed">
                   {locBreakdown.detailsBn}
                 </p>
               </div>
@@ -250,7 +248,7 @@ export default function MatchBreakdownModal({
                 <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
                   <div className={`h-full ${getProgressColor(catBreakdown.score)}`} style={{ width: `${catBreakdown.score}%` }}></div>
                 </div>
-                <p className="text-[11px] text-slate-500 font-medium truncate">
+                <p className="text-[11px] text-slate-500 font-medium break-words leading-relaxed">
                   {catBreakdown.detailsBn}
                 </p>
               </div>
@@ -266,7 +264,7 @@ export default function MatchBreakdownModal({
                 <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
                   <div className={`h-full ${getProgressColor(salBreakdown.score)}`} style={{ width: `${salBreakdown.score}%` }}></div>
                 </div>
-                <p className="text-[11px] text-slate-500 font-medium truncate">
+                <p className="text-[11px] text-slate-500 font-medium break-words leading-relaxed">
                   {salBreakdown.detailsBn}
                 </p>
               </div>
@@ -275,52 +273,37 @@ export default function MatchBreakdownModal({
         </div>
 
         {/* Footer Actions */}
-        <div className="p-4 sm:p-5 border-t border-slate-100 bg-slate-50/80 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs font-bold text-slate-400 mr-1">মতামত:</span>
-            <button
-              onClick={() => onFeedback && onFeedback(job.id, 'RELEVANT')}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 text-xs font-semibold text-slate-600 transition-all"
-              title="উপযুক্ত সুপারিশ"
-            >
-              <ThumbsUp className="w-3.5 h-3.5" /> উপযুক্ত
-            </button>
-            <button
-              onClick={() => onFeedback && onFeedback(job.id, 'NOT_RELEVANT')}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300 text-xs font-semibold text-slate-600 transition-all"
-              title="প্রাসঙ্গিক নয়"
-            >
-              <ThumbsDown className="w-3.5 h-3.5" /> অমিল
-            </button>
+        <div className="p-3.5 sm:p-5 border-t border-slate-100 bg-slate-50/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2">
             <button
               onClick={() => onFeedback && onFeedback(job.id, 'HIDDEN')}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-500 transition-all"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-600 whitespace-nowrap transition-all cursor-pointer"
               title="হাইড করুন"
             >
-              <EyeOff className="w-3.5 h-3.5" /> লুকান
+              <EyeOff className="w-3.5 h-3.5 shrink-0" />
+              <span>লুকান</span>
             </button>
-          </div>
 
-          <div className="flex items-center gap-2">
             <button
               onClick={() => onToggleSave && onToggleSave(job.id)}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-all ${
+              className={`w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border whitespace-nowrap transition-all cursor-pointer ${
                 isSaved 
                   ? 'bg-amber-50 text-amber-700 border-amber-300' 
                   : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
               }`}
             >
-              <Bookmark className="w-4 h-4" />
-              {isSaved ? 'সংরক্ষিত' : 'সংরক্ষণ করুন'}
+              <Bookmark className="w-4 h-4 shrink-0" />
+              <span>{isSaved ? 'সংরক্ষিত' : 'সংরক্ষণ করুন'}</span>
             </button>
-
-            <Link
-              href={`/jobs/${job.slug || job.id}`}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-sm shadow-emerald-600/20"
-            >
-              সম্পূর্ণ সার্কুলার ও আবেদন <ArrowRight className="w-4 h-4" />
-            </Link>
           </div>
+
+          <Link
+            href={`/jobs/${job.slug || job.id}`}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold whitespace-nowrap transition-all shadow-sm shadow-emerald-600/20"
+          >
+            <span>সম্পূর্ণ সার্কুলার ও আবেদন</span>
+            <ArrowRight className="w-4 h-4 shrink-0" />
+          </Link>
         </div>
       </div>
     </div>

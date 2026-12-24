@@ -34,3 +34,5 @@ public/uploads/
 public/pdfs/
 public/images/circulars/
 
+.vinext/
+.cloudflare/

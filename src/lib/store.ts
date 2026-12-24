@@ -635,53 +635,66 @@ export const storage = {
     return updated;
   },
 
-  // Smart Engine: Profile Completion Calculator (5 Core Pillars - 20% each)
+  // Smart Engine: Unified 8-Pillar Weighted Profile Completion (matches backend computeProfileCompleteness)
+  // Fresher-friendly: experience is optional so freshers can still reach 100%
   calculateProfileCompletion(profile: CandidateProfile, documents?: CandidateDocument[]): number {
     if (!profile) return 0;
-    const serverPct = (profile as any)?.profileCompleteness?.percentage;
-    if (typeof serverPct === 'number' && Number.isFinite(serverPct)) {
-      return Math.max(0, Math.min(100, Math.round(serverPct)));
-    }
+
+    const effectiveDocs =
+      documents !== undefined
+        ? documents
+        : Array.isArray(profile.documents)
+        ? profile.documents
+        : typeof window !== 'undefined'
+        ? this.getDocuments()
+        : [];
+
+    const isRealAsset = (url?: string | null, placeholder?: string) => {
+      const s = String(url || '').trim();
+      if (!s || s.length < 15) return false;
+      if (s.includes('data:image/svg+xml')) return false;
+      if (placeholder && s.includes(placeholder)) return false;
+      return true;
+    };
+
+    const hasDob = Boolean(profile.dob || (profile as any).dateOfBirth);
+    const hasDistrict = Boolean(String(profile.district || '').trim());
+    const hasNid =
+      String(profile.nid || '').trim().length >= 10 ||
+      effectiveDocs.some((d: any) => ['nid', 'nid_front', 'nid_back', 'nid_card'].includes(String(d?.slotType || d?.type || '').toLowerCase()));
+    const hasPhoto =
+      isRealAsset(profile.photoUrl, 'avatar-placeholder') ||
+      isRealAsset((profile as any).avatarUrl, 'avatar-placeholder') ||
+      effectiveDocs.some((d: any) => ['photo', 'photo_300x300'].includes(String(d?.slotType || d?.type || '').toLowerCase()));
+    const hasSignature =
+      isRealAsset(profile.signatureUrl, 'signature-placeholder') ||
+      effectiveDocs.some((d: any) => ['signature', 'signature_300x80'].includes(String(d?.slotType || d?.type || '').toLowerCase()));
+    const eduList = Array.isArray(profile.education)
+      ? profile.education
+      : Array.isArray((profile as any).educations)
+      ? (profile as any).educations
+      : [];
+    const hasEdu = eduList.length > 0;
+    const hasSkills = Array.isArray(profile.skills) && profile.skills.length > 0;
+    const prefs = (profile.careerPreferences && typeof profile.careerPreferences === 'object'
+      ? profile.careerPreferences
+      : {}) as Record<string, any>;
+    const prefCats = Array.isArray(prefs.preferredCategories || prefs.categories)
+      ? (prefs.preferredCategories || prefs.categories)
+      : [];
+    const hasPrefs = prefCats.length > 0;
+
     let score = 0;
-
-    // Pillar 1: Basic Identity & Personal Info (20%)
-    const hasBasic = Boolean(
-      (profile.name?.trim() || profile.nameBn?.trim()) &&
-      (profile.phone?.trim() || profile.email?.trim()) &&
-      (profile.dob || (profile as any).dateOfBirth)
-    );
-    if (hasBasic) score += 20;
-
-    const effectiveDocs = documents !== undefined ? documents : (typeof window !== 'undefined' ? this.getDocuments() : []);
-
-    // Pillar 2: Candidate Photo (20%)
-    const hasPhoto = Boolean(
-      (profile.photoUrl && !profile.photoUrl.includes('data:image/svg+xml') && !profile.photoUrl.includes('avatar-placeholder') && profile.photoUrl.length > 20) ||
-      effectiveDocs.some(d => d.type === 'photo')
-    );
-    if (hasPhoto) score += 20;
-
-    // Pillar 3: Digital Signature (20%)
-    const hasSignature = Boolean(
-      (profile.signatureUrl && !profile.signatureUrl.includes('data:image/svg+xml') && !profile.signatureUrl.includes('signature-placeholder') && profile.signatureUrl.length > 20) ||
-      effectiveDocs.some(d => d.type === 'signature')
-    );
-    if (hasSignature) score += 20;
-
-    // Pillar 4: Educational Qualifications (20%)
-    const hasEdu = Boolean(profile.education && profile.education.length > 0);
+    if (hasDob) score += 15;
+    if (hasDistrict) score += 10;
+    if (hasNid) score += 15;
+    if (hasPhoto) score += 15;
+    if (hasSignature) score += 15;
     if (hasEdu) score += 20;
+    if (hasSkills) score += 5;
+    if (hasPrefs) score += 5;
 
-    // Pillar 5: National ID Card (20%)
-    const hasNid = Boolean(
-      (profile.nid && profile.nid.trim().length >= 10) ||
-      profile.nidUrl ||
-      profile.nidFrontUrl ||
-      effectiveDocs.some(d => ['nid', 'nid_front', 'nid_back', 'nid_card'].includes(d.type))
-    );
-    if (hasNid) score += 20;
-
-    return Math.min(100, Math.max(0, score));
+    return Math.min(100, Math.max(0, Math.round(score)));
   },
 
   // Smart Engine: Rigorous Job Eligibility Checker

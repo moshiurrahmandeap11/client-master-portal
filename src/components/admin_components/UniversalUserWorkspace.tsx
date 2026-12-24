@@ -760,24 +760,48 @@ export default function UniversalUserWorkspace({
     }
   };
 
-  // Unified 6-pillar profile completeness matching backend computeProfileCompleteness
+  // Unified 8-pillar weighted profile completeness matching backend computeProfileCompleteness & user dashboard
   const profileScore = useMemo(() => {
+    const isRealAsset = (url?: string | null, placeholder?: string) => {
+      const s = String(url || '').trim();
+      if (!s || s.length < 15) return false;
+      if (s.includes('data:image/svg+xml')) return false;
+      if (placeholder && s.includes(placeholder)) return false;
+      return true;
+    };
+
     const prefs = ((formData as any).careerPreferences || {}) as Record<string, any>;
-    const prefCats = Array.isArray(prefs.preferredCategories)
-      ? prefs.preferredCategories
-      : Array.isArray(prefs.categories)
-      ? prefs.categories
+    const prefCats = Array.isArray(prefs.preferredCategories || prefs.categories)
+      ? (prefs.preferredCategories || prefs.categories)
       : [];
-    const filledSections = [
-      Boolean(formData.dob && String(formData.dob).trim()),
-      Array.isArray(formData.education) && formData.education.length > 0,
-      Array.isArray(formData.skills) && formData.skills.length > 0,
-      Array.isArray(formData.experiences) && formData.experiences.length > 0,
-      prefCats.length > 0,
-      Boolean(formData.district && String(formData.district).trim()),
-    ].filter(Boolean).length;
-    return Math.round((filledSections / 6) * 100);
-  }, [formData]);
+    const hasDob = Boolean(formData.dob && String(formData.dob).trim());
+    const hasDistrict = Boolean(formData.district && String(formData.district).trim());
+    const hasNid =
+      String(formData.nid || '').trim().length >= 10 ||
+      documents.some((d: any) => ['nid', 'nid_front', 'nid_back', 'nid_card'].includes(String(d?.slotType || d?.type || '').toLowerCase()));
+    const hasPhoto =
+      isRealAsset(formData.photoUrl, 'avatar-placeholder') ||
+      isRealAsset((formData as any).avatarUrl, 'avatar-placeholder') ||
+      documents.some((d: any) => ['photo', 'photo_300x300'].includes(String(d?.slotType || d?.type || '').toLowerCase()));
+    const hasSignature =
+      isRealAsset(formData.signatureUrl, 'signature-placeholder') ||
+      documents.some((d: any) => ['signature', 'signature_300x80'].includes(String(d?.slotType || d?.type || '').toLowerCase()));
+    const hasEdu = Array.isArray(formData.education) && formData.education.length > 0;
+    const hasSkills = Array.isArray(formData.skills) && formData.skills.length > 0;
+    const hasPrefs = prefCats.length > 0;
+
+    let score = 0;
+    if (hasDob) score += 15;
+    if (hasDistrict) score += 10;
+    if (hasNid) score += 15;
+    if (hasPhoto) score += 15;
+    if (hasSignature) score += 15;
+    if (hasEdu) score += 20;
+    if (hasSkills) score += 5;
+    if (hasPrefs) score += 5;
+
+    return Math.min(100, Math.max(0, Math.round(score)));
+  }, [formData, documents]);
 
   if (!isOpen) return null;
 

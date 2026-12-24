@@ -1,17 +1,36 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import ConditionalLayout from '@/components/shared/layout/ConditionalLayout';
 import SweetAlertInitializer from '@/components/shared/SweetAlertInitializer';
 import LabtoAiWidgetOffset from '@/components/shared/LabtoAiWidgetOffset';
+import PwaInstallPrompt from '@/components/shared/PwaInstallPrompt';
 import { QueryProvider } from '@/providers/QueryProvider';
 import { serverApi } from '@/lib/server-api';
 
 export const revalidate = 60;
 
+export const viewport: Viewport = {
+  themeColor: '#047857',
+};
+
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://job-portal.moshiur.pro').replace(/\/+$/, '');
 
 const defaultMetadata: Metadata = {
   metadataBase: new URL(SITE_URL),
+  manifest: '/manifest.json',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+    title: 'চাকরি সেবা',
+  },
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/icons/icon-192x192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icons/icon-512x512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: [{ url: '/icons/icon-192x192.png', sizes: '192x192', type: 'image/png' }],
+  },
   title: {
     default: 'চাকরি সেবা • Chakri Sheba | বিডি চাকরির খবর ও আবেদন সার্ভিস',
     template: '%s'
@@ -201,6 +220,7 @@ export default async function RootLayout({
       >
         <SweetAlertInitializer />
         <LabtoAiWidgetOffset />
+        <PwaInstallPrompt />
         <QueryProvider>
           <ConditionalLayout 
             initialSettings={settings} 

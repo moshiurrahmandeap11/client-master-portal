@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Download, Share, X } from 'lucide-react';
+import { Download, MoreVertical, Share, X } from 'lucide-react';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -40,6 +40,7 @@ export default function PwaInstallPrompt() {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [showBanner, setShowBanner] = useState(false);
   const [showIosGuide, setShowIosGuide] = useState(false);
+  const [showManualGuide, setShowManualGuide] = useState(false);
   const [isInstalling, setIsInstalling] = useState(false);
 
   useEffect(() => {
@@ -50,7 +51,7 @@ export default function PwaInstallPrompt() {
       navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
     }
 
-    // Never show if already installed
+    // Never show if already running as installed app
     if (isRunningAsInstalledApp()) {
       try {
         localStorage.setItem(INSTALLED_KEY, '1');
@@ -72,6 +73,7 @@ export default function PwaInstallPrompt() {
       if (isRunningAsInstalledApp()) return;
       setDeferredPrompt(e as BeforeInstallPromptEvent);
       setShowIosGuide(false);
+      setShowManualGuide(false);
       setShowBanner(true);
     };
 
@@ -83,31 +85,34 @@ export default function PwaInstallPrompt() {
       setDeferredPrompt(null);
       setShowBanner(false);
       setShowIosGuide(false);
+      setShowManualGuide(false);
     };
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstall);
     window.addEventListener('appinstalled', handleAppInstalled);
 
-    // iOS Safari fallback (does not fire beforeinstallprompt)
-    let iosTimer: number | undefined;
-    if (isIosSafari()) {
-      iosTimer = window.setTimeout(() => {
-        if (!isRunningAsInstalledApp()) {
-          setShowIosGuide(true);
-          setShowBanner(true);
-        }
-      }, 1500);
-    }
+    // Fallback: Chrome doesn't always fire beforeinstallprompt immediately on first load
+    const fallbackTimer = window.setTimeout(() => {
+      if (isRunningAsInstalledApp()) return;
+      if (isIosSafari()) {
+        setShowIosGuide(true);
+      }
+      setShowBanner(true);
+    }, 1200);
 
     return () => {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
       window.removeEventListener('appinstalled', handleAppInstalled);
-      if (iosTimer) window.clearTimeout(iosTimer);
+      window.clearTimeout(fallbackTimer);
     };
   }, []);
 
   const handleInstallClick = async () => {
-    if (!deferredPrompt || isInstalling) return;
+    if (!deferredPrompt) {
+      setShowManualGuide(true);
+      return;
+    }
+    if (isInstalling) return;
     setIsInstalling(true);
     try {
       await deferredPrompt.prompt();
@@ -121,7 +126,7 @@ export default function PwaInstallPrompt() {
         handleDismiss();
       }
     } catch {
-      // Prompt could not be shown
+      setShowManualGuide(true);
     } finally {
       setDeferredPrompt(null);
       setIsInstalling(false);
@@ -161,6 +166,11 @@ export default function PwaInstallPrompt() {
               <Share className="w-3 h-3 text-emerald-700 inline shrink-0" />
               <span>Share চেপে <strong>Add to Home Screen</strong> নির্বাচন করুন।</span>
             </p>
+          ) : showManualGuide ? (
+            <p className="text-[11px] text-slate-600 leading-snug flex items-center gap-1 flex-wrap mt-0.5">
+              <MoreVertical className="w-3 h-3 text-emerald-700 inline shrink-0" />
+              <span>ব্রাউজার মেনু (⋮) থেকে <strong>Install app / Add to Home screen</strong> চাপুন।</span>
+            </p>
           ) : (
             <p className="text-[11px] text-slate-600 truncate">
               দ্রুত চাকরির খবর ও ১-ক্লিকে আবেদনের জন্য ইনস্টল করুন
@@ -168,7 +178,7 @@ export default function PwaInstallPrompt() {
           )}
         </div>
 
-        {!showIosGuide && (
+        {!showIosGuide && !showManualGuide && (
           <button
             type="button"
             onClick={handleInstallClick}

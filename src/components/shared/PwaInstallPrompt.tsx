@@ -146,7 +146,7 @@ export default function PwaInstallPrompt() {
     <div
       role="dialog"
       aria-label="অ্যাপ ইনস্টল করুন"
-      className="fixed top-2 left-3 right-3 z-50 md:hidden animate-in fade-in slide-in-from-top-2 duration-200"
+      className="fixed top-2 left-3 right-3 z-[9999] md:hidden"
     >
       <div className="bg-white/95 backdrop-blur-md border border-emerald-200 shadow-lg rounded-2xl p-3 flex items-center gap-3">
         <img
